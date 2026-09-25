@@ -14,27 +14,24 @@
 
 ## 2. Các phân hệ và chức năng chính của đề tài
 
-Hệ thống bao gồm **37 chức năng (Use Cases)** được tổ chức thành **6 phân hệ cốt lõi**:
+Báo cáo đặc tả và kiểm thử hộp đen **20 chức năng (Use Cases)** tiêu biểu (mỗi thành viên 5 Use Case), thuộc **6 phân hệ cốt lõi**:
 
-1.  **Phân hệ Quản lý Xác thực & Phân quyền (UC 4.1 -- UC 4.7):**
-    - Xác thực đăng nhập, đăng xuất an toàn, đổi mật khẩu theo chuẩn bảo mật.
-    - Tra cứu tài khoản, tạo mới tài khoản gắn với hồ sơ nhân sự, cập nhật thông tin và khóa/mở khóa tài khoản (chống tự khóa tài khoản đang sử dụng).
-2.  **Phân hệ Quản lý Cơ cấu Tổ chức & Điều chuyển (UC 4.8 -- UC 4.12, UC 4.38 -- UC 4.39):**
-    - Quản lý sơ đồ tổ chức dạng cây (Trường $\rightarrow$ Khoa/Phòng/Ban $\rightarrow$ Bộ môn/PTN); quy tắc đơn vị nút (không có đơn vị con); xem chi tiết 4 tab.
+1.  **Phân hệ Quản lý Xác thực & Phân quyền (UC 1.1, 1.3, 1.5, 1.7):**
+    - Xác thực đăng nhập, đổi mật khẩu theo chuẩn bảo mật.
+    - Tạo mới tài khoản gắn với hồ sơ nhân sự và khóa/mở khóa tài khoản (chống tự khóa tài khoản đang sử dụng).
+2.  **Phân hệ Quản lý Cơ cấu Tổ chức & Điều chuyển (UC 1.8, 1.10, 1.12, 1.38, 1.39):**
+    - Tạo mới đơn vị trong sơ đồ tổ chức dạng cây (Trường $\rightarrow$ Khoa/Phòng/Ban $\rightarrow$ Bộ môn/PTN).
     - Biến động tổ chức: Giải thể đơn vị (cascade đơn vị con và nhân sự), Sáp nhập đơn vị.
     - Bổ nhiệm cán bộ vào đơn vị, điều chuyển công tác giữa các đơn vị và bãi nhiệm chức vụ.
-3.  **Phân hệ Quản lý Cấu hình Danh mục (UC 4.13 -- UC 4.22):**
-    - Cấu hình Hệ số lương theo Ngạch và Bậc (bảo vệ không cho sửa khi đã có hồ sơ sử dụng).
-    - Cấu hình danh mục Loại phụ cấp và công thức tính.
-    - Cấu hình Loại hợp đồng (số tháng min/max, số lần gia hạn tối đa, thời gian chờ gia hạn).
-4.  **Phân hệ Quản lý Hợp đồng Lao động (UC 4.25 -- UC 4.28):**
+3.  **Phân hệ Quản lý Cấu hình Danh mục (UC 1.13, 1.22):**
+    - Thêm mới Hệ số lương theo Ngạch và Bậc.
+    - Thay đổi trạng thái danh mục Loại hợp đồng.
+4.  **Phân hệ Quản lý Hợp đồng Lao động (UC 1.25, 1.27, 1.28):**
     - Thêm mới hợp đồng lao động (kiểm soát số lần ký, thời hạn min/max, đính kèm scan PDF).
-    - Tra cứu, xem chi tiết hợp đồng; chỉnh sửa hợp đồng khi chưa có hiệu lực; chấm dứt hợp đồng trước hạn.
-5.  **Phân hệ Quản lý Hồ sơ Nhân sự & Thôi việc (UC 4.29 -- UC 4.35):**
-    - Tra cứu real-time và bộ lọc nâng cao đa tiêu chí (đơn vị, chức danh, chức vụ, trạng thái).
-    - Quản lý hồ sơ đa tab (thông tin cá nhân, người nước ngoài, gia đình, ngân hàng, bằng cấp, chứng chỉ) và hỗ trợ Import danh sách từ file Excel.
+    - Chỉnh sửa hợp đồng khi chưa có hiệu lực; chấm dứt hợp đồng trước hạn.
+5.  **Phân hệ Quản lý Hồ sơ Nhân sự & Thôi việc (UC 1.29, 1.31, 1.33, 1.34, 1.35):**
+    - Tìm kiếm hồ sơ, thêm mới hồ sơ nhân sự và xem chi tiết hồ sơ.
     - Quy trình thôi việc: Đánh dấu thôi việc thủ công (tự động khóa tài khoản, gỡ đơn vị, thanh lý HĐ) và thôi việc tự động qua tác nhân System Timer.
-6.  **Phân hệ Quản lý Đánh giá Khen thưởng & Kỷ luật (UC 4.40 -- UC 4.42):**
+6.  **Phân hệ Quản lý Đánh giá Khen thưởng & Kỷ luật (UC 1.40):**
     - Ghi nhận các quyết định khen thưởng, kỷ luật nhân sự (chặn nhân sự đã thôi việc).
-    - Xem lịch sử đánh giá theo dòng thời gian và tìm kiếm/lọc danh sách đánh giá toàn trường.
 
