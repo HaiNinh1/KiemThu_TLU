@@ -78,7 +78,7 @@
 | C4 | – | – | – | F | T | T |
 | C5 | – | – | – | – | T | F |
 | Hành động | A1 | A1 | A2 | A3 | A4 | A5 |
-| Ca kiểm thử | TC_04 | TC_04 | TC_05 | TC_03, TC_06, TC_07 | TC_02 | TC_01 |
+| Ca kiểm thử | TC_04 | TC_04 | TC_05 | TC_03 | TC_02 | TC_01 |
 
 *Kiểm tra đầy đủ:* R1 = 16, R2 = 8, R3 = 4, R4 = 2, R5 = 1, R6 = 1 → tổng 32 = 2⁵.
 
@@ -99,12 +99,9 @@ BVA cho thời hạn hợp đồng mới của loại L1 (min 12, max 36 tháng)
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.25_01** | Tạo hợp đồng đầu tiên, Ngày hiệu lực bằng ngày hiện tại | Bảng QĐ (R6) | Tiền đề: CB2026101 "Chưa hợp đồng".<br>1. Chọn "Thêm mới hợp đồng", nhập mã nhân sự.<br>2. Chọn L1, nhập thông tin, tải file PDF.<br>3. Nhấn "Lưu". | Mã: `CB2026101`<br>Số HĐ: `HĐ-2026-101`<br>Ngày ký, Ngày hiệu lực: `25/09/2026`<br>Ngày hết hạn: `24/09/2028`<br>Đơn vị: `Khoa Công nghệ thông tin`<br>File: `HD_2026_101.pdf` | Báo thành công; hợp đồng gắn vào hồ sơ với trạng thái "Còn hiệu lực"; trạng thái hợp đồng của nhân sự chuyển "Còn hiệu lực". |
 | **TC_UC1.25_02** | Gia hạn khi hợp đồng cũ còn 15 ngày, thời hạn tại biên | Bảng QĐ (R5), BVA (min, max) | Tiền đề: CB2026102 "Còn hiệu lực", `HĐ-2025-102` (L1, ký 1 lần) hết hạn 10/10/2026; khôi phục dữ liệu trước Lần 2.<br>1. Như TC_UC1.25_01 với CB2026102, L1. | Số HĐ: `HĐ-2026-105`<br>Ngày hiệu lực: `11/10/2026`<br>Lần 1: hết hạn `10/10/2027` (12 tháng)<br>Lần 2: hết hạn `10/10/2029` (36 tháng) | Cả 2 lần tạo thành công, hợp đồng mới "Chưa có hiệu lực"; `HĐ-2025-102` giữ nguyên. |
-| **TC_UC1.25_03** | Thời hạn hợp đồng ngay ngoài biên | Bảng QĐ (R4), BVA (min-, max+) | Như TC_UC1.25_02. | Ngày hiệu lực: `11/10/2026`<br>Lần 1: hết hạn `10/09/2027` (11 tháng)<br>Lần 2: hết hạn `10/11/2029` (37 tháng) | Mỗi lần báo "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" (E3), quay lại bước 5, không tạo hợp đồng. |
+| **TC_UC1.25_03** | Thời hạn ngay ngoài biên hoặc Ngày hiệu lực trùng ngày hết hạn hợp đồng cũ | Bảng QĐ (R4), BVA (min-, max+) | Như TC_UC1.25_02. | Lần 1: hiệu lực `11/10/2026`, hết hạn `10/09/2027` (11 tháng)<br>Lần 2: hiệu lực `11/10/2026`, hết hạn `10/11/2029` (37 tháng)<br>Lần 3: hiệu lực `10/10/2026`, hết hạn `09/10/2028` | Mỗi lần báo "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" (E3), quay lại bước 5, không tạo hợp đồng. |
 | **TC_UC1.25_04** | Nhân sự không tồn tại hoặc hợp đồng còn dài hạn | Bảng QĐ (R1, R2) | Tiền đề: CB2026105 có `HĐ-2025-105` còn hiệu lực đến 31/12/2027.<br>1. Chọn "Thêm mới hợp đồng".<br>2. Nhập mã nhân sự. | Lần 1: `CB9999999` (không tồn tại)<br>Lần 2: `CB2026105` (còn 462 ngày) | Mỗi lần báo "Không thể tạo hợp đồng mới" (E1), use case kết thúc. |
 | **TC_UC1.25_05** | Chọn loại hợp đồng đã đạt số lần ký tối đa | Bảng QĐ (R3) | Tiền đề: CB2026106 "Chờ gia hạn", đã ký L1 2 lần.<br>1. Nhập mã nhân sự.<br>2. Chọn L1. | Mã: `CB2026106`<br>Loại: `Hợp đồng xác định thời hạn` | Báo "Vui lòng chọn loại hợp đồng khác." (E2), quay lại bước chọn Loại hợp đồng. |
-| **TC_UC1.25_06** | Ngày hiệu lực mới trùng ngày hết hạn hợp đồng cũ | Bảng QĐ (R4) | Như TC_UC1.25_02. | Ngày hiệu lực: `10/10/2026`<br>Ngày hết hạn: `09/10/2028` | Báo "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" (E3), không tạo hợp đồng. |
-| **TC_UC1.25_07** | Thiếu trường bắt buộc | Bảng QĐ (R4) | Như TC_UC1.25_01, lần lượt để trống từng trường. | Lần lượt trống: Số HĐ, Ngày ký, Ngày hiệu lực, Ngày hết hạn, Đơn vị công tác | Mỗi lần báo "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" (E3), không tạo hợp đồng. |
-| **TC_UC1.25_08** | Hủy thao tác tại bước nhập mã nhân sự | Luồng E4 | 1. Chọn "Thêm mới hợp đồng".<br>2. Nhập mã nhân sự.<br>3. Chọn "Hủy". | Mã: `CB2026101` | Quay lại danh sách nhân sự (E4); không có hợp đồng mới, CB2026101 vẫn "Chưa hợp đồng". |
 
 
 **1.27. Use Case: Chỉnh sửa hợp đồng lao động chưa có hiệu lực**
@@ -163,7 +160,7 @@ BVA cho thời hạn hợp đồng mới của loại L1 (min 12, max 36 tháng)
 | C4 | – | – | – | F | T | T |
 | C5 | – | – | – | – | F | T |
 | Hành động | A1 | A2 | A2 | A2 | A2 | A3 |
-| Ca kiểm thử | TC_08 | TC_07 | TC_05 | TC_03, TC_04 | TC_06 | TC_01, TC_02 |
+| Ca kiểm thử | TC_05 | TC_04 | TC_02 | TC_02 | TC_03 | TC_01, TC_03 |
 
 *Kiểm tra đầy đủ:* R1 = 16, R2 = 8, R3 = 4, R4 = 2, R5 = 1, R6 = 1 → tổng 32 = 2⁵.
 
@@ -179,14 +176,11 @@ Ngày hiệu lực sau khi sửa phải lớn hơn ngày hiện tại (25/09/202
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
-| **TC_UC1.27_01** | Sửa nội dung HĐ chưa có hiệu lực thành công | Bảng QĐ (R6), BVA (nom) | 1. Mở chi tiết HD-2026-050, nhấn "Sửa hợp đồng".<br>2. Sửa Nội dung hợp đồng, nhấn "Lưu".<br>3. Mở lại chi tiết và lịch sử thay đổi. | Nội dung: `Bổ sung điều khoản làm việc tại cơ sở 2`<br>Ngày hiệu lực: `01/10/2026`<br>Ngày hết hạn: `30/09/2028` | Báo thành công; HĐ hiển thị nội dung mới, vẫn "Chưa có hiệu lực"; lịch sử thay đổi ghi nhận lần sửa. |
-| **TC_UC1.27_02** | Ngày hiệu lực tại biên dưới hợp lệ | BVA (min, min+), Bảng QĐ (R6) | Như TC_UC1.27_01, sửa Ngày hiệu lực và Ngày hết hạn (khôi phục dữ liệu giữa hai lần). | Lần 1: `26/09/2026` – `25/09/2028`<br>Lần 2: `27/09/2026` – `26/09/2028` | Cả 2 lần cập nhật thành công; HĐ vẫn "Chưa có hiệu lực". |
-| **TC_UC1.27_03** | Ngày hiệu lực bằng ngày hiện tại | BVA (min-), Bảng QĐ (R4) | Như TC_UC1.27_02. | Ngày hiệu lực: `25/09/2026`<br>Ngày hết hạn: `24/09/2028` | Cảnh báo thời gian hợp đồng không hợp lệ, quay lại màn hình chỉnh sửa (E1); HĐ không đổi. |
-| **TC_UC1.27_04** | Ngày hiệu lực sau ngày hết hạn hoặc không tồn tại | Bảng QĐ (R4) | Như TC_UC1.27_02, nhấn "Lưu" sau mỗi lần nhập. | Lần 1: Ngày hiệu lực `01/10/2027`, Ngày hết hạn `01/10/2026`<br>Lần 2: Ngày hiệu lực `31/09/2026` | Cả 2 lần cảnh báo thời gian không hợp lệ (E1); không lưu. |
-| **TC_UC1.27_05** | Xóa trống thông tin bắt buộc | Bảng QĐ (R3) | Như TC_UC1.27_01, lần lượt xóa trống từng trường rồi nhấn "Lưu". | Lần lượt: Số hợp đồng, Ngày ký, Đơn vị công tác theo hợp đồng để trống | Mỗi lần cảnh báo thiếu thông tin bắt buộc (E1); không lưu. |
-| **TC_UC1.27_06** | Thời gian trùng với HĐ khác của cùng nhân sự | Bảng QĐ (R5, R6) | Tiền đề: CB2026021 có HD-2024-030 (01/10/2024 – 30/09/2026) và HD-2026-045 "Chưa có hiệu lực" (01/10/2026 – 30/09/2028).<br>1. Mở HD-2026-045, nhấn "Sửa hợp đồng".<br>2. Sửa Ngày hiệu lực, nhấn "Lưu". | Lần 1: `30/09/2026` (trùng ngày hết hạn HĐ cũ)<br>Lần 2: `01/10/2026` | Lần 1: cảnh báo dữ liệu trùng lặp (E1), không lưu. Lần 2: cập nhật thành công. |
-| **TC_UC1.27_07** | HĐ chuyển sang "Còn hiệu lực" trong lúc đang sửa | Bảng QĐ (R2) | Tiền đề: HD-2026-050 có Ngày hiệu lực 26/09/2026.<br>1. Nhấn "Sửa hợp đồng", sửa Nội dung.<br>2. Trước khi lưu, giả lập ngày hệ thống 26/09/2026.<br>3. Nhấn "Lưu". | Nội dung: `Sửa đổi mô tả công việc` | Từ chối lưu vì HĐ không còn "Chưa có hiệu lực" (E1); nội dung HĐ không đổi. |
-| **TC_UC1.27_08** | Mở HĐ đã có hiệu lực hoặc hết hiệu lực | Bảng QĐ (R1) | 1. Mở chi tiết HĐ.<br>2. Quan sát nút "Sửa hợp đồng". | Lần 1: `HD-2025-017` "Còn hiệu lực"<br>Lần 2: `HD-2022-011` "Hết hiệu lực" | Nút "Sửa hợp đồng" bị ẩn/vô hiệu hóa, báo "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." (A1). |
+| **TC_UC1.27_01** | Sửa HĐ chưa có hiệu lực thành công, Ngày hiệu lực tại biên dưới hợp lệ | Bảng QĐ (R6), BVA (nom, min, min+) | 1. Mở chi tiết HD-2026-050, nhấn "Sửa hợp đồng".<br>2. Sửa các trường theo dữ liệu, nhấn "Lưu" (khôi phục dữ liệu giữa các lần).<br>3. Mở lại chi tiết và lịch sử thay đổi. | Lần 1: Nội dung `Bổ sung điều khoản làm việc tại cơ sở 2`, giữ `01/10/2026` – `30/09/2028`<br>Lần 2: `26/09/2026` – `25/09/2028`<br>Lần 3: `27/09/2026` – `26/09/2028` | Cả 3 lần báo thành công; HĐ hiển thị dữ liệu mới, vẫn "Chưa có hiệu lực"; lịch sử thay đổi ghi nhận lần sửa. |
+| **TC_UC1.27_02** | Thiếu thông tin bắt buộc hoặc thời gian không hợp lệ | Bảng QĐ (R3, R4), BVA (min-) | Như TC_UC1.27_01, nhấn "Lưu" sau mỗi lần nhập. | Lần 1: Số hợp đồng để trống<br>Lần 2: Ngày hiệu lực `25/09/2026`, Ngày hết hạn `24/09/2028`<br>Lần 3: Ngày hiệu lực `01/10/2027`, Ngày hết hạn `01/10/2026` | Lần 1 cảnh báo thiếu thông tin bắt buộc; Lần 2, 3 cảnh báo thời gian hợp đồng không hợp lệ; mỗi lần quay lại màn hình chỉnh sửa (E1), HĐ không đổi. |
+| **TC_UC1.27_03** | Thời gian trùng với HĐ khác của cùng nhân sự | Bảng QĐ (R5, R6) | Tiền đề: CB2026021 có HD-2024-030 (01/10/2024 – 30/09/2026) và HD-2026-045 "Chưa có hiệu lực" (01/10/2026 – 30/09/2028).<br>1. Mở HD-2026-045, nhấn "Sửa hợp đồng".<br>2. Sửa Ngày hiệu lực, nhấn "Lưu". | Lần 1: `30/09/2026` (trùng ngày hết hạn HĐ cũ)<br>Lần 2: `01/10/2026` | Lần 1: cảnh báo dữ liệu trùng lặp (E1), không lưu. Lần 2: cập nhật thành công. |
+| **TC_UC1.27_04** | HĐ chuyển sang "Còn hiệu lực" trong lúc đang sửa | Bảng QĐ (R2) | Tiền đề: HD-2026-050 có Ngày hiệu lực 26/09/2026.<br>1. Nhấn "Sửa hợp đồng", sửa Nội dung.<br>2. Trước khi lưu, giả lập ngày hệ thống 26/09/2026.<br>3. Nhấn "Lưu". | Nội dung: `Sửa đổi mô tả công việc` | Từ chối lưu vì HĐ không còn "Chưa có hiệu lực" (E1); nội dung HĐ không đổi. |
+| **TC_UC1.27_05** | Mở HĐ đã có hiệu lực hoặc hết hiệu lực | Bảng QĐ (R1) | 1. Mở chi tiết HĐ.<br>2. Quan sát nút "Sửa hợp đồng". | Lần 1: `HD-2025-017` "Còn hiệu lực"<br>Lần 2: `HD-2022-011` "Hết hiệu lực" | Nút "Sửa hợp đồng" bị ẩn/vô hiệu hóa, báo "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." (A1). |
 
 
 **1.28. Use Case: Chấm dứt hợp đồng lao động trước hạn**
@@ -248,7 +242,7 @@ Ngày hiệu lực sau khi sửa phải lớn hơn ngày hiện tại (25/09/202
 | C3 | – | – | F | T | T |
 | C4 | – | – | – | T | F |
 | Hành động | A1 | A2 | A3 | A4, A5 | A4 |
-| Ca kiểm thử | TC_04 → TC_06 | TC_02 | TC_03 | TC_01 | TC_07 |
+| Ca kiểm thử | TC_04 | TC_02 | TC_03 | TC_01 | TC_05 |
 
 *Kiểm tra đầy đủ:* R1 = 8, R2 = 4, R3 = 2, R4 = 1, R5 = 1 → tổng 16 = 2⁴.
 
@@ -271,10 +265,8 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | **TC_UC1.28_01** | Chấm dứt trước hạn HĐ còn hiệu lực duy nhất | Bảng QĐ (R4), Chuyển trạng thái (T1) | 1. Mở chi tiết HD-2025-017, nhấn "Chấm dứt trước hạn".<br>2. Nhập Ngày chấm dứt, Lý do, nhấn xác nhận.<br>3. Tại hộp thoại, chọn xác nhận. | Ngày chấm dứt: `25/09/2026`<br>Lý do: `Nhân sự xin nghỉ việc theo nguyện vọng` | HĐ chuyển "Hết hiệu lực", lưu ngày và lý do chấm dứt; trạng thái hợp đồng của nhân sự được cập nhật; hiển thị thông báo xem xét UC 1.33. |
 | **TC_UC1.28_02** | Bỏ trống thông tin trên biểu mẫu chấm dứt | Bảng QĐ (R2) | Như TC_UC1.28_01, lần lượt để trống từng trường rồi nhấn xác nhận. | Lần 1: Ngày chấm dứt trống, Lý do `Chấm dứt theo thỏa thuận`<br>Lần 2: Ngày chấm dứt `25/09/2026`, Lý do trống | Mỗi lần báo lỗi thiếu thông tin, không hiển thị hộp thoại xác nhận; HĐ vẫn "Còn hiệu lực". |
 | **TC_UC1.28_03** | Hủy tại hộp thoại xác nhận | Bảng QĐ (R3), Chuyển trạng thái (T2) | 1. Như TC_UC1.28_01 bước 1–2.<br>2. Tại hộp thoại, chọn "Hủy".<br>3. Mở lại chi tiết HD-2025-017. | Ngày chấm dứt: `25/09/2026`<br>Lý do: `Nhân sự xin nghỉ việc theo nguyện vọng` | Hộp thoại đóng, không cập nhật (A1); HĐ vẫn "Còn hiệu lực", không có ngày và lý do chấm dứt. |
-| **TC_UC1.28_04** | Chấm dứt HĐ "Chưa có hiệu lực" | Bảng QĐ (R1), Chuyển trạng thái (T3) | Tiền đề: CB2026020 có HD-2026-050 "Chưa có hiệu lực" (từ 01/10/2026).<br>1. Mở chi tiết HD-2026-050, nhấn "Chấm dứt trước hạn". | HĐ: `HD-2026-050` | Không cho phép chấm dứt trước hạn, hiển thị thông báo (A2); HĐ vẫn "Chưa có hiệu lực". |
-| **TC_UC1.28_05** | Chấm dứt HĐ "Chờ gia hạn" | Bảng QĐ (R1), Chuyển trạng thái (T4) | Tiền đề: CB2026021 có HD-2024-030 "Chờ gia hạn" (hết hạn 30/09/2026).<br>1. Như TC_UC1.28_04 với HD-2024-030. | HĐ: `HD-2024-030` | Không cho phép chấm dứt, hiển thị thông báo (A2); HĐ vẫn "Chờ gia hạn". |
-| **TC_UC1.28_06** | Chấm dứt HĐ đã "Hết hiệu lực" | Bảng QĐ (R1), Chuyển trạng thái (T5) | Tiền đề: đã chạy TC_UC1.28_01; CB2026010 còn HD-2022-011 hết hạn 31/12/2024.<br>1. Như TC_UC1.28_04 với từng HĐ. | Lần 1: `HD-2025-017`<br>Lần 2: `HD-2022-011` | Cả 2 lần không cho phép chấm dứt, hiển thị thông báo (A2); ngày và lý do chấm dứt đã lưu không đổi. |
-| **TC_UC1.28_07** | Chấm dứt một trong hai HĐ còn hiệu lực | Bảng QĐ (R5), Chuyển trạng thái (T1) | Tiền đề: CB2026030 có hai HĐ "Còn hiệu lực" `HD-2025-040` và `HD-2026-012`.<br>1. Như TC_UC1.28_01 với HD-2025-040. | Ngày chấm dứt: `25/09/2026`<br>Lý do: `Chấm dứt theo thỏa thuận` | HD-2025-040 chuyển "Hết hiệu lực", lưu ngày và lý do; HD-2026-012 vẫn "Còn hiệu lực"; không hiển thị thông báo xem xét UC 1.33. |
+| **TC_UC1.28_04** | Chấm dứt HĐ không ở trạng thái "Còn hiệu lực" | Bảng QĐ (R1), Chuyển trạng thái (T3, T4, T5) | Tiền đề: CB2026020 có HD-2026-050 "Chưa có hiệu lực" (từ 01/10/2026); CB2026021 có HD-2024-030 "Chờ gia hạn" (hết hạn 30/09/2026); CB2026010 có HD-2022-011 "Hết hiệu lực" (hết hạn 31/12/2024).<br>1. Mở chi tiết từng HĐ, nhấn "Chấm dứt trước hạn". | Lần 1: `HD-2026-050` (Chưa có hiệu lực)<br>Lần 2: `HD-2024-030` (Chờ gia hạn)<br>Lần 3: `HD-2022-011` (Hết hiệu lực) | Mỗi lần không cho phép chấm dứt trước hạn, hiển thị thông báo (A2); trạng thái HĐ không đổi. |
+| **TC_UC1.28_05** | Chấm dứt một trong hai HĐ còn hiệu lực | Bảng QĐ (R5), Chuyển trạng thái (T1) | Tiền đề: CB2026030 có hai HĐ "Còn hiệu lực" `HD-2025-040` và `HD-2026-012`.<br>1. Như TC_UC1.28_01 với HD-2025-040. | Ngày chấm dứt: `25/09/2026`<br>Lý do: `Chấm dứt theo thỏa thuận` | HD-2025-040 chuyển "Hết hiệu lực", lưu ngày và lý do; HD-2026-012 vẫn "Còn hiệu lực"; không hiển thị thông báo xem xét UC 1.33. |
 
 
 **1.29. Use Case: Tìm kiếm hồ sơ nhân sự**
@@ -319,7 +311,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | Từ khóa tìm kiếm | V1: Khớp Họ tên; V2: Khớp Mã; V3: Khớp CCCD; V4: Khớp Email; V5: Khớp SĐT; V6: Rỗng (hiển thị toàn bộ) | N1: Không khớp hồ sơ nào ("Không tìm thấy hồ sơ phù hợp.") |
 | Tác nhân | V7: Phòng TCCB; V8: Phòng TCKT | – |
 
-*Số ca EP yếu:* max(7, 2) = 7 ca, mỗi lớp của từ khóa một ca.
+*Số ca EP yếu:* max(7, 2) = 7 bộ dữ liệu, mỗi lớp của từ khóa một bộ; gộp thành 5 ca (TC_03 gồm V3, V4; TC_05 gồm N1, V6).
 
 **b) Bảng ca kiểm thử**
 
@@ -329,11 +321,9 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.29_01** | Tìm kiếm theo họ tên đầy đủ | EP (V1, V7) | 1. Chọn menu "Quản lý Hồ sơ".<br>2. Nhập từ khóa vào ô tìm kiếm.<br>3. Quan sát danh sách. | Từ khóa: `Nguyễn Văn An` | Danh sách có phân trang hiển thị đúng 1 hồ sơ CB2025101 với đủ các cột theo bước 2 luồng chính. |
 | **TC_UC1.29_02** | Phòng TCKT tìm kiếm theo Mã nhân sự | EP (V2, V8) | Tiền đề: đăng nhập vai trò Phòng TCKT.<br>Như TC_UC1.29_01, với từ khóa là mã. | Từ khóa: `CB2025103` | Hiển thị đúng 1 hồ sơ Lê Văn Cường. |
-| **TC_UC1.29_03** | Tìm kiếm theo số CCCD | EP (V3) | Như TC_UC1.29_01, với từ khóa là CCCD. | Từ khóa: `034088034567` | Hiển thị đúng hồ sơ CB2025103 Lê Văn Cường. |
-| **TC_UC1.29_04** | Tìm kiếm theo Email | EP (V4) | Như TC_UC1.29_01, với từ khóa là email. | Từ khóa: `dung.pt@tlu.edu.vn` | Hiển thị hồ sơ CB2025104 Phạm Thị Dung, dù cột Email không có trên danh sách. |
-| **TC_UC1.29_05** | Tìm theo SĐT, kết quả cập nhật khi gõ | EP (V5) | 1. Chọn menu "Quản lý Hồ sơ".<br>2. Gõ dần từng ký tự SĐT, không nhấn Enter.<br>3. Quan sát danh sách sau mỗi ký tự. | Gõ dần: `0`, `09`, `091`, `0912` | Danh sách tự cập nhật sau mỗi ký tự (real-time); sau `0912` chỉ còn hồ sơ CB2025101. |
-| **TC_UC1.29_06** | Xóa trắng ô tìm kiếm | EP (V6) | Tiền đề: ô tìm kiếm đang có `Nguyễn Văn An`.<br>1. Xóa hết nội dung ô tìm kiếm.<br>2. Quan sát danh sách. | Từ khóa: *(rỗng)* | Hiển thị toàn bộ 9 hồ sơ, kể cả hồ sơ "Đã thôi việc" CB2025105. |
-| **TC_UC1.29_07** | Từ khóa không khớp hồ sơ nào | EP (N1) | Như TC_UC1.29_01, với từ khóa không tồn tại. | Từ khóa: `Trịnh Xuân Quang` | Danh sách rỗng, hiển thị "Không tìm thấy hồ sơ phù hợp." |
+| **TC_UC1.29_03** | Tìm kiếm theo số CCCD và theo Email | EP (V3, V4) | Như TC_UC1.29_01, lần lượt với từ khóa là CCCD, email. | Lần 1: `034088034567` (CCCD)<br>Lần 2: `dung.pt@tlu.edu.vn` (Email) | Lần 1: hiển thị đúng hồ sơ CB2025103 Lê Văn Cường.<br>Lần 2: hiển thị hồ sơ CB2025104 Phạm Thị Dung, dù cột Email không có trên danh sách. |
+| **TC_UC1.29_04** | Tìm theo SĐT, kết quả cập nhật khi gõ | EP (V5) | 1. Chọn menu "Quản lý Hồ sơ".<br>2. Gõ dần từng ký tự SĐT, không nhấn Enter.<br>3. Quan sát danh sách sau mỗi ký tự. | Gõ dần: `0`, `09`, `091`, `0912` | Danh sách tự cập nhật sau mỗi ký tự (real-time); sau `0912` chỉ còn hồ sơ CB2025101. |
+| **TC_UC1.29_05** | Từ khóa không khớp, sau đó xóa trắng ô tìm kiếm | EP (N1, V6) | 1. Như TC_UC1.29_01, với từ khóa không tồn tại.<br>2. Xóa hết nội dung ô tìm kiếm.<br>3. Quan sát danh sách sau mỗi bước. | Lần 1: `Trịnh Xuân Quang`<br>Lần 2: *(rỗng)* | Lần 1: danh sách rỗng, hiển thị "Không tìm thấy hồ sơ phù hợp."<br>Lần 2: hiển thị toàn bộ 9 hồ sơ, kể cả hồ sơ "Đã thôi việc" CB2025105. |
 
 
 **1.31. Use Case: Thêm mới Hồ sơ nhân sự**
@@ -407,7 +397,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | C2 | F | T | T | T |
 | C3 | – | – | F | T |
 | Hành động | A1 | A2 | A1 | A2 |
-| Ca kiểm thử | TC_04, TC_05 | TC_01 | TC_03 | TC_02 |
+| Ca kiểm thử | TC_03 | TC_01 | TC_02 | TC_02 |
 
 *Kiểm tra đầy đủ:* R1 = 4, R2 = 2, R3 = 1, R4 = 1 → tổng 8 = 2³.
 
@@ -425,13 +415,10 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.31_01** | Thêm mới hồ sơ với đầy đủ thông tin hợp lệ | Bảng QĐ (R2) | 1. Tại màn hình danh sách, nhấn "Thêm mới".<br>2. Nhập đủ các tab, không chọn "Người nước ngoài".<br>3. Nhấn "Lưu". | Họ tên: `Lê Hoàng Long`<br>Ngày sinh: `15/05/1985`<br>CCCD: `001085012399`<br>Email: `long.lh@tlu.edu.vn`<br>SĐT: `0987650001`<br>Ảnh: `chan_dung.jpg`<br>Bằng: `bang_ths.pdf` | Báo thành công; sinh mã `CB2026015`; Trạng thái hợp đồng "Chưa hợp đồng", Trạng thái làm việc "Đang chờ xét"; lịch sử ghi nhận việc tạo hồ sơ. |
-| **TC_UC1.31_02** | Thêm mới nhân sự người nước ngoài hợp lệ | Bảng QĐ (R4) | 1. Như TC_UC1.31_01, bước 1–2.<br>2. Chọn "Người nước ngoài", nhập đủ trường mở rộng, tải PDF GPLĐ.<br>3. Nhấn "Lưu". | Họ tên: `Anna Müller`, CCCD: `276090012301`<br>Visa: `VN2026777`, hết hạn `30/06/2028`<br>Hộ chiếu: `C7654321`, hết hạn `30/06/2028`<br>GPLĐ: `LD-2026-101`, hết hạn `30/06/2028`<br>File: `gpld_anna.pdf` | Sau khi chọn, hiển thị thêm 7 trường bắt buộc mở rộng; lưu thành công, hồ sơ "Đang chờ xét", "Chưa hợp đồng". |
-| **TC_UC1.31_03** | Người nước ngoài thiếu trường mở rộng | Bảng QĐ (R3) | Như TC_UC1.31_02, nhưng để trống Số Visa và không tải PDF GPLĐ. | Số Visa: *(trống)*<br>PDF GPLĐ: *(không tải)* | Cảnh báo, đánh dấu tab chứa thông tin người nước ngoài, không lưu (E1). |
-| **TC_UC1.31_04** | Thiếu thông tin bắt buộc chung | Bảng QĐ (R1), EP | Như TC_UC1.31_01, lần lượt để trống từng trường dưới đây rồi nhấn "Lưu". | Lần 1: Họ tên *(trống)*<br>Lần 2: Số tài khoản ngân hàng *(trống)* và không tải ảnh chân dung | Mỗi lần: cảnh báo, đánh dấu đúng tab còn thiếu, không lưu, quay lại bước nhập (E1). |
-| **TC_UC1.31_05** | Dữ liệu sai định dạng hoặc thời gian mâu thuẫn | Bảng QĐ (R1), EP | Như TC_UC1.31_01, thay giá trị dưới đây rồi nhấn "Lưu". | Lần 1: CCCD `00108501239` (11 số), Email `long.lh@`<br>Lần 2: Công tác từ `01/09/2026` đến `01/07/2008` | Mỗi lần: cảnh báo trường sai, đánh dấu tab chứa trường sai, không lưu (E1). |
-| **TC_UC1.31_06** | Nhập từ Excel theo file mẫu hợp lệ | EP (V1, V2) | 1. Chọn "Thêm mới từ Excel".<br>2. Tải file mẫu, điền 3 dòng hợp lệ.<br>3. Tải lên file, nhấn "Lưu". | File: `ds_3_nhansu.xlsx` (CCCD `001086012301` → `001086012303`) | Màn hình có liên kết tải file mẫu; tạo 3 hồ sơ mã CB2026015 → CB2026017, đều "Chưa hợp đồng", "Đang chờ xét"; báo thành công. |
-| **TC_UC1.31_07** | Nhập từ Excel với file hoặc dữ liệu không hợp lệ | EP (N1, N2) | 1. Chọn "Thêm mới từ Excel".<br>2. Lần lượt tải lên từng file dưới đây. | Lần 1: `ds_nhansu.csv`<br>Lần 2: `ds_5_thieu.xlsx` (dòng 3 trống Email, dòng 5 Ngày sinh `31/02/1990`) | Lần 1: báo định dạng file không hợp lệ. Lần 2: báo lỗi dòng 3, dòng 5. Không tạo hồ sơ nào, quay lại bước 3 của A1 (E1). |
-| **TC_UC1.31_08** | Hủy khi đang nhập biểu mẫu | Luồng E2 | Tiền đề: đang ở form "Thêm mới", đã nhập Họ tên `Lê Hoàng Long`.<br>1. Nhấn "Hủy". | — | Quay lại màn hình danh sách nhân sự; không có hồ sơ "Lê Hoàng Long" được tạo (E2). |
+| **TC_UC1.31_02** | Thêm mới nhân sự người nước ngoài: thiếu rồi đủ trường mở rộng | Bảng QĐ (R3, R4) | 1. Như TC_UC1.31_01, bước 1–2.<br>2. Chọn "Người nước ngoài", nhập trường mở rộng theo Lần 1, nhấn "Lưu".<br>3. Bổ sung theo Lần 2, nhấn "Lưu". | Họ tên: `Anna Müller`, CCCD: `276090012301`<br>Lần 1: Số Visa *(trống)*, PDF GPLĐ *(không tải)*<br>Lần 2: Visa `VN2026777`, Hộ chiếu `C7654321`, GPLĐ `LD-2026-101` (cùng hết hạn `30/06/2028`), File `gpld_anna.pdf` | Sau khi chọn, hiển thị thêm 7 trường bắt buộc mở rộng.<br>Lần 1: cảnh báo, đánh dấu tab chứa thông tin người nước ngoài, không lưu (E1).<br>Lần 2: lưu thành công, hồ sơ "Đang chờ xét", "Chưa hợp đồng". |
+| **TC_UC1.31_03** | Thiếu thông tin bắt buộc chung, sai định dạng hoặc thời gian mâu thuẫn | Bảng QĐ (R1), EP | Như TC_UC1.31_01, thay giá trị dưới đây rồi nhấn "Lưu". | Lần 1: Họ tên *(trống)*, không tải ảnh chân dung<br>Lần 2: CCCD `00108501239` (11 số), Email `long.lh@`<br>Lần 3: Công tác từ `01/09/2026` đến `01/07/2008` | Mỗi lần: cảnh báo trường thiếu/sai, đánh dấu đúng tab chứa trường đó, không lưu, quay lại bước nhập (E1). |
+| **TC_UC1.31_04** | Nhập từ Excel theo file mẫu hợp lệ | EP (V1, V2) | 1. Chọn "Thêm mới từ Excel".<br>2. Tải file mẫu, điền 3 dòng hợp lệ.<br>3. Tải lên file, nhấn "Lưu". | File: `ds_3_nhansu.xlsx` (CCCD `001086012301` → `001086012303`) | Màn hình có liên kết tải file mẫu; tạo 3 hồ sơ mã CB2026015 → CB2026017, đều "Chưa hợp đồng", "Đang chờ xét"; báo thành công. |
+| **TC_UC1.31_05** | Nhập từ Excel với file hoặc dữ liệu không hợp lệ | EP (N1, N2) | 1. Chọn "Thêm mới từ Excel".<br>2. Lần lượt tải lên từng file dưới đây. | Lần 1: `ds_nhansu.csv`<br>Lần 2: `ds_5_thieu.xlsx` (dòng 3 trống Email, dòng 5 Ngày sinh `31/02/1990`) | Lần 1: báo định dạng file không hợp lệ. Lần 2: báo lỗi dòng 3, dòng 5. Không tạo hồ sơ nào, quay lại bước 3 của A1 (E1). |
 
 
 **1.33. Use Case: Đánh dấu thôi việc nhân sự**
@@ -497,7 +484,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | C3 | – | – | – | CL | CG | K |
 | C4 | – | – | F | T | T | T |
 | Hành động | A1 | A2 | A3 | A4, A5, A6 | A5, A6 | A6 |
-| Ca kiểm thử | TC_04 | TC_05 | TC_06 | TC_02, TC_08 | TC_03 | TC_01, TC_07 |
+| Ca kiểm thử | TC_04 | TC_04 | TC_05 | TC_02 | TC_03 | TC_01 |
 
 *Kiểm tra đầy đủ* (`–` ở C3 tính ×3): R1 = 12, R2 = 6, R3 = 3, R4 = R5 = R6 = 1 → tổng 24 = 2 × 2 × 3 × 2.
 
@@ -516,13 +503,10 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.33_01** | Thôi việc nhân sự có hợp đồng đã hết hiệu lực | Bảng QĐ (R6), EP (V1, V2) | Tiền đề: CB2025108 "Đang công tác" tại Bộ môn Tin học, không chức vụ, HĐ "Hết hiệu lực".<br>1. Chọn "Đánh dấu thôi việc" tại CB2025108.<br>2. Nhập ngày, lý do thôi việc.<br>3. Xác nhận. | Ngày thôi việc: `30/09/2026`<br>Lý do: `Chuyển công tác theo nguyện vọng` | Không hiện cảnh báo thanh lý. "Đã thôi việc", gỡ khỏi Bộ môn Tin học, HĐ vẫn "Hết hiệu lực", tài khoản liên kết "Bị khóa". |
-| **TC_UC1.33_02** | Thôi việc khi hợp đồng còn hiệu lực | Bảng QĐ (R4) | Tiền đề: CB2025107 có HĐ "Còn hiệu lực" đến 31/12/2027.<br>1. Chọn "Đánh dấu thôi việc" tại CB2025107.<br>2. Nhập lý do thanh lý, ngày, lý do thôi việc.<br>3. Xác nhận. | Ngày thôi việc: `30/09/2026`<br>Lý do thôi việc: `Định cư nước ngoài`<br>Lý do thanh lý: `Thỏa thuận chấm dứt HĐ trước hạn` | Hiện cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (A1). Sau xác nhận: HĐ "Hết hiệu lực", "Đã thôi việc", tài khoản "Bị khóa". |
+| **TC_UC1.33_02** | Thôi việc khi hợp đồng còn hiệu lực, thiếu rồi đủ lý do thanh lý | Bảng QĐ (R4), EP (V3, N3) | Tiền đề: CB2025107 có HĐ "Còn hiệu lực" đến 31/12/2027.<br>1. Chọn "Đánh dấu thôi việc" tại CB2025107.<br>2. Nhập ngày, lý do thôi việc, lý do thanh lý theo Lần 1, xác nhận.<br>3. Nhập lại theo Lần 2, xác nhận. | Ngày thôi việc: `30/09/2026`<br>Lý do thôi việc: `Định cư nước ngoài`<br>Lần 1: Lý do thanh lý *(trống)*<br>Lần 2: Lý do thanh lý `Thỏa thuận chấm dứt HĐ trước hạn` | Hiện cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (A1).<br>Lần 1: không cho xác nhận, báo thiếu lý do thanh lý; HĐ vẫn "Còn hiệu lực", vẫn "Đang công tác".<br>Lần 2: HĐ "Hết hiệu lực", "Đã thôi việc", tài khoản "Bị khóa". |
 | **TC_UC1.33_03** | Thôi việc khi hợp đồng "Chờ gia hạn" | Bảng QĐ (R5) | Tiền đề: CB2025102 có HĐ "Chờ gia hạn".<br>Như TC_UC1.33_01, với CB2025102. | Ngày thôi việc: `30/09/2026`<br>Lý do: `Không có nhu cầu ký tiếp` | Không hiện cảnh báo thanh lý; HĐ "Hết hiệu lực", "Đã thôi việc", gỡ khỏi Khoa CNTT, tài khoản "Bị khóa". |
-| **TC_UC1.33_04** | Đánh dấu thôi việc nhân sự đã thôi việc | Bảng QĐ (R1) | 1. Tại danh sách, chọn "Đánh dấu thôi việc" tại CB2025105. | Nhân sự: `CB2025105` ("Đã thôi việc") | Nút bị vô hiệu hóa hoặc báo "Nhân sự này đã được đánh dấu thôi việc trước đó." (E1); dữ liệu không đổi. |
-| **TC_UC1.33_05** | Nhân sự đang giữ chức vụ Trưởng khoa | Bảng QĐ (R2) | Tiền đề: CB2025101 là Trưởng khoa Khoa CNTT.<br>Như TC_UC1.33_01, với CB2025101. | Ngày thôi việc: `30/09/2026`<br>Lý do: `Nghỉ hưu` | Chặn, báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." (E2); vẫn "Đang công tác", tài khoản "Hoạt động". |
-| **TC_UC1.33_06** | Hủy thao tác tại bước xác nhận | Bảng QĐ (R3) | 1. Chọn "Đánh dấu thôi việc" tại CB2025108, nhập ngày và lý do.<br>2. Chọn "Hủy".<br>3. Mở lại hồ sơ. | Ngày thôi việc: `30/09/2026`<br>Lý do: `Nghỉ việc` | Quay lại danh sách nhân sự (E3); trạng thái, đơn vị, hợp đồng, tài khoản không đổi. |
-| **TC_UC1.33_07** | Ngày hoặc lý do thôi việc không hợp lệ | EP (N1, N2) | Như TC_UC1.33_01, lần lượt nhập dữ liệu dưới đây rồi xác nhận. | Lần 1: Ngày `31/09/2026`, Lý do `Nghỉ việc`<br>Lần 2: Ngày `30/09/2026`, Lý do *(trống)* | Mỗi lần: báo lỗi tại trường sai, không cập nhật trạng thái. |
-| **TC_UC1.33_08** | Luồng A1 nhưng bỏ trống lý do thanh lý | Bảng QĐ (R4), EP (N3) | Như TC_UC1.33_02, để trống lý do thanh lý. | Lý do thanh lý: *(trống)* | Không cho xác nhận, báo thiếu lý do thanh lý; HĐ vẫn "Còn hiệu lực", vẫn "Đang công tác". |
+| **TC_UC1.33_04** | Nhân sự đã thôi việc hoặc đang giữ chức vụ Trưởng khoa | Bảng QĐ (R1, R2) | Tiền đề: CB2025101 là Trưởng khoa Khoa CNTT.<br>1. Tại danh sách, chọn "Đánh dấu thôi việc" tại nhân sự.<br>2. Với Lần 2: nhập ngày, lý do thôi việc, xác nhận. | Lần 1: `CB2025105` ("Đã thôi việc")<br>Lần 2: `CB2025101`, Ngày `30/09/2026`, Lý do `Nghỉ hưu` | Lần 1: nút bị vô hiệu hóa hoặc báo "Nhân sự này đã được đánh dấu thôi việc trước đó." (E1).<br>Lần 2: chặn, báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." (E2); vẫn "Đang công tác", tài khoản "Hoạt động". |
+| **TC_UC1.33_05** | Ngày/lý do thôi việc không hợp lệ hoặc hủy tại bước xác nhận | Bảng QĐ (R3), EP (N1, N2) | 1. Chọn "Đánh dấu thôi việc" tại CB2025108, nhập dữ liệu dưới đây.<br>2. Lần 1, 2: xác nhận; Lần 3: chọn "Hủy".<br>3. Mở lại hồ sơ. | Lần 1: Ngày `31/09/2026`, Lý do `Nghỉ việc`<br>Lần 2: Ngày `30/09/2026`, Lý do *(trống)*<br>Lần 3: Ngày `30/09/2026`, Lý do `Nghỉ việc` | Lần 1, 2: báo lỗi tại trường sai, không cập nhật trạng thái.<br>Lần 3: quay lại danh sách nhân sự (E3).<br>Trạng thái, đơn vị, hợp đồng, tài khoản không đổi. |
 
 
 **1.34. Use Case: Thôi việc nhân sự tự động**
@@ -585,7 +569,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | C2 | – | F | T | T |
 | C3 | – | – | T | F |
 | Hành động | A1 | A1 | A1 | A2 |
-| Ca kiểm thử | TC_08 | TC_06 | TC_07 | TC_05 |
+| Ca kiểm thử | TC_05 | TC_04 | TC_04 | TC_03 |
 
 *Kiểm tra đầy đủ:* R1 = 4, R2 = 2, R3 = 1, R4 = 1 → tổng 8 = 2³.
 
@@ -595,14 +579,11 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
-| **TC_UC1.34_01** | HĐ "Chưa có hiệu lực" tại biên ngày hiệu lực | BVA (h: max, max+) | Tiền đề: CB2025104 có HĐ `HD-3401` "Chưa có hiệu lực".<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem `HD-3401` và hồ sơ CB2025104. | Lần 1: Ngày hiệu lực `25/09/2026` (h = 0)<br>Lần 2: Ngày hiệu lực `26/09/2026` (h = 1) | Lần 1: HĐ và trạng thái HĐ của nhân sự chuyển "Còn hiệu lực". Lần 2: giữ "Chưa có hiệu lực". |
-| **TC_UC1.34_02** | HĐ "Chưa có hiệu lực" đã qua ngày hiệu lực 1 ngày | BVA (h: max-) | Như TC_UC1.34_01. | Ngày hiệu lực: `24/09/2026` (h = −1) | `HD-3401` và trạng thái HĐ của nhân sự chuyển "Còn hiệu lực". |
-| **TC_UC1.34_03** | HĐ còn 30 và 29 ngày thì chuyển chờ gia hạn | BVA (r: max, max-) | Tiền đề: CB2025106 có HĐ `HD-3404` (HĐ 12 tháng) "Còn hiệu lực".<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem `HD-3404` và hồ sơ CB2025106. | Lần 1: hết hạn `25/10/2026` (r = 30)<br>Lần 2: hết hạn `24/10/2026` (r = 29) | Cả hai lần: HĐ và trạng thái HĐ của nhân sự chuyển "Chờ gia hạn"; trạng thái làm việc vẫn "Đang công tác". |
-| **TC_UC1.34_04** | HĐ còn 31 ngày giữ nguyên | BVA (r: max+) | Như TC_UC1.34_03. | Hết hạn: `26/10/2026` (r = 31) | `HD-3404` giữ "Còn hiệu lực"; hồ sơ không đổi. |
-| **TC_UC1.34_05** | Tự động thôi việc khi "Chờ gia hạn" quá hạn | Bảng QĐ (R4) | Tiền đề: CB2025102 "Đang công tác" tại Khoa CNTT; HĐ `HD-3409` "Chờ gia hạn", chưa có HĐ mới.<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem HĐ, hồ sơ, danh sách Khoa CNTT, tài khoản. | Hết hạn: `24/09/2026` (quá hạn 1 ngày) | `HD-3409` "Hết hiệu lực"; CB2025102 "Đã thôi việc", không còn trong Khoa CNTT; tài khoản liên kết "Bị khóa". |
-| **TC_UC1.34_06** | HĐ "Chờ gia hạn" chưa quá hạn | Bảng QĐ (R2) | Như TC_UC1.34_05, với ngày hết hạn khác. | Hết hạn: `25/09/2026` (đúng ngày D) | HĐ giữ "Chờ gia hạn"; CB2025102 vẫn "Đang công tác", tài khoản "Hoạt động". |
-| **TC_UC1.34_07** | Quá hạn nhưng đã có HĐ gia hạn | Bảng QĐ (R3) | Tiền đề: như TC_UC1.34_05, thêm HĐ mới `HD-3411N` "Chưa có hiệu lực" từ `01/10/2026`.<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem hồ sơ CB2025102 và `HD-3411N`. | Hết hạn HĐ cũ: `24/09/2026`<br>HĐ mới: `HD-3411N` | CB2025102 không bị thôi việc, vẫn thuộc Khoa CNTT, tài khoản "Hoạt động"; `HD-3411N` vẫn "Chưa có hiệu lực". |
-| **TC_UC1.34_08** | Không xử lý lại HĐ "Hết hiệu lực" | Bảng QĐ (R1) | Tiền đề: CB2025105 "Đã thôi việc" ngày 20/08/2026, HĐ `HD-3414` "Hết hiệu lực".<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem HĐ, hồ sơ và lịch sử CB2025105. | Hết hạn: `15/08/2026` | Không thay đổi: HĐ vẫn "Hết hiệu lực", ngày thôi việc vẫn 20/08/2026, không phát sinh lịch sử mới. |
+| **TC_UC1.34_01** | HĐ "Chưa có hiệu lực" tại biên ngày hiệu lực | BVA (h: max-, max, max+) | Tiền đề: CB2025104 có HĐ `HD-3401` "Chưa có hiệu lực".<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem `HD-3401` và hồ sơ CB2025104. | Lần 1: Ngày hiệu lực `24/09/2026` (h = −1)<br>Lần 2: Ngày hiệu lực `25/09/2026` (h = 0)<br>Lần 3: Ngày hiệu lực `26/09/2026` (h = 1) | Lần 1, 2: HĐ và trạng thái HĐ của nhân sự chuyển "Còn hiệu lực". Lần 3: giữ "Chưa có hiệu lực". |
+| **TC_UC1.34_02** | HĐ "Còn hiệu lực" tại biên thời gian chờ gia hạn | BVA (r: max-, max, max+) | Tiền đề: CB2025106 có HĐ `HD-3404` (HĐ 12 tháng) "Còn hiệu lực".<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem `HD-3404` và hồ sơ CB2025106. | Lần 1: hết hạn `24/10/2026` (r = 29)<br>Lần 2: hết hạn `25/10/2026` (r = 30)<br>Lần 3: hết hạn `26/10/2026` (r = 31) | Lần 1, 2: HĐ và trạng thái HĐ của nhân sự chuyển "Chờ gia hạn"; trạng thái làm việc vẫn "Đang công tác". Lần 3: `HD-3404` giữ "Còn hiệu lực"; hồ sơ không đổi. |
+| **TC_UC1.34_03** | Tự động thôi việc khi "Chờ gia hạn" quá hạn | Bảng QĐ (R4) | Tiền đề: CB2025102 "Đang công tác" tại Khoa CNTT; HĐ `HD-3409` "Chờ gia hạn", chưa có HĐ mới.<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem HĐ, hồ sơ, danh sách Khoa CNTT, tài khoản. | Hết hạn: `24/09/2026` (quá hạn 1 ngày) | `HD-3409` "Hết hiệu lực"; CB2025102 "Đã thôi việc", không còn trong Khoa CNTT; tài khoản liên kết "Bị khóa". |
+| **TC_UC1.34_04** | HĐ "Chờ gia hạn" chưa quá hạn hoặc đã có HĐ gia hạn | Bảng QĐ (R2, R3) | Tiền đề: như TC_UC1.34_03; Lần 2 thêm HĐ mới `HD-3411N` "Chưa có hiệu lực" từ `01/10/2026`.<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem HĐ, hồ sơ CB2025102 và tài khoản. | Lần 1: hết hạn `25/09/2026` (đúng ngày D), chưa có HĐ mới<br>Lần 2: hết hạn HĐ cũ `24/09/2026`, có `HD-3411N` | Lần 1: HĐ giữ "Chờ gia hạn".<br>Lần 2: `HD-3411N` vẫn "Chưa có hiệu lực".<br>Cả hai lần: CB2025102 không bị thôi việc, vẫn thuộc Khoa CNTT, tài khoản "Hoạt động". |
+| **TC_UC1.34_05** | Không xử lý lại HĐ "Hết hiệu lực" | Bảng QĐ (R1) | Tiền đề: CB2025105 "Đã thôi việc" ngày 20/08/2026, HĐ `HD-3414` "Hết hiệu lực".<br>1. Kích hoạt tác vụ định kỳ.<br>2. Xem HĐ, hồ sơ và lịch sử CB2025105. | Hết hạn: `15/08/2026` | Không thay đổi: HĐ vẫn "Hết hiệu lực", ngày thôi việc vẫn 20/08/2026, không phát sinh lịch sử mới. |
 
 
 **1.35. Use Case: Xem Chi tiết thông tin hồ sơ nhân sự**
@@ -668,12 +649,9 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
-| **TC_UC1.35_01** | Phòng TCCB xem chi tiết hồ sơ đầy đủ | EP (V1, V3, V7) | Tiền đề: cấu hình Khen thưởng/Kỷ luật "Hiện".<br>1. Tại danh sách, nhấn "Xem chi tiết" tại CB2025101.<br>2. Lần lượt mở 7 tab, thử sửa một giá trị. | Nhân sự: `CB2025101` | Màn hình chỉ đọc, không sửa được; đủ 7 tab, dữ liệu khớp đã lưu (2 bằng cấp, 1 chứng chỉ, PGS, Trưởng khoa, 1 HĐ "Còn hiệu lực", 1 khen thưởng, 1 kỷ luật). |
+| **TC_UC1.35_01** | Phòng TCCB xem chi tiết hồ sơ đầy đủ, tab Khen thưởng/Kỷ luật theo cấu hình | EP (V1, V3, V7, V8) | 1. Đặt cấu hình Khen thưởng/Kỷ luật, tại danh sách nhấn "Xem chi tiết" tại CB2025101.<br>2. Lần lượt mở các tab, thử sửa một giá trị. | Nhân sự: `CB2025101`<br>Lần 1: cấu hình `Hiện`<br>Lần 2: cấu hình `Ẩn` | Màn hình chỉ đọc, không sửa được.<br>Lần 1: đủ 7 tab, dữ liệu khớp đã lưu (2 bằng cấp, 1 chứng chỉ, PGS, Trưởng khoa, 1 HĐ "Còn hiệu lực", 1 khen thưởng, 1 kỷ luật).<br>Lần 2: tab "Khen thưởng/Kỷ luật" bị ẩn. |
 | **TC_UC1.35_02** | Phòng TCKT xem hồ sơ người nước ngoài | EP (V2, V4) | Tiền đề: đăng nhập vai trò Phòng TCKT.<br>1. Nhấn "Xem chi tiết" tại CB2025109.<br>2. Xem tab "Thông tin chung", mở file GPLĐ. | Nhân sự: `CB2025109`<br>Visa: `VN2026888`<br>File: `gpld_smith.pdf` | Hiển thị Visa, Hộ chiếu, GPLĐ cùng ngày hết hạn; file `gpld_smith.pdf` mở được; chế độ chỉ đọc. |
-| **TC_UC1.35_03** | Xem hồ sơ nhân sự đã thôi việc | EP (V5) | 1. Nhấn "Xem chi tiết" tại CB2025105.<br>2. Xem trạng thái, tab "Trình độ & Chức danh", tab "Hợp đồng". | Nhân sự: `CB2025105` | Vẫn xem được; trạng thái "Đã thôi việc", không có đơn vị công tác, HĐ "Hết hiệu lực". |
-| **TC_UC1.35_04** | Xem hồ sơ "Đang chờ xét", chưa có hợp đồng | EP (V6) | 1. Nhấn "Xem chi tiết" tại CB2025104.<br>2. Xem tab "Hợp đồng". | Nhân sự: `CB2025104` | Hiển thị "Đang chờ xét", chưa có đơn vị; tab "Hợp đồng" trống, không báo lỗi. |
-| **TC_UC1.35_05** | Xem hồ sơ không tồn tại | EP (N1) | 1. Truy cập trực tiếp URL chi tiết với mã không tồn tại. | URL: `/ho-so/CB2099999` | Không hiển thị được thông tin hồ sơ (điều kiện thất bại); báo không tìm thấy hồ sơ. |
-| **TC_UC1.35_06** | Tab Khen thưởng/Kỷ luật theo cấu hình ẩn/hiện | EP (V7, V8) | Tiền đề: đăng nhập vai trò Phòng TCKT.<br>1. Đặt cấu hình, mở chi tiết CB2025101.<br>2. Tìm tab "Khen thưởng/Kỷ luật". | Lần 1: cấu hình `Hiện`<br>Lần 2: cấu hình `Ẩn` | Lần 1: tab hiển thị 1 khen thưởng, 1 kỷ luật. Lần 2: tab bị ẩn. |
-| **TC_UC1.35_07** | Thời gian hiển thị với 1 và 10 người dùng | BVA (min, max) | 1. Dùng công cụ tải (JMeter) mô phỏng N người cùng mở chi tiết CB2025101.<br>2. Ghi thời gian lớn nhất đến khi hiển thị hoàn chỉnh. | Lần 1: N = `1`<br>Lần 2: N = `10` | Cả hai lần: mọi yêu cầu hiển thị hoàn chỉnh ≤ 5 giây, đúng dữ liệu. |
-| **TC_UC1.35_08** | Thời gian hiển thị với 9 và 11 người dùng | BVA (max-, max+) | Như TC_UC1.35_07. | Lần 1: N = `9`<br>Lần 2: N = `11` | Lần 1: ≤ 5 giây. Lần 2: ngoài phạm vi yêu cầu, chỉ ghi nhận thời gian; hệ thống không lỗi, trả đúng dữ liệu. |
+| **TC_UC1.35_03** | Xem hồ sơ đã thôi việc hoặc "Đang chờ xét" chưa có hợp đồng | EP (V5, V6) | 1. Nhấn "Xem chi tiết" tại nhân sự.<br>2. Xem trạng thái, tab "Trình độ & Chức danh", tab "Hợp đồng". | Lần 1: `CB2025105` (Đã thôi việc)<br>Lần 2: `CB2025104` (Đang chờ xét) | Lần 1: vẫn xem được; trạng thái "Đã thôi việc", không có đơn vị công tác, HĐ "Hết hiệu lực".<br>Lần 2: hiển thị "Đang chờ xét", chưa có đơn vị; tab "Hợp đồng" trống, không báo lỗi. |
+| **TC_UC1.35_04** | Xem hồ sơ không tồn tại | EP (N1) | 1. Truy cập trực tiếp URL chi tiết với mã không tồn tại. | URL: `/ho-so/CB2099999` | Không hiển thị được thông tin hồ sơ (điều kiện thất bại); báo không tìm thấy hồ sơ. |
+| **TC_UC1.35_05** | Thời gian hiển thị theo số người dùng đồng thời | BVA (min, max-, max, max+) | 1. Dùng công cụ tải (JMeter) mô phỏng N người cùng mở chi tiết CB2025101.<br>2. Ghi thời gian lớn nhất đến khi hiển thị hoàn chỉnh. | Lần 1: N = `1`, `9`, `10`<br>Lần 2: N = `11` | Lần 1: với mỗi N, mọi yêu cầu hiển thị hoàn chỉnh ≤ 5 giây, đúng dữ liệu. Lần 2: ngoài phạm vi yêu cầu, chỉ ghi nhận thời gian; hệ thống không lỗi, trả đúng dữ liệu. |
 

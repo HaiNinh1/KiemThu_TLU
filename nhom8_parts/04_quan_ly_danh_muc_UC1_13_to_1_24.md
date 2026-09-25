@@ -53,7 +53,7 @@
 | T3 | Đang sử dụng | "Thay đổi trạng thái" → Hủy (E1) | Đang sử dụng |
 | T4 | Ngừng sử dụng | "Thay đổi trạng thái" → Hủy (E1) | Ngừng sử dụng |
 
-Phủ mọi chuyển hợp lệ: T1 – TC_01, TC_02; T2 – TC_04; T3 – TC_05; T4 – TC_06.
+Phủ mọi chuyển hợp lệ: T1 – TC_01, TC_02; T2 – TC_04; T3, T4 – TC_05.
 
 | Điều kiện | Lớp hợp lệ |
 | :--- | :--- |
@@ -69,6 +69,5 @@ Phủ mọi chuyển hợp lệ: T1 – TC_01, TC_02; T2 – TC_04; T3 – TC_05
 | **TC_UC1.22_02** | Ngừng sử dụng loại hợp đồng đang được dùng | Chuyển trạng thái (T1), EP (V2) | 1. Như TC_UC1.22_01 với L1.<br>2. Mở chi tiết `HĐ-2025-102`. | Danh mục: `Hợp đồng xác định thời hạn`<br>Hợp đồng: `HĐ-2025-102` | L1 "Ngừng sử dụng", hiển thị khác loại đang sử dụng; `HĐ-2025-102` giữ nguyên loại L1 và trạng thái "Còn hiệu lực". |
 | **TC_UC1.22_03** | Loại "Ngừng sử dụng" không được chọn khi tạo hợp đồng | Chuyển trạng thái (hậu điều kiện T1) | Tiền đề: đã thực hiện TC_UC1.22_01.<br>1. Vào chức năng thêm mới hợp đồng (UC 1.25).<br>2. Mở danh sách chọn Loại hợp đồng. | Mã nhân sự: `CB2026101` ("Chưa hợp đồng") | Danh sách chọn có L1, không có L2 "Hợp đồng ngắn hạn" và L3 "Hợp đồng thời vụ". |
 | **TC_UC1.22_04** | Kích hoạt lại loại hợp đồng đang "Ngừng sử dụng" | Chuyển trạng thái (T2) | 1. Chọn L3, chọn "Thay đổi trạng thái".<br>2. Xác nhận.<br>3. Mở danh sách chọn Loại hợp đồng ở UC 1.25. | Danh mục: `Hợp đồng thời vụ` | Hộp thoại hỏi chuyển sang "Đang sử dụng"; L3 "Đang sử dụng", báo cập nhật thành công; L3 có lại trong danh sách chọn. |
-| **TC_UC1.22_05** | Hủy khi danh mục đang "Đang sử dụng" | Chuyển trạng thái (T3) | 1. Chọn L1, chọn "Thay đổi trạng thái".<br>2. Chọn "Hủy" tại hộp thoại. | Danh mục: `Hợp đồng xác định thời hạn` | Đóng hộp thoại, quay lại danh sách (E1); L1 vẫn "Đang sử dụng", không ghi lịch sử. |
-| **TC_UC1.22_06** | Hủy khi danh mục đang "Ngừng sử dụng" | Chuyển trạng thái (T4) | Như TC_UC1.22_05 với L3. | Danh mục: `Hợp đồng thời vụ` | Đóng hộp thoại, quay lại danh sách (E1); L3 vẫn "Ngừng sử dụng", không ghi lịch sử. |
+| **TC_UC1.22_05** | Hủy thao tác thay đổi trạng thái | Chuyển trạng thái (T3, T4) | 1. Chọn danh mục, chọn "Thay đổi trạng thái".<br>2. Chọn "Hủy" tại hộp thoại. | Lần 1: `Hợp đồng xác định thời hạn` (Đang sử dụng)<br>Lần 2: `Hợp đồng thời vụ` (Ngừng sử dụng) | Mỗi lần đóng hộp thoại, quay lại danh sách (E1); danh mục giữ nguyên trạng thái (L1 "Đang sử dụng", L3 "Ngừng sử dụng"), không ghi lịch sử. |
 
