@@ -41,8 +41,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.22: THAY ĐỔI TRẠNG THÁI DANH MỤC LOẠI HỢP ĐỒNG
 
-*Phụ trách: Ngô Đức Nam Khánh (2351060452)*  
-*Kỹ thuật áp dụng: Sơ đồ chuyển trạng thái, Phân vùng tương đương (EP)*
+*Phụ trách: Ngô Đức Nam Khánh (2351060452)*
 
 **a) Bảng chuyển trạng thái và phân vùng**
 
@@ -60,8 +59,6 @@ Phủ mọi chuyển hợp lệ: T1 – TC_01, TC_02; T2 – TC_04; T3, T4 – T
 | Loại hợp đồng đã được dùng trong hợp đồng lao động | V1: Chưa được dùng; V2: Đã được dùng (hợp đồng cũ phải giữ nguyên, loại hợp đồng hiển thị khác) |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; L1 "Hợp đồng xác định thời hạn" (Đang sử dụng, đã dùng trong `HĐ-2025-102` còn hiệu lực đến 10/10/2026), L2 "Hợp đồng ngắn hạn" (Đang sử dụng, chưa dùng), L3 "Hợp đồng thời vụ" (Ngừng sử dụng, chưa dùng).
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |

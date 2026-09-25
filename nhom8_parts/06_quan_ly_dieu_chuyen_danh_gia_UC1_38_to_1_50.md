@@ -47,8 +47,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.38: BỔ NHIỆM VÀ ĐIỀU CHUYỂN NHÂN SỰ CHO ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Phụ trách: Nguyễn Hải Ninh (2351170609)*  
-*Kỹ thuật áp dụng: Phân vùng tương đương (EP), Phân tích giá trị biên (BVA)*
+*Phụ trách: Nguyễn Hải Ninh (2351170609)*
 
 **a) Phân vùng tương đương và giá trị biên**
 
@@ -68,8 +67,6 @@ Biên của Ngày bắt đầu (ngày hiện tại D = 25/09/2026, không có gi
 | Kết quả | E1 | Chấp nhận | Chấp nhận | Chấp nhận |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; ngày hiện tại 25/09/2026; "Khoa CNTT" và "Khoa Kinh tế" đang hoạt động, "Khoa CNTT" chưa có Trưởng khoa; "Trung tâm Tin học" đã "Giải thể", "Phòng Quản trị" đã "Sáp nhập".
 
 *Giả định:* Nhân sự có HĐ "Chờ gia hạn" được hiển thị và bổ nhiệm như HĐ "Còn hiệu lực" (theo điều kiện tiên quyết).
 
@@ -118,8 +115,7 @@ Biên của Ngày bắt đầu (ngày hiện tại D = 25/09/2026, không có gi
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.39: BÃI NHIỆM NHÂN SỰ KHỎI ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Phụ trách: Nguyễn Hải Ninh (2351170609)*  
-*Kỹ thuật áp dụng: Sơ đồ chuyển trạng thái, Phân vùng tương đương (EP)*
+*Phụ trách: Nguyễn Hải Ninh (2351170609)*
 
 **a) Chuyển trạng thái làm việc của nhân sự và phân vùng tương đương**
 
@@ -138,8 +134,6 @@ Biên của Ngày bắt đầu (ngày hiện tại D = 25/09/2026, không có gi
 | Thao tác xác nhận | V4: Xác nhận; V5: Hủy | — |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; "Khoa CNTT" đang hoạt động, có "Nguyễn Văn An" (`CB2026001`, không chức vụ, "Đang công tác") và "Lê Thị Hoa" (Trưởng khoa); "Trung tâm Tin học" đã "Giải thể", "Phòng Quản trị" đã "Sáp nhập".
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -202,8 +196,7 @@ Biên của Ngày bắt đầu (ngày hiện tại D = 25/09/2026, không có gi
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.40: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ
 
-*Phụ trách: Ngô Đức Nam Khánh (2351060452)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân vùng tương đương (EP)*
+*Phụ trách: Ngô Đức Nam Khánh (2351060452)*
 
 **a) Bảng quyết định và phân vùng tương đương**
 
@@ -226,8 +219,6 @@ Biên của Ngày bắt đầu (ngày hiện tại D = 25/09/2026, không có gi
 | Số tiền thưởng (chỉ Khen thưởng, "nếu có") | V3: Có nhập; V4: Để trống | — |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; có nhân sự CB2026001 "Đang công tác", CB2026002 "Đang chờ xét", CB2026099 "Đã thôi việc".
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |

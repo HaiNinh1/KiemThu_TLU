@@ -54,8 +54,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.1: ĐĂNG NHẬP
 
-*Phụ trách: Nguyễn Hồng Phúc (2351170611)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân vùng tương đương (EP)*
+*Phụ trách: Nguyễn Hồng Phúc (2351170611)*
 
 **a) Phân vùng tương đương và bảng quyết định**
 
@@ -79,8 +78,6 @@
 *Kiểm tra đầy đủ:* R1 = 4, R2 = 2, R3 = 1, R4 = 1 → tổng 8 = 2³.
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Chưa có phiên đăng nhập; CSDL có các tài khoản `CB001` (Quản trị viên, `Admin@2026`), `CB002` (Phòng TCCB, `Tccb@2026`), `CB004` (Cán bộ nhân sự, `Canbo@2026`) đang hoạt động và `CB005` (Cán bộ nhân sự, `Khoa@2026`) bị khóa.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -135,8 +132,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.3: ĐỔI MẬT KHẨU
 
-*Phụ trách: Nguyễn Hồng Phúc (2351170611)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân tích giá trị biên (BVA)*
+*Phụ trách: Nguyễn Hồng Phúc (2351170611)*
 
 **a) Bảng quyết định và giá trị biên độ dài Mật khẩu mới**
 
@@ -161,8 +157,6 @@
 **b) Bảng ca kiểm thử**
 
 *Giả định:* Quy tắc bảo mật là dài 8–20 ký tự và có ít nhất 1 ký tự đặc biệt.
-
-*Điều kiện chung:* Đăng nhập bằng `CB004` (Cán bộ nhân sự), mật khẩu hiện tại `Canbo@2026`; đang ở biểu mẫu "Đổi mật khẩu".
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -222,8 +216,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG
 
-*Phụ trách: Nguyễn Hồng Phúc (2351170611)*  
-*Kỹ thuật áp dụng: Phân vùng tương đương (EP), Bảng quyết định*
+*Phụ trách: Nguyễn Hồng Phúc (2351170611)*
 
 **a) Phân vùng tương đương và bảng quyết định**
 
@@ -246,8 +239,6 @@
 *Kiểm tra đầy đủ:* R1 = 2, R2 = 1, R3 = 1 → tổng 4 = 2².
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập bằng `CB001` (Quản trị viên), đang ở biểu mẫu "Thêm mới"; hồ sơ `CB010` (Đỗ Văn Long) chưa có tài khoản; Email `binh.tt@tlu.edu.vn` đã thuộc tài khoản `CB002`.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -299,8 +290,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.7: THAY ĐỔI TRẠNG THÁI CHO TÀI KHOẢN NGƯỜI DÙNG
 
-*Phụ trách: Nguyễn Hồng Phúc (2351170611)*  
-*Kỹ thuật áp dụng: Sơ đồ chuyển trạng thái, Bảng quyết định*
+*Phụ trách: Nguyễn Hồng Phúc (2351170611)*
 
 **a) Bảng chuyển trạng thái và bảng quyết định**
 
@@ -325,8 +315,6 @@
 *Kiểm tra đầy đủ:* R1 = 1, R2 = 1, R3 = 2 → tổng 4 = 2² (tổ hợp C1 = F, C2 = T không xảy ra vì tài khoản bị khóa không đăng nhập được).
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập bằng `CB001` (Quản trị viên), đang ở danh sách tài khoản; `CB004` (`Canbo@2026`) đang hoạt động, `CB005` (`Khoa@2026`) bị khóa.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -401,8 +389,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.8: TẠO MỚI ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Phụ trách: Nguyễn Hải Ninh (2351170609)*  
-*Kỹ thuật áp dụng: Phân vùng tương đương (EP)*
+*Phụ trách: Nguyễn Hải Ninh (2351170609)*
 
 **a) Phân vùng tương đương các điều kiện đầu vào**
 
@@ -418,8 +405,6 @@
 *EP yếu = max(2, 3, 2, 4, 2, 2) = 4 ca; do kiểm tra đơn vị cha (bước 3) chặn trước biểu mẫu nên các lớp không hợp lệ được kiểm tra riêng theo từng nhóm điều kiện bên dưới.*
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; "Trường Đại học Thủy Lợi" và "Khoa CNTT" đang hoạt động; "Trung tâm Tin học" đã "Giải thể", "Phòng Quản trị" đã "Sáp nhập"; mã `CNTT` đã tồn tại.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -491,8 +476,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.10: GIẢI THỂ ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Phụ trách: Nguyễn Hải Ninh (2351170609)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân vùng tương đương (EP)*
+*Phụ trách: Nguyễn Hải Ninh (2351170609)*
 
 **a) Bảng quyết định**
 
@@ -513,8 +497,6 @@
 *EP cho C2:* hợp lệ P1 không có con, P2 Tùy chọn A, P3 Tùy chọn B có đơn vị cha mới; không hợp lệ P4 Tùy chọn B chưa chọn đơn vị cha mới.
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; "Khoa Môi trường" đang hoạt động, có 2 đơn vị con "Bộ môn Kỹ thuật môi trường", "Bộ môn Quản lý môi trường"; "Trung tâm Tin học" đã "Giải thể", "Phòng Quản trị" đã "Sáp nhập". Dữ liệu giải thể hợp lệ (D): Ngày hiệu lực `01/10/2026`, Số QĐ `125/QĐ-ĐHTL`, Ngày QĐ `25/09/2026`, File `QD125.pdf`, Lý do `Tái cơ cấu`.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -581,8 +563,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Phụ trách: Nguyễn Hải Ninh (2351170609)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân vùng tương đương (EP)*
+*Phụ trách: Nguyễn Hải Ninh (2351170609)*
 
 **a) Bảng quyết định**
 
@@ -602,8 +583,6 @@
 *EP cho C2:* mỗi trường bắt buộc có lớp hợp lệ (có nhập, đúng định dạng) và lớp không hợp lệ (để trống; riêng Ngày hiệu lực thêm lớp sai định dạng, File thêm lớp chưa đính kèm).
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; "Phòng Hành chính" đang hoạt động. Dữ liệu sáp nhập hợp lệ (D): Ngày hiệu lực `01/10/2026`, Số QĐ `130/QĐ-ĐHTL`, Ngày QĐ `25/09/2026`, File `QD130.pdf`, Lý do `Tinh gọn bộ máy`, Đơn vị nhận `Phòng Hành chính`.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -663,8 +642,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.13: THÊM MỚI DANH MỤC HỆ SỐ LƯƠNG
 
-*Phụ trách: Nguyễn Hồng Phúc (2351170611)*  
-*Kỹ thuật áp dụng: Phân vùng tương đương (EP), Phân tích giá trị biên (BVA)*
+*Phụ trách: Nguyễn Hồng Phúc (2351170611)*
 
 **a) Phân vùng tương đương và giá trị biên**
 
@@ -681,8 +659,6 @@ Hệ số lương chỉ có biên dưới 0 ("không được nhỏ hơn 0"), đ
 | Hệ số lương | `-0.01` | `0.00` | `0.01` | `5.00` |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; danh mục có sẵn ngạch Giảng viên (V.07.01.03) bậc 1 (2.34), bậc 2 (2.67) và ngạch Giảng viên chính (V.07.01.02) chỉ có bậc 5 (5.76).
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |

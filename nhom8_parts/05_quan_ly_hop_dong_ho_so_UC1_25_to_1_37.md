@@ -62,8 +62,7 @@
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG
 
-*Phụ trách: Ngô Đức Nam Khánh (2351060452)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân tích giá trị biên (BVA)*
+*Phụ trách: Ngô Đức Nam Khánh (2351060452)*
 
 **a) Bảng quyết định và giá trị biên**
 
@@ -90,8 +89,6 @@ BVA cho thời hạn hợp đồng mới của loại L1 (min 12, max 36 tháng)
 | Ngày hết hạn | 10/09/2027 | 10/10/2027 | 10/11/2027 | 10/10/2028 | 10/09/2029 | 10/10/2029 | 10/11/2029 |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; ngày hiện tại 25/09/2026; loại L1 "Hợp đồng xác định thời hạn" (12 / 36 tháng, gia hạn tối đa 1 lần, chờ gia hạn 30 ngày), L2 "Hợp đồng ngắn hạn" (1 / 11 tháng) đang sử dụng.
 
 *Giả định:* thời hạn N tháng có Ngày hết hạn = Ngày hiệu lực + N tháng − 1 ngày; số lần ký tối đa = 1 + số lần gia hạn tối đa (L1: 2 lần).
 
@@ -144,8 +141,7 @@ BVA cho thời hạn hợp đồng mới của loại L1 (min 12, max 36 tháng)
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC
 
-*Phụ trách: Ngô Đức Nam Khánh (2351060452)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân tích giá trị biên (BVA)*
+*Phụ trách: Ngô Đức Nam Khánh (2351060452)*
 
 **a) Bảng quyết định và giá trị biên**
 
@@ -171,8 +167,6 @@ Ngày hiệu lực sau khi sửa phải lớn hơn ngày hiện tại (25/09/202
 | Ngày hiệu lực | `25/09/2026` | `26/09/2026` | `27/09/2026` | `01/10/2026` |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; ngày hiện tại 25/09/2026; nhân sự CB2026020 có HĐ `HD-2026-050` "Chưa có hiệu lực" (01/10/2026 – 30/09/2028), được khôi phục về dữ liệu gốc trước mỗi ca.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -227,8 +221,7 @@ Ngày hiệu lực sau khi sửa phải lớn hơn ngày hiện tại (25/09/202
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.28: CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG TRƯỚC HẠN
 
-*Phụ trách: Ngô Đức Nam Khánh (2351060452)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Sơ đồ chuyển trạng thái*
+*Phụ trách: Ngô Đức Nam Khánh (2351060452)*
 
 **a) Bảng quyết định và bảng chuyển trạng thái**
 
@@ -257,8 +250,6 @@ Ngày hiệu lực sau khi sửa phải lớn hơn ngày hiện tại (25/09/202
 Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 → T5).
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; ngày hiện tại 25/09/2026; nhân sự CB2026010 có HĐ `HD-2025-017` "Còn hiệu lực" (01/01/2025 – 31/12/2027) và không có HĐ còn hiệu lực nào khác.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -301,8 +292,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.29: TÌM KIẾM HỒ SƠ NHÂN SỰ
 
-*Phụ trách: Ngô Quang Tùng (2351170631)*  
-*Kỹ thuật áp dụng: Phân vùng tương đương (EP)*
+*Phụ trách: Ngô Quang Tùng (2351170631)*
 
 **a) Phân vùng tương đương**
 
@@ -314,8 +304,6 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 *Số ca EP yếu:* max(7, 2) = 7 bộ dữ liệu, mỗi lớp của từ khóa một bộ; gộp thành 5 ca (TC_03 gồm V3, V4; TC_05 gồm N1, V6).
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB (trừ khi ghi khác); CSDL có 9 hồ sơ CB2025101 → CB2025109, trong đó CB2025101 Nguyễn Văn An (SĐT 0912345678), CB2025103 Lê Văn Cường (CCCD 034088034567), CB2025104 Phạm Thị Dung, CB2025105 Hoàng Văn Em (Đã thôi việc).
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -383,8 +371,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.31: THÊM MỚI HỒ SƠ NHÂN SỰ
 
-*Phụ trách: Ngô Quang Tùng (2351170631)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân vùng tương đương (EP)*
+*Phụ trách: Ngô Quang Tùng (2351170631)*
 
 **a) Bảng quyết định (luồng chính, người nước ngoài)**
 
@@ -409,8 +396,6 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | Dữ liệu từng dòng | V2: Đủ trường bắt buộc, hợp lệ logic | N2: Thiếu trường bắt buộc hoặc sai logic ở ít nhất 1 dòng |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; mẫu mã đang áp dụng `CB` + năm + 3 chữ số, mã lớn nhất năm 2026 là CB2026014; chưa có hồ sơ CCCD `001085012399`.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -469,8 +454,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.33: ĐÁNH DẤU THÔI VIỆC NHÂN SỰ
 
-*Phụ trách: Ngô Quang Tùng (2351170631)*  
-*Kỹ thuật áp dụng: Bảng quyết định, Phân vùng tương đương (EP)*
+*Phụ trách: Ngô Quang Tùng (2351170631)*
 
 **a) Bảng quyết định**
 
@@ -497,8 +481,6 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | Lý do thanh lý hợp đồng (chỉ ở A1) | V3: Có nhập | N3: Để trống |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB; tài khoản liên kết của các nhân sự đang "Hoạt động" (trừ CB2025105); ngày hiện tại 25/09/2026.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -546,8 +528,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.34: THÔI VIỆC NHÂN SỰ TỰ ĐỘNG
 
-*Phụ trách: Ngô Quang Tùng (2351170631)*  
-*Kỹ thuật áp dụng: Phân tích giá trị biên (BVA), Bảng quyết định*
+*Phụ trách: Ngô Quang Tùng (2351170631)*
 
 **a) Phân tích giá trị biên và bảng quyết định**
 
@@ -574,8 +555,6 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 *Kiểm tra đầy đủ:* R1 = 4, R2 = 2, R3 = 1, R4 = 1 → tổng 8 = 2³.
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Ngày hệ thống D = 25/09/2026; mỗi ca thiết lập hợp đồng cần kiểm tra rồi kích hoạt thủ công tác vụ định kỳ trên môi trường kiểm thử.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -626,8 +605,7 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 
 ### BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1.35: XEM CHI TIẾT THÔNG TIN HỒ SƠ NHÂN SỰ
 
-*Phụ trách: Ngô Quang Tùng (2351170631)*  
-*Kỹ thuật áp dụng: Phân vùng tương đương (EP), Phân tích giá trị biên (BVA)*
+*Phụ trách: Ngô Quang Tùng (2351170631)*
 
 **a) Phân vùng tương đương và giá trị biên**
 
@@ -644,8 +622,6 @@ Phủ đủ 2 chuyển hợp lệ (T1, T2) và 3 chuyển không hợp lệ (T3 
 | N | 1 | 9 | 10 | 11 |
 
 **b) Bảng ca kiểm thử**
-
-*Điều kiện chung:* Đăng nhập vai trò Phòng TCCB (trừ khi ghi khác); CB2025101 có đủ dữ liệu ở mọi tab (2 bằng cấp, 1 chứng chỉ, 1 HĐ "Còn hiệu lực", 1 khen thưởng, 1 kỷ luật); CB2025109 là người nước ngoài.
 
 | Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
