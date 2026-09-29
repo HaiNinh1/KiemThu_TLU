@@ -317,6 +317,8 @@ C3: 6/6 giá trị điều kiện con ⇒ **100%**. Bộ này cũng phủ đủ 
 
 ## 4. Hàm `calFactorial` — mục "Bài tập 1 — hàm calFactorial (slide 107)", dòng 826–839
 
+> Lời giải theo **đúng cách GV chữa trên lớp**: mỗi câu lệnh một đỉnh (không gộp), đỉnh `while` là đỉnh rỗng `Null`, bảng p-use chỉ ghi các cạnh có điều kiện. Xem quy tắc ở `SKILL.md` mục B.4.
+
 ```c
 int calFactorial (int n){
     int result = 1;
@@ -333,94 +335,93 @@ int calFactorial (int n){
 
 | Biến | def | c-use | p-use |
 |---|---|---|---|
-| `n` | tham số (đầu hàm) | — | `while (i <= n)` |
-| `result` | `result = 1`; `result = result*i` | `result = result*i`; `return result` | — |
-| `i` | `i = 1`; `i++` | `result = result*i`; `i++` | `while (i <= n)` |
+| `n` | tham số `int n` | — | `while (i <= n)` |
+| `result` | `int result = 1;` · `result = result*i;` | `result = result*i;` · `return result;` | — |
+| `i` | `int i = 1;` · `i++;` | `result = result*i;` · `i++;` | `while (i <= n)` |
 
 ### 4.2. Đồ thị dòng dữ liệu
 
-Đánh số theo cách slide làm với `ReturnAverage` (đỉnh 1 = def tham số, đỉnh 2 = khởi tạo):
-
 | Đỉnh | Câu lệnh |
 |---|---|
-| 1 | `int calFactorial(int n)` — def tham số `n` |
-| 2 | `int result = 1; int i = 1;` |
-| 3 | `while (i <= n)` — điểm quyết định |
-| 4 | `result = result*i; i++;` |
-| 5 | `return result;` |
+| 1 | `n` — def tham số |
+| 2 | `int result = 1;` |
+| 3 | `int i = 1;` |
+| 4 | `Null` — đỉnh của `while (i <= n)` |
+| 5 | `result = result*i;` |
+| 6 | `i++;` |
+| 7 | `return result;` |
 
 ```mermaid
 flowchart TD
-    n1((1)) -->|True| n2[2]
-    n2 -->|True| n3{3}
-    n3 -->|"(i <= n)"| n4[4]
-    n4 -->|True| n3
-    n3 -->|"~(i <= n)"| n5(((5)))
+    n1["1: n"] --> n2["2: result = 1"]
+    n2 --> n3["3: i = 1"]
+    n3 --> n4{"4: Null"}
+    n4 -->|"(i <= n)"| n5["5: result = result*i"]
+    n5 --> n6["6: i++"]
+    n6 --> n4
+    n4 -->|"~(i <= n)"| n7(["7: return result"])
 ```
 
-Cạnh: `1→2, 2→3, 3→4, 4→3, 3→5`.
+Cạnh: `1→2, 2→3, 3→4, 4→5 (i<=n), 5→6, 6→4, 4→7 ~(i<=n)`.
 
 **Bảng 1 — def() và c-use() của các đỉnh:**
 
 | Đỉnh i | def(i) | c-use(i) |
 |---|---|---|
 | 1 | {n} | {} |
-| 2 | {result, i} | {} |
-| 3 | {} | {} |
-| 4 | {result, i} | {result, i} |
-| 5 | {} | {result} |
+| 2 | {result} | {} |
+| 3 | {i} | {} |
+| 4 | {} | {} |
+| 5 | {result} | {result, i} |
+| 6 | {i} | {i} |
+| 7 | {} | {result} |
 
-**Bảng 2 — các điều kiện và p-use() của các cạnh:**
+**Bảng 2 — điều kiện và p-use() của các cạnh** (các cạnh còn lại là `True`, p-use `{}`):
 
-| (i, j) | Điều kiện tại cạnh (i, j) | p-use(i, j) |
+| Cạnh | Điều kiện | p-use |
 |---|---|---|
-| (1, 2) | True | {} |
-| (2, 3) | True | {} |
-| (3, 4) | `(i <= n)` | {i, n} |
-| (4, 3) | True | {} |
-| (3, 5) | `~(i <= n)` | {i, n} |
+| 4 → 5 | `(i <= n)` | {i, n} |
+| 4 → 7 | `~(i <= n)` | {i, n} |
 
-Ở đỉnh 4, `result` và `i` được **dùng trước rồi mới gán lại** (`result*i`, rồi `i++`), giá trị dùng đến từ def ở đỉnh trước ⇒ là **global c-use**.
+Ở đỉnh 5 và 6, biến được **dùng trước rồi mới gán lại**, giá trị dùng đến từ def ở đỉnh trước ⇒ là **global c-use**.
 
 ### 4.3. Global def và du-path
 
-Mọi def trong bảng 1 đều là **global def** (có def-clear path tới một use). Các cặp (def, use) và du-path:
-
 | # | Biến | Def tại | Use | Du-path | Loại |
 |---|---|---|---|---|---|
-| 1 | n | 1 | cạnh (3,4) | 1-2-3-4 | (b) `1-2-3` loop-free |
-| 2 | n | 1 | cạnh (3,5) | 1-2-3-5 | (b) |
-| 3 | result | 2 | đỉnh 4 | 2-3-4 | (a) simple |
-| 4 | result | 2 | đỉnh 5 | 2-3-5 | (a) |
-| 5 | result | 4 | đỉnh 4 | 4-3-4 | (a) simple: chỉ đỉnh đầu = đỉnh cuối lặp lại; đỉnh trung gian 3 không def `result` |
-| 6 | result | 4 | đỉnh 5 | 4-3-5 | (a) |
-| 7 | i | 2 | đỉnh 4 | 2-3-4 | (a) |
-| 8 | i | 2 | cạnh (3,4) | 2-3-4 | (b) `2-3` loop-free |
-| 9 | i | 2 | cạnh (3,5) | 2-3-5 | (b) |
-| 10 | i | 4 | đỉnh 4 | 4-3-4 | (a) |
-| 11 | i | 4 | cạnh (3,4) | 4-3-4 | (b) `4-3` loop-free |
-| 12 | i | 4 | cạnh (3,5) | 4-3-5 | (b) |
+| 1 | n | 1 | cạnh (4,5) | 1-2-3-4-5 | (b) `1-2-3-4` loop-free |
+| 2 | n | 1 | cạnh (4,7) | 1-2-3-4-7 | (b) |
+| 3 | result | 2 | đỉnh 5 | 2-3-4-5 | (a) simple |
+| 4 | result | 2 | đỉnh 7 | 2-3-4-7 | (a) |
+| 5 | result | 5 | đỉnh 5 | 5-6-4-5 | (a) simple: chỉ đỉnh đầu = cuối lặp lại; 6, 4 không def `result` |
+| 6 | result | 5 | đỉnh 7 | 5-6-4-7 | (a) |
+| 7 | i | 3 | đỉnh 5 | 3-4-5 | (a) |
+| 8 | i | 3 | đỉnh 6 | 3-4-5-6 | (a) — đỉnh 5 không def `i` |
+| 9 | i | 3 | cạnh (4,5) | 3-4-5 | (b) `3-4` loop-free |
+| 10 | i | 3 | cạnh (4,7) | 3-4-7 | (b) |
+| 11 | i | 6 | đỉnh 5 | 6-4-5 | (a) |
+| 12 | i | 6 | đỉnh 6 | 6-4-5-6 | (a) simple: đỉnh đầu = cuối |
+| 13 | i | 6 | cạnh (4,5) | 6-4-5 | (b) `6-4` loop-free |
+| 14 | i | 6 | cạnh (4,7) | 6-4-7 | (b) |
 
-### 4.4. Complete-path và các độ đo
+### 4.4. Complete-path và các độ đo theo từng biến
 
-Complete-path (đầu = 1, cuối = 5), theo số lần lặp:
-- **P1** = `1-2-3-5` (0 lần)
-- **P2** = `1-2-3-4-3-5` (1 lần)
-- **P3** = `1-2-3-4-3-4-3-5` (2 lần)
+Complete-path (đầu = 1, cuối = 7):
+- **P1** = `1-2-3-4-7` (lặp 0 lần)
+- **P2** = `1-2-3-4-5-6-4-7` (lặp 1 lần)
+- **P3** = `1-2-3-4-5-6-4-5-6-4-7` (lặp 2 lần)
 
-| Độ đo | Cặp phải phủ | Tập đường chọn | Kiểm tra |
+| Biến | All-defs | All-c-uses | All-p-uses |
 |---|---|---|---|
-| **All-defs** | mỗi global def ít nhất 1 cặp | **{P2}** | n@1: 1-2-3-4 · result@2: 2-3-4 · result@4: 4-3-5 · i@2: 2-3-4 · i@4: 4-3-5 — đều nằm trong P2 |
-| **All-c-uses** | cặp 3, 4, 5, 6, 7, 10 | **{P1, P3}** | `2-3-5` chỉ có trong P1 (0 lần lặp); `4-3-4` cần ≥ 2 lần lặp ⇒ P3 |
-| **All-p-uses** | cặp 1, 2, 8, 9, 11, 12 | **{P1, P3}** | `2-3-5` (i@2 tới cạnh (3,5)) chỉ có trong P1; `4-3-4` trong P3 |
-| **All-uses** | cả 12 cặp | **{P1, P3}** | hợp hai dòng trên |
-| **All-du-paths** | cả 12 du-path ở 4.3 | **{P1, P3}** | mỗi cặp chỉ có đúng một du-path, nên trùng All-uses |
+| `n` | **{P2}** (1-2-3-4-5) | không áp dụng — `n` không có c-use | **{P1, P2}**: 1-2-3-4-5, 1-2-3-4-7 |
+| `result` | **{P2}**: def@2 → 2-3-4-5; def@5 → 5-6-4-7 | **{P1, P3}**: 2-3-4-7 chỉ có ở P1; 2-3-4-5, 5-6-4-5, 5-6-4-7 ở P3 | không áp dụng — `result` không có p-use |
+| `i` | **{P2}**: def@3 → 3-4-5; def@6 → 6-4-7 | **{P3}**: 3-4-5, 3-4-5-6, 6-4-5, 6-4-5-6 | **{P1, P3}**: 3-4-7 chỉ có ở P1; 3-4-5, 6-4-5, 6-4-7 ở P3 |
 
-P2 **không** đủ cho All-uses: thiếu `2-3-5` và `4-3-4`.
+Các du-path `5-6-4-5`, `6-4-5`, `6-4-5-6` cần lặp **≥ 2 lần** ⇒ P2 không đủ cho All-c-uses / All-p-uses.
 
 ### 4.5. Sinh ca kiểm thử — viết hệ điều kiện rồi mới đưa số
 
-| Đường | Hệ điều kiện trên cạnh (thay giá trị `i` theo từng vòng) | Nghiệm |
+| Đường | Hệ điều kiện trên cạnh | Nghiệm |
 |---|---|---|
 | P1 | `~(1 <= n)` | `n < 1`, chọn `n = 0` |
 | P2 | `(1 <= n)` ∧ `~(2 <= n)` | `n = 1` |
@@ -428,9 +429,9 @@ P2 **không** đủ cho All-uses: thiếu `2-3-5` và `4-3-4`.
 
 | ID | Test Path | Inputs (n) | EO | RO | Note |
 |---|---|---|---|---|---|
-| tc1 | 1; 2; 3; 5 | 0 | 1 | | 0! = 1 |
-| tc2 | 1; 2; 3; 4; 3; 5 | 1 | 1 | | chỉ cần cho All-defs |
-| tc3 | 1; 2; 3; 4; 3; 4; 3; 5 | 2 | 2 | | |
+| tc1 | 1; 2; 3; 4; 7 | 0 | 1 | | 0! = 1 |
+| tc2 | 1; 2; 3; 4; 5; 6; 4; 7 | 1 | 1 | | All-defs (cả 3 biến); All-p-uses của `n` |
+| tc3 | 1; 2; 3; 4; 5; 6; 4; 5; 6; 4; 7 | 2 | 2 | | All-c-uses của `result`, `i`; All-p-uses của `i` |
 
 Nhận xét có thể ghi thêm: với `n < 0` hàm vẫn trả 1 (giai thừa số âm không xác định — cần hỏi đặc tả); với `int` 32 bit, `n ≥ 13` bị **tràn số** (12! = 479001600 còn vừa, 13! = 6227020800 > 2147483647).
 

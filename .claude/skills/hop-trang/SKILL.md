@@ -262,7 +262,16 @@ Khái niệm nâng cao:
 
 ### B.4. Hai bảng bắt buộc
 
-Mẫu từ ví dụ `ReturnAverage` (mục `II.2.5`, dòng 674–704):
+**Quy tắc đánh số đỉnh đồ thị dòng dữ liệu — theo cách GV chữa bài `calFactorial` trên lớp (ưu tiên hơn cách gộp ở `ReturnAverage` của slide):**
+1. **Mỗi câu lệnh là một đỉnh riêng, KHÔNG gộp** các lệnh tuần tự (khác với CFG ở A.1). Ví dụ `int result = 1;` là đỉnh 2, `int i = 1;` là đỉnh 3; `result = result*i;` là đỉnh 5, `i++;` là đỉnh 6.
+2. Đỉnh 1 là **def tham số** (GV vẽ ô ghi tên tham số, ví dụ `n`).
+3. Điều kiện vòng lặp `while (...)` là **một đỉnh rỗng ghi `Null`**: `def = {}`, `c-use = {}`; biến trong điều kiện chỉ xuất hiện ở **p-use của các cạnh ra** từ đỉnh này.
+4. `return x;` là một đỉnh riêng (đỉnh cuối), `c-use = {x}`.
+5. Bảng 2 (p-use theo cạnh) GV chỉ liệt kê **các cạnh có điều kiện** (ví dụ `4→5 (i<=n)`, `4→7 ~(i<=n)`); cạnh không điều kiện là `True` / `{}` có thể bỏ qua.
+
+Lời giải hoàn chỉnh theo cách này: `vi-du-mau.md` mục 4.
+
+Mẫu bảng từ ví dụ `ReturnAverage` (mục `II.2.5`, dòng 674–704):
 
 **Bảng 1 — def và c-use theo đỉnh:**
 
