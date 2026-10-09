@@ -37,7 +37,8 @@ Nguyên tắc phân biệt (mục "🔁 Ôn tập (slide 61)", dòng 539–541):
 Cấu trúc cần vẽ được: tuần tự · `if-else` · `switch` · `while c do …` · `do … while c`.
 
 **Quy tắc đánh số (theo ví dụ `foo`, dòng 316–338):**
-1. Đánh số đỉnh **theo số dòng/câu lệnh** trong đề. Nếu đề không đánh số (như `Grade`, `LaNamNhuan`), tự đánh số **từng câu lệnh theo thứ tự xuất hiện** và ghi rõ bảng đánh số trước khi vẽ.
+1. Đánh số đỉnh **theo số dòng/câu lệnh** trong đề. Nếu đề không đánh số (như `Grade`, `LaNamNhuan`), tự đánh số **từng câu lệnh theo thứ tự xuất hiện** (kể cả khai báo như `int i, j;`) và ghi rõ bảng đánh số trước khi vẽ.
+   - **Vòng `for(init; cond; inc)` tính là 3 câu lệnh, đánh 3 số liên tiếp theo thứ tự VIẾT trên dòng `for`** (đánh số tuần tự tăng dần từ trên xuống — **không** dời số của `inc` xuống cuối thân theo thứ tự thực thi). Thứ tự thực thi thể hiện bằng cạnh: lệnh cuối thân → `inc` → `cond`. Ví dụ `SelectionSort` (2 vòng `for` lồng nhau) có **13** câu lệnh: `1 int i,j; 2 i=0; 3 i<size-1; 4 i++; 5 int min=i; 6 j=i+1; 7 j<size; 8 j++; 9 if(a[j]<a[min]); 10 min=j; 11 int tem=a[i]; 12 a[i]=a[min]; 13 a[min]=tem`, với cạnh `9→8 (S), 10→8, 8→7, 13→4, 4→3`. Không được gộp init/inc vào số của lệnh khác khi đánh số.
 2. Gộp các câu lệnh **tuần tự liền nhau** thành một đỉnh và ghi kèm, ví dụ đỉnh `7,8`. **Không** gộp câu lệnh đứng trước vào đỉnh quyết định — slide để `1 (float e;)` tách khỏi `2 (if)`, `4 (int x=0;)` tách khỏi `5 (if)`.
 3. Mọi lệnh `return` đều nối về **một** đỉnh kết thúc ◉ duy nhất (`3→end`, `7,8→end`).
 4. **CFG phụ thuộc độ đo.** Với C1/C2, điều kiện phức hợp `(a==b) || (c==d)` là **một** đỉnh quyết định. Với **C3 phải tách mỗi điều kiện con thành một đỉnh riêng**, nối theo **đánh giá tắt** (short-circuit): với `A || B`, nhánh đúng của `A` đi thẳng tới khối "đúng", nhánh sai của `A` mới tới `B`; với `A && B`, nhánh sai của `A` đi thẳng tới khối "sai". Slide đánh số **mới** cho từng điều kiện con (ví dụ `average`, dòng 446–448: điều kiện `while` thành đỉnh `(2)` và `(3)`). Khi đề hỏi "CFG ứng với C1, C2, C3" thì phải vẽ **hai đồ thị khác nhau**.
@@ -262,7 +263,16 @@ Khái niệm nâng cao:
 
 ### B.4. Hai bảng bắt buộc
 
-Mẫu từ ví dụ `ReturnAverage` (mục `II.2.5`, dòng 674–704):
+**Quy tắc đánh số đỉnh đồ thị dòng dữ liệu — theo cách GV chữa bài `calFactorial` trên lớp (ưu tiên hơn cách gộp ở `ReturnAverage` của slide):**
+1. **Mỗi câu lệnh là một đỉnh riêng, KHÔNG gộp** các lệnh tuần tự (khác với CFG ở A.1). Ví dụ `int result = 1;` là đỉnh 2, `int i = 1;` là đỉnh 3; `result = result*i;` là đỉnh 5, `i++;` là đỉnh 6.
+2. Đỉnh 1 là **def tham số** (GV vẽ ô ghi tên tham số, ví dụ `n`).
+3. Điều kiện vòng lặp `while (...)` là **một đỉnh rỗng ghi `Null`**: `def = {}`, `c-use = {}`; biến trong điều kiện chỉ xuất hiện ở **p-use của các cạnh ra** từ đỉnh này.
+4. `return x;` là một đỉnh riêng (đỉnh cuối), `c-use = {x}`.
+5. Bảng 2 (p-use theo cạnh) GV chỉ liệt kê **các cạnh có điều kiện** (ví dụ `4→5 (i<=n)`, `4→7 ~(i<=n)`); cạnh không điều kiện là `True` / `{}` có thể bỏ qua.
+
+Lời giải hoàn chỉnh theo cách này: `vi-du-mau.md` mục 4.
+
+Mẫu bảng từ ví dụ `ReturnAverage` (mục `II.2.5`, dòng 674–704):
 
 **Bảng 1 — def và c-use theo đỉnh:**
 
