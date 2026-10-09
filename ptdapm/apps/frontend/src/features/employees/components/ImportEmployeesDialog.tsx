@@ -45,8 +45,8 @@ export function ImportEmployeesDialog({ open, onOpenChange }: ImportEmployeesDia
   );
 
   const validateFile = (file: File): string | null => {
-    if (!file.name.endsWith(".xlsx") && !file.name.endsWith(".xls")) {
-      return "Chỉ hỗ trợ file Excel (.xlsx, .xls)";
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+      return "Định dạng file không hợp lệ. Chỉ chấp nhận file Excel (.xlsx)";
     }
     if (file.size > 5 * 1024 * 1024) {
       return "File quá lớn (tối đa 5MB)";
@@ -179,13 +179,13 @@ export function ImportEmployeesDialog({ open, onOpenChange }: ImportEmployeesDia
                     chọn file
                   </button>
                 </p>
-                <p className="mt-1 text-xs text-slate-400">Chỉ hỗ trợ .xlsx, .xls (tối đa 5MB)</p>
+                <p className="mt-1 text-xs text-slate-400">Chỉ hỗ trợ .xlsx (tối đa 5MB)</p>
               </div>
             )}
             <input
               ref={fileInputRef}
               type="file"
-              accept=".xlsx,.xls"
+              accept=".xlsx"
               onChange={handleInputChange}
               className="hidden"
             />
@@ -212,7 +212,8 @@ export function ImportEmployeesDialog({ open, onOpenChange }: ImportEmployeesDia
               <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
                 <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-500" />
                 <p className="text-sm text-red-700">
-                  Dữ liệu không hợp lệ. Vui lòng kiểm tra lại file.
+                  Dữ liệu không hợp lệ, chưa có hồ sơ nào được tạo. Vui lòng sửa các dòng dưới đây
+                  và tải lên lại.
                 </p>
               </div>
               <div className="max-h-48 overflow-auto rounded-lg border border-slate-200">

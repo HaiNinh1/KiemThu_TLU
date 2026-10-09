@@ -127,17 +127,18 @@ export async function getStatistics() {
     .groupBy(sql`to_char(${employeeAssignments.startedOn}::timestamp, 'YYYY-MM')`)
     .orderBy(sql`to_char(${employeeAssignments.startedOn}::timestamp, 'YYYY-MM')`);
 
+  // Bản ghi DISMISS có started_on = ended_on = ngày bãi nhiệm; dữ liệu cũ (APPOINT bị ghi đè
+  // thành DISMISS) có ngày bãi nhiệm ở ended_on, nên ưu tiên ended_on.
+  const dismissalMonth = sql<string>`to_char(coalesce(${employeeAssignments.endedOn}, ${employeeAssignments.startedOn})::timestamp, 'YYYY-MM')`;
   const dismissalsByMonth = await db
     .select({
-      month: sql<string>`to_char(${employeeAssignments.startedOn}::timestamp, 'YYYY-MM')`.as(
-        "month",
-      ),
+      month: dismissalMonth.as("month"),
       count: count(),
     })
     .from(employeeAssignments)
     .where(eq(employeeAssignments.eventType, "DISMISS"))
-    .groupBy(sql`to_char(${employeeAssignments.startedOn}::timestamp, 'YYYY-MM')`)
-    .orderBy(sql`to_char(${employeeAssignments.startedOn}::timestamp, 'YYYY-MM')`);
+    .groupBy(dismissalMonth)
+    .orderBy(dismissalMonth);
 
   const appointmentsByOrgUnit = await db
     .select({

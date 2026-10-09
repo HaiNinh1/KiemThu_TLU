@@ -1,31 +1,33 @@
 # HRMS — Human Resource Management System
 
-Monorepo for the HRMS project built with Bun, Turborepo, Elysia (backend), and React/Vite (frontend).
+Monorepo for the HRMS project built with Node.js + npm workspaces, Turborepo, Express (backend), and React/Vite (frontend).
 
 ## Prerequisites
 
-- [Bun](https://bun.sh) v1.3.5+
+- [Node.js](https://nodejs.org) v24+ (comes with npm)
 - [Docker](https://docs.docker.com/get-docker/) (for PostgreSQL)
 
 ## Getting Started
 
 ```bash
 # 1. Install dependencies
-bun install
+npm install
 
 # 2. Start PostgreSQL
 docker compose up -d
 
 # 3. Copy environment variables
 cp .env.example .env
-# Edit .env if needed — defaults work with the docker-compose setup
+# Edit .env if needed. If your Postgres runs on another host/port
+# (e.g. a docker container mapped to 5433), change DATABASE_URL:
+#   DATABASE_URL=postgres://user:password@localhost:5433/hrms
 
 # 4. Push database schema & seed data
-bun run --filter @hrms/backend db:push
-bun run --filter @hrms/backend seed
+npm run db:push -w @hrms/backend
+npm run seed -w @hrms/backend
 
 # 5. Start all apps in dev mode
-bun run dev
+npm run dev
 ```
 
 Backend runs at `http://localhost:3000`, frontend at `http://localhost:5173`.
@@ -34,7 +36,7 @@ Backend runs at `http://localhost:3000`, frontend at `http://localhost:5173`.
 
 ```
 apps/
-  backend/          @hrms/backend    — Elysia REST API
+  backend/          @hrms/backend    — Express 5 REST API (runs on Node via tsx in dev, tsup bundle in prod)
   frontend/         @hrms/frontend   — React + Vite SPA
 packages/
   shared/           @hrms/shared     — Validators, types, constants (shared between apps)
@@ -48,44 +50,45 @@ docs/                                — Architecture docs, dev assignments, con
 
 | Command | Description |
 |---------|-------------|
-| `bun run dev` | Start all apps in dev mode (hot reload) |
-| `bun run build` | Build all apps and packages |
-| `bun run type-check` | Run `tsc --noEmit` across all workspaces |
-| `bun run lint` | Run Biome linter across all workspaces |
+| `npm run dev` | Start all apps in dev mode (hot reload) |
+| `npm run build` | Build all apps and packages |
+| `npm run type-check` | Run `tsc --noEmit` across all workspaces |
+| `npm run lint` | Run Biome linter across all workspaces |
 
-To target a specific workspace, use `--filter`:
+To target a specific workspace, use `-w` (or run the command inside that app's folder):
 
 ```bash
-bun run dev --filter @hrms/backend
-bun run type-check --filter @hrms/frontend
+npm run dev -w @hrms/backend
+npm run type-check -w @hrms/frontend
 ```
 
 ### Backend (`apps/backend`)
 
 | Command | Description |
 |---------|-------------|
-| `bun run dev` | Start dev server with hot reload |
-| `bun run build` | Build for production |
-| `bun run type-check` | TypeScript type checking |
-| `bun run lint` | Biome lint |
-| `bun run test` | Run all tests |
+| `npm run dev` | Start dev server with hot reload (`tsx watch`) |
+| `npm run build` | Bundle for production into `dist/server.js` (tsup) |
+| `npm start` | Run the production bundle with Node |
+| `npm run type-check` | TypeScript type checking |
+| `npm run lint` | Biome lint |
+| `npm test` | Run all tests (Vitest + Supertest, needs the database) |
 
 **Database (Drizzle)**
 
 | Command | Description |
 |---------|-------------|
-| `bun run db:push` | Push schema changes to database (dev) |
-| `bun run db:generate` | Generate SQL migration files |
-| `bun run db:migrate` | Run pending migrations |
-| `bun run db:studio` | Open Drizzle Studio (database GUI) |
+| `npm run db:push` | Push schema changes to database (dev) |
+| `npm run db:generate` | Generate SQL migration files |
+| `npm run db:migrate` | Run pending migrations |
+| `npm run db:studio` | Open Drizzle Studio (database GUI) |
 
 **Seed Data**
 
 | Command | Description |
 |---------|-------------|
-| `bun run seed` | Seed roles + users |
-| `bun run seed:roles` | Seed roles only |
-| `bun run seed:users` | Seed users only |
+| `npm run seed` | Seed all demo data (roles, users, config, org units, employees, training) |
+| `npm run seed:roles` | Seed roles only |
+| `npm run seed:users` | Seed users only |
 
 Test accounts after seeding:
 
@@ -100,11 +103,11 @@ Test accounts after seeding:
 
 | Command | Description |
 |---------|-------------|
-| `bun run dev` | Start Vite dev server |
-| `bun run build` | Type check + production build |
-| `bun run type-check` | TypeScript type checking |
-| `bun run lint` | Biome lint |
-| `bun run preview` | Preview production build locally |
+| `npm run dev` | Start Vite dev server |
+| `npm run build` | Type check + production build |
+| `npm run type-check` | TypeScript type checking |
+| `npm run lint` | Biome lint |
+| `npm run preview` | Preview production build locally |
 
 ### Docker
 
@@ -120,7 +123,7 @@ Copy `.env.example` to `.env` at the repo root. All backend scripts read from th
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DATABASE_URL` | `postgres://user:password@localhost:5432/hrms` | PostgreSQL connection string |
+| `DATABASE_URL` | `postgres://user:password@localhost:5432/hrms` | PostgreSQL connection string. Change the port here if your Postgres container is mapped to a different host port (e.g. `5433`) |
 | `BETTER_AUTH_SECRET` | — | Secret for auth session signing (min 32 chars) |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | Backend URL for better-auth |
 | `FRONTEND_URL` | `http://localhost:5173` | Frontend URL for CORS |

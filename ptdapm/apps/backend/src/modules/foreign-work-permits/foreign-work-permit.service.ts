@@ -8,6 +8,7 @@ import { BadRequestError, NotFoundError } from "../../common/utils/errors";
 import { buildPaginatedResponse, countRows } from "../../common/utils/pagination";
 import { db } from "../../db";
 import { type EmployeeForeignWorkPermit, employeeForeignWorkPermits } from "../../db/schema";
+import { ensureEmployeeExists } from "../employees/employee-access";
 
 export async function listByEmployee(
   employeeId: string,
@@ -43,6 +44,7 @@ export async function create(
   employeeId: string,
   data: CreateForeignWorkPermitInput,
 ): Promise<EmployeeForeignWorkPermit> {
+  await ensureEmployeeExists(employeeId);
   const [created] = await db
     .insert(employeeForeignWorkPermits)
     .values({ ...data, employeeId })

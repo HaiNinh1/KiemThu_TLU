@@ -25,13 +25,7 @@ import {
 } from "@/components/ui/select";
 import { applyFieldErrors } from "@/lib/error-handler";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  AuthUserStatus,
-  Role,
-  type UpdateAccountInput,
-  enumToSortedList,
-  updateAccountSchema,
-} from "@hrms/shared";
+import { Role, type UpdateAccountInput, enumToSortedList, updateAccountSchema } from "@hrms/shared";
 import { Pencil, Save } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -60,7 +54,6 @@ export function AccountEditDialog({ open, onOpenChange, account }: AccountEditDi
     defaultValues: {
       email: "",
       roleCode: undefined,
-      status: undefined,
     },
   });
 
@@ -69,7 +62,6 @@ export function AccountEditDialog({ open, onOpenChange, account }: AccountEditDi
     form.reset({
       email: account.email ?? "",
       roleCode: account.roleCode as UpdateAccountInput["roleCode"],
-      status: account.status as UpdateAccountInput["status"],
     });
   }, [open, account, form]);
 
@@ -139,33 +131,6 @@ export function AccountEditDialog({ open, onOpenChange, account }: AccountEditDi
                       {enumToSortedList(Role).map((r) => (
                         <SelectItem key={r.code} value={r.code}>
                           {r.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    Trạng thái <span className="text-destructive">*</span>
-                  </FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Chọn trạng thái" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent position="popper">
-                      {enumToSortedList(AuthUserStatus).map((s) => (
-                        <SelectItem key={s.code} value={s.code}>
-                          {s.label}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -10,7 +10,7 @@ import {
   enumToSortedList,
   importEmployeeRowSchema,
 } from "@hrms/shared";
-import { type SQL, and, eq, ilike, inArray, ne, or } from "drizzle-orm";
+import { type SQL, and, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import { BadRequestError, FieldValidationError, NotFoundError } from "../../common/utils/errors";
 import { buildPaginatedResponse, countRows } from "../../common/utils/pagination";
@@ -20,6 +20,7 @@ import {
   type Employee,
   allowanceTypes,
   employeeAllowances,
+  employeeAssignments,
   employeeBankAccounts,
   employeeCertifications,
   employeeDegrees,
@@ -34,6 +35,8 @@ import {
   salaryGradeSteps,
   salaryGrades,
 } from "../../db/schema";
+import { auditLogs } from "../../db/schema/audit";
+import { EMPLOYEE_NOT_FOUND_MESSAGE } from "./employee-access";
 
 type EmployeeListItem = Employee & {
   currentOrgUnitName: string | null;
@@ -67,17 +70,19 @@ async function hasConflict(condition: SQL): Promise<boolean> {
   return existing.length > 0;
 }
 
+// Drizzle wraps driver errors in DrizzleQueryError; the Postgres error is its `cause`.
+function pgErrorOf(error: unknown): { code?: string; detail?: string } {
+  if (error === null || typeof error !== "object") return {};
+  const cause = (error as { cause?: unknown }).cause;
+  return (cause && typeof cause === "object" ? cause : error) as { code?: string; detail?: string };
+}
+
 function isUniqueViolation(error: unknown): boolean {
-  return (
-    error !== null &&
-    typeof error === "object" &&
-    "code" in error &&
-    (error as { code: string }).code === "23505"
-  );
+  return pgErrorOf(error).code === "23505";
 }
 
 function mapUniqueViolation(error: unknown): FieldValidationError {
-  const detail = (error as { detail?: string }).detail ?? "";
+  const detail = pgErrorOf(error).detail ?? "";
   if (detail.includes("national_id")) {
     return new FieldValidationError({ nationalId: "Số CCCD/CMND đã tồn tại" });
   }
@@ -253,7 +258,47 @@ export async function dropdown(
 
 async function getById(id: string): Promise<Employee> {
   const [employee] = await db.select().from(employees).where(eq(employees.id, id));
-  if (!employee) throw new NotFoundError("Không tìm thấy nhân viên");
+  if (!employee) throw new NotFoundError(EMPLOYEE_NOT_FOUND_MESSAGE);
+  return employee;
+}
+
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * UC 1.31: mã cán bộ dạng CB{YYYY}{NNN}, tăng dần trong năm (VD: CB2026015).
+ * Advisory lock giữ đến hết transaction để hai lần tạo đồng thời không sinh trùng mã.
+ */
+async function generateStaffCodes(tx: DbTransaction, count: number): Promise<string[]> {
+  const prefix = `CB${new Date().getFullYear()}`;
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('employees.staff_code'))`);
+  const [row] = await tx
+    .select({
+      maxNo: sql<
+        string | null
+      >`max(cast(substring(${employees.staffCode} from ${prefix.length + 1}::int) as integer))`,
+    })
+    .from(employees)
+    .where(sql`${employees.staffCode} ~ ${`^${prefix}[0-9]{3,}$`}`);
+  const start = Number(row?.maxNo ?? 0) + 1;
+  return Array.from({ length: count }, (_, i) => `${prefix}${String(start + i).padStart(3, "0")}`);
+}
+
+/** Lookup by staff code (UC 1.40 step 2). */
+export async function getByStaffCode(staffCode: string) {
+  const [employee] = await db
+    .select({
+      id: employees.id,
+      staffCode: employees.staffCode,
+      fullName: employees.fullName,
+      workStatus: employees.workStatus,
+      currentOrgUnitName: orgUnits.unitName,
+      currentPositionTitle: employees.currentPositionTitle,
+    })
+    .from(employees)
+    .leftJoin(orgUnits, eq(employees.currentOrgUnitId, orgUnits.id))
+    .where(eq(employees.staffCode, staffCode.trim()))
+    .limit(1);
+  if (!employee) throw new NotFoundError("Không tìm thấy nhân sự");
   return employee;
 }
 
@@ -546,6 +591,8 @@ export async function getAggregateById(id: string, userRole?: string) {
     foreignWorkPermits,
     contracts,
     evaluationsRaw,
+    assignments,
+    currentOrgUnit,
   ] = await Promise.all([
     db.select().from(employeeFamilyMembers).where(eq(employeeFamilyMembers.employeeId, id)),
     db.select().from(employeeBankAccounts).where(eq(employeeBankAccounts.employeeId, id)),
@@ -575,6 +622,28 @@ export async function getAggregateById(id: string, userRole?: string) {
       .where(eq(employeeForeignWorkPermits.employeeId, id)),
     db.select().from(employmentContracts).where(eq(employmentContracts.employeeId, id)),
     db.select().from(employeeEvaluations).where(eq(employeeEvaluations.employeeId, id)),
+    db
+      .select({
+        id: employeeAssignments.id,
+        orgUnitId: employeeAssignments.orgUnitId,
+        orgUnitName: orgUnits.unitName,
+        positionTitle: employeeAssignments.positionTitle,
+        eventType: employeeAssignments.eventType,
+        startedOn: employeeAssignments.startedOn,
+        endedOn: employeeAssignments.endedOn,
+        note: employeeAssignments.note,
+      })
+      .from(employeeAssignments)
+      .innerJoin(orgUnits, eq(employeeAssignments.orgUnitId, orgUnits.id))
+      .where(eq(employeeAssignments.employeeId, id))
+      .orderBy(employeeAssignments.startedOn),
+    employee.currentOrgUnitId
+      ? db
+          .select({ unitName: orgUnits.unitName })
+          .from(orgUnits)
+          .where(eq(orgUnits.id, employee.currentOrgUnitId))
+          .then((rows) => rows[0] ?? null)
+      : Promise.resolve(null),
   ]);
 
   const allowances = allowancesRaw;
@@ -582,6 +651,7 @@ export async function getAggregateById(id: string, userRole?: string) {
 
   return {
     employee,
+    currentOrgUnitName: currentOrgUnit?.unitName ?? null,
     salaryGradeStep,
     familyMembers,
     bankAccounts,
@@ -593,10 +663,11 @@ export async function getAggregateById(id: string, userRole?: string) {
     allowances,
     contracts,
     evaluations,
+    assignments,
   };
 }
 
-export async function importFromExcel(buffer: ArrayBuffer) {
+export async function importFromExcel(buffer: ArrayBuffer, actorUserId: string) {
   const workbook = new ExcelJS.Workbook();
 
   try {
@@ -620,6 +691,7 @@ export async function importFromExcel(buffer: ArrayBuffer) {
     "Email (*)": "email",
     "Quê quán (*)": "hometown",
     "Địa chỉ (*)": "address",
+    "Mã số thuế": "taxCode",
     "Mã số thuế (*)": "taxCode",
     "Số BHXH": "socialInsuranceNo",
     "Số BHYT": "healthInsuranceNo",
@@ -655,7 +727,6 @@ export async function importFromExcel(buffer: ArrayBuffer) {
     "email",
     "hometown",
     "address",
-    "taxCode",
     "educationLevel",
     "academicRank",
   ] as const;
@@ -743,7 +814,7 @@ export async function importFromExcel(buffer: ArrayBuffer) {
     return { imported: 0, errors: collectRowErrors(rowErrors) };
   }
 
-  const insertValues: NewEmployee[] = parsedRows.map(({ data }) => ({
+  const insertValues: Omit<NewEmployee, "staffCode">[] = parsedRows.map(({ data }) => ({
     fullName: data.fullName,
     dob: data.dob,
     gender: data.gender,
@@ -763,10 +834,22 @@ export async function importFromExcel(buffer: ArrayBuffer) {
   }));
 
   const inserted = await db.transaction(async (tx) => {
+    const staffCodes = await generateStaffCodes(tx, insertValues.length);
     const insertedEmployees = await tx
       .insert(employees)
-      .values(insertValues)
-      .returning({ id: employees.id });
+      .values(insertValues.map((values, i) => ({ ...values, staffCode: staffCodes[i] })))
+      .returning({ id: employees.id, staffCode: employees.staffCode });
+
+    await tx.insert(auditLogs).values(
+      insertedEmployees.map((employee) => ({
+        actorUserId,
+        action: "CREATE",
+        entityType: "employee",
+        entityId: employee.id,
+        newValues: { staffCode: employee.staffCode },
+        metadata: { source: "excel_import" },
+      })),
+    );
 
     const foreignerPermits: NewEmployeeForeignWorkPermit[] = [];
     for (let i = 0; i < parsedRows.length; i++) {
@@ -809,7 +892,7 @@ export async function generateImportTemplate() {
     { key: "email", label: "Email (*)", width: 28 },
     { key: "hometown", label: "Quê quán (*)", width: 25 },
     { key: "address", label: "Địa chỉ (*)", width: 30 },
-    { key: "taxCode", label: "Mã số thuế (*)", width: 18 },
+    { key: "taxCode", label: "Mã số thuế", width: 18 },
     { key: "socialInsuranceNo", label: "Số BHXH", width: 16 },
     { key: "healthInsuranceNo", label: "Số BHYT", width: 16 },
     { key: "educationLevel", label: "Trình độ văn hóa (*)", width: 22 },
@@ -915,11 +998,9 @@ export async function getByEmail(email: string): Promise<Employee | null> {
   return employee ?? null;
 }
 
-export async function create(data: CreateEmployeeInput): Promise<Employee> {
+export async function create(data: CreateEmployeeInput, actorUserId: string): Promise<Employee> {
   const nationalId = normalizeOptional(data.nationalId);
   const email = normalizeOptional(data.email);
-  const { staffCode, ...rest } = data;
-  const normalizedStaffCode = normalizeOptional(staffCode);
 
   if (!nationalId) {
     throw new FieldValidationError({ nationalId: "Số CCCD/CMND không hợp lệ" });
@@ -929,15 +1010,12 @@ export async function create(data: CreateEmployeeInput): Promise<Employee> {
     throw new FieldValidationError({ email: "Email không hợp lệ" });
   }
 
+  // Mã cán bộ và trạng thái ban đầu do hệ thống đặt (UC 1.31 hậu điều kiện).
   const payload = undefinedToNull({
-    ...rest,
-    workStatus: rest.workStatus ?? "pending",
-    contractStatus: rest.contractStatus ?? "none",
+    ...data,
+    workStatus: "pending",
+    contractStatus: "none",
   }) as Omit<NewEmployee, "staffCode">;
-
-  const insertValues = normalizedStaffCode
-    ? { ...payload, staffCode: normalizedStaffCode }
-    : payload;
 
   try {
     const [created] = await db.transaction(async (tx) => {
@@ -960,17 +1038,22 @@ export async function create(data: CreateEmployeeInput): Promise<Employee> {
         throw new FieldValidationError({ email: "Email đã tồn tại" });
       }
 
-      if (
-        normalizedStaffCode &&
-        (await txHasConflict(eq(employees.staffCode, normalizedStaffCode)))
-      ) {
-        throw new FieldValidationError({ staffCode: "Mã cán bộ đã tồn tại" });
-      }
-
-      return tx
+      const [staffCode] = await generateStaffCodes(tx, 1);
+      const rows = await tx
         .insert(employees)
-        .values(insertValues as NewEmployee)
+        .values({ ...payload, staffCode } as NewEmployee)
         .returning();
+      const row = rows[0];
+      if (row) {
+        await tx.insert(auditLogs).values({
+          actorUserId,
+          action: "CREATE",
+          entityType: "employee",
+          entityId: row.id,
+          newValues: { staffCode: row.staffCode, fullName: row.fullName },
+        });
+      }
+      return rows;
     });
 
     if (!created) throw new Error("Insert failed");

@@ -14,7 +14,8 @@ import { toast } from "sonner";
 interface CatalogApiResult<TData> {
   data?: {
     items: TData[];
-    totalPages: number;
+    total: number;
+    pageSize: number;
   };
 }
 
@@ -143,7 +144,7 @@ export function CatalogListPage<TData extends { id: string }>({
       <DataTable
         columns={allColumns}
         data={result?.items ?? []}
-        pageCount={result?.totalPages ?? 0}
+        pageCount={Math.ceil((result?.total ?? 0) / (result?.pageSize || 1))}
         pagination={pagination}
         onPaginationChange={onPaginationChange}
         isLoading={isLoading}

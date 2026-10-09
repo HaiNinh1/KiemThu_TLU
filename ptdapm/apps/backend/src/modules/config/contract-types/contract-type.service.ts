@@ -1,4 +1,5 @@
 import type {
+  CatalogStatusCode,
   CreateContractTypeInput,
   DropdownOption,
   PaginatedResponse,
@@ -10,6 +11,8 @@ import { BadRequestError, ConflictError, NotFoundError } from "../../../common/u
 import { buildPaginatedResponse, countRows } from "../../../common/utils/pagination";
 import { db } from "../../../db";
 import { type ContractType, contractTypes } from "../../../db/schema";
+import { auditLogs } from "../../../db/schema/audit";
+import type { DbOrTx } from "../../contracts/contract-status";
 
 export async function list(
   page: number,
@@ -54,7 +57,10 @@ export async function getById(id: string): Promise<ContractType> {
   return item;
 }
 
-export async function create(data: CreateContractTypeInput): Promise<ContractType> {
+export async function create(
+  data: CreateContractTypeInput,
+  actorUserId: string,
+): Promise<ContractType> {
   const existing = await db
     .select({ id: contractTypes.id })
     .from(contractTypes)
@@ -65,12 +71,19 @@ export async function create(data: CreateContractTypeInput): Promise<ContractTyp
     throw new ConflictError("Loại hợp đồng đã tồn tại");
   }
 
-  const [created] = await db.insert(contractTypes).values(data).returning();
-  if (!created) throw new BadRequestError("Không thể tạo loại hợp đồng");
-  return created;
+  return db.transaction(async (tx) => {
+    const [created] = await tx.insert(contractTypes).values(data).returning();
+    if (!created) throw new BadRequestError("Không thể tạo loại hợp đồng");
+    await writeAudit(tx, actorUserId, "CREATE", created.id, undefined, created);
+    return created;
+  });
 }
 
-export async function update(id: string, data: UpdateContractTypeInput): Promise<ContractType> {
+export async function update(
+  id: string,
+  data: UpdateContractTypeInput,
+  actorUserId: string,
+): Promise<ContractType> {
   const item = await getById(id);
 
   if (data.contractTypeName && data.contractTypeName !== item.contractTypeName) {
@@ -87,14 +100,46 @@ export async function update(id: string, data: UpdateContractTypeInput): Promise
     }
   }
 
-  const [updated] = await db
-    .update(contractTypes)
-    .set({ ...data, updatedAt: new Date() })
-    .where(eq(contractTypes.id, id))
-    .returning();
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(contractTypes)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(contractTypes.id, id))
+      .returning();
+    if (!updated) throw new BadRequestError("Không thể cập nhật loại hợp đồng");
+    await writeAudit(tx, actorUserId, "UPDATE", id, item, updated);
+    return updated;
+  });
+}
 
-  if (!updated) throw new BadRequestError("Không thể cập nhật loại hợp đồng");
-  return updated;
+/**
+ * UC 1.22: toggle "Đang sử dụng" ↔ "Ngừng sử dụng". Existing contracts keep their type;
+ * a discontinued type just can no longer be chosen for new or edited contracts.
+ */
+export async function setStatus(
+  id: string,
+  status: CatalogStatusCode,
+  actorUserId: string,
+): Promise<ContractType> {
+  const item = await getById(id);
+
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(contractTypes)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(contractTypes.id, id))
+      .returning();
+    if (!updated) throw new BadRequestError("Không thể cập nhật trạng thái loại hợp đồng");
+    await writeAudit(
+      tx,
+      actorUserId,
+      "UPDATE_STATUS",
+      id,
+      { status: item.status },
+      { status: updated.status },
+    );
+    return updated;
+  });
 }
 
 export async function remove(id: string): Promise<{ id: string }> {
@@ -102,4 +147,17 @@ export async function remove(id: string): Promise<{ id: string }> {
 
   await db.delete(contractTypes).where(eq(contractTypes.id, id));
   return { id };
+}
+
+async function writeAudit(
+  tx: DbOrTx,
+  actorUserId: string,
+  action: string,
+  entityId: string,
+  oldValues?: Record<string, unknown>,
+  newValues?: Record<string, unknown>,
+) {
+  await tx
+    .insert(auditLogs)
+    .values({ actorUserId, action, entityType: "contract_type", entityId, oldValues, newValues });
 }

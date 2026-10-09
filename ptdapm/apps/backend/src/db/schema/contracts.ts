@@ -61,6 +61,8 @@ export const employmentContracts = pgTable("employment_contracts", {
     .notNull()
     .default("valid"),
   contentHtml: text("content_html"),
+  terminatedOn: date("terminated_on"),
+  terminationReason: text("termination_reason"),
   contractFileId: uuid("contract_file_id").references(() => files.id, {
     onDelete: "set null",
   }),

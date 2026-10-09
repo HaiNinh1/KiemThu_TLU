@@ -19,6 +19,7 @@ import {
   RemoveBtn,
   RequiredLabel,
   SectionHeader,
+  getErrorSections,
 } from "@/features/employees/components/form-helpers";
 import {
   type CreateEmployeeFormInput,
@@ -42,7 +43,7 @@ import {
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus, Upload, UserPlus } from "lucide-react";
 import { useState } from "react";
-import { type Control, useFieldArray, useForm, useWatch } from "react-hook-form";
+import { type Control, type FieldErrors, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/employees/new")({
@@ -134,6 +135,13 @@ function NewEmployeePage() {
   const certFields = useFieldArray({ control: form.control, name: "certificates" });
   const jobFields = useFieldArray({ control: form.control, name: "previousJobs" });
 
+  const errorSections = getErrorSections(form.formState.errors);
+  const onInvalid = (errors: FieldErrors) => {
+    toast.error(
+      `Dữ liệu chưa hợp lệ, vui lòng kiểm tra: ${[...getErrorSections(errors)].join(", ")}`,
+    );
+  };
+
   const onSubmit = async (data: CreateEmployeeFormValues) => {
     try {
       const formData = createEmployeeFormSchema.parse(data);
@@ -148,7 +156,7 @@ function NewEmployeePage() {
         address: formData.address,
         email: formData.email,
         phone: formData.phone,
-        taxCode: formData.taxCode,
+        taxCode: formData.taxCode || undefined,
         socialInsuranceNo: formData.socialInsuranceNo || undefined,
         healthInsuranceNo: formData.healthInsuranceNo || undefined,
         portraitFileId: formData.portraitFileId || undefined,
@@ -349,10 +357,13 @@ function NewEmployeePage() {
 
       <div className="px-6 pb-6 pt-4">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
             {/* ═══════ THÔNG TIN CÁ NHÂN ═══════ */}
             <section>
-              <SectionHeader title="THÔNG TIN CÁ NHÂN" />
+              <SectionHeader
+                title="THÔNG TIN CÁ NHÂN"
+                hasError={errorSections.has("THÔNG TIN CÁ NHÂN")}
+              />
               <div className="mt-4 flex gap-4">
                 <div className="shrink-0">
                   <label
@@ -436,7 +447,7 @@ function NewEmployeePage() {
 
               <div className="mt-4 grid grid-cols-2 gap-4">
                 <FieldInput form={form} name="nationalId" label="CCCD *" />
-                <FieldInput form={form} name="taxCode" label="Mã số thuế *" />
+                <FieldInput form={form} name="taxCode" label="Mã số thuế" />
                 <FieldInput form={form} name="socialInsuranceNo" label="Số bảo hiểm xã hội" />
                 <FieldInput form={form} name="healthInsuranceNo" label="Số bảo hiểm y tế" />
               </div>
@@ -445,7 +456,11 @@ function NewEmployeePage() {
             {/* ═══════ NGƯỜI NƯỚC NGOÀI ═══════ */}
             <section>
               <div className="flex items-center justify-between">
-                <SectionHeader title="NGƯỜI NƯỚC NGOÀI" compact />
+                <SectionHeader
+                  title="NGƯỜI NƯỚC NGOÀI"
+                  compact
+                  hasError={errorSections.has("NGƯỜI NƯỚC NGOÀI")}
+                />
                 <FormField
                   control={form.control}
                   name="isForeigner"
@@ -525,6 +540,7 @@ function NewEmployeePage() {
             {/* ═══════ THÔNG TIN GIA ĐÌNH ═══════ */}
             <DynamicSection
               title="THÔNG TIN GIA ĐÌNH"
+              hasError={errorSections.has("THÔNG TIN GIA ĐÌNH")}
               onAdd={() =>
                 familyFields.append({
                   relation: "",
@@ -553,6 +569,7 @@ function NewEmployeePage() {
             {/* ═══════ LỊCH SỬ CÔNG TÁC ═══════ */}
             <DynamicSection
               title="LỊCH SỬ CÔNG TÁC"
+              hasError={errorSections.has("LỊCH SỬ CÔNG TÁC")}
               onAdd={() => jobFields.append({ workplace: "", startedOn: "", endedOn: "" })}
             >
               {jobFields.fields.map((field, index) => (
@@ -585,6 +602,7 @@ function NewEmployeePage() {
             {/* ═══════ THÔNG TIN NGÂN HÀNG ═══════ */}
             <DynamicSection
               title="THÔNG TIN NGÂN HÀNG"
+              hasError={errorSections.has("THÔNG TIN NGÂN HÀNG")}
               onAdd={() =>
                 bankFields.append({
                   bankName: "",
@@ -612,6 +630,7 @@ function NewEmployeePage() {
             {/* ═══════ THÔNG TIN ĐOÀN/ĐẢNG ═══════ */}
             <DynamicSection
               title="THÔNG TIN ĐOÀN/ĐẢNG"
+              hasError={errorSections.has("THÔNG TIN ĐOÀN/ĐẢNG")}
               onAdd={() => partyFields.append({ organizationType: "", joinedOn: "", details: "" })}
             >
               {partyFields.fields.map((field, index) => (
@@ -643,7 +662,10 @@ function NewEmployeePage() {
 
             {/* ═══════ TRÌNH ĐỘ HỌC VẤN ═══════ */}
             <section>
-              <SectionHeader title="TRÌNH ĐỘ HỌC VẤN" />
+              <SectionHeader
+                title="TRÌNH ĐỘ HỌC VẤN"
+                hasError={errorSections.has("TRÌNH ĐỘ HỌC VẤN")}
+              />
               <div className="mt-4 grid grid-cols-2 gap-4">
                 <FormFieldSelect
                   form={form}
@@ -663,6 +685,7 @@ function NewEmployeePage() {
             {/* ═══════ THÔNG TIN BẰNG CẤP ═══════ */}
             <DynamicSection
               title="THÔNG TIN BẰNG CẤP"
+              hasError={errorSections.has("THÔNG TIN BẰNG CẤP")}
               onAdd={() => degreeFields.append({ degreeName: "", school: "", degreeFileId: "" })}
             >
               {degreeFields.fields.map((field, index) => (
@@ -712,6 +735,7 @@ function NewEmployeePage() {
             {/* ═══════ THÔNG TIN CHỨNG CHỈ ═══════ */}
             <DynamicSection
               title="THÔNG TIN CHỨNG CHỈ"
+              hasError={errorSections.has("THÔNG TIN CHỨNG CHỈ")}
               onAdd={() => certFields.append({ certName: "", issuedBy: "", certFileId: "" })}
             >
               {certFields.fields.map((field, index) => (

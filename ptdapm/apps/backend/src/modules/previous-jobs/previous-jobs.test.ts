@@ -1,39 +1,8 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cors } from "@elysiajs/cors";
 import { eq } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../common/plugins/auth";
-import { dbPlugin } from "../../common/plugins/db";
-import { errorPlugin } from "../../common/plugins/error-handler";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "../../db";
 import { employeePreviousJobs, employees } from "../../db/schema";
-import { authRoutes } from "../auth";
-import { previousJobRoutes } from "./index";
-
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(previousJobRoutes);
-
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
-
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
+import { extractCookies, sendRequest, signIn } from "../../test/helpers";
 
 async function requestAs(
   username: string,
@@ -44,19 +13,11 @@ async function requestAs(
 ) {
   const signInRes = await signIn(username, password);
   const cookies = extractCookies(signInRes);
-  const headers: Record<string, string> = { Cookie: cookies };
-  if (body) headers["Content-Type"] = "application/json";
-  return app.handle(
-    new Request(`http://localhost${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    }),
-  );
+  return sendRequest(method, path, { cookies, body });
 }
 
-async function adminRequest(method: string, path: string, body?: unknown) {
-  return requestAs("admin", "admin123", method, path, body);
+async function tccbRequest(method: string, path: string, body?: unknown) {
+  return requestAs("tccb_user", "tccb1234", method, path, body);
 }
 
 let testEmployeeId: string;
@@ -90,16 +51,16 @@ afterAll(async () => {
 const BASE = () => `/api/employees/${testEmployeeId}/previous-jobs`;
 
 describe("RBAC — Previous Jobs role guards", () => {
-  test("ADMIN can list previous jobs (200)", async () => {
-    const res = await adminRequest("GET", BASE());
+  test("TCCB can list previous jobs (200)", async () => {
+    const res = await tccbRequest("GET", BASE());
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data.items).toBeArray();
+    const body = res.body;
+    expect(body.data.items).toBeInstanceOf(Array);
   });
 
-  test("EMPLOYEE can list previous jobs (200)", async () => {
+  test("EMPLOYEE cannot list another employee's previous jobs (403)", async () => {
     const res = await requestAs("employee_user", "employee1234", "GET", BASE());
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
   });
 
   test("EMPLOYEE cannot create previous job (403)", async () => {
@@ -124,15 +85,15 @@ describe("RBAC — Previous Jobs role guards", () => {
 describe("CRUD — Previous Jobs", () => {
   let jobId: string;
 
-  test("ADMIN can create previous job (200)", async () => {
-    const res = await adminRequest("POST", BASE(), {
+  test("TCCB can create previous job (200)", async () => {
+    const res = await tccbRequest("POST", BASE(), {
       workplace: "Cong ty ABC",
       startedOn: "2015-01-01",
       endedOn: "2018-12-31",
       note: "Lam viec tai phong IT",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.workplace).toBe("Cong ty ABC");
     expect(body.data.startedOn).toBe("2015-01-01");
     expect(body.data.endedOn).toBe("2018-12-31");
@@ -147,25 +108,25 @@ describe("CRUD — Previous Jobs", () => {
       endedOn: "2022-06-30",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     createdIds.push(body.data.id);
   });
 
   test("list returns created jobs with pagination", async () => {
-    const res = await adminRequest("GET", BASE());
+    const res = await tccbRequest("GET", BASE());
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBeGreaterThanOrEqual(2);
     expect(body.data.total).toBeGreaterThanOrEqual(2);
   });
 
-  test("ADMIN can update previous job (200)", async () => {
-    const res = await adminRequest("PUT", `${BASE()}/${jobId}`, {
+  test("TCCB can update previous job (200)", async () => {
+    const res = await tccbRequest("PUT", `${BASE()}/${jobId}`, {
       workplace: "Cong ty ABC Updated",
       note: "Cap nhat ghi chu",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.workplace).toBe("Cong ty ABC Updated");
   });
 
@@ -181,10 +142,10 @@ describe("CRUD — Previous Jobs", () => {
     expect(res.status).toBe(403);
   });
 
-  test("ADMIN can delete previous job (200)", async () => {
-    const res = await adminRequest("DELETE", `${BASE()}/${jobId}`);
+  test("TCCB can delete previous job (200)", async () => {
+    const res = await tccbRequest("DELETE", `${BASE()}/${jobId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.id).toBe(jobId);
     const idx = createdIds.indexOf(jobId);
     if (idx > -1) createdIds.splice(idx, 1);
@@ -193,12 +154,12 @@ describe("CRUD — Previous Jobs", () => {
 
 describe("Validation — Previous Jobs", () => {
   test("endedOn before startedOn returns validation error", async () => {
-    const res = await adminRequest("POST", BASE(), {
+    const res = await tccbRequest("POST", BASE(), {
       workplace: "Invalid dates",
       startedOn: "2020-01-01",
       endedOn: "2019-01-01",
     });
-    // Elysia validates via Zod — should return 422 or 400
+    // The validate middleware rejects it with a Zod error → 400
     expect(res.status).toBeGreaterThanOrEqual(400);
   });
 });

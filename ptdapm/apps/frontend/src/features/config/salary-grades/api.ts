@@ -1,12 +1,26 @@
-import { api } from "@/api/client";
-import { handleApiError } from "@/lib/error-handler";
+import { type ApiResponse, api } from "@/api/client";
 import type {
+  CatalogStatusCode,
   CreateSalaryGradeInput,
   CreateSalaryGradeStepInput,
+  DropdownOption,
+  PaginatedResponse,
   UpdateSalaryGradeInput,
   UpdateSalaryGradeStepInput,
 } from "@hrms/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { SalaryGradeRow } from "./columns";
+
+// Mirrors the backend `salary_grade_steps` row
+export type SalaryGradeStep = {
+  id: string;
+  salaryGradeId: string;
+  stepNo: number;
+  coefficient: string;
+  status: CatalogStatusCode;
+  createdAt: string;
+  updatedAt: string;
+};
 
 export const salaryGradeKeys = {
   all: ["salary-grades"] as const,
@@ -25,64 +39,44 @@ export const salaryGradeListOptions = (params: {
 }) =>
   queryOptions({
     queryKey: salaryGradeKeys.list(params),
-    queryFn: async () => {
-      const { data, error } = await api.api.config["salary-grades"].get({
+    queryFn: () =>
+      api.get<ApiResponse<PaginatedResponse<SalaryGradeRow>>>("/api/config/salary-grades", {
         query: { page: 1, pageSize: 20, ...params },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+      }),
   });
 
 export const salaryGradeDetailOptions = (id: string) =>
   queryOptions({
     queryKey: salaryGradeKeys.detail(id),
-    queryFn: async () => {
-      const { data, error } = await api.api.config["salary-grades"]({
-        id,
-      }).get();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    queryFn: () => api.get<ApiResponse<SalaryGradeRow>>(`/api/config/salary-grades/${id}`),
     enabled: !!id,
   });
 
 export const salaryGradeDropdownOptions = (search?: string) =>
   queryOptions({
     queryKey: salaryGradeKeys.dropdown(search),
-    queryFn: async () => {
-      const { data, error } = await api.api.config["salary-grades"].dropdown.get({
+    queryFn: () =>
+      api.get<ApiResponse<DropdownOption[]>>("/api/config/salary-grades/dropdown", {
         query: { search, limit: 50 },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+      }),
     staleTime: 60_000,
   });
 
 export const salaryGradeStepsOptions = (gradeId: string, options?: { activeOnly?: boolean }) =>
   queryOptions({
     queryKey: salaryGradeKeys.steps(gradeId, options?.activeOnly ?? false),
-    queryFn: async () => {
-      const { data, error } = await api.api.config["salary-grades"]({
-        id: gradeId,
-      }).steps.get({
+    queryFn: () =>
+      api.get<ApiResponse<SalaryGradeStep[]>>(`/api/config/salary-grades/${gradeId}/steps`, {
         query: { activeOnly: options?.activeOnly ?? false },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+      }),
     enabled: !!gradeId,
   });
 
 export function useCreateSalaryGrade() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: CreateSalaryGradeInput) => {
-      const { data, error } = await api.api.config["salary-grades"].post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: (input: CreateSalaryGradeInput) =>
+      api.post<ApiResponse<SalaryGradeRow>>("/api/config/salary-grades", input),
     onSuccess: () => qc.invalidateQueries({ queryKey: salaryGradeKeys.all }),
   });
 }
@@ -90,11 +84,8 @@ export function useCreateSalaryGrade() {
 export function useUpdateSalaryGrade() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...input }: UpdateSalaryGradeInput & { id: string }) => {
-      const { data, error } = await api.api.config["salary-grades"]({ id }).put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: ({ id, ...input }: UpdateSalaryGradeInput & { id: string }) =>
+      api.put<ApiResponse<SalaryGradeRow>>(`/api/config/salary-grades/${id}`, input),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: salaryGradeKeys.all });
     },
@@ -104,13 +95,8 @@ export function useUpdateSalaryGrade() {
 export function useDeleteSalaryGrade() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { data, error } = await api.api.config["salary-grades"]({
-        id,
-      }).delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: (id: string) =>
+      api.delete<ApiResponse<{ id: string }>>(`/api/config/salary-grades/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: salaryGradeKeys.all }),
   });
 }
@@ -119,13 +105,8 @@ export function useDeleteSalaryGrade() {
 export function useCreateSalaryGradeStep() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ gradeId, ...input }: CreateSalaryGradeStepInput & { gradeId: string }) => {
-      const { data, error } = await api.api.config["salary-grades"]({
-        id: gradeId,
-      }).steps.post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: ({ gradeId, ...input }: CreateSalaryGradeStepInput & { gradeId: string }) =>
+      api.post<ApiResponse<SalaryGradeStep>>(`/api/config/salary-grades/${gradeId}/steps`, input),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: salaryGradeKeys.all });
     },
@@ -139,15 +120,11 @@ export function useUpdateSalaryGradeStep() {
       gradeId,
       stepId,
       ...input
-    }: UpdateSalaryGradeStepInput & { gradeId: string; stepId: string }) => {
-      const { data, error } = await api.api.config["salary-grades"]({ id: gradeId })
-        .steps({
-          stepId,
-        })
-        .put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }: UpdateSalaryGradeStepInput & { gradeId: string; stepId: string }) =>
+      api.put<ApiResponse<SalaryGradeStep>>(
+        `/api/config/salary-grades/${gradeId}/steps/${stepId}`,
+        input,
+      ),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: salaryGradeKeys.all });
     },
@@ -163,15 +140,10 @@ export function useDeleteSalaryGradeStep() {
     }: {
       gradeId: string;
       stepId: string;
-    }) => {
-      const { data, error } = await api.api.config["salary-grades"]({ id: gradeId })
-        .steps({
-          stepId,
-        })
-        .delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.delete<ApiResponse<{ id: string }>>(
+        `/api/config/salary-grades/${gradeId}/steps/${stepId}`,
+      ),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: salaryGradeKeys.all });
     },

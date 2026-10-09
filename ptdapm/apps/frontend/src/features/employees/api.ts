@@ -1,4 +1,4 @@
-import { api } from "@/api/client";
+import { API_BASE_URL, type ApiResponse, api } from "@/api/client";
 import { toApi } from "@/api/helpers";
 import { handleApiError } from "@/lib/error-handler";
 import type {
@@ -12,8 +12,10 @@ import type {
   CreateEmployeePartyMembershipInput,
   CreateEmploymentContractInput,
   CreateEvaluationInput,
+  CreateTerminationFormInput,
   FamilyRelationCode,
   GenderCode,
+  PaginatedResponse,
   PartyOrgTypeCode,
   UpdateEmployeeBankAccountInput,
   UpdateEmployeeFamilyMemberInput,
@@ -30,7 +32,23 @@ import {
   updateEvaluationSchema,
 } from "@hrms/shared";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EmployeeAggregate } from "./types";
+import type {
+  BankAccount,
+  Certification,
+  Degree,
+  EmployeeAggregate,
+  EmployeeAllowance,
+  EmployeeCodeLookup,
+  EmployeeEvaluation,
+  EmployeeListRow,
+  EmployeeRecord,
+  EmployeeTermination,
+  EmploymentContract,
+  FamilyMember,
+  ForeignWorkPermit,
+  PartyMembership,
+  PreviousJob,
+} from "./types";
 import { isEmployeeAggregate } from "./types";
 
 export type UploadedFile = {
@@ -39,57 +57,15 @@ export type UploadedFile = {
   mimeType: string | null;
 };
 
-const apiBaseUrl =
-  import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "" : "http://localhost:3000");
-
 export function getFileUrl(fileId: string): string {
-  return `${apiBaseUrl}/api/files/${encodeURIComponent(fileId)}`;
+  return `${API_BASE_URL}/api/files/${encodeURIComponent(fileId)}`;
 }
 
-function isUploadedFileResponse(value: unknown): value is { data: UploadedFile } {
-  if (!value || typeof value !== "object" || !("data" in value)) {
-    return false;
-  }
-
-  const payload = value.data;
-  return (
-    !!payload && typeof payload === "object" && "id" in payload && typeof payload.id === "string"
-  );
-}
-
-/**
- * Upload a file via raw fetch. Eden Treaty does not support multipart/FormData bodies,
- * so we bypass it here while manually mirroring its base URL and credential settings.
- */
 export async function uploadFile(file: File): Promise<UploadedFile> {
   const formData = new FormData();
   formData.append("file", file);
-
-  let response: Response;
-  try {
-    response = await fetch(`${apiBaseUrl}/api/files/upload`, {
-      method: "POST",
-      body: formData,
-      credentials: "include",
-    });
-  } catch {
-    throw handleApiError({ status: 0, value: { error: "Không thể tải ảnh lên" } });
-  }
-
-  const payload: unknown = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw handleApiError({
-      status: response.status,
-      value: payload ?? { error: "Tải ảnh lên thất bại" },
-    });
-  }
-
-  if (!isUploadedFileResponse(payload)) {
-    throw handleApiError({ status: 200, value: { error: "Phản hồi tải ảnh không hợp lệ" } });
-  }
-
-  return payload.data;
+  const { data } = await api.upload<ApiResponse<UploadedFile>>("/api/files/upload", formData);
+  return data;
 }
 
 // ──────────────────────────────────────────
@@ -102,7 +78,7 @@ export type ImportResult = {
 };
 
 export async function downloadImportTemplate(): Promise<void> {
-  const response = await fetch(`${apiBaseUrl}/api/employees/import/template`, {
+  const response = await fetch(`${API_BASE_URL}/api/employees/import/template`, {
     credentials: "include",
   });
 
@@ -130,31 +106,10 @@ export function useImportEmployees() {
     mutationFn: async (file: File): Promise<ImportResult> => {
       const formData = new FormData();
       formData.append("file", file);
-
-      let response: Response;
-      try {
-        response = await fetch(`${apiBaseUrl}/api/employees/import`, {
-          method: "POST",
-          body: formData,
-          credentials: "include",
-        });
-      } catch {
-        throw handleApiError({
-          status: 0,
-          value: { error: "Không thể tải file lên" },
-        });
-      }
-
-      const payload: unknown = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw handleApiError({
-          status: response.status,
-          value: payload ?? { error: "Import thất bại" },
-        });
-      }
-
-      const data = (payload as { data: ImportResult })?.data;
+      const { data } = await api.upload<ApiResponse<ImportResult>>(
+        "/api/employees/import",
+        formData,
+      );
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: employeeKeys.lists() }),
@@ -187,38 +142,23 @@ export const employeeListOptions = (params: {
 }) =>
   queryOptions({
     queryKey: employeeKeys.list(params),
-    queryFn: async () => {
-      // Strip undefined/null/empty values — Eden serializes them as "undefined" string
-      const cleanParams = Object.fromEntries(
-        Object.entries(params).filter(([_, v]) => v != null && v !== ""),
-      ) as typeof params;
-      const { data, error } = await api.api.employees.get({
-        query: { page: 1, pageSize: 20, ...cleanParams },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    queryFn: () =>
+      api.get<ApiResponse<PaginatedResponse<EmployeeListRow>>>("/api/employees", {
+        query: { page: 1, pageSize: 20, ...params },
+      }),
   });
 
 export const employeeDetailOptions = (id: string) =>
   queryOptions({
     queryKey: employeeKeys.detail(id),
-    queryFn: async () => {
-      const { data, error } = await api.api.employees({ employeeId: id }).get();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    queryFn: () => api.get<ApiResponse<EmployeeAggregate>>(`/api/employees/${id}`),
     enabled: !!id,
   });
 
 export const myEmployeeOptions = () =>
   queryOptions({
     queryKey: employeeKeys.me(),
-    queryFn: async () => {
-      const { data, error } = await api.api.employees.me.get();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    queryFn: () => api.get<ApiResponse<EmployeeAggregate>>("/api/employees/me"),
   });
 
 export function useEmployeeDetail(employeeId: string) {
@@ -241,11 +181,8 @@ export function useMyEmployeeDetail() {
 export function useCreateEmployee() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: CreateEmployeeInput) => {
-      const { data, error } = await api.api.employees.post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: (input: CreateEmployeeInput) =>
+      api.post<ApiResponse<EmployeeRecord>>("/api/employees", input),
     onSuccess: () => qc.invalidateQueries({ queryKey: employeeKeys.lists() }),
   });
 }
@@ -255,9 +192,7 @@ export function useUpdateEmployee() {
   return useMutation({
     mutationFn: async ({ id, ...input }: UpdateEmployeeInput & { id: string }) => {
       const body = toApi(updateEmployeeSchema, input);
-      const { data, error } = await api.api.employees({ employeeId: id }).put(body);
-      if (error) throw handleApiError(error);
-      return data;
+      return api.put<ApiResponse<EmployeeRecord>>(`/api/employees/${id}`, body);
     },
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: employeeKeys.lists() });
@@ -269,32 +204,30 @@ export function useUpdateEmployee() {
 export function useDeleteEmployee() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { data, error } = await api.api.employees({ employeeId: id }).delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: (id: string) => api.delete<ApiResponse<{ id: string }>>(`/api/employees/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: employeeKeys.lists() }),
   });
 }
 
-export function useMarkResigned() {
+/** UC 1.33 — POST /api/employees/:id/terminate (TCCB). */
+export function useTerminateEmployee() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
-      const body: UpdateEmployeeInput = {
-        workStatus: "terminated",
-        terminationReason: reason,
-      };
-      const { data, error } = await api.api.employees({ employeeId: id }).put(body);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: ({ id, ...body }: CreateTerminationFormInput & { id: string }) =>
+      api.post<ApiResponse<EmployeeTermination>>(`/api/employees/${id}/terminate`, body),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: employeeKeys.lists() });
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.id) });
     },
   });
+}
+
+/** UC 1.40 — tra cứu nhân sự theo mã cán bộ. */
+export function lookupEmployeeByCode(staffCode: string) {
+  return api.get<ApiResponse<EmployeeCodeLookup>>(
+    `/api/employees/by-code/${encodeURIComponent(staffCode.trim())}`,
+    { silent: true },
+  );
 }
 
 // ──────────────────────────────────────────
@@ -304,7 +237,7 @@ export function useMarkResigned() {
 export function useCreateFamilyMember() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       ...input
     }: {
@@ -315,11 +248,7 @@ export function useCreateFamilyMember() {
       phone?: string;
       note?: string;
       isDependent: boolean;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId })["family-members"].post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) => api.post<ApiResponse<FamilyMember>>(`/api/employees/${employeeId}/family-members`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -328,7 +257,7 @@ export function useCreateFamilyMember() {
 export function useCreateBankAccount() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       ...input
     }: {
@@ -336,11 +265,7 @@ export function useCreateBankAccount() {
       bankName: string;
       accountNo: string;
       isPrimary: boolean;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId })["bank-accounts"].post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) => api.post<ApiResponse<BankAccount>>(`/api/employees/${employeeId}/bank-accounts`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -349,7 +274,7 @@ export function useCreateBankAccount() {
 export function useCreatePreviousJob() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       ...input
     }: {
@@ -358,11 +283,7 @@ export function useCreatePreviousJob() {
       startedOn: string;
       endedOn: string;
       note?: string;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId })["previous-jobs"].post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) => api.post<ApiResponse<PreviousJob>>(`/api/employees/${employeeId}/previous-jobs`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -371,7 +292,7 @@ export function useCreatePreviousJob() {
 export function useCreatePartyMembership() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       ...input
     }: {
@@ -379,13 +300,11 @@ export function useCreatePartyMembership() {
       organizationType: PartyOrgTypeCode;
       joinedOn: string;
       details: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["party-memberships"].post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.post<ApiResponse<PartyMembership>>(
+        `/api/employees/${employeeId}/party-memberships`,
+        input,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -394,7 +313,7 @@ export function useCreatePartyMembership() {
 export function useUpdateFamilyMember() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
@@ -407,14 +326,11 @@ export function useUpdateFamilyMember() {
       phone?: string;
       note?: string;
       isDependent?: boolean;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["family-members"]({ id })
-        .put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.put<ApiResponse<FamilyMember>>(
+        `/api/employees/${employeeId}/family-members/${id}`,
+        input,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -423,7 +339,7 @@ export function useUpdateFamilyMember() {
 export function useUpdateBankAccount() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
@@ -433,14 +349,8 @@ export function useUpdateBankAccount() {
       bankName?: string;
       accountNo?: string;
       isPrimary?: boolean;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["bank-accounts"]({ id })
-        .put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.put<ApiResponse<BankAccount>>(`/api/employees/${employeeId}/bank-accounts/${id}`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -449,7 +359,7 @@ export function useUpdateBankAccount() {
 export function useUpdatePreviousJob() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
@@ -460,14 +370,8 @@ export function useUpdatePreviousJob() {
       startedOn?: string;
       endedOn?: string;
       note?: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["previous-jobs"]({ id })
-        .put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.put<ApiResponse<PreviousJob>>(`/api/employees/${employeeId}/previous-jobs/${id}`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -476,7 +380,7 @@ export function useUpdatePreviousJob() {
 export function useUpdatePartyMembership() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
@@ -486,14 +390,11 @@ export function useUpdatePartyMembership() {
       organizationType?: PartyOrgTypeCode;
       joinedOn?: string;
       details?: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["party-memberships"]({ id })
-        .put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.put<ApiResponse<PartyMembership>>(
+        `/api/employees/${employeeId}/party-memberships/${id}`,
+        input,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -507,9 +408,7 @@ export function useCreateDegree() {
       ...input
     }: { employeeId: string } & CreateEmployeeDegreeInput) => {
       const body = toApi(createEmployeeDegreeSchema, input);
-      const { data, error } = await api.api.employees({ employeeId }).degrees.post(body);
-      if (error) throw handleApiError(error);
-      return data;
+      return api.post<ApiResponse<Degree>>(`/api/employees/${employeeId}/degrees`, body);
     },
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
@@ -519,7 +418,7 @@ export function useCreateDegree() {
 export function useUpdateDegree() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
@@ -529,11 +428,7 @@ export function useUpdateDegree() {
       degreeName?: string;
       school?: string;
       degreeFileId?: string;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId }).degrees({ id }).put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) => api.put<ApiResponse<Degree>>(`/api/employees/${employeeId}/degrees/${id}`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -542,7 +437,7 @@ export function useUpdateDegree() {
 export function useCreateCertification() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       ...input
     }: {
@@ -552,11 +447,8 @@ export function useCreateCertification() {
       issuedOn?: string;
       expiresOn?: string;
       certFileId?: string;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId }).certifications.post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.post<ApiResponse<Certification>>(`/api/employees/${employeeId}/certifications`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -565,7 +457,7 @@ export function useCreateCertification() {
 export function useUpdateCertification() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
@@ -577,14 +469,11 @@ export function useUpdateCertification() {
       issuedOn?: string;
       expiresOn?: string;
       certFileId?: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        .certifications({ id })
-        .put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.put<ApiResponse<Certification>>(
+        `/api/employees/${employeeId}/certifications/${id}`,
+        input,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -593,7 +482,7 @@ export function useUpdateCertification() {
 export function useCreateForeignWorkPermit() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       ...input
     }: {
@@ -605,13 +494,11 @@ export function useCreateForeignWorkPermit() {
       workPermitNo?: string;
       workPermitExpiresOn?: string;
       workPermitFileId?: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["foreign-work-permits"].post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.post<ApiResponse<ForeignWorkPermit>>(
+        `/api/employees/${employeeId}/foreign-work-permits`,
+        input,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -620,7 +507,7 @@ export function useCreateForeignWorkPermit() {
 export function useUpdateForeignWorkPermit() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
@@ -634,14 +521,11 @@ export function useUpdateForeignWorkPermit() {
       workPermitNo?: string;
       workPermitExpiresOn?: string;
       workPermitFileId?: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["foreign-work-permits"]({ id })
-        .put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.put<ApiResponse<ForeignWorkPermit>>(
+        `/api/employees/${employeeId}/foreign-work-permits/${id}`,
+        input,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -650,20 +534,14 @@ export function useUpdateForeignWorkPermit() {
 export function useDeleteFamilyMember() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
     }: {
       employeeId: string;
       id: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["family-members"]({ id })
-        .delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.delete<ApiResponse<{ id: string }>>(`/api/employees/${employeeId}/family-members/${id}`),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -672,20 +550,14 @@ export function useDeleteFamilyMember() {
 export function useDeleteBankAccount() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
     }: {
       employeeId: string;
       id: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["bank-accounts"]({ id })
-        .delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.delete<ApiResponse<{ id: string }>>(`/api/employees/${employeeId}/bank-accounts/${id}`),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -694,20 +566,14 @@ export function useDeleteBankAccount() {
 export function useDeletePreviousJob() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
     }: {
       employeeId: string;
       id: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["previous-jobs"]({ id })
-        .delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.delete<ApiResponse<{ id: string }>>(`/api/employees/${employeeId}/previous-jobs/${id}`),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -716,20 +582,16 @@ export function useDeletePreviousJob() {
 export function useDeletePartyMembership() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
     }: {
       employeeId: string;
       id: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        ["party-memberships"]({ id })
-        .delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.delete<ApiResponse<{ id: string }>>(
+        `/api/employees/${employeeId}/party-memberships/${id}`,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -738,17 +600,13 @@ export function useDeletePartyMembership() {
 export function useDeleteDegree() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
     }: {
       employeeId: string;
       id: string;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId }).degrees({ id }).delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) => api.delete<ApiResponse<{ id: string }>>(`/api/employees/${employeeId}/degrees/${id}`),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -757,20 +615,14 @@ export function useDeleteDegree() {
 export function useDeleteCertification() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
     }: {
       employeeId: string;
       id: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        .certifications({ id })
-        .delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.delete<ApiResponse<{ id: string }>>(`/api/employees/${employeeId}/certifications/${id}`),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -780,7 +632,7 @@ export function useDeleteCertification() {
 export function useCreateAllowance() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       ...input
     }: {
@@ -788,11 +640,8 @@ export function useCreateAllowance() {
       allowanceTypeId: string;
       status: AllowanceAssignmentStatusCode;
       note?: string | null;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId }).allowances.post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.post<ApiResponse<EmployeeAllowance>>(`/api/employees/${employeeId}/allowances`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -801,7 +650,7 @@ export function useCreateAllowance() {
 export function useUpdateAllowance() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
@@ -811,11 +660,11 @@ export function useUpdateAllowance() {
       allowanceTypeId?: string;
       status?: AllowanceAssignmentStatusCode;
       note?: string | null;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId }).allowances({ id }).put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.put<ApiResponse<EmployeeAllowance>>(
+        `/api/employees/${employeeId}/allowances/${id}`,
+        input,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -824,17 +673,13 @@ export function useUpdateAllowance() {
 export function useDeleteAllowance() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
     }: {
       employeeId: string;
       id: string;
-    }) => {
-      const { data, error } = await api.api.employees({ employeeId }).allowances({ id }).delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) => api.delete<ApiResponse<{ id: string }>>(`/api/employees/${employeeId}/allowances/${id}`),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -843,14 +688,11 @@ export function useDeleteAllowance() {
 export function useCreateContract() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       ...input
-    }: { employeeId: string } & CreateEmploymentContractInput) => {
-      const { data, error } = await api.api.employees({ employeeId }).contracts.post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }: { employeeId: string } & CreateEmploymentContractInput) =>
+      api.post<ApiResponse<EmploymentContract>>(`/api/employees/${employeeId}/contracts`, input),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -859,18 +701,15 @@ export function useCreateContract() {
 export function useUpdateContract() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
       ...input
-    }: { employeeId: string; id: string } & UpdateEmploymentContractInput) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        .contracts({ contractId: id })
-        .put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }: { employeeId: string; id: string } & UpdateEmploymentContractInput) =>
+      api.put<ApiResponse<EmploymentContract>>(
+        `/api/employees/${employeeId}/contracts/${id}`,
+        input,
+      ),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -879,20 +718,13 @@ export function useUpdateContract() {
 export function useDeleteContract() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       employeeId,
       id,
     }: {
       employeeId: string;
       id: string;
-    }) => {
-      const { data, error } = await api.api
-        .employees({ employeeId })
-        .contracts({ contractId: id })
-        .delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) => api.delete<ApiResponse<{ id: string }>>(`/api/employees/${employeeId}/contracts/${id}`),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });
@@ -910,9 +742,10 @@ export function useCreateEvaluation() {
       ...input
     }: { employeeId: string } & CreateEvaluationInput) => {
       const body = toApi(createEvaluationSchema, input);
-      const { data, error } = await api.api.employees({ employeeId }).evaluations.post(body);
-      if (error) throw handleApiError(error);
-      return data;
+      return api.post<ApiResponse<EmployeeEvaluation>>(
+        `/api/employees/${employeeId}/evaluations`,
+        body,
+      );
     },
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
@@ -928,9 +761,10 @@ export function useUpdateEvaluation() {
       ...input
     }: { employeeId: string; id: string } & UpdateEvaluationInput) => {
       const body = toApi(updateEvaluationSchema, input);
-      const { data, error } = await api.api.employees({ employeeId }).evaluations({ id }).put(body);
-      if (error) throw handleApiError(error);
-      return data;
+      return api.put<ApiResponse<EmployeeEvaluation>>(
+        `/api/employees/${employeeId}/evaluations/${id}`,
+        body,
+      );
     },
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
@@ -940,11 +774,8 @@ export function useUpdateEvaluation() {
 export function useDeleteEvaluation() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ employeeId, id }: { employeeId: string; id: string }) => {
-      const { data, error } = await api.api.employees({ employeeId }).evaluations({ id }).delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: ({ employeeId, id }: { employeeId: string; id: string }) =>
+      api.delete<ApiResponse<{ id: string }>>(`/api/employees/${employeeId}/evaluations/${id}`),
     onSuccess: (_data, vars) =>
       qc.invalidateQueries({ queryKey: employeeKeys.detail(vars.employeeId) }),
   });

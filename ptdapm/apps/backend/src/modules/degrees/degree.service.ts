@@ -8,6 +8,7 @@ import { BadRequestError, NotFoundError } from "../../common/utils/errors";
 import { buildPaginatedResponse, countRows } from "../../common/utils/pagination";
 import { db } from "../../db";
 import { type EmployeeDegree, employeeDegrees } from "../../db/schema";
+import { ensureEmployeeExists } from "../employees/employee-access";
 
 export async function listByEmployee(
   employeeId: string,
@@ -40,6 +41,7 @@ export async function create(
   employeeId: string,
   data: CreateEmployeeDegreeInput,
 ): Promise<EmployeeDegree> {
+  await ensureEmployeeExists(employeeId);
   const [created] = await db
     .insert(employeeDegrees)
     .values({ ...data, employeeId })

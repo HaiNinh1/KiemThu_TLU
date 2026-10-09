@@ -2,12 +2,7 @@ import type { CreateAccountInput, PaginatedResponse, UpdateAccountInput } from "
 import { type SQL, and, eq, ilike, or, sql } from "drizzle-orm";
 import { auth } from "../../common/auth";
 import { sendNewAccountEmail } from "../../common/utils/email";
-import {
-  BadRequestError,
-  ConflictError,
-  FieldValidationError,
-  NotFoundError,
-} from "../../common/utils/errors";
+import { BadRequestError, FieldValidationError, NotFoundError } from "../../common/utils/errors";
 import { buildPaginatedResponse } from "../../common/utils/pagination";
 import { generateRandomPassword } from "../../common/utils/password";
 import { withAuditLog } from "../../common/utils/user-context";
@@ -133,10 +128,37 @@ export async function getById(id: string): Promise<AccountDetail> {
   return item;
 }
 
+export const ACCOUNT_CREATED_MESSAGE =
+  "Tạo tài khoản thành công. Mật khẩu tạm thời đã được gửi đến email.";
+export const ACCOUNT_EMAIL_FAILED_MESSAGE =
+  "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.";
+
+/**
+ * UC 1.5 — checks in the spec's order: email unique → employee exists and has no account →
+ * role valid. Username is the employee's staff code (Mã cán bộ). If the password email fails,
+ * the account is kept and `emailSent` is false (E3).
+ */
 export async function create(
   data: CreateAccountInput,
   actorUserId: string,
-): Promise<{ account: AccountDetail; generatedPassword: string }> {
+): Promise<{
+  account: AccountDetail;
+  generatedPassword: string;
+  emailSent: boolean;
+  message: string;
+}> {
+  const [existingEmail] = await db
+    .select({ id: authUsers.id })
+    .from(authUsers)
+    .where(eq(authUsers.email, data.email));
+
+  if (existingEmail) {
+    throw new FieldValidationError<CreateAccountInput>(
+      { email: "Email đã tồn tại" },
+      "Email đã tồn tại",
+    );
+  }
+
   const [employee] = await db
     .select({
       id: employees.id,
@@ -146,24 +168,23 @@ export async function create(
     .from(employees)
     .where(eq(employees.id, data.employeeId));
 
-  if (!employee) throw new NotFoundError("Nhân sự không tồn tại");
+  if (!employee) {
+    throw new FieldValidationError<CreateAccountInput>(
+      { employeeId: "Hồ sơ nhân sự không tồn tại" },
+      "Hồ sơ nhân sự không tồn tại",
+    );
+  }
 
   const [existingLink] = await db
     .select({ id: authUsers.id })
     .from(authUsers)
     .where(eq(authUsers.employeeId, data.employeeId));
 
-  if (existingLink) throw new ConflictError("Nhân sự đã được liên kết với một tài khoản khác");
-
-  const [existingEmail] = await db
-    .select({ id: authUsers.id })
-    .from(authUsers)
-    .where(eq(authUsers.email, data.email));
-
-  if (existingEmail) {
-    throw new FieldValidationError<CreateAccountInput>({
-      email: "Email đã được sử dụng",
-    });
+  if (existingLink) {
+    throw new FieldValidationError<CreateAccountInput>(
+      { employeeId: "Hồ sơ nhân sự đã được liên kết với tài khoản khác" },
+      "Hồ sơ nhân sự đã được liên kết với tài khoản khác",
+    );
   }
 
   const [roleRow] = await db
@@ -171,21 +192,40 @@ export async function create(
     .from(authRoles)
     .where(eq(authRoles.roleCode, data.roleCode));
 
-  if (!roleRow) throw new BadRequestError("Vai trò không hợp lệ");
+  if (!roleRow) {
+    throw new FieldValidationError<CreateAccountInput>(
+      { roleCode: "Vai trò không hợp lệ" },
+      "Vai trò không hợp lệ",
+    );
+  }
 
-  const username = data.email.split("@")[0] ?? employee.staffCode;
+  const username = employee.staffCode;
+  const [usernameTaken] = await db
+    .select({ id: authUsers.id })
+    .from(authUsers)
+    .where(eq(authUsers.username, username.toLowerCase()));
+
+  if (usernameTaken) {
+    throw new FieldValidationError<CreateAccountInput>(
+      { employeeId: "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" },
+      "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác",
+    );
+  }
+
   const name = employee.fullName;
   const password = generateRandomPassword(12);
 
-  const result = await auth.api.signUpEmail({
-    body: {
-      email: data.email,
-      password,
-      name,
-      username,
-      roleId: roleRow.id,
-    },
-  });
+  const result = await auth.api
+    .signUpEmail({
+      body: {
+        email: data.email,
+        password,
+        name,
+        username,
+        roleId: roleRow.id,
+      },
+    })
+    .catch(() => null);
 
   if (!result?.user?.id) {
     throw new BadRequestError("Không thể tạo tài khoản");
@@ -196,18 +236,25 @@ export async function create(
     .set({ employeeId: data.employeeId })
     .where(eq(authUsers.id, result.user.id));
 
-  await sendNewAccountEmail(data.email, username, password).catch(() => {
-    /* Email delivery is best-effort; do not fail account creation */
-  });
-
   await withAuditLog(db, actorUserId, "CREATE", "auth_user", result.user.id, undefined, {
     username,
     email: data.email,
+    employeeId: data.employeeId,
     roleCode: data.roleCode,
   });
 
+  const emailSent = await sendNewAccountEmail(data.email, username, password).then(
+    () => true,
+    () => false,
+  );
+
   const account = await getById(result.user.id);
-  return { account, generatedPassword: password };
+  return {
+    account,
+    generatedPassword: password,
+    emailSent,
+    message: emailSent ? ACCOUNT_CREATED_MESSAGE : ACCOUNT_EMAIL_FAILED_MESSAGE,
+  };
 }
 
 export async function update(
@@ -225,7 +272,7 @@ export async function update(
 
     if (emailConflict) {
       throw new FieldValidationError<UpdateAccountInput>({
-        email: "Email đã được sử dụng",
+        email: "Email đã tồn tại",
       });
     }
   }
@@ -257,27 +304,14 @@ export async function update(
     newValues.roleCode = data.roleCode;
   }
 
-  if (data.status && data.status !== existing.status) {
-    if (id === actorUserId && data.status === "locked") {
-      throw new BadRequestError("Không thể khóa tài khoản đang sử dụng");
-    }
-    updateSet.status = data.status;
-    oldValues.status = existing.status;
-    newValues.status = data.status;
-  }
-
   await db.update(authUsers).set(updateSet).where(eq(authUsers.id, id));
-
-  // Revoke sessions when account is locked
-  if (data.status === "locked" && data.status !== existing.status) {
-    await db.delete(session).where(eq(session.userId, id));
-  }
 
   await withAuditLog(db, actorUserId, "UPDATE", "auth_user", id, oldValues, newValues);
 
   return getById(id);
 }
 
+/** UC 1.7 — lock / unlock. Locking deletes the user's sessions so they are logged out at once. */
 export async function setStatus(
   id: string,
   status: string,
@@ -290,7 +324,9 @@ export async function setStatus(
   const existing = await getById(id);
 
   if (existing.status === status) {
-    return existing;
+    throw new BadRequestError(
+      status === "locked" ? "Tài khoản đã bị khóa" : "Tài khoản đang hoạt động",
+    );
   }
 
   const oldStatus = existing.status;

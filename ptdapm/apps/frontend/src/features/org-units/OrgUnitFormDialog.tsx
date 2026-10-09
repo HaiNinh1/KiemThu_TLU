@@ -1,4 +1,15 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -32,12 +43,18 @@ import {
 } from "@hrms/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus, Save } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { orgUnitTreeOptions, useCreateOrgUnit, useUpdateOrgUnit } from "./api";
 
-type OrgUnitNode = { id: string; unitName: string; status?: string; children?: OrgUnitNode[] };
+type OrgUnitNode = {
+  id: string;
+  unitName: string;
+  status?: string;
+  isLeafConfirmed?: boolean;
+  children?: OrgUnitNode[];
+};
 
 interface OrgUnitFormDialogProps {
   open: boolean;
@@ -63,7 +80,8 @@ export function OrgUnitFormDialog({
       acc: Array<{ id: string; unitName: string }> = [],
     ) => {
       for (const node of nodes ?? []) {
-        if (node.status === "active") {
+        // Chỉ đơn vị đang hoạt động và không phải đơn vị nút mới được làm đơn vị cha
+        if (node.status === "active" && !node.isLeafConfirmed) {
           acc.push({ id: node.id, unitName: node.unitName });
         }
         flatten(node.children, acc);
@@ -85,8 +103,11 @@ export function OrgUnitFormDialog({
       website: "",
       address: "",
       officeAddress: "",
+      foundedOn: "",
+      isLeafConfirmed: false,
     },
   });
+  const [confirmValues, setConfirmValues] = useState<any | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -101,6 +122,8 @@ export function OrgUnitFormDialog({
         website: editingItem.website ?? "",
         address: editingItem.address ?? "",
         officeAddress: editingItem.officeAddress ?? "",
+        foundedOn: editingItem.foundedOn ?? "",
+        isLeafConfirmed: editingItem.isLeafConfirmed ?? false,
       });
     } else {
       form.reset({
@@ -113,11 +136,19 @@ export function OrgUnitFormDialog({
         website: "",
         address: "",
         officeAddress: "",
+        foundedOn: "",
+        isLeafConfirmed: false,
       });
     }
   }, [open, editingItem, defaultParentId, form]);
 
-  const onSubmit = async (values: any) => {
+  // Tạo mới cần xác nhận trước khi lưu (UC 1.8 bước 10)
+  const onSubmit = (values: any) => {
+    if (isUpdate) return save(values);
+    setConfirmValues(values);
+  };
+
+  const save = async (values: any) => {
     // Sanitize: strip empty strings for optional fields (Zod .optional() rejects null)
     const sanitized: Record<string, any> = {
       unitCode: values.unitCode,
@@ -247,6 +278,7 @@ export function OrgUnitFormDialog({
                     <Select
                       value={field.value ?? "__none__"}
                       onValueChange={(v) => field.onChange(v === "__none__" ? null : v)}
+                      disabled={isUpdate}
                     >
                       <FormControl>
                         <SelectTrigger>
@@ -292,6 +324,39 @@ export function OrgUnitFormDialog({
                     <FormControl>
                       <Input {...field} value={field.value ?? ""} placeholder="0999999999" />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="foundedOn"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ngày thành lập</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} value={field.value ?? ""} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="isLeafConfirmed"
+                render={({ field }) => (
+                  <FormItem className="flex items-end gap-2 pb-2">
+                    <FormControl>
+                      <Checkbox
+                        checked={!!field.value}
+                        onCheckedChange={(checked) => field.onChange(checked === true)}
+                      />
+                    </FormControl>
+                    <FormLabel className="font-normal">Đơn vị nút (không có đơn vị con)</FormLabel>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -352,6 +417,35 @@ export function OrgUnitFormDialog({
           </form>
         </Form>
       </DialogContent>
+
+      <AlertDialog
+        open={!!confirmValues}
+        onOpenChange={(o) => {
+          if (!o) setConfirmValues(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xác nhận thêm đơn vị</AlertDialogTitle>
+            <AlertDialogDescription>
+              Bạn có chắc chắn muốn thêm đơn vị "{confirmValues?.unitName}" (
+              {confirmValues?.unitCode})?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const values = confirmValues;
+                setConfirmValues(null);
+                void save(values);
+              }}
+            >
+              Xác nhận
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

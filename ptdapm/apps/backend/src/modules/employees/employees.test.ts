@@ -1,40 +1,10 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cors } from "@elysiajs/cors";
-import { eq } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../common/plugins/auth";
-import { dbPlugin } from "../../common/plugins/db";
-import { errorPlugin } from "../../common/plugins/error-handler";
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "../../db";
 import { employeeEvaluations, employees, salaryGradeSteps, salaryGrades } from "../../db/schema";
+import { auditLogs } from "../../db/schema/audit";
 import { authUsers } from "../../db/schema/auth";
-import { authRoutes } from "../auth";
-import { employeeRoutes } from "./index";
-
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(employeeRoutes);
-
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
-
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
+import { extractCookies, sendRequest, signIn } from "../../test/helpers";
 
 async function requestAs(
   username: string,
@@ -45,15 +15,7 @@ async function requestAs(
 ) {
   const signInRes = await signIn(username, password);
   const cookies = extractCookies(signInRes);
-  const headers: Record<string, string> = { Cookie: cookies };
-  if (body) headers["Content-Type"] = "application/json";
-  return app.handle(
-    new Request(`http://localhost${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    }),
-  );
+  return sendRequest(method, path, { cookies, body });
 }
 
 async function tccbRequest(method: string, path: string, body?: unknown) {
@@ -223,15 +185,15 @@ describe("RBAC — Employee list/detail role guards", () => {
   test("TCKT can GET employee list (200)", async () => {
     const res = await requestAs("tckt_user", "tckt1234", "GET", "/api/employees");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.items).toBeArray();
+    expect(body.data.items).toBeInstanceOf(Array);
   });
 
   test("TCKT can GET employee detail (200)", async () => {
     const res = await requestAs("tckt_user", "tckt1234", "GET", `/api/employees/${testEmployeeId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
     expect(body.data.employee).toBeDefined();
   });
@@ -254,8 +216,8 @@ describe("RBAC — Employee list/detail role guards", () => {
   test("TCCB can GET employee list (200)", async () => {
     const res = await requestAs("tccb_user", "tccb1234", "GET", "/api/employees");
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data.items).toBeArray();
+    const body = res.body;
+    expect(body.data.items).toBeInstanceOf(Array);
   });
 
   test("ADMIN cannot GET employee list (403)", async () => {
@@ -272,7 +234,7 @@ describe("GET /api/employees — Search behavior", () => {
     );
     expect(res.status).toBe(200);
 
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.some((item: { id: string }) => item.id === testEmployeeId)).toBe(true);
   });
 
@@ -283,7 +245,7 @@ describe("GET /api/employees — Search behavior", () => {
     );
     expect(res.status).toBe(200);
 
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.some((item: { id: string }) => item.id === testEmployeeId)).toBe(true);
   });
 
@@ -292,7 +254,7 @@ describe("GET /api/employees — Search behavior", () => {
       const res = await tccbRequest("GET", `/api/employees?search=${encodeURIComponent(keyword)}`);
       expect(res.status).toBe(200);
 
-      const body = await res.json();
+      const body = res.body;
       expect(body.data.items.some((item: { id: string }) => item.id === testEmployeeId)).toBe(true);
     }
   });
@@ -306,8 +268,8 @@ describe("GET /api/employees — Search behavior", () => {
     expect(defaultRes.status).toBe(200);
     expect(emptyRes.status).toBe(200);
 
-    const defaultBody = await defaultRes.json();
-    const emptyBody = await emptyRes.json();
+    const defaultBody = defaultRes.body;
+    const emptyBody = emptyRes.body;
 
     expect(emptyBody.data.total).toBe(defaultBody.data.total);
     expect(emptyBody.data.items.map((item: { id: string }) => item.id)).toEqual(
@@ -336,7 +298,7 @@ describe("PUT /api/employees/:id — Salary coefficient guard", () => {
 
       expect(res.status).toBe(200);
 
-      const body = await res.json();
+      const body = res.body;
       expect(body.data.salaryGradeStepId).toBe(highestStep.id);
     } finally {
       await db.delete(employees).where(eq(employees.id, employeeId));
@@ -362,7 +324,7 @@ describe("PUT /api/employees/:id — Salary coefficient guard", () => {
 
       expect(res.status).toBe(400);
 
-      const body = await res.json();
+      const body = res.body;
       expect(body.type).toBe("toast");
       expect(body.error).toBe("Không thể hạ hệ số lương xuống thấp hơn mức hiện tại");
     } finally {
@@ -375,7 +337,7 @@ describe("GET /api/employees/:id — Aggregate response", () => {
   test("returns object with all aggregate keys including salaryGradeStep", async () => {
     const res = await tccbRequest("GET", `/api/employees/${testEmployeeId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     const data = body.data;
 
     const expectedKeys = [
@@ -401,7 +363,7 @@ describe("GET /api/employees/:id — Aggregate response", () => {
   test("each sub-entity value is an array", async () => {
     const res = await tccbRequest("GET", `/api/employees/${testEmployeeId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     const data = body.data;
 
     const arrayKeys = [
@@ -418,14 +380,14 @@ describe("GET /api/employees/:id — Aggregate response", () => {
     ];
 
     for (const key of arrayKeys) {
-      expect(data[key]).toBeArray();
+      expect(data[key]).toBeInstanceOf(Array);
     }
   });
 
   test("empty sub-entity arrays are valid (no error)", async () => {
     const res = await tccbRequest("GET", `/api/employees/${testEmployeeId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.familyMembers).toEqual([]);
     expect(body.data.bankAccounts).toEqual([]);
     expect(body.data.previousJobs).toEqual([]);
@@ -466,7 +428,7 @@ describe("GET /api/employees/:id — Aggregate response", () => {
     const res = await tccbRequest("GET", `/api/employees/${testEmployeeId}`);
     expect(res.status).toBe(200);
 
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.salaryGradeStep).toEqual({
       id: salaryStep.id,
       salaryGradeId: salaryStep.salaryGradeId,
@@ -503,7 +465,7 @@ describe("GET /api/employees/me — Aggregate + visibility filtering", () => {
     const res = await requestAs("employee_user", "employee1234", "GET", "/api/employees/me");
     expect(res.status).toBe(200);
 
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.employee.id).toBe(linkedEmployeeId);
 
     await db
@@ -520,7 +482,7 @@ describe("GET /api/employees/me — Aggregate + visibility filtering", () => {
   test("EMPLOYEE /me returns full aggregate with salaryGradeStep", async () => {
     const res = await requestAs("employee_user", "employee1234", "GET", "/api/employees/me");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     const data = body.data;
 
     expect(data.employee).toBeDefined();
@@ -543,7 +505,7 @@ describe("GET /api/employees/me — Aggregate + visibility filtering", () => {
   test("EMPLOYEE sees only visibleToEmployee evaluations", async () => {
     const res = await requestAs("employee_user", "employee1234", "GET", "/api/employees/me");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     const evaluations = body.data.evaluations as Array<{
       id: string;
       visibleToEmployee: boolean;
@@ -578,7 +540,7 @@ describe("GET /api/employees/me — Aggregate + visibility filtering", () => {
       `/api/employees/${employeeForMeId}`,
     );
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     const evaluations = body.data.evaluations as Array<{
       id: string;
       visibleToTckt: boolean;
@@ -613,7 +575,7 @@ describe("GET /api/employees/me — Aggregate + visibility filtering", () => {
       `/api/employees/${employeeForMeId}`,
     );
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     const evaluations = body.data.evaluations as Array<{ id: string }>;
 
     const evaluationIds = evaluations.map((evaluation) => evaluation.id);
@@ -621,5 +583,118 @@ describe("GET /api/employees/me — Aggregate + visibility filtering", () => {
     expect(evaluationIds).toContain(testEvalIds[1]);
     expect(evaluationIds).toContain(testEvalIds[2]);
     expect(evaluationIds).toContain(testEvalIds[3]);
+  });
+});
+
+describe("UC 1.31 — POST /api/employees (create)", () => {
+  const createdIds: string[] = [];
+  const stamp = `${Date.now()}`.slice(-9);
+  const validBody = (n: number) => ({
+    fullName: "Lê Hoàng Long",
+    dob: "1985-05-15",
+    gender: "NAM",
+    nationalId: `${stamp}${n}`.padStart(12, "0").slice(-12),
+    hometown: "Hà Nội",
+    address: "175 Tây Sơn",
+    email: `long.lh.${stamp}.${n}@tlu.edu.vn`,
+    phone: "0987650001",
+    educationLevel: "LOP_12_12",
+    academicRank: "THAC_SI",
+    // must be ignored by the server
+    staffCode: "HACKED",
+    workStatus: "working",
+  });
+
+  afterAll(async () => {
+    if (createdIds.length > 0) {
+      await db.delete(auditLogs).where(inArray(auditLogs.entityId, createdIds));
+      await db.delete(employees).where(inArray(employees.id, createdIds));
+    }
+  });
+
+  test("TC_UC1.31_01: generates CB{YYYY}{NNN}, pending/none, writes audit", async () => {
+    const first = await tccbRequest("POST", "/api/employees", validBody(1));
+    expect(first.status).toBe(200);
+    createdIds.push(first.body.data.id);
+    const second = await tccbRequest("POST", "/api/employees", validBody(2));
+    expect(second.status).toBe(200);
+    createdIds.push(second.body.data.id);
+
+    const year = new Date().getFullYear();
+    expect(first.body.data.staffCode).toMatch(new RegExp(`^CB${year}\\d{3}$`));
+    expect(Number(second.body.data.staffCode.slice(6))).toBe(
+      Number(first.body.data.staffCode.slice(6)) + 1,
+    );
+    expect(first.body.data.workStatus).toBe("pending");
+    expect(first.body.data.contractStatus).toBe("none");
+    expect(first.body.data.taxCode).toBeNull();
+
+    const audit = await db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.entityId, first.body.data.id));
+    expect(audit.some((a) => a.action === "CREATE")).toBe(true);
+  });
+
+  test("TC_UC1.31_03: missing name, 11-digit CCCD, bad email, impossible date → field errors", async () => {
+    const res = await tccbRequest("POST", "/api/employees", {
+      ...validBody(3),
+      fullName: "",
+      nationalId: "00108501239",
+      email: "long.lh@",
+      dob: "1990-02-31",
+    });
+    expect(res.status).toBe(400);
+    expect(Object.keys(res.body.fields)).toEqual(
+      expect.arrayContaining(["fullName", "nationalId", "email", "dob"]),
+    );
+  });
+
+  test("PUT ignores workStatus/contractStatus and keeps isForeigner on partial update", async () => {
+    const [emp] = await db
+      .insert(employees)
+      .values({
+        fullName: "Partial Update",
+        dob: "1990-01-01",
+        gender: "NAM",
+        nationalId: `${stamp}9`.slice(-12),
+        address: "x",
+        email: `partial.${stamp}@example.com`,
+        phone: "0900000000",
+        isForeigner: true,
+      })
+      .returning();
+    createdIds.push(emp!.id);
+
+    const res = await tccbRequest("PUT", `/api/employees/${emp!.id}`, {
+      address: "New address",
+      workStatus: "terminated",
+      contractStatus: "valid",
+      terminatedOn: "2026-01-01",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.data.address).toBe("New address");
+    expect(res.body.data.isForeigner).toBe(true);
+    expect(res.body.data.workStatus).toBe("pending");
+    expect(res.body.data.contractStatus).toBe("none");
+    expect(res.body.data.terminatedOn).toBeNull();
+  });
+
+  test("sub-resource create for unknown employee → 404", async () => {
+    const res = await tccbRequest(
+      "POST",
+      "/api/employees/00000000-0000-4000-8000-000000000000/bank-accounts",
+      { bankName: "VCB", accountNo: "123" },
+    );
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe("Không tìm thấy hồ sơ nhân sự");
+  });
+});
+
+describe("UC 1.35 — GET /api/employees/:id", () => {
+  test("TC_UC1.35_04: unknown id → 404 not-found message", async () => {
+    const res = await tccbRequest("GET", "/api/employees/00000000-0000-4000-8000-000000000000");
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe("Không tìm thấy hồ sơ nhân sự");
   });
 });

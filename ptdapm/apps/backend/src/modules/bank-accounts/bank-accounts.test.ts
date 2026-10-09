@@ -1,39 +1,8 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cors } from "@elysiajs/cors";
 import { eq } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../common/plugins/auth";
-import { dbPlugin } from "../../common/plugins/db";
-import { errorPlugin } from "../../common/plugins/error-handler";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "../../db";
 import { employeeBankAccounts, employees } from "../../db/schema";
-import { authRoutes } from "../auth";
-import { bankAccountRoutes } from "./index";
-
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(bankAccountRoutes);
-
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
-
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
+import { extractCookies, sendRequest, signIn } from "../../test/helpers";
 
 async function requestAs(
   username: string,
@@ -44,15 +13,7 @@ async function requestAs(
 ) {
   const signInRes = await signIn(username, password);
   const cookies = extractCookies(signInRes);
-  const headers: Record<string, string> = { Cookie: cookies };
-  if (body) headers["Content-Type"] = "application/json";
-  return app.handle(
-    new Request(`http://localhost${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    }),
-  );
+  return sendRequest(method, path, { cookies, body });
 }
 
 async function tccbRequest(method: string, path: string, body?: unknown) {
@@ -93,8 +54,8 @@ describe("RBAC — Bank Accounts role guards", () => {
   test("TCCB can list bank accounts (200)", async () => {
     const res = await tccbRequest("GET", BASE());
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data.items).toBeArray();
+    const body = res.body;
+    expect(body.data.items).toBeInstanceOf(Array);
   });
 
   test("TCKT can list bank accounts (200)", async () => {
@@ -141,7 +102,7 @@ describe("CRUD — Bank Accounts", () => {
       isPrimary: true,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.bankName).toBe("Techcombank");
     expect(body.data.accountNo).toBe("19001234567890");
     expect(body.data.isPrimary).toBe(true);
@@ -165,7 +126,7 @@ describe("CRUD — Bank Accounts", () => {
       isPrimary: false,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.isPrimary).toBe(false);
     createdIds.push(body.data.id);
   });
@@ -173,7 +134,7 @@ describe("CRUD — Bank Accounts", () => {
   test("list returns created accounts with pagination", async () => {
     const res = await tccbRequest("GET", BASE());
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBeGreaterThanOrEqual(2);
     expect(body.data.total).toBeGreaterThanOrEqual(2);
   });
@@ -185,13 +146,13 @@ describe("CRUD — Bank Accounts", () => {
       isPrimary: true,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.isPrimary).toBe(true);
     createdIds.push(body.data.id);
 
     // The first account should no longer be primary
     const listRes = await tccbRequest("GET", BASE());
-    const listBody = await listRes.json();
+    const listBody = listRes.body;
     const firstAccount = listBody.data.items.find((a: { id: string }) => a.id === accountId);
     expect(firstAccount.isPrimary).toBe(false);
   });
@@ -201,7 +162,7 @@ describe("CRUD — Bank Accounts", () => {
       bankName: "Techcombank Updated",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.bankName).toBe("Techcombank Updated");
   });
 
@@ -218,7 +179,7 @@ describe("CRUD — Bank Accounts", () => {
   test("TCCB can delete bank account (200)", async () => {
     const res = await tccbRequest("DELETE", `${BASE()}/${accountId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.id).toBe(accountId);
     const idx = createdIds.indexOf(accountId);
     if (idx > -1) createdIds.splice(idx, 1);

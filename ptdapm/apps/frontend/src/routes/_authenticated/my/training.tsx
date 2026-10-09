@@ -188,7 +188,7 @@ function AvailableCoursesTab({
     location: string | null;
     status: TrainingStatusCode;
   }>;
-  const pageCount = result?.totalPages ?? 0;
+  const pageCount = Math.ceil((result?.total ?? 0) / (result?.pageSize || 1));
   const total = result?.total ?? 0;
 
   if (isLoading) return <TableSkeleton rows={5} />;
@@ -324,7 +324,7 @@ function RegisteredCoursesTab({
 
   const result = (myTrainingData as any)?.data;
   const items: MyTrainingRow[] = result?.items ?? [];
-  const pageCount = result?.totalPages ?? 0;
+  const pageCount = Math.ceil((result?.total ?? 0) / (result?.pageSize || 1));
   const total = result?.total ?? 0;
 
   const participationStatusOptions = enumToSortedList(ParticipationStatus);

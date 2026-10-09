@@ -8,7 +8,12 @@ import type {
 } from "@hrms/shared";
 import { type SQL, and, eq, ilike, ne } from "drizzle-orm";
 import { queryDropdown } from "../../../common/utils/dropdown";
-import { BadRequestError, ConflictError, NotFoundError } from "../../../common/utils/errors";
+import {
+  BadRequestError,
+  ConflictError,
+  FieldValidationError,
+  NotFoundError,
+} from "../../../common/utils/errors";
 import { buildPaginatedResponse, countRows } from "../../../common/utils/pagination";
 import { db } from "../../../db";
 import {
@@ -18,6 +23,9 @@ import {
   salaryGrades,
 } from "../../../db/schema";
 import { employees } from "../../../db/schema";
+import { auditLogs } from "../../../db/schema/audit";
+
+const STEP_DUPLICATE_MESSAGE = "Bậc lương trong cùng ngạch đã tồn tại";
 
 // ── Grades ──────────────────────────────────────────────────────────────────
 
@@ -179,6 +187,7 @@ export async function listSteps(gradeId: string, activeOnly = false): Promise<Sa
 export async function createStep(
   gradeId: string,
   data: CreateSalaryGradeStepInput,
+  actorUserId: string,
 ): Promise<SalaryGradeStep> {
   const grade = await getById(gradeId);
 
@@ -196,21 +205,31 @@ export async function createStep(
     .limit(1);
 
   if (existing.length > 0) {
-    throw new ConflictError("Bậc lương trong cùng ngạch đã tồn tại");
+    throw new FieldValidationError({ stepNo: STEP_DUPLICATE_MESSAGE }, STEP_DUPLICATE_MESSAGE);
   }
 
-  const [created] = await db
-    .insert(salaryGradeSteps)
-    .values({ ...data, salaryGradeId: gradeId })
-    .returning();
-  if (!created) throw new BadRequestError("Không thể tạo bậc lương");
-  return created;
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(salaryGradeSteps)
+      .values({ ...data, salaryGradeId: gradeId })
+      .returning();
+    if (!created) throw new BadRequestError("Không thể tạo bậc lương");
+    await tx.insert(auditLogs).values({
+      actorUserId,
+      action: "CREATE",
+      entityType: "salary_grade_step",
+      entityId: created.id,
+      newValues: created,
+    });
+    return created;
+  });
 }
 
 export async function updateStep(
   gradeId: string,
   stepId: string,
   data: UpdateSalaryGradeStepInput,
+  actorUserId: string,
 ): Promise<SalaryGradeStep> {
   const grade = await getById(gradeId);
   const step = await getStepById(gradeId, stepId);
@@ -250,18 +269,27 @@ export async function updateStep(
       )
       .limit(1);
     if (dup.length > 0) {
-      throw new ConflictError("Bậc lương trong cùng ngạch đã tồn tại");
+      throw new FieldValidationError({ stepNo: STEP_DUPLICATE_MESSAGE }, STEP_DUPLICATE_MESSAGE);
     }
   }
 
-  const [updated] = await db
-    .update(salaryGradeSteps)
-    .set({ ...data, updatedAt: new Date() })
-    .where(eq(salaryGradeSteps.id, stepId))
-    .returning();
-
-  if (!updated) throw new BadRequestError("Không thể cập nhật bậc lương");
-  return updated;
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(salaryGradeSteps)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(salaryGradeSteps.id, stepId))
+      .returning();
+    if (!updated) throw new BadRequestError("Không thể cập nhật bậc lương");
+    await tx.insert(auditLogs).values({
+      actorUserId,
+      action: "UPDATE",
+      entityType: "salary_grade_step",
+      entityId: stepId,
+      oldValues: step,
+      newValues: updated,
+    });
+    return updated;
+  });
 }
 
 export async function removeStep(gradeId: string, stepId: string): Promise<{ id: string }> {

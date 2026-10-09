@@ -1,10 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { AddChildUnitButton } from "@/features/org-units/AddChildUnitButton";
 import { OrgUnitFormDialog } from "@/features/org-units/OrgUnitFormDialog";
 import { orgUnitDetailOptions } from "@/features/org-units/api";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronDown, ChevronRight, Eye, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, Pencil } from "lucide-react";
 import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/org-units_/$orgUnitId/children")({
@@ -16,6 +17,7 @@ type ChildUnit = {
   unitName: string;
   unitCode: string;
   status: string;
+  isLeafConfirmed?: boolean;
   parentId: string | null;
   children?: ChildUnit[];
 };
@@ -69,30 +71,14 @@ function ChildUnitNode({
 
         {isInactive && (
           <span className="rounded border border-gray-300 px-2 py-0.5 text-xs text-muted-foreground">
-            {node.status === "dissolved" ? "Giải thể" : "Đã sáp nhập"}
+            {node.status === "dissolved" ? "Đã giải thể" : "Đã sáp nhập"}
           </span>
         )}
 
         {/* Action buttons */}
         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
           <TooltipProvider delayDuration={300}>
-            {!isInactive && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAdd(node.id);
-                    }}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Thêm đơn vị con</TooltipContent>
-              </Tooltip>
-            )}
+            <AddChildUnitButton node={node} onAdd={onAdd} />
 
             <Tooltip>
               <TooltipTrigger asChild>
@@ -166,6 +152,7 @@ function ChildrenTab() {
         unitName: unit.unitName,
         unitCode: unit.unitCode,
         status: unit.status,
+        isLeafConfirmed: unit.isLeafConfirmed,
         parentId: unit.parentId,
         children: (unit.children ?? []) as ChildUnit[],
       }

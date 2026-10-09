@@ -1101,9 +1101,9 @@ async function seedEmployees() {
         employeeIdx: 2,
         contractTypeId: ct3Nam,
         contractNo: "HD-XDTH-2023-003",
-        signedOn: "2023-01-01",
-        effectiveFrom: "2023-01-01",
-        effectiveTo: "2025-12-31",
+        signedOn: "2025-12-15",
+        effectiveFrom: "2026-01-01",
+        effectiveTo: "2028-12-31",
         status: "valid" as const,
       },
       // Employee 3 - Pham Minh Duc: trial → 1 year (current)

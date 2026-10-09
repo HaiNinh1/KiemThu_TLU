@@ -5,7 +5,6 @@ import {
   ALLOWANCE_ASSIGNMENT_STATUS_CODES,
   AcademicRank,
   CONTRACT_DOC_STATUS_CODES,
-  CONTRACT_STATUS_CODES,
   EDUCATION_LEVEL_CODES,
   EducationLevel,
   FAMILY_RELATION_CODES,
@@ -13,7 +12,6 @@ import {
   Gender,
   PARTY_ORG_TYPE_CODES,
   TRAINING_LEVEL_CODES,
-  WORK_STATUS_CODES,
 } from "../constants/enums";
 
 const normalizeOptionalTextInput = (value: unknown) => {
@@ -128,8 +126,6 @@ const requiredPhone = (requiredMessage: string, invalidMessage: string) =>
   );
 
 const genderSchema = z.enum(GENDER_CODES);
-const workStatusSchema = z.enum(WORK_STATUS_CODES);
-const contractStatusSchema = z.enum(CONTRACT_STATUS_CODES);
 const allowanceAssignmentStatusSchema = z.enum(ALLOWANCE_ASSIGNMENT_STATUS_CODES);
 const educationLevelSchema = z.enum(EDUCATION_LEVEL_CODES);
 const trainingLevelSchema = z.enum(TRAINING_LEVEL_CODES);
@@ -138,8 +134,18 @@ const academicRankSchema = z.enum(ACADEMIC_RANK_CODES);
 const familyRelationSchema = z.enum(FAMILY_RELATION_CODES);
 const partyOrgTypeSchema = z.enum(PARTY_ORG_TYPE_CODES);
 
-export const createEmployeeSchema = z.object({
-  staffCode: optionalText(),
+const nationalIdSchema = z.preprocess(
+  (value) => (typeof value === "string" ? value.trim() : value),
+  z
+    .string({ error: "Số CCCD không được để trống" })
+    .min(1, "Số CCCD không được để trống")
+    .regex(/^\d{12}$/, "Số CCCD phải gồm đúng 12 chữ số"),
+);
+
+// Trạng thái làm việc/hợp đồng, ngày thôi việc và mã cán bộ do hệ thống quản lý
+// (UC 1.31: mã tự sinh, trạng thái "Đang chờ xét"/"Chưa hợp đồng"; UC 1.33: thôi việc
+// qua POST /terminate) — không nhận từ client.
+const employeeFieldsSchema = z.object({
   fullName: requiredText("Họ tên không được để trống"),
   dob: requiredDate("Ngày sinh không được để trống"),
   gender: z
@@ -148,10 +154,10 @@ export const createEmployeeSchema = z.object({
       message: "Giới tính không được để trống",
     })
     .pipe(genderSchema),
-  nationalId: requiredText("Số CCCD/CMND không được để trống"),
+  nationalId: nationalIdSchema,
   hometown: requiredText("Quê quán không được để trống"),
   address: requiredText("Địa chỉ không được để trống"),
-  taxCode: requiredText("Mã số thuế không được để trống"),
+  taxCode: optionalText(),
   socialInsuranceNo: optionalText(),
   healthInsuranceNo: optionalText(),
   email: requiredEmail("Email không được để trống", "Email không hợp lệ"),
@@ -159,29 +165,26 @@ export const createEmployeeSchema = z.object({
     "Số điện thoại không được để trống",
     "Số điện thoại không hợp lệ (chỉ được nhập số)",
   ),
-  isForeigner: z.boolean({ error: "Giá trị quốc tịch không hợp lệ" }).default(false),
+  isForeigner: z.boolean({ error: "Giá trị quốc tịch không hợp lệ" }),
   educationLevel: requiredEducationLevel("Trình độ văn hóa không được để trống"),
   trainingLevel: optionalField(trainingLevelSchema),
   academicTitle: optionalField(academicTitleSchema),
   academicRank: requiredAcademicRank("Học hàm/học vị không được để trống"),
-  // NOTE: workStatus, contractStatus, and salaryGradeStepId are optional at creation time.
-  // The DB schema defines defaults: workStatus='pending', contractStatus='none'.
-  // Backend does NOT need explicit values — Postgres defaults apply on INSERT.
-  // Existing create/edit forms rely on this behavior.
-  workStatus: optionalField(workStatusSchema),
-  contractStatus: optionalField(contractStatusSchema),
   currentOrgUnitId: optionalUuid("Đơn vị công tác không hợp lệ"),
   currentPositionTitle: optionalText(),
   salaryGradeStepId: optionalUuid("Bậc lương không hợp lệ"),
   portraitFileId: optionalUuid("Ảnh chân dung không hợp lệ"),
-  terminatedOn: optionalDate(),
-  terminationReason: optionalText(),
+});
+
+export const createEmployeeSchema = employeeFieldsSchema.extend({
+  isForeigner: z.boolean({ error: "Giá trị quốc tịch không hợp lệ" }).default(false),
 });
 
 export type CreateEmployeeInput = z.infer<typeof createEmployeeSchema>;
 export type CreateEmployeeFormInput = z.input<typeof createEmployeeSchema>;
 
-export const updateEmployeeSchema = createEmployeeSchema.omit({ staffCode: true }).partial();
+// Không dùng `.default()` ở đây: partial() vẫn áp default và sẽ ghi đè isForeigner khi cập nhật một phần.
+export const updateEmployeeSchema = employeeFieldsSchema.partial();
 
 export type UpdateEmployeeInput = z.infer<typeof updateEmployeeSchema>;
 
@@ -197,7 +200,9 @@ export const createEmployeeFamilyMemberSchema = z.object({
 export type CreateEmployeeFamilyMemberInput = z.infer<typeof createEmployeeFamilyMemberSchema>;
 export type CreateEmployeeFamilyMemberFormInput = z.input<typeof createEmployeeFamilyMemberSchema>;
 
-export const updateEmployeeFamilyMemberSchema = createEmployeeFamilyMemberSchema.partial();
+export const updateEmployeeFamilyMemberSchema = createEmployeeFamilyMemberSchema
+  .extend({ isDependent: z.boolean({ error: "Giá trị người phụ thuộc không hợp lệ" }) })
+  .partial();
 
 export type UpdateEmployeeFamilyMemberInput = z.infer<typeof updateEmployeeFamilyMemberSchema>;
 
@@ -214,7 +219,9 @@ export const createEmployeeBankAccountSchema = z.object({
 export type CreateEmployeeBankAccountInput = z.infer<typeof createEmployeeBankAccountSchema>;
 export type CreateEmployeeBankAccountFormInput = z.input<typeof createEmployeeBankAccountSchema>;
 
-export const updateEmployeeBankAccountSchema = createEmployeeBankAccountSchema.partial();
+export const updateEmployeeBankAccountSchema = createEmployeeBankAccountSchema
+  .extend({ isPrimary: z.boolean({ error: "Giá trị tài khoản chính không hợp lệ" }) })
+  .partial();
 
 export type UpdateEmployeeBankAccountInput = z.infer<typeof updateEmployeeBankAccountSchema>;
 
@@ -231,7 +238,7 @@ export const createEmployeePreviousJobSchema = employeePreviousJobFieldsSchema.s
   (data, ctx) => {
     const started = new Date(data.startedOn);
     const ended = new Date(data.endedOn);
-    if (!Number.isNaN(started.getTime()) && !Number.isNaN(ended.getTime()) && ended < started) {
+    if (!Number.isNaN(started.getTime()) && !Number.isNaN(ended.getTime()) && ended <= started) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Ngày kết thúc phải sau ngày bắt đầu",
@@ -250,7 +257,7 @@ export const updateEmployeePreviousJobSchema = employeePreviousJobFieldsSchema
 
     const started = new Date(data.startedOn);
     const ended = new Date(data.endedOn);
-    if (!Number.isNaN(started.getTime()) && !Number.isNaN(ended.getTime()) && ended < started) {
+    if (!Number.isNaN(started.getTime()) && !Number.isNaN(ended.getTime()) && ended <= started) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Ngày kết thúc phải sau ngày bắt đầu",
@@ -418,17 +425,20 @@ export type CreateEmployeeCertificationInput = z.infer<typeof createEmployeeCert
 export const updateEmployeeCertificationSchema = createEmployeeCertificationSchema;
 export type UpdateEmployeeCertificationInput = z.infer<typeof updateEmployeeCertificationSchema>;
 
-export const createForeignWorkPermitSchema = z.object({
-  visaNo: optionalText(),
-  visaExpiresOn: optionalDate(),
-  passportNo: optionalText(),
-  passportExpiresOn: optionalDate(),
-  workPermitNo: optionalText(),
-  workPermitExpiresOn: optionalDate(),
-  workPermitFileId: optionalUuid("File giấy phép lao động không hợp lệ"),
+const foreignWorkPermitFieldsSchema = z.object({
+  visaNo: requiredText("Số Visa không được để trống"),
+  visaExpiresOn: requiredDate("Ngày hết hạn Visa không được để trống"),
+  passportNo: requiredText("Số Hộ chiếu không được để trống"),
+  passportExpiresOn: requiredDate("Ngày hết hạn Hộ chiếu không được để trống"),
+  workPermitNo: requiredText("Số giấy phép lao động không được để trống"),
+  workPermitExpiresOn: requiredDate("Ngày hết hạn giấy phép lao động không được để trống"),
+  workPermitFileId: requiredUuid("File giấy phép lao động (PDF) không được để trống"),
 });
+
+// UC 1.31: người nước ngoài bắt buộc đủ 7 trường (Visa, Hộ chiếu, GPLĐ + hạn, file GPLĐ).
+export const createForeignWorkPermitSchema = foreignWorkPermitFieldsSchema;
 export type CreateForeignWorkPermitInput = z.infer<typeof createForeignWorkPermitSchema>;
-export const updateForeignWorkPermitSchema = createForeignWorkPermitSchema.partial();
+export const updateForeignWorkPermitSchema = foreignWorkPermitFieldsSchema.partial();
 export type UpdateForeignWorkPermitInput = z.infer<typeof updateForeignWorkPermitSchema>;
 
 const genderDisplayToCode = new Map<string, (typeof GENDER_CODES)[number]>(
@@ -440,7 +450,9 @@ const importOptionalDate = () => optionalText();
 export const importEmployeeRowSchema = z
   .object({
     fullName: z.string().min(1, "Họ tên không được để trống"),
-    dob: z.string().refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v), "Ngày sinh không hợp lệ"),
+    dob: z
+      .string({ error: "Ngày sinh không được để trống" })
+      .refine((v) => isValidDateInput(v), "Ngày sinh không hợp lệ"),
     gender: z.preprocess(
       (v) => {
         if (typeof v !== "string") return v;
@@ -449,7 +461,7 @@ export const importEmployeeRowSchema = z
       },
       z.string().min(1, "Giới tính không được để trống"),
     ),
-    nationalId: z.string().min(1, "Số CCCD/CMND không được để trống"),
+    nationalId: nationalIdSchema,
     phone: requiredPhone(
       "Số điện thoại không được để trống",
       "Số điện thoại không hợp lệ (chỉ được nhập số)",
@@ -457,7 +469,7 @@ export const importEmployeeRowSchema = z
     email: requiredEmail("Email không được để trống", "Email không hợp lệ"),
     hometown: requiredText("Quê quán không được để trống"),
     address: requiredText("Địa chỉ không được để trống"),
-    taxCode: requiredText("Mã số thuế không được để trống"),
+    taxCode: optionalText(),
     socialInsuranceNo: optionalText(),
     healthInsuranceNo: optionalText(),
     educationLevel: requiredEducationLevel("Trình độ văn hóa không được để trống"),

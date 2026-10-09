@@ -1,7 +1,11 @@
-import { api } from "@/api/client";
-import { handleApiError } from "@/lib/error-handler";
-import type { CreateAllowanceTypeInput, UpdateAllowanceTypeInput } from "@hrms/shared";
+import { type ApiResponse, api } from "@/api/client";
+import type {
+  CreateAllowanceTypeInput,
+  PaginatedResponse,
+  UpdateAllowanceTypeInput,
+} from "@hrms/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { AllowanceTypeRow } from "./columns";
 
 export const allowanceTypeKeys = {
   all: ["allowance-types"] as const,
@@ -16,23 +20,17 @@ export const allowanceTypeListOptions = (params: {
 }) =>
   queryOptions({
     queryKey: allowanceTypeKeys.list(params),
-    queryFn: async () => {
-      const { data, error } = await api.api.config["allowance-types"].get({
+    queryFn: () =>
+      api.get<ApiResponse<PaginatedResponse<AllowanceTypeRow>>>("/api/config/allowance-types", {
         query: { page: 1, pageSize: 20, ...params },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+      }),
   });
 
 export function useCreateAllowanceType() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: CreateAllowanceTypeInput) => {
-      const { data, error } = await api.api.config["allowance-types"].post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: (input: CreateAllowanceTypeInput) =>
+      api.post<ApiResponse<AllowanceTypeRow>>("/api/config/allowance-types", input),
     onSuccess: () => qc.invalidateQueries({ queryKey: allowanceTypeKeys.lists() }),
   });
 }
@@ -40,13 +38,8 @@ export function useCreateAllowanceType() {
 export function useUpdateAllowanceType() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...input }: UpdateAllowanceTypeInput & { id: string }) => {
-      const { data, error } = await api.api.config["allowance-types"]({
-        id,
-      }).put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: ({ id, ...input }: UpdateAllowanceTypeInput & { id: string }) =>
+      api.put<ApiResponse<AllowanceTypeRow>>(`/api/config/allowance-types/${id}`, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: allowanceTypeKeys.lists() }),
   });
 }
@@ -54,17 +47,9 @@ export function useUpdateAllowanceType() {
 export function useDeleteAllowanceType() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: (id: string) =>
       // TODO: Backend has no DELETE route for allowance-types — this call will 404 at runtime.
-      // biome-ignore lint/suspicious/noExplicitAny: backend route missing, see TODO above
-      const { data, error } = await (
-        api.api.config["allowance-types"]({
-          id,
-        }) as any
-      ).delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+      api.delete<ApiResponse<{ id: string }>>(`/api/config/allowance-types/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: allowanceTypeKeys.lists() }),
   });
 }

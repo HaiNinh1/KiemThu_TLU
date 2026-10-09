@@ -26,18 +26,18 @@ import { applyFieldErrors } from "@/lib/error-handler";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CatalogStatus,
-  type CreateSalaryGradeStepInput,
   createSalaryGradeStepSchema,
+  updateSalaryGradeStepSchema,
 } from "@hrms/shared";
 import { Pencil, Plus, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import {
-  useCreateSalaryGrade,
-  useCreateSalaryGradeStep,
-  useUpdateSalaryGradeStep,
-} from "./api";
+import type { z } from "zod";
+import { useCreateSalaryGradeStep, useUpdateSalaryGradeStep } from "./api";
+
+type StepFormInput = z.input<typeof updateSalaryGradeStepSchema>;
+type StepFormOutput = z.output<typeof updateSalaryGradeStepSchema>;
 
 export interface StepRow {
   id: string;
@@ -76,7 +76,6 @@ export function SalaryGradeStepFormDialog({
   const isUpdate = !!editingStep;
   const createStepMutation = useCreateSalaryGradeStep();
   const updateStepMutation = useUpdateSalaryGradeStep();
-  const createGradeMutation = useCreateSalaryGrade();
 
   // Free-text input state for grade name
   const [gradeInput, setGradeInput] = useState(initialGradeName ?? "");
@@ -84,10 +83,13 @@ export function SalaryGradeStepFormDialog({
   const [gradeError, setGradeError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const form = useForm<CreateSalaryGradeStepInput & { status?: string }>({
-    resolver: zodResolver(createSalaryGradeStepSchema),
+  // Create requires every field; update additionally accepts the status
+  const form = useForm<StepFormInput, unknown, StepFormOutput>({
+    resolver: zodResolver(
+      isUpdate ? updateSalaryGradeStepSchema : createSalaryGradeStepSchema,
+    ) as never,
     defaultValues: {
-      stepNo: 1,
+      stepNo: "",
       coefficient: "",
     },
   });
@@ -96,14 +98,15 @@ export function SalaryGradeStepFormDialog({
     if (!open) return;
     if (editingStep) {
       form.reset({
-        stepNo: editingStep.stepNo,
+        stepNo: String(editingStep.stepNo),
         coefficient: editingStep.coefficient,
+        status: editingStep.status as StepFormInput["status"],
       });
       // Find grade name for the editing step
       const g = grades.find((gr) => gr.id === editingStep.gradeId);
       setGradeInput(g?.gradeName ?? initialGradeName ?? "");
     } else {
-      form.reset({ stepNo: 1, coefficient: "" });
+      form.reset({ stepNo: "", coefficient: "" });
       setGradeInput(initialGradeName ?? "");
     }
     setGradeError("");
@@ -111,9 +114,7 @@ export function SalaryGradeStepFormDialog({
 
   // Filter suggestions based on input
   const filteredGrades = gradeInput.trim()
-    ? grades.filter((g) =>
-        g.gradeName.toLowerCase().includes(gradeInput.trim().toLowerCase()),
-      )
+    ? grades.filter((g) => g.gradeName.toLowerCase().includes(gradeInput.trim().toLowerCase()))
     : grades;
 
   // Check if input exactly matches an existing grade
@@ -121,52 +122,32 @@ export function SalaryGradeStepFormDialog({
     (g) => g.gradeName.toLowerCase() === gradeInput.trim().toLowerCase(),
   );
 
-  const onSubmit = async (values: CreateSalaryGradeStepInput & { status?: string }) => {
-    const trimmedName = gradeInput.trim();
-    if (!trimmedName) {
-      setGradeError("Vui lòng nhập tên ngạch viên chức");
+  const onSubmit = async (values: StepFormOutput) => {
+    // UC 1.13: the grade must be chosen from the existing list
+    if (!gradeInput.trim()) {
+      setGradeError("Ngạch viên chức không được để trống");
+      return;
+    }
+    if (!isUpdate && !exactMatch) {
+      setGradeError("Vui lòng chọn ngạch viên chức trong danh sách");
       return;
     }
 
     try {
-      let targetGradeId: string;
+      const targetGradeId = editingStep ? editingStep.gradeId : (exactMatch as GradeOption).id;
 
-      if (isUpdate) {
-        // When updating, use the original gradeId
-        targetGradeId = editingStep!.gradeId;
-      } else if (exactMatch) {
-        // Name matches an existing grade → use its ID
-        targetGradeId = exactMatch.id;
-      } else {
-        // New grade name → create a new grade first
-        // Generate a code from the name (uppercase, no spaces, max 50 chars)
-        const autoCode = trimmedName
-          .toUpperCase()
-          .replace(/\s+/g, "_")
-          .replace(/[^A-Z0-9_]/g, "")
-          .substring(0, 50);
-
-        const gradeResult = await createGradeMutation.mutateAsync({
-          gradeCode: autoCode,
-          gradeName: trimmedName,
-        });
-        targetGradeId = (gradeResult as any).data?.id ?? (gradeResult as any).id;
-        toast.success(`Đã tạo ngạch "${trimmedName}"`);
-      }
-
-      if (isUpdate) {
+      if (editingStep) {
         await updateStepMutation.mutateAsync({
           gradeId: targetGradeId,
-          stepId: editingStep!.id,
-          stepNo: values.stepNo,
-          coefficient: values.coefficient,
-          ...(values.status ? { status: values.status as "active" | "inactive" } : {}),
+          stepId: editingStep.id,
+          ...values,
         });
         toast.success("Cập nhật hệ số lương thành công");
       } else {
         await createStepMutation.mutateAsync({
           gradeId: targetGradeId,
-          ...values,
+          stepNo: values.stepNo as number,
+          coefficient: values.coefficient as string,
         });
         toast.success("Thêm hệ số lương thành công");
       }
@@ -176,10 +157,7 @@ export function SalaryGradeStepFormDialog({
     }
   };
 
-  const isPending =
-    createStepMutation.isPending ||
-    updateStepMutation.isPending ||
-    createGradeMutation.isPending;
+  const isPending = createStepMutation.isPending || updateStepMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -208,16 +186,16 @@ export function SalaryGradeStepFormDialog({
                 Mã hệ số lương <span className="text-destructive">*</span>
               </label>
               <Input
-                value={
-                  (() => {
-                    const match = grades.find(
-                      (g) => g.gradeName.toLowerCase() === gradeInput.trim().toLowerCase(),
-                    );
-                    const code = match?.gradeCode ?? gradeInput.trim().toUpperCase().replace(/\s+/g, "").substring(0, 10);
-                    const step = form.watch("stepNo") ?? 1;
-                    return code ? `HSL${code}${String(step).padStart(2, "0")}` : "";
-                  })()
-                }
+                value={(() => {
+                  const match = grades.find(
+                    (g) => g.gradeName.toLowerCase() === gradeInput.trim().toLowerCase(),
+                  );
+                  const code =
+                    match?.gradeCode ??
+                    gradeInput.trim().toUpperCase().replace(/\s+/g, "").substring(0, 10);
+                  const step = form.watch("stepNo") ?? 1;
+                  return code ? `HSL${code}${String(step).padStart(2, "0")}` : "";
+                })()}
                 disabled
                 className="mt-1.5"
               />
@@ -240,13 +218,11 @@ export function SalaryGradeStepFormDialog({
                 onBlur={() => {
                   setTimeout(() => setShowSuggestions(false), 200);
                 }}
-                placeholder="Nhập tên ngạch, VD: Trưởng Khoa"
+                placeholder="Chọn ngạch viên chức"
                 className="mt-1.5"
                 disabled={isUpdate}
               />
-              {gradeError && (
-                <p className="mt-1 text-sm text-destructive">{gradeError}</p>
-              )}
+              {gradeError && <p className="mt-1 text-sm text-destructive">{gradeError}</p>}
               {!isUpdate && gradeInput.trim() && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   {exactMatch ? (
@@ -254,9 +230,7 @@ export function SalaryGradeStepFormDialog({
                       ✓ Sẽ thêm bậc vào ngạch "{exactMatch.gradeName}"
                     </span>
                   ) : (
-                    <span className="text-blue-600">
-                      + Sẽ tạo ngạch mới "{gradeInput.trim()}"
-                    </span>
+                    <span className="text-destructive">Chọn một ngạch có trong danh sách</span>
                   )}
                 </p>
               )}
@@ -274,9 +248,7 @@ export function SalaryGradeStepFormDialog({
                       }}
                     >
                       <span className="font-medium">{g.gradeName}</span>
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        ({g.gradeCode})
-                      </span>
+                      <span className="ml-2 text-xs text-muted-foreground">({g.gradeCode})</span>
                     </button>
                   ))}
                 </div>
@@ -293,9 +265,9 @@ export function SalaryGradeStepFormDialog({
                   </FormLabel>
                   <FormControl>
                     <Input
-                      type="number"
+                      inputMode="numeric"
                       {...field}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
+                      value={field.value ?? ""}
                       placeholder="1"
                     />
                   </FormControl>
@@ -313,7 +285,12 @@ export function SalaryGradeStepFormDialog({
                     Hệ số lương <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="2.34" />
+                    <Input
+                      inputMode="decimal"
+                      {...field}
+                      value={field.value ?? ""}
+                      placeholder="2.34"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -353,11 +330,7 @@ export function SalaryGradeStepFormDialog({
             )}
 
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Hủy
               </Button>
               <Button type="submit" disabled={isPending}>

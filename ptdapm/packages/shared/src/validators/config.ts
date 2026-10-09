@@ -6,7 +6,7 @@ const catalogStatusSchema = z.enum(CATALOG_STATUS_CODES);
 // ---------------------------------------------------------------------------
 // Contract Types
 // ---------------------------------------------------------------------------
-export const createContractTypeSchema = z.object({
+const contractTypeFieldsSchema = z.object({
   contractTypeName: z
     .string({ error: "Tên loại hợp đồng không được để trống" })
     .min(1, "Tên loại hợp đồng không được để trống"),
@@ -28,13 +28,32 @@ export const createContractTypeSchema = z.object({
     .min(0, "Số ngày cho phép gia hạn phải lớn hơn hoặc bằng 0"),
 });
 
+function checkMonthRange(data: { minMonths: number; maxMonths: number }, ctx: z.RefinementCtx) {
+  if (data.minMonths > data.maxMonths) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Số tháng tối thiểu không được lớn hơn số tháng tối đa",
+      path: ["maxMonths"],
+    });
+  }
+}
+
+export const createContractTypeSchema = contractTypeFieldsSchema.superRefine(checkMonthRange);
+
 export type CreateContractTypeInput = z.infer<typeof createContractTypeSchema>;
 
-export const updateContractTypeSchema = createContractTypeSchema.extend({
-  status: catalogStatusSchema.optional(),
-});
+export const updateContractTypeSchema = contractTypeFieldsSchema
+  .extend({ status: catalogStatusSchema.optional() })
+  .superRefine(checkMonthRange);
 
 export type UpdateContractTypeInput = z.infer<typeof updateContractTypeSchema>;
+
+// UC 1.22 Thay đổi trạng thái danh mục ("Đang sử dụng" ↔ "Ngừng sử dụng")
+export const setCatalogStatusSchema = z.object({
+  status: catalogStatusSchema,
+});
+
+export type SetCatalogStatusInput = z.infer<typeof setCatalogStatusSchema>;
 
 // ---------------------------------------------------------------------------
 // Allowance Types
@@ -81,14 +100,29 @@ export type UpdateSalaryGradeInput = z.infer<typeof updateSalaryGradeSchema>;
 // ---------------------------------------------------------------------------
 // Salary Grade Steps
 // ---------------------------------------------------------------------------
+const STEP_NOT_INTEGER = "Bậc lương phải là số nguyên";
+const COEFFICIENT_INVALID = "Hệ số lương phải là số thực, không được nhỏ hơn 0";
+
+const isBlank = (value: unknown) =>
+  value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+
 export const createSalaryGradeStepSchema = z.object({
+  // Form gửi chuỗi ("2.5", "abc") hoặc số; chỉ nhận số nguyên
   stepNo: z
-    .number({ error: "Số bước không được để trống" })
-    .int({ error: "Số bước phải là một số nguyên" })
-    .min(1, "Số bước phải lớn hơn hoặc bằng 1"),
+    .union([z.number(), z.string()], { error: "Bậc lương không được để trống" })
+    .refine((value) => !isBlank(value), "Bậc lương không được để trống")
+    .refine((value) => isBlank(value) || /^\s*-?\d+\s*$/.test(String(value)), STEP_NOT_INTEGER)
+    .transform((value) => Number(value))
+    .pipe(z.number().int(STEP_NOT_INTEGER).min(1, "Bậc lương phải lớn hơn hoặc bằng 1")),
   coefficient: z
-    .string({ error: "Hệ số lương không được để trống" })
-    .min(1, "Hệ số lương không được để trống"),
+    .union([z.number(), z.string()], { error: "Hệ số lương không được để trống" })
+    .refine((value) => !isBlank(value), "Hệ số lương không được để trống")
+    .refine(
+      (value) =>
+        isBlank(value) || (/^\s*-?\d+(\.\d+)?\s*$/.test(String(value)) && Number(value) >= 0),
+      COEFFICIENT_INVALID,
+    )
+    .transform((value) => String(value).trim()),
 });
 
 export type CreateSalaryGradeStepInput = z.infer<typeof createSalaryGradeStepSchema>;

@@ -1,147 +1,118 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cors } from "@elysiajs/cors";
-import { eq } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../common/plugins/auth";
-import { dbPlugin } from "../../common/plugins/db";
-import { errorPlugin } from "../../common/plugins/error-handler";
+import { and, eq, inArray } from "drizzle-orm";
+import request from "supertest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { db } from "../../db";
+import { auditLogs } from "../../db/schema/audit";
 import { account, authUsers, session } from "../../db/schema/auth";
 import { employees } from "../../db/schema/employees";
-import { authRoutes } from "../auth";
-import { accountRoutes } from "./index";
+import { app, extractCookies, loginCookies, sendRequest, signIn } from "../../test/helpers";
 
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(accountRoutes);
+// SMTP is not configured in tests: the mock lets each test choose whether sending succeeds.
+const emailMock = vi.hoisted(() => ({ fail: false }));
+vi.mock("../../common/utils/email", () => ({
+  sendNewAccountEmail: vi.fn(async () => {
+    if (emailMock.fail) throw new Error("SMTP unavailable");
+  }),
+}));
 
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
+beforeEach(() => {
+  emailMock.fail = false;
+});
 
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
+let adminCookies: string;
 
 async function adminRequest(method: string, path: string, body?: unknown) {
-  const signInRes = await signIn("admin", "admin123");
-  const cookies = extractCookies(signInRes);
-  const headers: Record<string, string> = { Cookie: cookies };
-  if (body) headers["Content-Type"] = "application/json";
-  return app.handle(
-    new Request(`http://localhost${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    }),
-  );
+  return sendRequest(method, path, { cookies: adminCookies, body });
 }
 
+const suffix = Date.now().toString().slice(-8);
+const testEmployeeIds: string[] = [];
+const createdAccountIds: string[] = [];
 let testEmployeeId: string;
 let testEmployee2Id: string;
-const createdAccountIds: string[] = [];
+let testEmployee3Id: string;
 
-beforeAll(async () => {
-  const inserted1 = await db
+async function insertEmployee(n: number) {
+  const [row] = await db
     .insert(employees)
     .values({
-      fullName: "Nguyen Van Test",
+      staffCode: `AC${suffix}${n}`,
+      fullName: `Account Test ${n}`,
       dob: "1990-01-01",
       gender: "NAM",
-      nationalId: `T${Date.now()}`,
+      nationalId: `AC${suffix}${n}`,
       address: "123 Test St",
-      email: "emp.test@example.com",
+      email: `emp${n}.${suffix}@example.com`,
       phone: "0901234567",
     })
-    .returning({ id: employees.id });
+    .returning({ id: employees.id, staffCode: employees.staffCode });
+  const emp = row as { id: string; staffCode: string };
+  testEmployeeIds.push(emp.id);
+  return emp;
+}
 
-  const inserted2 = await db
-    .insert(employees)
-    .values({
-      fullName: "Tran Thi Test",
-      dob: "1992-05-15",
-      gender: "NU",
-      nationalId: `U${Date.now()}`,
-      address: "456 Test Ave",
-      email: "emp2.test@example.com",
-      phone: "0907654321",
-    })
-    .returning({ id: employees.id });
+async function auditCount(entityId: string, action: string) {
+  const rows = await db
+    .select({ id: auditLogs.id })
+    .from(auditLogs)
+    .where(and(eq(auditLogs.entityId, entityId), eq(auditLogs.action, action)));
+  return rows.length;
+}
 
-  testEmployeeId = (inserted1[0] as { id: string }).id;
-  testEmployee2Id = (inserted2[0] as { id: string }).id;
+beforeAll(async () => {
+  adminCookies = await loginCookies("admin", "admin123");
+  testEmployeeId = (await insertEmployee(1)).id;
+  testEmployee2Id = (await insertEmployee(2)).id;
+  testEmployee3Id = (await insertEmployee(3)).id;
 });
 
 afterAll(async () => {
-  for (const accountId of createdAccountIds) {
-    await db.delete(session).where(eq(session.userId, accountId));
-    await db.delete(account).where(eq(account.userId, accountId));
-    await db.delete(authUsers).where(eq(authUsers.id, accountId));
+  if (createdAccountIds.length > 0) {
+    await db.delete(auditLogs).where(inArray(auditLogs.entityId, createdAccountIds));
+    await db.delete(session).where(inArray(session.userId, createdAccountIds));
+    await db.delete(account).where(inArray(account.userId, createdAccountIds));
+    await db.delete(authUsers).where(inArray(authUsers.id, createdAccountIds));
   }
-  await db.delete(employees).where(eq(employees.id, testEmployeeId));
-  await db.delete(employees).where(eq(employees.id, testEmployee2Id));
+  if (testEmployeeIds.length > 0) {
+    await db.delete(employees).where(inArray(employees.id, testEmployeeIds));
+  }
 });
 
 describe("RBAC — ADMIN only", () => {
   test("unauthenticated request → 401", async () => {
-    const res = await app.handle(new Request("http://localhost/api/accounts"));
+    const res = await request(app).get("/api/accounts");
     expect(res.status).toBe(401);
   });
 
   test("EMPLOYEE role → 403", async () => {
     const signInRes = await signIn("employee_user", "employee1234");
     const cookies = extractCookies(signInRes);
-    const res = await app.handle(
-      new Request("http://localhost/api/accounts", { headers: { Cookie: cookies } }),
-    );
+    const res = await request(app).get("/api/accounts").set("Cookie", cookies);
     expect(res.status).toBe(403);
   });
 
   test("TCCB role → 403", async () => {
     const signInRes = await signIn("tccb_user", "tccb1234");
     const cookies = extractCookies(signInRes);
-    const res = await app.handle(
-      new Request("http://localhost/api/accounts", { headers: { Cookie: cookies } }),
-    );
+    const res = await request(app).get("/api/accounts").set("Cookie", cookies);
     expect(res.status).toBe(403);
   });
 
   test("TCKT role → 403", async () => {
     const signInRes = await signIn("tckt_user", "tckt1234");
     const cookies = extractCookies(signInRes);
-    const res = await app.handle(
-      new Request("http://localhost/api/accounts", { headers: { Cookie: cookies } }),
-    );
+    const res = await request(app).get("/api/accounts").set("Cookie", cookies);
     expect(res.status).toBe(403);
   });
 
   test("non-ADMIN POST → 403", async () => {
     const signInRes = await signIn("tccb_user", "tccb1234");
     const cookies = extractCookies(signInRes);
-    const res = await app.handle(
-      new Request("http://localhost/api/accounts", {
-        method: "POST",
-        headers: { Cookie: cookies, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: "x@x.com",
-          employeeId: testEmployeeId,
-          roleCode: "EMPLOYEE",
-        }),
-      }),
-    );
+    const res = await request(app).post("/api/accounts").set("Cookie", cookies).send({
+      email: "x@x.com",
+      employeeId: testEmployeeId,
+      roleCode: "EMPLOYEE",
+    });
     expect(res.status).toBe(403);
   });
 });
@@ -150,9 +121,9 @@ describe("GET /api/accounts — List", () => {
   test("returns paginated list with correct shape", async () => {
     const res = await adminRequest("GET", "/api/accounts");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.items).toBeArray();
+    expect(body.data.items).toBeInstanceOf(Array);
     expect(typeof body.data.total).toBe("number");
     expect(typeof body.data.page).toBe("number");
     expect(typeof body.data.pageSize).toBe("number");
@@ -161,7 +132,7 @@ describe("GET /api/accounts — List", () => {
   test("pagination works (pageSize=1)", async () => {
     const res = await adminRequest("GET", "/api/accounts?pageSize=1&page=1");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBeLessThanOrEqual(1);
     expect(body.data.pageSize).toBe(1);
     expect(body.data.page).toBe(1);
@@ -170,7 +141,7 @@ describe("GET /api/accounts — List", () => {
   test("search by keyword filters results", async () => {
     const res = await adminRequest("GET", "/api/accounts?search=admin");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBeGreaterThan(0);
     const hasAdmin = body.data.items.some(
       (item: { username: string }) => item.username === "admin",
@@ -181,7 +152,7 @@ describe("GET /api/accounts — List", () => {
   test("filter by role works", async () => {
     const res = await adminRequest("GET", "/api/accounts?role=ADMIN");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBeGreaterThan(0);
     for (const item of body.data.items) {
       expect(item.roleCode).toBe("ADMIN");
@@ -191,7 +162,7 @@ describe("GET /api/accounts — List", () => {
   test("filter by status works", async () => {
     const res = await adminRequest("GET", "/api/accounts?status=active");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     for (const item of body.data.items) {
       expect(item.status).toBe("active");
     }
@@ -208,7 +179,7 @@ describe("GET /api/accounts/:id — Get by ID", () => {
 
     const res = await adminRequest("GET", `/api/accounts/${adminUser.id}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
     expect(body.data.id).toBe(adminUser.id);
     expect(body.data.username).toBe("admin");
@@ -226,88 +197,142 @@ describe("GET /api/accounts/:id — Get by ID", () => {
   });
 });
 
-describe("POST /api/accounts — Create", () => {
-  test("valid data creates account + returns generated password", async () => {
+describe("UC 1.5 — Thêm mới tài khoản (POST /api/accounts)", () => {
+  test("TC_UC1.5_01: valid data creates account, username = staff code, email sent, audit", async () => {
+    const [emp] = await db
+      .select({ staffCode: employees.staffCode })
+      .from(employees)
+      .where(eq(employees.id, testEmployeeId));
+
     const res = await adminRequest("POST", "/api/accounts", {
-      email: `test.create.${Date.now()}@example.com`,
+      email: `test.create.${suffix}@example.com`,
       employeeId: testEmployeeId,
       roleCode: "EMPLOYEE",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data).toBeDefined();
-    expect(body.data.account).toBeDefined();
-    expect(body.data.account.id).toBeString();
-    expect(body.data.account.employeeId).toBe(testEmployeeId);
-    expect(body.data.account.roleCode).toBe("EMPLOYEE");
-    expect(body.data.generatedPassword).toBeString();
-    expect(body.data.generatedPassword.length).toBeGreaterThanOrEqual(12);
+    const data = res.body.data;
+    createdAccountIds.push(data.account.id);
 
-    createdAccountIds.push(body.data.account.id);
+    expect(data.account.employeeId).toBe(testEmployeeId);
+    expect(data.account.roleCode).toBe("EMPLOYEE");
+    expect(data.account.username).toBe(emp?.staffCode.toLowerCase());
+    expect(data.account.staffCode).toBe(emp?.staffCode);
+    expect(data.generatedPassword).toBeTypeOf("string");
+    expect(data.generatedPassword.length).toBeGreaterThanOrEqual(12);
+    expect(data.emailSent).toBe(true);
+    expect(data.message).toBe("Tạo tài khoản thành công. Mật khẩu tạm thời đã được gửi đến email.");
+    expect(await auditCount(data.account.id, "CREATE")).toBe(1);
+
+    // The new user logs in with the staff code and the temporary password.
+    const login = await signIn(emp?.staffCode ?? "", data.generatedPassword);
+    expect(login.status).toBe(200);
   });
 
-  test("duplicate email → field error", async () => {
-    const rows = await db
+  test("TC_UC1.5_02: each required field left empty → field message", async () => {
+    const valid = {
+      email: `missing.${suffix}@example.com`,
+      employeeId: testEmployee2Id,
+      roleCode: "EMPLOYEE",
+    };
+    const cases: [Record<string, unknown>, string, string][] = [
+      [{ ...valid, email: "" }, "email", "Vui lòng nhập Email"],
+      [{ ...valid, employeeId: "" }, "employeeId", "Vui lòng chọn hồ sơ nhân sự"],
+      [{ ...valid, roleCode: undefined }, "roleCode", "Vui lòng chọn vai trò"],
+    ];
+    for (const [body, field, message] of cases) {
+      const res = await adminRequest("POST", "/api/accounts", body);
+      expect(res.status).toBe(400);
+      expect(res.body.type).toBe("field");
+      expect(res.body.fields[field]).toBe(message);
+    }
+  });
+
+  test("TC_UC1.5_03: bad email format / duplicate email", async () => {
+    for (const email of ["long.dvtlu.edu.vn", "long.dv@"]) {
+      const res = await adminRequest("POST", "/api/accounts", {
+        email,
+        employeeId: testEmployee2Id,
+        roleCode: "EMPLOYEE",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.fields.email).toBe("Email không đúng định dạng");
+    }
+
+    const [admin] = await db
       .select({ email: authUsers.email })
       .from(authUsers)
       .where(eq(authUsers.username, "admin"));
-    const adminEmail = (rows[0] ?? { email: "" }).email;
-
     const res = await adminRequest("POST", "/api/accounts", {
-      email: adminEmail,
+      email: admin?.email,
       employeeId: testEmployee2Id,
       roleCode: "EMPLOYEE",
     });
     expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.type).toBe("field");
-    expect(body.fields.email).toBeDefined();
+    expect(res.body.type).toBe("field");
+    expect(res.body.fields.email).toBe("Email đã tồn tại");
   });
 
-  test("non-existent employee → 404", async () => {
-    const res = await adminRequest("POST", "/api/accounts", {
-      email: "nonexistent.emp@example.com",
+  test("TC_UC1.5_04: employee does not exist / already linked", async () => {
+    const missing = await adminRequest("POST", "/api/accounts", {
+      email: `nonexistent.${suffix}@example.com`,
       employeeId: "00000000-0000-0000-0000-000000000000",
       roleCode: "EMPLOYEE",
     });
-    expect(res.status).toBe(404);
-  });
+    expect(missing.status).toBe(400);
+    expect(missing.body.fields.employeeId).toBe("Hồ sơ nhân sự không tồn tại");
 
-  test("employee already linked → 409", async () => {
-    const res = await adminRequest("POST", "/api/accounts", {
-      email: `another.${Date.now()}@example.com`,
+    const linked = await adminRequest("POST", "/api/accounts", {
+      email: `another.${suffix}@example.com`,
       employeeId: testEmployeeId,
       roleCode: "EMPLOYEE",
     });
-    expect(res.status).toBe(409);
+    expect(linked.status).toBe(400);
+    expect(linked.body.fields.employeeId).toBe("Hồ sơ nhân sự đã được liên kết với tài khoản khác");
   });
 
-  test("invalid roleCode → 400 (schema validation)", async () => {
+  test("invalid roleCode → field message", async () => {
     const res = await adminRequest("POST", "/api/accounts", {
-      email: "invalid.role@example.com",
+      email: `invalid.role.${suffix}@example.com`,
       employeeId: testEmployee2Id,
       roleCode: "INVALID_ROLE",
     });
     expect(res.status).toBe(400);
+    expect(res.body.fields.roleCode).toBe("Vai trò không hợp lệ");
   });
 
-  test("missing required fields → 422", async () => {
-    const res = await adminRequest("POST", "/api/accounts", {});
-    expect(res.status).toBeGreaterThanOrEqual(400);
+  test("TC_UC1.5_05: email sending fails → account still created, E3 message", async () => {
+    emailMock.fail = true;
+    const res = await adminRequest("POST", "/api/accounts", {
+      email: `mailfail.${suffix}@example.com`,
+      employeeId: testEmployee2Id,
+      roleCode: "TCCB",
+    });
+    expect(res.status).toBe(200);
+    createdAccountIds.push(res.body.data.account.id);
+    expect(res.body.data.emailSent).toBe(false);
+    expect(res.body.data.message).toBe(
+      "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.",
+    );
+
+    const [row] = await db
+      .select({ employeeId: authUsers.employeeId })
+      .from(authUsers)
+      .where(eq(authUsers.id, res.body.data.account.id));
+    expect(row?.employeeId).toBe(testEmployee2Id);
   });
 });
 
 describe("PUT /api/accounts/:id — Update", () => {
   test("update email succeeds", async () => {
     const accountId = createdAccountIds[0];
-    expect(accountId).toBeString();
+    expect(accountId).toBeTypeOf("string");
 
     const newEmail = `updated.${Date.now()}@example.com`;
     const res = await adminRequest("PUT", `/api/accounts/${accountId}`, {
       email: newEmail,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.email).toBe(newEmail);
   });
 
@@ -317,7 +342,7 @@ describe("PUT /api/accounts/:id — Update", () => {
       roleCode: "TCCB",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.roleCode).toBe("TCCB");
   });
 
@@ -333,7 +358,7 @@ describe("PUT /api/accounts/:id — Update", () => {
       email: adminEmail,
     });
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body = res.body;
     expect(body.type).toBe("field");
     expect(body.fields.email).toBeDefined();
   });
@@ -346,38 +371,104 @@ describe("PUT /api/accounts/:id — Update", () => {
   });
 });
 
-describe("PATCH /api/accounts/:id/status — Toggle Status", () => {
-  test("lock account succeeds (active → locked)", async () => {
-    const accountId = createdAccountIds[0];
-    const res = await adminRequest("PATCH", `/api/accounts/${accountId}/status`, {
+describe("UC 1.7 — Khóa / mở khóa (PATCH /api/accounts/:id/status)", () => {
+  let lockAccountId: string;
+  let lockStaffCode: string;
+  let lockPassword: string;
+
+  beforeAll(async () => {
+    const [emp] = await db
+      .select({ staffCode: employees.staffCode })
+      .from(employees)
+      .where(eq(employees.id, testEmployee3Id));
+    lockStaffCode = emp?.staffCode ?? "";
+    const res = await adminRequest("POST", "/api/accounts", {
+      email: `lock.${suffix}@example.com`,
+      employeeId: testEmployee3Id,
+      roleCode: "EMPLOYEE",
+    });
+    lockAccountId = res.body.data.account.id;
+    lockPassword = res.body.data.generatedPassword;
+    createdAccountIds.push(lockAccountId);
+  });
+
+  test("TC_UC1.7_01: lock an active account → locked, sessions removed, audit, login refused", async () => {
+    const userCookies = extractCookies(await signIn(lockStaffCode, lockPassword));
+    expect((await request(app).get("/auth/session").set("Cookie", userCookies)).status).toBe(200);
+
+    const res = await adminRequest("PATCH", `/api/accounts/${lockAccountId}/status`, {
       status: "locked",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data.status).toBe("locked");
+    expect(res.body.data.status).toBe("locked");
+    expect(await auditCount(lockAccountId, "LOCK")).toBe(1);
+
+    const sessions = await db.select().from(session).where(eq(session.userId, lockAccountId));
+    expect(sessions).toHaveLength(0);
+    expect((await request(app).get("/auth/session").set("Cookie", userCookies)).status).toBe(401);
+
+    const login = await signIn(lockStaffCode, lockPassword);
+    expect(login.status).toBe(403);
+    expect(login.body.error).toBe("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị viên");
   });
 
-  test("unlock account succeeds (locked → active)", async () => {
-    const accountId = createdAccountIds[0];
-    const res = await adminRequest("PATCH", `/api/accounts/${accountId}/status`, {
-      status: "active",
-    });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data.status).toBe("active");
-  });
-
-  test("cannot lock own account → 400", async () => {
-    const rows = await db
-      .select({ id: authUsers.id })
-      .from(authUsers)
-      .where(eq(authUsers.username, "admin"));
-    const adminUser = rows[0] ?? { id: "" };
-
-    const res = await adminRequest("PATCH", `/api/accounts/${adminUser.id}/status`, {
+  test("TC_UC1.7_05: a locked account cannot be locked again", async () => {
+    const res = await adminRequest("PATCH", `/api/accounts/${lockAccountId}/status`, {
       status: "locked",
     });
     expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Tài khoản đã bị khóa");
+  });
+
+  test("TC_UC1.7_02: unlock a locked account → active, audit, login works", async () => {
+    const res = await adminRequest("PATCH", `/api/accounts/${lockAccountId}/status`, {
+      status: "active",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe("active");
+    expect(await auditCount(lockAccountId, "UNLOCK")).toBe(1);
+    expect((await signIn(lockStaffCode, lockPassword)).status).toBe(200);
+  });
+
+  test("TC_UC1.7_05: an active account cannot be unlocked", async () => {
+    const res = await adminRequest("PATCH", `/api/accounts/${lockAccountId}/status`, {
+      status: "active",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Tài khoản đang hoạt động");
+  });
+
+  test("TC_UC1.7_04: lock then unlock → two history entries, login works", async () => {
+    const lock = await adminRequest("PATCH", `/api/accounts/${lockAccountId}/status`, {
+      status: "locked",
+    });
+    expect(lock.body.data.status).toBe("locked");
+    const unlock = await adminRequest("PATCH", `/api/accounts/${lockAccountId}/status`, {
+      status: "active",
+    });
+    expect(unlock.body.data.status).toBe("active");
+    expect(await auditCount(lockAccountId, "LOCK")).toBe(2);
+    expect(await auditCount(lockAccountId, "UNLOCK")).toBe(2);
+    expect((await signIn(lockStaffCode, lockPassword)).status).toBe(200);
+  });
+
+  test("TC_UC1.7_03: cannot lock the account in use", async () => {
+    const [admin] = await db
+      .select({ id: authUsers.id })
+      .from(authUsers)
+      .where(eq(authUsers.username, "admin"));
+
+    const res = await adminRequest("PATCH", `/api/accounts/${admin?.id}/status`, {
+      status: "locked",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Không thể khóa tài khoản đang sử dụng");
+
+    const [after] = await db
+      .select({ status: authUsers.status })
+      .from(authUsers)
+      .where(eq(authUsers.id, admin?.id ?? ""));
+    expect(after?.status).toBe("active");
   });
 
   test("non-existent account → 404", async () => {

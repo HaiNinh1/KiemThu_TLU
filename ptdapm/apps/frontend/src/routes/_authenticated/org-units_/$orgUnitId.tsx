@@ -1,21 +1,25 @@
 import { FormSkeleton } from "@/components/shared/loading-skeleton";
 import { QueryError } from "@/components/shared/query-error";
 import { RoleGuard } from "@/components/shared/role-guard";
+import { StatusBadgeFromCode } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OrgUnitFormDialog } from "@/features/org-units/OrgUnitFormDialog";
+import { type OrgStatusAction, UpdateStatusDialog } from "@/features/org-units/UpdateStatusDialog";
 import { orgUnitDetailOptions } from "@/features/org-units/api";
 import { useBreadcrumbOverrides } from "@/lib/breadcrumb-context";
 import { authorizeRoute } from "@/lib/permissions";
+import { OrgUnitStatus } from "@hrms/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Pencil } from "lucide-react";
+import { Ban, GitMerge, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const TAB_ITEMS = [
   { value: "", label: "Thông tin chung", path: "" },
   { value: "staff", label: "Nhân sự", path: "/staff" },
   { value: "children", label: "Đơn vị trực thuộc", path: "/children" },
+  { value: "history", label: "Lịch sử", path: "/history" },
 ] as const;
 
 export const Route = createFileRoute("/_authenticated/org-units_/$orgUnitId")({
@@ -31,6 +35,7 @@ function OrgUnitDetailLayout() {
   const { setOverrides } = useBreadcrumbOverrides();
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [statusAction, setStatusAction] = useState<OrgStatusAction | null>(null);
 
   const {
     data: orgDetail,
@@ -67,6 +72,8 @@ function OrgUnitDetailLayout() {
         return navigate({ to: "/org-units/$orgUnitId/staff", params: { orgUnitId } });
       case "/children":
         return navigate({ to: "/org-units/$orgUnitId/children", params: { orgUnitId } });
+      case "/history":
+        return navigate({ to: "/org-units/$orgUnitId/history", params: { orgUnitId } });
       default:
         return navigate({ to: "/org-units/$orgUnitId", params: { orgUnitId } });
     }
@@ -88,19 +95,53 @@ function OrgUnitDetailLayout() {
     );
   }
 
+  const isActive = unit.status === "active";
+
   return (
     <div>
-      {/* ── Action Buttons ─────────────── */}
-      <RoleGuard roles={["ADMIN"]}>
-        <div className="flex justify-end gap-2 mb-4">
-          {unit.status === "active" && (
-            <Button variant="outline" onClick={() => setEditDialogOpen(true)}>
-              <Pencil className="mr-2 h-4 w-4" />
-              Sửa đơn vị
-            </Button>
-          )}
+      {/* ── Status + Action Buttons ─────── */}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Trạng thái:</span>
+          <StatusBadgeFromCode
+            code={unit.status}
+            label={OrgUnitStatus[unit.status]?.label ?? unit.status}
+          />
         </div>
-      </RoleGuard>
+        <div className="flex flex-wrap justify-end gap-2">
+          <RoleGuard roles={["ADMIN"]}>
+            {isActive && (
+              <Button variant="outline" onClick={() => setEditDialogOpen(true)}>
+                <Pencil className="mr-2 h-4 w-4" />
+                Sửa đơn vị
+              </Button>
+            )}
+          </RoleGuard>
+          <RoleGuard roles={["ADMIN", "TCCB"]}>
+            {(["MERGE", "DISSOLVE"] as const).map((action) => (
+              <span key={action} title={isActive ? undefined : "Đơn vị này không còn hoạt động"}>
+                <Button
+                  variant={action === "DISSOLVE" ? "destructive" : "outline"}
+                  disabled={!isActive}
+                  onClick={() => setStatusAction(action)}
+                >
+                  {action === "DISSOLVE" ? (
+                    <Ban className="mr-2 h-4 w-4" />
+                  ) : (
+                    <GitMerge className="mr-2 h-4 w-4" />
+                  )}
+                  {action === "DISSOLVE" ? "Giải thể" : "Sáp nhập"}
+                </Button>
+              </span>
+            ))}
+          </RoleGuard>
+        </div>
+      </div>
+      {!isActive && (
+        <p className="mb-4 rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
+          Đơn vị này không còn hoạt động
+        </p>
+      )}
 
       {/* ── Tab Navigation ───────────────── */}
       <Tabs
@@ -131,6 +172,19 @@ function OrgUnitDetailLayout() {
         onOpenChange={setEditDialogOpen}
         editingItem={unit}
       />
+
+      {statusAction && (
+        <UpdateStatusDialog
+          open={!!statusAction}
+          onOpenChange={(open) => {
+            if (!open) setStatusAction(null);
+          }}
+          action={statusAction}
+          orgUnitId={unit.id}
+          orgUnitName={unit.unitName}
+          activeChildren={unit.children.filter((c) => c.status === "active")}
+        />
+      )}
     </div>
   );
 }

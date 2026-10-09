@@ -8,6 +8,7 @@ import { BadRequestError, NotFoundError } from "../../common/utils/errors";
 import { buildPaginatedResponse, countRows } from "../../common/utils/pagination";
 import { db } from "../../db";
 import { type EmployeeBankAccount, employeeBankAccounts } from "../../db/schema";
+import { ensureEmployeeExists } from "../employees/employee-access";
 
 export async function listByEmployee(
   employeeId: string,
@@ -42,6 +43,7 @@ export async function create(
   employeeId: string,
   data: CreateEmployeeBankAccountInput,
 ): Promise<EmployeeBankAccount> {
+  await ensureEmployeeExists(employeeId);
   // Auto-set isPrimary if this is the first bank account for the employee
   const existingCount = await countRows(
     employeeBankAccounts,

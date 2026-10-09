@@ -15,28 +15,14 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { applyFieldErrors } from "@/lib/error-handler";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  CatalogStatus,
-  type CreateContractTypeInput,
-  createContractTypeSchema,
-} from "@hrms/shared";
+import { type CreateContractTypeInput, createContractTypeSchema } from "@hrms/shared";
 import { Pencil, Plus, Save } from "lucide-react";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import {
-  useCreateContractType,
-  useUpdateContractType,
-} from "./api";
+import { useCreateContractType, useUpdateContractType } from "./api";
 import type { ContractTypeRow } from "./columns";
 
 interface ContractTypeFormDialogProps {
@@ -73,7 +59,7 @@ export function ContractTypeFormDialog({
         minMonths: editingItem.minMonths,
         maxMonths: editingItem.maxMonths,
         maxRenewals: editingItem.maxRenewals,
-        renewalGraceDays: (editingItem as any).renewalGraceDays ?? 0,
+        renewalGraceDays: editingItem.renewalGraceDays,
       });
     } else {
       form.reset({
@@ -86,13 +72,10 @@ export function ContractTypeFormDialog({
     }
   }, [open, editingItem, form]);
 
-  const onSubmit = async (values: any) => {
+  const onSubmit = async (values: CreateContractTypeInput) => {
     try {
-      if (isUpdate) {
-        await updateMutation.mutateAsync({
-          id: editingItem!.id,
-          ...values,
-        });
+      if (editingItem) {
+        await updateMutation.mutateAsync({ id: editingItem.id, ...values });
         toast.success("Cập nhật danh mục hợp đồng thành công");
       } else {
         await createMutation.mutateAsync(values);
@@ -208,44 +191,29 @@ export function ContractTypeFormDialog({
               )}
             />
 
-            {isUpdate && (
-              <FormField
-                control={form.control}
-                name={"status" as any}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Trạng thái <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <Select
-                      value={field.value ?? editingItem?.status ?? "active"}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {Object.entries(CatalogStatus).map(([code, meta]) => (
-                          <SelectItem key={code} value={code}>
-                            {meta.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
+            <FormField
+              control={form.control}
+              name="renewalGraceDays"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Thời gian chờ gia hạn (ngày) <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      {...field}
+                      onChange={(e) => field.onChange(Number(e.target.value))}
+                      placeholder="30"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Hủy
               </Button>
               <Button type="submit" disabled={isPending}>

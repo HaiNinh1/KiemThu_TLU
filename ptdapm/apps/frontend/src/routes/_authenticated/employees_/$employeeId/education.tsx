@@ -37,9 +37,11 @@ import { applyFieldErrors } from "@/lib/error-handler";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AcademicRank,
+  AcademicTitle,
   type CreateEmployeeCertificationInput,
   type CreateEmployeeDegreeInput,
   EducationLevel,
+  TrainingLevel,
 } from "@hrms/shared";
 import { createFileRoute } from "@tanstack/react-router";
 import { Eye, Pencil, Plus, Save, Trash, Upload } from "lucide-react";
@@ -166,9 +168,25 @@ function EducationTab() {
 
   return (
     <div className="rounded-xl border bg-card p-6 space-y-6">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <ReadOnlyField label="Trình độ văn hóa" value={eduLabel} />
-        <ReadOnlyField label="Học hàm/Học vị" value={rankLabel} />
+        <ReadOnlyField
+          label="Trình độ đào tạo"
+          value={
+            TrainingLevel[emp.trainingLevel as keyof typeof TrainingLevel]?.label ??
+            emp.trainingLevel
+          }
+        />
+        <ReadOnlyField
+          label="Chức danh nghề nghiệp"
+          value={
+            AcademicTitle[emp.academicTitle as keyof typeof AcademicTitle]?.label ??
+            emp.academicTitle
+          }
+        />
+        <ReadOnlyField label="Chức danh khoa học" value={rankLabel} />
+        <ReadOnlyField label="Chức vụ" value={emp.currentPositionTitle} />
+        <ReadOnlyField label="Đơn vị công tác" value={aggregate?.currentOrgUnitName} />
       </div>
 
       <SectionTitle title="Thông tin bằng cấp" />

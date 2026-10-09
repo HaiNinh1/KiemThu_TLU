@@ -1,5 +1,6 @@
 import { ReadOnlyField } from "@/components/shared/read-only-field";
 import { orgUnitDetailOptions, orgUnitTreeOptions } from "@/features/org-units/api";
+import { formatDate } from "@/lib/date-utils";
 import { OrgUnitStatus, OrgUnitType } from "@hrms/shared";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -72,6 +73,11 @@ function GeneralInfoTab() {
 
       {/* Row 6: Địa chỉ văn phòng */}
       <ReadOnlyField label="Địa chỉ văn phòng" value={unit.officeAddress} />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <ReadOnlyField label="Ngày thành lập" value={formatDate(unit.foundedOn)} />
+        <ReadOnlyField label="Đơn vị nút" value={unit.isLeafConfirmed ? "Có" : "Không"} />
+      </div>
 
       {/* Row 7: Trạng thái */}
       <ReadOnlyField label="Trạng thái" value={statusLabel} />

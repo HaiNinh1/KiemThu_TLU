@@ -1,21 +1,31 @@
-import type {
-  CreateOrgUnitInput,
-  DissolveOrgUnitInput,
-  MergeOrgUnitInput,
-  UpdateOrgUnitInput,
+import {
+  ContractDocStatus,
+  type ContractDocStatusCode,
+  type CreateOrgUnitInput,
+  type UpdateOrgUnitInput,
+  dissolveOrgUnitSchema,
+  getTodayDateString,
+  isManagerPosition,
+  mergeOrgUnitSchema,
 } from "@hrms/shared";
-import { type SQL, and, eq, ilike, isNull, or } from "drizzle-orm";
+import { type SQL, and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { BadRequestError, ConflictError, NotFoundError } from "../../common/utils/errors";
 import { db } from "../../db";
 import {
   type OrgUnit,
+  campuses,
   employeeAssignments,
   employees,
   employmentContracts,
+  files,
   orgUnitStatusEvents,
   orgUnits,
 } from "../../db/schema";
-import { campuses } from "../../db/schema";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+const INACTIVE_UNIT_MESSAGE = "Đơn vị này không còn hoạt động";
 
 // ── Tree ────────────────────────────────────────────────────────────────────
 
@@ -90,36 +100,81 @@ export async function getDetail(id: string) {
       endedOn: employeeAssignments.endedOn,
       staffCode: employees.staffCode,
       fullName: employees.fullName,
+      workStatus: employees.workStatus,
+      contractStatus: employees.contractStatus,
     })
     .from(employeeAssignments)
     .innerJoin(employees, eq(employeeAssignments.employeeId, employees.id))
-    .where(and(eq(employeeAssignments.orgUnitId, id), isNull(employeeAssignments.endedOn)))
+    .where(
+      and(
+        eq(employeeAssignments.orgUnitId, id),
+        eq(employeeAssignments.eventType, "APPOINT"),
+        isNull(employeeAssignments.endedOn),
+      ),
+    )
     .orderBy(employeeAssignments.startedOn);
 
+  const mergedInto = alias(orgUnits, "merged_into");
   const statusEvents = await db
-    .select()
+    .select({
+      id: orgUnitStatusEvents.id,
+      orgUnitId: orgUnitStatusEvents.orgUnitId,
+      eventType: orgUnitStatusEvents.eventType,
+      effectiveOn: orgUnitStatusEvents.effectiveOn,
+      decisionNo: orgUnitStatusEvents.decisionNo,
+      decisionOn: orgUnitStatusEvents.decisionOn,
+      decisionFileId: orgUnitStatusEvents.decisionFileId,
+      decisionFileName: files.originalName,
+      reason: orgUnitStatusEvents.reason,
+      note: orgUnitStatusEvents.note,
+      mergedIntoOrgUnitId: orgUnitStatusEvents.mergedIntoOrgUnitId,
+      mergedIntoOrgUnitName: mergedInto.unitName,
+      createdByUserId: orgUnitStatusEvents.createdByUserId,
+      createdAt: orgUnitStatusEvents.createdAt,
+    })
     .from(orgUnitStatusEvents)
+    .leftJoin(files, eq(orgUnitStatusEvents.decisionFileId, files.id))
+    .leftJoin(mergedInto, eq(orgUnitStatusEvents.mergedIntoOrgUnitId, mergedInto.id))
     .where(eq(orgUnitStatusEvents.orgUnitId, id))
     .orderBy(orgUnitStatusEvents.createdAt);
 
-  return { ...unit, children, assignments, statusEvents };
+  // Lịch sử bổ nhiệm/bãi nhiệm của đơn vị (cả bản ghi đã kết thúc)
+  const assignmentEvents = await db
+    .select({
+      id: employeeAssignments.id,
+      employeeId: employeeAssignments.employeeId,
+      eventType: employeeAssignments.eventType,
+      positionTitle: employeeAssignments.positionTitle,
+      startedOn: employeeAssignments.startedOn,
+      endedOn: employeeAssignments.endedOn,
+      note: employeeAssignments.note,
+      createdAt: employeeAssignments.createdAt,
+      staffCode: employees.staffCode,
+      fullName: employees.fullName,
+    })
+    .from(employeeAssignments)
+    .innerJoin(employees, eq(employeeAssignments.employeeId, employees.id))
+    .where(eq(employeeAssignments.orgUnitId, id))
+    .orderBy(desc(employeeAssignments.startedOn), desc(employeeAssignments.createdAt));
+
+  return { ...unit, children, assignments, statusEvents, assignmentEvents };
 }
 
 export async function create(data: CreateOrgUnitInput, createdByUserId?: string) {
-  // Check parent validity
   if (data.parentId) {
     const parent = await getById(data.parentId);
     if (parent.status !== "active") {
-      throw new BadRequestError("Không thể tạo đơn vị trực thuộc đơn vị đã giải thể/sáp nhập");
+      throw new BadRequestError(
+        "Không thể tạo đơn vị trực thuộc đơn vị đã giải thể hoặc sáp nhập.",
+      );
     }
     if (parent.isLeafConfirmed) {
       throw new BadRequestError(
-        "Đơn vị cha đã được xác nhận là đơn vị nút, không thể thêm đơn vị con",
+        "Đơn vị này đã được đánh dấu là đơn vị nút, không thể thêm đơn vị con.",
       );
     }
   }
 
-  // Check unique code
   const existing = await db
     .select({ id: orgUnits.id })
     .from(orgUnits)
@@ -135,29 +190,59 @@ export async function create(data: CreateOrgUnitInput, createdByUserId?: string)
   if (!campus)
     throw new BadRequestError("Không tìm thấy cơ sở — vui lòng kiểm tra dữ liệu hệ thống");
 
-  const [created] = await db
-    .insert(orgUnits)
-    .values({
-      ...data,
-      campusId: campus.id,
-      email: data.email || null,
-    })
-    .returning();
+  return db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(orgUnits)
+      .values({
+        ...data,
+        foundedOn: data.foundedOn || null,
+        campusId: campus.id,
+        email: data.email || null,
+      })
+      .returning();
 
-  if (!created) throw new BadRequestError("Không thể tạo đơn vị tổ chức");
-  return created;
+    if (!created) throw new BadRequestError("Không thể tạo đơn vị tổ chức");
+
+    await tx.insert(orgUnitStatusEvents).values({
+      orgUnitId: created.id,
+      eventType: "CREATE",
+      effectiveOn: created.foundedOn ?? getTodayDateString(),
+      reason: "THANH_LAP",
+      createdByUserId,
+    });
+
+    return created;
+  });
 }
 
 export async function update(id: string, data: UpdateOrgUnitInput) {
   const unit = await getById(id);
 
   if (unit.status !== "active") {
-    throw new BadRequestError("Không thể chỉnh sửa đơn vị đã giải thể/sáp nhập");
+    throw new BadRequestError("Không thể chỉnh sửa đơn vị đã giải thể hoặc sáp nhập.");
+  }
+
+  if (data.isLeafConfirmed && !unit.isLeafConfirmed) {
+    const [activeChild] = await db
+      .select({ id: orgUnits.id })
+      .from(orgUnits)
+      .where(and(eq(orgUnits.parentId, id), eq(orgUnits.status, "active")))
+      .limit(1);
+    if (activeChild) {
+      throw new BadRequestError(
+        "Đơn vị đang có đơn vị trực thuộc, không thể đánh dấu là đơn vị nút.",
+      );
+    }
   }
 
   const [updated] = await db
     .update(orgUnits)
-    .set({ ...data, email: data.email || null, updatedAt: new Date() })
+    .set({
+      ...data,
+      ...(data.foundedOn !== undefined ? { foundedOn: data.foundedOn || null } : {}),
+      email: data.email || null,
+      updatedAt: new Date(),
+    })
     .where(eq(orgUnits.id, id))
     .returning();
 
@@ -165,204 +250,294 @@ export async function update(id: string, data: UpdateOrgUnitInput) {
   return updated;
 }
 
-// ── Dissolve ────────────────────────────────────────────────────────────────
+// ── Dissolve (UC 1.10) ──────────────────────────────────────────────────────
 
-export async function dissolve(id: string, data: DissolveOrgUnitInput, userId?: string) {
+/**
+ * Thứ tự kiểm tra theo bảng quyết định UC 1.10:
+ * đơn vị còn hoạt động → phương án đơn vị con → thông tin bắt buộc → chức vụ quản lý.
+ * Vì vậy body được parse trong service chứ không ở middleware validate.
+ */
+export async function dissolve(id: string, body: unknown, userId?: string) {
   const unit = await getById(id);
+  if (unit.status !== "active") throw new BadRequestError(INACTIVE_UNIT_MESSAGE);
 
-  if (unit.status !== "active") {
-    throw new BadRequestError("Đơn vị này không còn hoạt động");
+  const raw = (body ?? {}) as { childAction?: unknown; newParentId?: unknown };
+  const allUnits = await db
+    .select({ id: orgUnits.id, parentId: orgUnits.parentId, status: orgUnits.status })
+    .from(orgUnits);
+  const activeChildren = allUnits.filter((u) => u.parentId === id && u.status === "active");
+
+  if (activeChildren.length > 0) {
+    if (raw.childAction !== "dissolve_all" && raw.childAction !== "reassign") {
+      throw new BadRequestError("Vui lòng chọn phương án xử lý các đơn vị trực thuộc.");
+    }
+    if (raw.childAction === "reassign") {
+      if (!raw.newParentId) {
+        throw new BadRequestError(
+          "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể.",
+        );
+      }
+      assertValidTargetUnit(allUnits, id, String(raw.newParentId), "Đơn vị quản lý mới");
+    }
   }
 
-  // Check for managers that need dismissal first
-  const managersInUnit = await db
-    .select({ id: employeeAssignments.id, positionTitle: employeeAssignments.positionTitle })
-    .from(employeeAssignments)
-    .where(and(eq(employeeAssignments.orgUnitId, id), isNull(employeeAssignments.endedOn)));
+  const data = dissolveOrgUnitSchema.parse(body);
+  await assertFileExists(data.decisionFileId);
 
-  const hasManagers = managersInUnit.some(
-    (a) =>
-      a.positionTitle && (a.positionTitle.includes("Trưởng") || a.positionTitle.includes("Phó")),
+  const dissolveSubtree = activeChildren.length > 0 && data.childAction === "dissolve_all";
+  const unitIds = dissolveSubtree
+    ? [id, ...collectDescendantIds(allUnits, id).filter((d) => isActive(allUnits, d))]
+    : [id];
+
+  await assertNoManagers(
+    unitIds,
+    "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể.",
   );
 
-  if (hasManagers) {
-    throw new BadRequestError(
-      "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể",
+  return db.transaction(async (tx) => {
+    const now = new Date();
+
+    if (activeChildren.length > 0 && data.childAction === "reassign") {
+      await tx
+        .update(orgUnits)
+        .set({ parentId: data.newParentId, updatedAt: now })
+        .where(and(eq(orgUnits.parentId, id), eq(orgUnits.status, "active")));
+    }
+
+    await releaseEmployeesOnDissolve(tx, unitIds, data.effectiveOn);
+
+    await tx
+      .update(orgUnits)
+      .set({ status: "dissolved", statusUpdatedAt: now, updatedAt: now })
+      .where(inArray(orgUnits.id, unitIds));
+
+    await tx.insert(orgUnitStatusEvents).values(
+      unitIds.map((unitId) => ({
+        orgUnitId: unitId,
+        eventType: "DISSOLVE" as const,
+        effectiveOn: data.effectiveOn,
+        decisionNo: data.decisionNo,
+        decisionOn: data.decisionOn,
+        decisionFileId: data.decisionFileId,
+        reason: data.reason,
+        note: unitId === id ? data.note : `Giải thể theo đơn vị cấp trên "${unit.unitName}"`,
+        createdByUserId: userId,
+      })),
     );
-  }
 
-  // Get child units
-  const children = await db
-    .select()
-    .from(orgUnits)
-    .where(and(eq(orgUnits.parentId, id), eq(orgUnits.status, "active")));
-
-  if (data.childAction === "reassign") {
-    if (!data.newParentId) {
-      throw new BadRequestError(
-        "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể",
-      );
-    }
-    // Reassign children to new parent
-    if (children.length > 0) {
-      await db
-        .update(orgUnits)
-        .set({ parentId: data.newParentId, updatedAt: new Date() })
-        .where(eq(orgUnits.parentId, id));
-    }
-  } else {
-    // Dissolve all children recursively
-    for (const child of children) {
-      await db
-        .update(orgUnits)
-        .set({ status: "dissolved", statusUpdatedAt: new Date(), updatedAt: new Date() })
-        .where(eq(orgUnits.id, child.id));
-    }
-  }
-
-  // Update employees in this unit
-  await handleEmployeesOnDissolve(id);
-
-  // Update unit status
-  const [updated] = await db
-    .update(orgUnits)
-    .set({ status: "dissolved", statusUpdatedAt: new Date(), updatedAt: new Date() })
-    .where(eq(orgUnits.id, id))
-    .returning();
-
-  // Record event
-  await db.insert(orgUnitStatusEvents).values({
-    orgUnitId: id,
-    eventType: "DISSOLVE",
-    effectiveOn: data.effectiveOn,
-    decisionNo: data.decisionNo,
-    decisionOn: data.decisionOn,
-    reason: data.reason,
-    note: data.note,
-    createdByUserId: userId,
+    const [updated] = await tx.select().from(orgUnits).where(eq(orgUnits.id, id));
+    if (!updated) throw new BadRequestError("Không thể cập nhật trạng thái đơn vị");
+    return updated;
   });
-
-  if (!updated) throw new BadRequestError("Không thể cập nhật trạng thái đơn vị");
-  return updated;
 }
 
-// ── Merge ───────────────────────────────────────────────────────────────────
+// ── Merge (UC 1.12) ─────────────────────────────────────────────────────────
 
-export async function merge(id: string, data: MergeOrgUnitInput, userId?: string) {
+/** Thứ tự kiểm tra: đơn vị còn hoạt động → thông tin bắt buộc → chức vụ quản lý. */
+export async function merge(id: string, body: unknown, userId?: string) {
   const unit = await getById(id);
+  if (unit.status !== "active") throw new BadRequestError(INACTIVE_UNIT_MESSAGE);
 
-  if (unit.status !== "active") {
-    throw new BadRequestError("Đơn vị này không còn hoạt động");
-  }
+  const data = mergeOrgUnitSchema.parse(body);
+  await assertFileExists(data.decisionFileId);
 
-  const target = await getById(data.targetOrgUnitId);
-  if (target.status !== "active") {
-    throw new BadRequestError("Đơn vị nhận sáp nhập không còn hoạt động");
-  }
+  const allUnits = await db
+    .select({ id: orgUnits.id, parentId: orgUnits.parentId, status: orgUnits.status })
+    .from(orgUnits);
+  assertValidTargetUnit(allUnits, id, data.targetOrgUnitId, "Đơn vị nhận sáp nhập");
 
-  // Move children to target
-  await db
-    .update(orgUnits)
-    .set({ parentId: data.targetOrgUnitId, updatedAt: new Date() })
-    .where(and(eq(orgUnits.parentId, id), eq(orgUnits.status, "active")));
+  await assertNoManagers(
+    [id],
+    "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện sáp nhập.",
+  );
 
-  // Move employees to target (update currentOrgUnitId, keep status)
-  await db
-    .update(employees)
-    .set({ currentOrgUnitId: data.targetOrgUnitId, updatedAt: new Date() })
-    .where(eq(employees.currentOrgUnitId, id));
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const targetId = data.targetOrgUnitId;
 
-  // End current assignments, create new ones at target
-  const activeAssignments = await db
-    .select()
-    .from(employeeAssignments)
-    .where(and(eq(employeeAssignments.orgUnitId, id), isNull(employeeAssignments.endedOn)));
+    // Đơn vị con chuyển về đơn vị nhận sáp nhập
+    await tx
+      .update(orgUnits)
+      .set({ parentId: targetId, updatedAt: now })
+      .where(and(eq(orgUnits.parentId, id), eq(orgUnits.status, "active")));
 
-  const today = new Date().toISOString().split("T")[0];
-  for (const assignment of activeAssignments) {
-    // End old assignment
-    await db
-      .update(employeeAssignments)
-      .set({ endedOn: today })
-      .where(eq(employeeAssignments.id, assignment.id));
+    // Bổ nhiệm đang mở: kết thúc ở đơn vị cũ, tạo lại ở đơn vị nhận
+    const openAssignments = await tx
+      .select()
+      .from(employeeAssignments)
+      .where(
+        and(
+          eq(employeeAssignments.orgUnitId, id),
+          eq(employeeAssignments.eventType, "APPOINT"),
+          isNull(employeeAssignments.endedOn),
+        ),
+      );
 
-    // Create new assignment at target
-    await db.insert(employeeAssignments).values({
-      employeeId: assignment.employeeId,
-      orgUnitId: data.targetOrgUnitId,
-      positionTitle: assignment.positionTitle,
-      eventType: "APPOINT",
-      startedOn: data.effectiveOn,
+    for (const assignment of openAssignments) {
+      await tx
+        .update(employeeAssignments)
+        .set({ endedOn: data.effectiveOn })
+        .where(eq(employeeAssignments.id, assignment.id));
+
+      await tx.insert(employeeAssignments).values({
+        employeeId: assignment.employeeId,
+        orgUnitId: targetId,
+        positionTitle: assignment.positionTitle,
+        eventType: "APPOINT",
+        startedOn: data.effectiveOn,
+        note: `Chuyển từ đơn vị sáp nhập "${unit.unitName}"`,
+        createdByUserId: userId,
+      });
+    }
+
+    // Nhân sự giữ nguyên trạng thái hợp đồng và trạng thái làm việc, chỉ đổi đơn vị
+    await tx
+      .update(employees)
+      .set({ currentOrgUnitId: targetId, updatedAt: now })
+      .where(eq(employees.currentOrgUnitId, id));
+
+    const [updated] = await tx
+      .update(orgUnits)
+      .set({ status: "merged", statusUpdatedAt: now, updatedAt: now })
+      .where(eq(orgUnits.id, id))
+      .returning();
+
+    await tx.insert(orgUnitStatusEvents).values({
+      orgUnitId: id,
+      eventType: "MERGE",
+      effectiveOn: data.effectiveOn,
+      decisionNo: data.decisionNo,
+      decisionOn: data.decisionOn,
+      decisionFileId: data.decisionFileId,
+      reason: data.reason,
+      note: data.note,
+      mergedIntoOrgUnitId: targetId,
       createdByUserId: userId,
     });
-  }
 
-  // Update unit status
-  const [updated] = await db
-    .update(orgUnits)
-    .set({ status: "merged", statusUpdatedAt: new Date(), updatedAt: new Date() })
-    .where(eq(orgUnits.id, id))
-    .returning();
-
-  // Record event
-  await db.insert(orgUnitStatusEvents).values({
-    orgUnitId: id,
-    eventType: "MERGE",
-    effectiveOn: data.effectiveOn,
-    decisionNo: data.decisionNo,
-    decisionOn: data.decisionOn,
-    reason: data.reason,
-    note: data.note,
-    mergedIntoOrgUnitId: data.targetOrgUnitId,
-    createdByUserId: userId,
+    if (!updated) throw new BadRequestError("Không thể cập nhật trạng thái đơn vị");
+    return updated;
   });
-
-  if (!updated) throw new BadRequestError("Không thể cập nhật trạng thái đơn vị");
-  return updated;
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
-async function handleEmployeesOnDissolve(orgUnitId: string) {
-  // Get employees in this org unit
-  const emps = await db
+type UnitNode = { id: string; parentId: string | null; status: string };
+
+function isActive(units: UnitNode[], id: string) {
+  return units.find((u) => u.id === id)?.status === "active";
+}
+
+function collectDescendantIds(units: UnitNode[], rootId: string): string[] {
+  const result: string[] = [];
+  const queue = [rootId];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const u of units) {
+      if (u.parentId === current && !result.includes(u.id)) {
+        result.push(u.id);
+        queue.push(u.id);
+      }
+    }
+  }
+  return result;
+}
+
+/** Đơn vị đích phải tồn tại, đang hoạt động, khác đơn vị nguồn và không phải đơn vị con cháu. */
+function assertValidTargetUnit(
+  units: UnitNode[],
+  sourceId: string,
+  targetId: string,
+  label: string,
+) {
+  const target = units.find((u) => u.id === targetId);
+  if (!target) throw new BadRequestError(`${label} không tồn tại`);
+  if (target.status !== "active") throw new BadRequestError(`${label} không còn hoạt động`);
+  if (targetId === sourceId || collectDescendantIds(units, sourceId).includes(targetId)) {
+    throw new BadRequestError(`${label} không được là chính đơn vị này hoặc đơn vị trực thuộc`);
+  }
+}
+
+async function assertFileExists(fileId: string) {
+  const [file] = await db.select({ id: files.id }).from(files).where(eq(files.id, fileId));
+  if (!file) throw new BadRequestError("File quyết định không tồn tại");
+}
+
+async function assertNoManagers(unitIds: string[], message: string) {
+  const openAssignments = await db
+    .select({ positionTitle: employeeAssignments.positionTitle })
+    .from(employeeAssignments)
+    .where(
+      and(
+        inArray(employeeAssignments.orgUnitId, unitIds),
+        eq(employeeAssignments.eventType, "APPOINT"),
+        isNull(employeeAssignments.endedOn),
+      ),
+    );
+  const currentEmployees = await db
+    .select({ positionTitle: employees.currentPositionTitle })
+    .from(employees)
+    .where(inArray(employees.currentOrgUnitId, unitIds));
+
+  if ([...openAssignments, ...currentEmployees].some((a) => isManagerPosition(a.positionTitle))) {
+    throw new BadRequestError(message);
+  }
+}
+
+/** Hợp đồng còn hiệu lực hoặc chưa đến ngày hiệu lực — chuyển "Hết hiệu lực" khi giải thể. */
+const LIVE_CONTRACT_DOC_STATUSES = (
+  Object.keys(ContractDocStatus) as ContractDocStatusCode[]
+).filter((code) => !["draft", "expired", "terminated"].includes(code));
+
+async function releaseEmployeesOnDissolve(tx: Tx, unitIds: string[], effectiveOn: string) {
+  const byCurrentUnit = await tx
     .select({ id: employees.id })
     .from(employees)
-    .where(eq(employees.currentOrgUnitId, orgUnitId));
+    .where(inArray(employees.currentOrgUnitId, unitIds));
+  const byAssignment = await tx
+    .select({ id: employeeAssignments.employeeId })
+    .from(employeeAssignments)
+    .where(
+      and(
+        inArray(employeeAssignments.orgUnitId, unitIds),
+        eq(employeeAssignments.eventType, "APPOINT"),
+        isNull(employeeAssignments.endedOn),
+      ),
+    );
+  const employeeIds = [...new Set([...byCurrentUnit, ...byAssignment].map((e) => e.id))];
+  if (employeeIds.length === 0) return;
 
-  const today = new Date().toISOString().split("T")[0];
+  const now = new Date();
 
-  for (const emp of emps) {
-    // Set contracts to expired
-    await db
-      .update(employmentContracts)
-      .set({ status: "expired", updatedAt: new Date() })
-      .where(
-        and(eq(employmentContracts.employeeId, emp.id), eq(employmentContracts.status, "valid")),
-      );
+  await tx
+    .update(employmentContracts)
+    .set({ status: "expired", updatedAt: now })
+    .where(
+      and(
+        inArray(employmentContracts.employeeId, employeeIds),
+        inArray(employmentContracts.status, LIVE_CONTRACT_DOC_STATUSES),
+      ),
+    );
 
-    // Update employee: clear org, set statuses
-    await db
-      .update(employees)
-      .set({
-        currentOrgUnitId: null,
-        currentPositionTitle: null,
-        contractStatus: "none",
-        workStatus: "pending",
-        updatedAt: new Date(),
-      })
-      .where(eq(employees.id, emp.id));
+  await tx
+    .update(employeeAssignments)
+    .set({ endedOn: effectiveOn })
+    .where(
+      and(
+        inArray(employeeAssignments.employeeId, employeeIds),
+        inArray(employeeAssignments.orgUnitId, unitIds),
+        isNull(employeeAssignments.endedOn),
+      ),
+    );
 
-    // End active assignments
-    await db
-      .update(employeeAssignments)
-      .set({ endedOn: today })
-      .where(
-        and(
-          eq(employeeAssignments.employeeId, emp.id),
-          eq(employeeAssignments.orgUnitId, orgUnitId),
-          isNull(employeeAssignments.endedOn),
-        ),
-      );
-  }
+  await tx
+    .update(employees)
+    .set({
+      currentOrgUnitId: null,
+      currentPositionTitle: null,
+      contractStatus: "none",
+      workStatus: "pending",
+      updatedAt: now,
+    })
+    .where(inArray(employees.id, employeeIds));
 }

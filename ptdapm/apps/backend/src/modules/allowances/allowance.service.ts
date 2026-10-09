@@ -8,6 +8,7 @@ import { BadRequestError, NotFoundError } from "../../common/utils/errors";
 import { buildPaginatedResponse, countRows } from "../../common/utils/pagination";
 import { db } from "../../db";
 import { type EmployeeAllowance, allowanceTypes, employeeAllowances } from "../../db/schema";
+import { ensureEmployeeExists } from "../employees/employee-access";
 
 async function getAllowanceType(allowanceTypeId: string) {
   const [item] = await db
@@ -58,6 +59,7 @@ export async function create(
   employeeId: string,
   data: CreateEmployeeAllowanceInput,
 ): Promise<EmployeeAllowance> {
+  await ensureEmployeeExists(employeeId);
   const allowanceType = await getAllowanceType(data.allowanceTypeId);
 
   if (allowanceType.status !== "active") {

@@ -102,7 +102,7 @@ function TrainingCoursesPage() {
 
   const result = (coursesData as any)?.data;
   const items: TrainingCourseRowWithType[] = result?.items ?? [];
-  const pageCount = result?.totalPages ?? 0;
+  const pageCount = Math.ceil((result?.total ?? 0) / (result?.pageSize || 1));
 
   const createMutation = useCreateTrainingCourse();
   const updateMutation = useUpdateTrainingCourse();

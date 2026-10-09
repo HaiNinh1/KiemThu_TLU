@@ -1,52 +1,15 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cors } from "@elysiajs/cors";
-import { eq } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../../common/plugins/auth";
-import { dbPlugin } from "../../../common/plugins/db";
-import { errorPlugin } from "../../../common/plugins/error-handler";
+import { eq, inArray } from "drizzle-orm";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "../../../db";
 import { salaryGradeSteps, salaryGrades } from "../../../db/schema";
-import { authRoutes } from "../../auth";
-import { salaryGradeRoutes } from "./index";
-
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(salaryGradeRoutes);
-
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
-
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
+import { auditLogs } from "../../../db/schema/audit";
+import { app, extractCookies, sendRequest, signIn } from "../../../test/helpers";
 
 async function adminRequest(method: string, path: string, body?: unknown) {
   const signInRes = await signIn("admin", "admin123");
   const cookies = extractCookies(signInRes);
-  const headers: Record<string, string> = { Cookie: cookies };
-  if (body) headers["Content-Type"] = "application/json";
-  return app.handle(
-    new Request(`http://localhost${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    }),
-  );
+  return sendRequest(method, path, { cookies, body });
 }
 
 let createdGradeId: string;
@@ -67,20 +30,17 @@ afterAll(async () => {
 
 describe("RBAC — ADMIN/TCCB only", () => {
   test("unauthenticated request → 401", async () => {
-    const res = await app.handle(new Request("http://localhost/api/config/salary-grades"));
+    const res = await request(app).get("/api/config/salary-grades");
     expect(res.status).toBe(401);
   });
 
   test("EMPLOYEE role cannot create → 403", async () => {
     const signInRes = await signIn("employee_user", "employee1234");
     const cookies = extractCookies(signInRes);
-    const res = await app.handle(
-      new Request("http://localhost/api/config/salary-grades", {
-        method: "POST",
-        headers: { Cookie: cookies, "Content-Type": "application/json" },
-        body: JSON.stringify({ gradeCode: "TEST_GR", gradeName: "Test" }),
-      }),
-    );
+    const res = await request(app)
+      .post("/api/config/salary-grades")
+      .set("Cookie", cookies)
+      .send({ gradeCode: "TEST_GR", gradeName: "Test" });
     expect(res.status).toBe(403);
   });
 });
@@ -91,9 +51,9 @@ describe("GET /api/config/salary-grades — List", () => {
   test("returns paginated list with correct shape", async () => {
     const res = await adminRequest("GET", "/api/config/salary-grades");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.items).toBeArray();
+    expect(body.data.items).toBeInstanceOf(Array);
     expect(typeof body.data.total).toBe("number");
     expect(typeof body.data.page).toBe("number");
     expect(typeof body.data.pageSize).toBe("number");
@@ -102,7 +62,7 @@ describe("GET /api/config/salary-grades — List", () => {
   test("pagination works (pageSize=1)", async () => {
     const res = await adminRequest("GET", "/api/config/salary-grades?pageSize=1&page=1");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBeLessThanOrEqual(1);
     expect(body.data.pageSize).toBe(1);
   });
@@ -110,7 +70,7 @@ describe("GET /api/config/salary-grades — List", () => {
   test("search by gradeName filters results", async () => {
     const res = await adminRequest("GET", "/api/config/salary-grades?search=nonexistent_xyz");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBe(0);
   });
 });
@@ -121,8 +81,8 @@ describe("GET /api/config/salary-grades/dropdown", () => {
   test("returns dropdown list", async () => {
     const res = await adminRequest("GET", "/api/config/salary-grades/dropdown");
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data).toBeArray();
+    const body = res.body;
+    expect(body.data).toBeInstanceOf(Array);
   });
 });
 
@@ -135,9 +95,9 @@ describe("POST /api/config/salary-grades — Create", () => {
       gradeName: `Ngạch lương test ${suffix}`,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.id).toBeString();
+    expect(body.data.id).toBeTypeOf("string");
     expect(body.data.gradeCode).toBe(`GRADE_${suffix}`);
     expect(body.data.status).toBe("active");
     createdGradeId = body.data.id;
@@ -163,7 +123,7 @@ describe("GET /api/config/salary-grades/:id — Get by ID", () => {
   test("valid ID returns grade detail", async () => {
     const res = await adminRequest("GET", `/api/config/salary-grades/${createdGradeId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.id).toBe(createdGradeId);
   });
 
@@ -189,7 +149,7 @@ describe("PUT /api/config/salary-grades/:id — Update", () => {
       gradeName: `Updated ${suffix}`,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.gradeName).toBe(`Updated ${suffix}`);
   });
 
@@ -198,7 +158,7 @@ describe("PUT /api/config/salary-grades/:id — Update", () => {
       status: "inactive",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.status).toBe("inactive");
   });
 
@@ -207,7 +167,7 @@ describe("PUT /api/config/salary-grades/:id — Update", () => {
       status: "active",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.status).toBe("active");
   });
 
@@ -230,26 +190,27 @@ describe("Salary Grade Steps — CRUD", () => {
       coefficient: "2.34",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
     expect(body.data.stepNo).toBe(1);
     expect(body.data.salaryGradeId).toBe(createdGradeId);
     createdStepId = body.data.id;
   });
 
-  test("POST step — duplicate stepNo → 409", async () => {
+  test("POST step — duplicate stepNo in the same grade → 400 field error", async () => {
     const res = await adminRequest("POST", `/api/config/salary-grades/${createdGradeId}/steps`, {
       stepNo: 1,
       coefficient: "3.00",
     });
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(400);
+    expect(res.body.fields.stepNo).toBe("Bậc lương trong cùng ngạch đã tồn tại");
   });
 
   test("GET steps — lists steps for grade", async () => {
     const res = await adminRequest("GET", `/api/config/salary-grades/${createdGradeId}/steps`);
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data).toBeArray();
+    const body = res.body;
+    expect(body.data).toBeInstanceOf(Array);
     expect(body.data.length).toBeGreaterThan(0);
   });
 
@@ -266,8 +227,8 @@ describe("Salary Grade Steps — CRUD", () => {
       `/api/config/salary-grades/${createdGradeId}/steps?activeOnly=true`,
     );
     expect(filteredRes.status).toBe(200);
-    const filteredBody = await filteredRes.json();
-    expect(filteredBody.data).toBeArray();
+    const filteredBody = filteredRes.body;
+    expect(filteredBody.data).toBeInstanceOf(Array);
     expect(
       filteredBody.data.find((item: { id: string }) => item.id === createdStepId),
     ).toBeUndefined();
@@ -286,7 +247,7 @@ describe("Salary Grade Steps — CRUD", () => {
       gradeName: `Inactive grade ${suffix}`,
     });
     expect(gradeRes.status).toBe(200);
-    const gradeBody = await gradeRes.json();
+    const gradeBody = gradeRes.body;
     const inactiveGradeId = gradeBody.data.id as string;
 
     const deactivateRes = await adminRequest(
@@ -341,7 +302,7 @@ describe("Salary Grade Steps — CRUD", () => {
       { coefficient: "5.67" },
     );
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.coefficient).toBe("5.670");
   });
 
@@ -351,7 +312,7 @@ describe("Salary Grade Steps — CRUD", () => {
       `/api/config/salary-grades/${createdGradeId}/steps/${createdStepId}`,
     );
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.id).toBe(createdStepId);
     createdStepId = ""; // already deleted
   });
@@ -363,7 +324,7 @@ describe("DELETE /api/config/salary-grades/:id — Delete", () => {
   test("delete unused grade succeeds", async () => {
     const res = await adminRequest("DELETE", `/api/config/salary-grades/${createdGradeId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.id).toBe(createdGradeId);
     createdGradeId = ""; // already deleted
   });
@@ -374,5 +335,124 @@ describe("DELETE /api/config/salary-grades/:id — Delete", () => {
       "/api/config/salary-grades/00000000-0000-0000-0000-000000000000",
     );
     expect(res.status).toBe(404);
+  });
+});
+
+// ── UC 1.13 Thêm mới danh mục hệ số lương ───────────────────────────────
+
+describe("UC 1.13 — salary steps validation", () => {
+  const COEFFICIENT_INVALID = "Hệ số lương phải là số thực, không được nhỏ hơn 0";
+  const STEP_NOT_INTEGER = "Bậc lương phải là số nguyên";
+  let gvId: string; // "Giảng viên" — already has bậc 1, 2
+  let gvcId: string; // "Giảng viên chính"
+  const stepIds: string[] = [];
+
+  const tccbRequest = async (method: string, path: string, body?: unknown) => {
+    const cookies = extractCookies(await signIn("tccb_user", "tccb1234"));
+    return sendRequest(method, path, { cookies, body });
+  };
+  const stepsPath = (gradeId: string) => `/api/config/salary-grades/${gradeId}/steps`;
+
+  beforeAll(async () => {
+    const grades = await db
+      .insert(salaryGrades)
+      .values([
+        { gradeCode: `GV_${suffix}`, gradeName: `Giảng viên ${suffix}` },
+        { gradeCode: `GVC_${suffix}`, gradeName: `Giảng viên chính ${suffix}` },
+      ])
+      .returning({ id: salaryGrades.id });
+    gvId = grades[0]?.id as string;
+    gvcId = grades[1]?.id as string;
+    await db.insert(salaryGradeSteps).values([
+      { salaryGradeId: gvId, stepNo: 1, coefficient: "2.34" },
+      { salaryGradeId: gvId, stepNo: 2, coefficient: "2.67" },
+    ]);
+  });
+
+  afterAll(async () => {
+    if (stepIds.length > 0) await db.delete(auditLogs).where(inArray(auditLogs.entityId, stepIds));
+    await db.delete(salaryGrades).where(inArray(salaryGrades.id, [gvId, gvcId]));
+  });
+
+  test("TC01: bậc 6 (5.00) and bậc 1 (exists only in another grade) are created, audit written", async () => {
+    for (const body of [
+      { stepNo: 6, coefficient: "5.00" },
+      { stepNo: 1, coefficient: "4.40" },
+    ]) {
+      const res = await tccbRequest("POST", stepsPath(gvcId), body);
+      expect(res.status).toBe(200);
+      stepIds.push(res.body.data.id);
+    }
+    const audits = await db.select().from(auditLogs).where(inArray(auditLogs.entityId, stepIds));
+    expect(audits.filter((a) => a.action === "CREATE")).toHaveLength(2);
+  });
+
+  test("TC02: coefficient 0.00 and 0.01 accepted (BVA min, min+)", async () => {
+    for (const [stepNo, coefficient] of [
+      [7, "0.00"],
+      [8, "0.01"],
+    ] as const) {
+      const res = await tccbRequest("POST", stepsPath(gvcId), { stepNo, coefficient });
+      expect(res.status, coefficient).toBe(200);
+      stepIds.push(res.body.data.id);
+    }
+  });
+
+  test("TC03: coefficient -0.01 and 'abc' rejected", async () => {
+    for (const coefficient of ["-0.01", "abc", -1]) {
+      const res = await tccbRequest("POST", stepsPath(gvcId), { stepNo: 9, coefficient });
+      expect(res.status, String(coefficient)).toBe(400);
+      expect(res.body.fields.coefficient).toBe(COEFFICIENT_INVALID);
+    }
+  });
+
+  test("TC04: duplicate bậc in the same grade; bậc 2.5 / 'abc' not integers", async () => {
+    const dup = await tccbRequest("POST", stepsPath(gvId), { stepNo: 2, coefficient: "2.70" });
+    expect(dup.status).toBe(400);
+    expect(dup.body.fields.stepNo).toBe("Bậc lương trong cùng ngạch đã tồn tại");
+    const [kept] = await db
+      .select()
+      .from(salaryGradeSteps)
+      .where(eq(salaryGradeSteps.salaryGradeId, gvId))
+      .orderBy(salaryGradeSteps.stepNo)
+      .offset(1);
+    expect(kept?.coefficient).toBe("2.670");
+
+    for (const stepNo of [2.5, "2.5", "abc"]) {
+      const res = await tccbRequest("POST", stepsPath(gvcId), { stepNo, coefficient: "5.00" });
+      expect(res.status, String(stepNo)).toBe(400);
+      expect(res.body.fields.stepNo).toBe(STEP_NOT_INTEGER);
+    }
+  });
+
+  test("TC05: each required field missing → field error", async () => {
+    const noStep = await tccbRequest("POST", stepsPath(gvcId), { coefficient: "5.00" });
+    expect(noStep.status).toBe(400);
+    expect(noStep.body.fields.stepNo).toBe("Bậc lương không được để trống");
+
+    const emptyCoef = await tccbRequest("POST", stepsPath(gvcId), { stepNo: 10, coefficient: "" });
+    expect(emptyCoef.status).toBe(400);
+    expect(emptyCoef.body.fields.coefficient).toBe("Hệ số lương không được để trống");
+
+    const noGrade = await tccbRequest("POST", "/api/config/salary-grades/not-a-uuid/steps", {
+      stepNo: 10,
+      coefficient: "5.00",
+    });
+    expect(noGrade.status).toBe(400);
+  });
+
+  test("update to a duplicate step number is rejected; update is audited", async () => {
+    const [first, second] = stepIds;
+    const dup = await tccbRequest("PUT", `${stepsPath(gvcId)}/${second}`, { stepNo: 6 });
+    expect(dup.status).toBe(400);
+    expect(dup.body.fields.stepNo).toBe("Bậc lương trong cùng ngạch đã tồn tại");
+
+    const ok = await tccbRequest("PUT", `${stepsPath(gvcId)}/${first}`, { coefficient: "5.10" });
+    expect(ok.status).toBe(200);
+    const audits = await db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.entityId, first as string));
+    expect(audits.some((a) => a.action === "UPDATE")).toBe(true);
   });
 });

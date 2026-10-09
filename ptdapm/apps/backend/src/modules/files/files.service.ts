@@ -3,10 +3,17 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { env } from "@hrms/env";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { BadRequestError, NotFoundError } from "../../common/utils/errors";
 import { db } from "../../db";
-import { files } from "../../db/schema";
+import {
+  employeeCertifications,
+  employeeDegrees,
+  employeeForeignWorkPermits,
+  employees,
+  employmentContracts,
+  files,
+} from "../../db/schema";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -108,4 +115,53 @@ export async function getFileById(id: string) {
   }
 
   return { fileRecord, fileContent, filePath };
+}
+
+/** Whether the file is attached to the given employee's own record (portrait, degree, cert, permit, contract). */
+export async function isFileOfEmployee(fileId: string, employeeId: string): Promise<boolean> {
+  const checks = await Promise.all([
+    db
+      .select({ id: employees.id })
+      .from(employees)
+      .where(and(eq(employees.id, employeeId), eq(employees.portraitFileId, fileId)))
+      .limit(1),
+    db
+      .select({ id: employeeDegrees.id })
+      .from(employeeDegrees)
+      .where(
+        and(eq(employeeDegrees.employeeId, employeeId), eq(employeeDegrees.degreeFileId, fileId)),
+      )
+      .limit(1),
+    db
+      .select({ id: employeeCertifications.id })
+      .from(employeeCertifications)
+      .where(
+        and(
+          eq(employeeCertifications.employeeId, employeeId),
+          eq(employeeCertifications.certFileId, fileId),
+        ),
+      )
+      .limit(1),
+    db
+      .select({ id: employeeForeignWorkPermits.id })
+      .from(employeeForeignWorkPermits)
+      .where(
+        and(
+          eq(employeeForeignWorkPermits.employeeId, employeeId),
+          eq(employeeForeignWorkPermits.workPermitFileId, fileId),
+        ),
+      )
+      .limit(1),
+    db
+      .select({ id: employmentContracts.id })
+      .from(employmentContracts)
+      .where(
+        and(
+          eq(employmentContracts.employeeId, employeeId),
+          eq(employmentContracts.contractFileId, fileId),
+        ),
+      )
+      .limit(1),
+  ]);
+  return checks.some((rows) => rows.length > 0);
 }

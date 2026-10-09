@@ -1,5 +1,4 @@
-import { api } from "@/api/client";
-import { handleApiError } from "@/lib/error-handler";
+import { type ApiResponse, api } from "@/api/client";
 import type { SessionInfo } from "@hrms/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -17,16 +16,14 @@ export const sessionOptions = () =>
   queryOptions({
     queryKey: authKeys.session,
     queryFn: async () => {
-      const { data, error } = await api.auth.session.get();
-      if (error) throw new Error("Not authenticated");
-      // Better-Auth returns { data: { user, session } } inside Eden's { data, error } envelope,
-      // so after destructuring Eden's wrapper the actual session lives at data.data.
-      // We narrow the type without `as any` — if the shape changes, the 'in' check fails safely.
-      const payload =
-        data && typeof data === "object" && "data" in data
-          ? (data as { data: SessionInfo }).data
-          : (data as SessionInfo);
-      return payload;
+      try {
+        const { data } = await api.get<ApiResponse<SessionInfo>>("/auth/session", {
+          silent: true,
+        });
+        return data;
+      } catch {
+        throw new Error("Not authenticated");
+      }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes — session doesn't change often
     retry: false, // Don't retry auth — redirect on failure
@@ -43,9 +40,8 @@ export function useLogin() {
       username: string;
       password: string;
     }) => {
-      const { data, error } = await api.auth.login.post(credentials);
-      if (error) throw handleApiError(error);
-      return data;
+      // Silent: the login form shows the error message itself (UC 1.1).
+      return api.post<ApiResponse<SessionInfo>>("/auth/login", credentials, { silent: true });
     },
     onSuccess: () => {
       // Invalidate session query to refetch user info
@@ -62,7 +58,8 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: async () => {
-      await api.auth.logout.post();
+      // Logout must always clear local state, even if the request fails
+      await api.post("/auth/logout", undefined, { silent: true }).catch(() => undefined);
     },
     onSuccess: () => {
       queryClient.clear(); // Wipe all cached data on logout
@@ -72,8 +69,21 @@ export function useLogout() {
 }
 
 // ──────────────────────────────────────────
-// Change Password Mutation
+// Change Password (UC 1.3)
 // ──────────────────────────────────────────
+/** Runs the server-side checks only, so the form can show its confirmation dialog afterwards. */
+export function useValidateChangePassword() {
+  return useMutation({
+    mutationFn: async (body: {
+      currentPassword: string;
+      newPassword: string;
+      confirmPassword: string;
+    }) => {
+      return api.post<ApiResponse<{ valid: true }>>("/auth/change-password/validate", body);
+    },
+  });
+}
+
 export function useChangePassword() {
   return useMutation({
     mutationFn: async (body: {
@@ -81,9 +91,7 @@ export function useChangePassword() {
       newPassword: string;
       confirmPassword: string;
     }) => {
-      const { data, error } = await api.auth["change-password"].post(body);
-      if (error) throw handleApiError(error);
-      return data;
+      return api.post<{ message: string }>("/auth/change-password", body);
     },
   });
 }

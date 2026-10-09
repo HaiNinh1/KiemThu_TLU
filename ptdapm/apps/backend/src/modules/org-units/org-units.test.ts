@@ -1,28 +1,37 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cors } from "@elysiajs/cors";
-import { and, eq, isNull, like, or } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../common/plugins/auth";
-import { dbPlugin } from "../../common/plugins/db";
-import { errorPlugin } from "../../common/plugins/error-handler";
+import { getTodayDateString } from "@hrms/shared";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "../../db";
 import {
   campuses,
+  contractTypes,
   employeeAssignments,
   employees,
+  employmentContracts,
+  files,
   orgUnitStatusEvents,
   orgUnits,
 } from "../../db/schema";
-import { authRoutes } from "../auth";
-import { orgUnitRoutes } from "./index";
+import { app, extractCookies, sendRequest, signIn } from "../../test/helpers";
 
 function offsetDate(days: number) {
   const date = new Date();
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().split("T")[0]!;
+  date.setDate(date.getDate() + days);
+  return getTodayDateString(date);
 }
 
-async function createTestOrgUnit(codePrefix: string, unitName: string) {
+const today = () => offsetDate(0);
+
+async function createTestOrgUnit(
+  codePrefix: string,
+  unitName: string,
+  options: {
+    parentId?: string;
+    status?: "active" | "dissolved" | "merged";
+    isLeafConfirmed?: boolean;
+  } = {},
+) {
   const unique = crypto.randomUUID().slice(0, 8);
   const [unit] = await db
     .insert(orgUnits)
@@ -31,13 +40,19 @@ async function createTestOrgUnit(codePrefix: string, unitName: string) {
       unitCode: `${codePrefix}_${unique}`,
       unitName: `${unitName} ${unique}`,
       unitType: "PHONG",
+      parentId: options.parentId ?? null,
+      status: options.status ?? "active",
+      isLeafConfirmed: options.isLeafConfirmed ?? false,
     })
     .returning({ id: orgUnits.id });
 
   return unit!.id;
 }
 
-async function createTestEmployee(namePrefix: string) {
+async function createTestEmployee(
+  namePrefix: string,
+  overrides: Partial<typeof employees.$inferInsert> = {},
+) {
   const unique = crypto.randomUUID().replaceAll("-", "").slice(0, 10);
   const [employee] = await db
     .insert(employees)
@@ -49,56 +64,24 @@ async function createTestEmployee(namePrefix: string) {
       address: "123 Org Unit St",
       email: `org-unit.${unique}@example.com`,
       phone: "0901234567",
+      contractStatus: "valid",
+      ...overrides,
     })
     .returning({ id: employees.id });
 
   return employee!.id;
 }
 
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(orgUnitRoutes);
-
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
-
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
-
 async function adminRequest(method: string, path: string, body?: unknown) {
   const signInRes = await signIn("admin", "admin123");
   const cookies = extractCookies(signInRes);
-  const headers: Record<string, string> = { Cookie: cookies };
-  if (body) headers["Content-Type"] = "application/json";
-  return app.handle(
-    new Request(`http://localhost${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    }),
-  );
+  return sendRequest(method, path, { cookies, body });
 }
 
 let createdUnitId: string;
 let createdChildId: string;
-let createdMergeTargetId: string;
-let createdDissolveId: string;
 let testCampusId: string;
+let decisionFileId: string;
 const suffix = crypto.randomUUID().slice(0, 8);
 
 async function cleanupStaleUnits() {
@@ -110,6 +93,8 @@ async function cleanupStaleUnits() {
     await db.delete(employeeAssignments).where(eq(employeeAssignments.employeeId, employee.id));
     await db.delete(employees).where(eq(employees.id, employee.id));
   }
+
+  await db.delete(files).where(like(files.originalName, "T_ORG_DECISION%"));
 
   const stale = await db
     .select({ id: orgUnits.id })
@@ -149,6 +134,17 @@ beforeAll(async () => {
       .returning({ id: campuses.id });
     testCampusId = created!.id;
   }
+
+  const [file] = await db
+    .insert(files)
+    .values({
+      storagePath: "test/org-decision.pdf",
+      originalName: `T_ORG_DECISION_${suffix}.pdf`,
+      mimeType: "application/pdf",
+      byteSize: 1,
+    })
+    .returning({ id: files.id });
+  decisionFileId = file!.id;
 });
 
 afterAll(async () => {
@@ -159,24 +155,18 @@ afterAll(async () => {
 
 describe("RBAC — ADMIN/TCCB only", () => {
   test("unauthenticated request → 401", async () => {
-    const res = await app.handle(new Request("http://localhost/api/org-units/tree"));
+    const res = await request(app).get("/api/org-units/tree");
     expect(res.status).toBe(401);
   });
 
   test("EMPLOYEE role cannot create → 403", async () => {
     const signInRes = await signIn("employee_user", "employee1234");
     const cookies = extractCookies(signInRes);
-    const res = await app.handle(
-      new Request("http://localhost/api/org-units", {
-        method: "POST",
-        headers: { Cookie: cookies, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          unitCode: "TEST",
-          unitName: "Test",
-          unitType: "PHONG",
-        }),
-      }),
-    );
+    const res = await request(app).post("/api/org-units").set("Cookie", cookies).send({
+      unitCode: "TEST",
+      unitName: "Test",
+      unitType: "PHONG",
+    });
     expect(res.status).toBe(403);
   });
 });
@@ -187,8 +177,8 @@ describe("GET /api/org-units/tree", () => {
   test("returns tree array", async () => {
     const res = await adminRequest("GET", "/api/org-units/tree");
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data).toBeArray();
+    const body = res.body;
+    expect(body.data).toBeInstanceOf(Array);
   });
 });
 
@@ -198,8 +188,8 @@ describe("GET /api/org-units/dropdown", () => {
   test("returns dropdown list (active only)", async () => {
     const res = await adminRequest("GET", "/api/org-units/dropdown");
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data).toBeArray();
+    const body = res.body;
+    expect(body.data).toBeInstanceOf(Array);
   });
 });
 
@@ -214,9 +204,9 @@ describe("POST /api/org-units — Create", () => {
       address: "123 Test St",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.id).toBeString();
+    expect(body.data.id).toBeTypeOf("string");
     expect(body.data.unitCode).toBe(`T_UNIT_${suffix}`);
     expect(body.data.status).toBe("active");
     createdUnitId = body.data.id;
@@ -239,7 +229,7 @@ describe("POST /api/org-units — Create", () => {
       unitType: "BO_MON",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.parentId).toBe(createdUnitId);
     createdChildId = body.data.id;
   });
@@ -256,11 +246,11 @@ describe("GET /api/org-units/:id — Detail", () => {
   test("valid ID returns detail with children", async () => {
     const res = await adminRequest("GET", `/api/org-units/${createdUnitId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.id).toBe(createdUnitId);
-    expect(body.data.children).toBeArray();
-    expect(body.data.assignments).toBeArray();
-    expect(body.data.statusEvents).toBeArray();
+    expect(body.data.children).toBeInstanceOf(Array);
+    expect(body.data.assignments).toBeInstanceOf(Array);
+    expect(body.data.statusEvents).toBeInstanceOf(Array);
   });
 
   test("non-existent UUID → 404", async () => {
@@ -309,19 +299,20 @@ describe("POST /api/org-units/:id/assignments + /end regression paths", () => {
       startedOn: sourceStartedOn,
     });
     expect(firstRes.status).toBe(200);
-    const firstBody = await firstRes.json();
+    const firstBody = firstRes.body;
 
     const transferRes = await adminRequest(
       "POST",
       `/api/org-units/${targetOrgUnitId}/assignments`,
       {
         employeeId,
+        sourceOrgUnitId,
         positionTitle: "Trưởng phòng",
         startedOn: transferStartedOn,
       },
     );
     expect(transferRes.status).toBe(200);
-    const transferBody = await transferRes.json();
+    const transferBody = transferRes.body;
 
     const [originalAssignment] = await db
       .select({
@@ -332,16 +323,16 @@ describe("POST /api/org-units/:id/assignments + /end regression paths", () => {
       .where(eq(employeeAssignments.id, firstBody.data.id))
       .limit(1);
     expect(originalAssignment!.endedOn).toBe(transferStartedOn);
-    expect(originalAssignment!.eventType).toBe("DISMISS");
+    expect(originalAssignment!.eventType).toBe("APPOINT");
 
     const endRes = await adminRequest(
       "POST",
       `/api/org-units/${targetOrgUnitId}/assignments/${transferBody.data.id}/end`,
     );
     expect(endRes.status).toBe(200);
-    const endBody = await endRes.json();
-    expect(endBody.data.endedOn).toBe(offsetDate(0));
-    expect(endBody.data.eventType).toBe("DISMISS");
+    const endBody = endRes.body;
+    expect(endBody.data.endedOn).toBe(today());
+    expect(endBody.data.eventType).toBe("APPOINT");
 
     const [employee] = await db
       .select({
@@ -374,7 +365,7 @@ describe("PUT /api/org-units/:id — Update", () => {
       unitName: `Updated ${suffix}`,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.unitName).toBe(`Updated ${suffix}`);
   });
 
@@ -386,75 +377,448 @@ describe("PUT /api/org-units/:id — Update", () => {
   });
 });
 
-// ── POST /api/org-units/:id/dissolve ────────────────────────────────────
+// ── UC 1.8 — Tạo mới đơn vị ─────────────────────────────────────────────
 
-describe("POST /api/org-units/:id/dissolve", () => {
-  test("dissolve active unit (dissolve_all) succeeds", async () => {
-    // Create a separate unit for dissolve test
-    const createRes = await adminRequest("POST", "/api/org-units", {
-      unitCode: `T_DISSOLVE_${suffix}`,
-      unitName: `Đơn vị giải thể ${suffix}`,
-      unitType: "PHONG",
-    });
-    const createBody = await createRes.json();
-    createdDissolveId = createBody.data.id;
-
-    const res = await adminRequest("POST", `/api/org-units/${createdDissolveId}/dissolve`, {
-      effectiveOn: "2025-06-01",
-      reason: "GIAI_THE",
-      childAction: "dissolve_all",
+describe("UC 1.8 — create org unit rules", () => {
+  test("TC_UC1.8_01: create writes a CREATE history event", async () => {
+    const res = await adminRequest("POST", "/api/org-units", {
+      parentId: createdUnitId,
+      unitCode: `T_UNIT_HIST_${suffix}`,
+      unitName: `Khoa Kinh tế ${suffix}`,
+      unitType: "KHOA",
+      foundedOn: "2000-09-01",
+      email: "kt@tlu.edu.vn",
+      phone: "0243852201",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data.status).toBe("dissolved");
+    expect(res.body.data.status).toBe("active");
+
+    const events = await db
+      .select()
+      .from(orgUnitStatusEvents)
+      .where(eq(orgUnitStatusEvents.orgUnitId, res.body.data.id));
+    expect(events).toHaveLength(1);
+    expect(events[0]!.eventType).toBe("CREATE");
+    expect(events[0]!.effectiveOn).toBe("2000-09-01");
   });
 
-  test("re-dissolve already dissolved unit → 400", async () => {
-    const res = await adminRequest("POST", `/api/org-units/${createdDissolveId}/dissolve`, {
-      effectiveOn: "2025-06-01",
-      reason: "GIAI_THE",
-      childAction: "dissolve_all",
+  test("TC_UC1.8_02: leaf flag is stored", async () => {
+    const res = await adminRequest("POST", "/api/org-units", {
+      parentId: createdUnitId,
+      unitCode: `T_UNIT_LEAF_${suffix}`,
+      unitName: `PTN Phần mềm ${suffix}`,
+      unitType: "PHONG_THI_NGHIEM",
+      isLeafConfirmed: true,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.data.isLeafConfirmed).toBe(true);
+  });
+
+  test("TC_UC1.8_03: each missing required field → 400 field error", async () => {
+    const full = { unitCode: `T_UNIT_MISS_${suffix}`, unitName: "Khoa Luật", unitType: "KHOA" };
+    for (const key of ["unitCode", "unitName", "unitType"] as const) {
+      const body: Record<string, string> = { ...full };
+      delete body[key];
+      const res = await adminRequest("POST", "/api/org-units", body);
+      expect(res.status).toBe(400);
+      expect(res.body.fields[key]).toBeDefined();
+    }
+  });
+
+  test("TC_UC1.8_04: duplicate code → exact message", async () => {
+    const res = await adminRequest("POST", "/api/org-units", {
+      unitCode: `T_UNIT_${suffix}`,
+      unitName: "Khoa CNTT 2",
+      unitType: "KHOA",
+    });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("Mã đơn vị đã tồn tại. Vui lòng nhập mã khác.");
+  });
+
+  test("TC_UC1.8_05: dissolved / merged / leaf parent is rejected", async () => {
+    const dissolvedParent = await createTestOrgUnit("T_UNIT_P", "Trung tâm Tin học", {
+      status: "dissolved",
+    });
+    const mergedParent = await createTestOrgUnit("T_UNIT_P", "Phòng Quản trị", {
+      status: "merged",
+    });
+    const leafParent = await createTestOrgUnit("T_UNIT_P", "PTN", { isLeafConfirmed: true });
+
+    for (const parentId of [dissolvedParent, mergedParent]) {
+      const res = await adminRequest("POST", "/api/org-units", {
+        parentId,
+        unitCode: `T_UNIT_X_${crypto.randomUUID().slice(0, 8)}`,
+        unitName: "X",
+        unitType: "PHONG",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe(
+        "Không thể tạo đơn vị trực thuộc đơn vị đã giải thể hoặc sáp nhập.",
+      );
+    }
+
+    const res = await adminRequest("POST", "/api/org-units", {
+      parentId: leafParent,
+      unitCode: `T_UNIT_X_${crypto.randomUUID().slice(0, 8)}`,
+      unitName: "X",
+      unitType: "PHONG",
     });
     expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      "Đơn vị này đã được đánh dấu là đơn vị nút, không thể thêm đơn vị con.",
+    );
+  });
+});
+
+// ── UC 1.10 — Giải thể ──────────────────────────────────────────────────
+
+function decisionBody(overrides: Record<string, unknown> = {}) {
+  return {
+    effectiveOn: "2026-06-01",
+    decisionNo: "QD-01/2026",
+    decisionOn: "2026-05-20",
+    decisionFileId,
+    ...overrides,
+  };
+}
+
+async function appointDirect(employeeId: string, orgUnitId: string, positionTitle?: string) {
+  await db.insert(employeeAssignments).values({
+    employeeId,
+    orgUnitId,
+    positionTitle: positionTitle ?? null,
+    eventType: "APPOINT",
+    startedOn: "2026-01-01",
+  });
+  await db
+    .update(employees)
+    .set({
+      currentOrgUnitId: orgUnitId,
+      currentPositionTitle: positionTitle ?? null,
+      workStatus: "working",
+    })
+    .where(eq(employees.id, employeeId));
+}
+
+async function getUnit(id: string) {
+  const [unit] = await db.select().from(orgUnits).where(eq(orgUnits.id, id));
+  return unit!;
+}
+
+describe("UC 1.10 — dissolve org unit", () => {
+  test("TC_UC1.10_01 (lần 1): no children — employees released, contracts expired", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Bộ môn Tin học ứng dụng");
+    const empA = await createTestEmployee("Test Org Unit Assignment Emp DisA");
+    const empB = await createTestEmployee("Test Org Unit Assignment Emp DisB");
+    await appointDirect(empA, unitId, "Giảng viên");
+    await appointDirect(empB, unitId);
+
+    const [contractType] = await db.select({ id: contractTypes.id }).from(contractTypes).limit(1);
+    if (contractType) {
+      await db.insert(employmentContracts).values({
+        employeeId: empA,
+        contractTypeId: contractType.id,
+        contractNo: `T_ORG_HD_${crypto.randomUUID().slice(0, 8)}`,
+        signedOn: "2026-01-01",
+        effectiveFrom: "2026-01-01",
+        effectiveTo: "2027-01-01",
+        orgUnitId: unitId,
+        status: "valid",
+      });
+    }
+
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${unitId}/dissolve`,
+      decisionBody({ reason: "GIAI_THE" }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe("dissolved");
+
+    const emps = await db
+      .select()
+      .from(employees)
+      .where(inArray(employees.id, [empA, empB]));
+    for (const emp of emps) {
+      expect(emp.workStatus).toBe("pending");
+      expect(emp.contractStatus).toBe("none");
+      expect(emp.currentOrgUnitId).toBeNull();
+      expect(emp.currentPositionTitle).toBeNull();
+    }
+
+    const open = await db
+      .select()
+      .from(employeeAssignments)
+      .where(and(eq(employeeAssignments.orgUnitId, unitId), isNull(employeeAssignments.endedOn)));
+    expect(open).toHaveLength(0);
+
+    if (contractType) {
+      const contracts = await db
+        .select({ status: employmentContracts.status })
+        .from(employmentContracts)
+        .where(eq(employmentContracts.employeeId, empA));
+      expect(contracts.every((c) => c.status === "expired")).toBe(true);
+      await db.delete(employmentContracts).where(eq(employmentContracts.employeeId, empA));
+    }
+
+    const [event] = await db
+      .select()
+      .from(orgUnitStatusEvents)
+      .where(
+        and(
+          eq(orgUnitStatusEvents.orgUnitId, unitId),
+          eq(orgUnitStatusEvents.eventType, "DISSOLVE"),
+        ),
+      );
+    expect(event!.decisionFileId).toBe(decisionFileId);
+    expect(event!.decisionNo).toBe("QD-01/2026");
+  });
+
+  test("TC_UC1.10_01 (lần 2): option A dissolves the whole subtree", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Khoa Môi trường A");
+    const child = await createTestOrgUnit("T_DISSOLVE", "Bộ môn 1", { parentId: unitId });
+    const grandChild = await createTestOrgUnit("T_DISSOLVE", "Nhóm 1", { parentId: child });
+    const emp = await createTestEmployee("Test Org Unit Assignment Emp DisSub");
+    await appointDirect(emp, grandChild);
+
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${unitId}/dissolve`,
+      decisionBody({ reason: "TAI_CO_CAU", childAction: "dissolve_all" }),
+    );
+    expect(res.status).toBe(200);
+    expect((await getUnit(child)).status).toBe("dissolved");
+    expect((await getUnit(grandChild)).status).toBe("dissolved");
+    const [e] = await db.select().from(employees).where(eq(employees.id, emp));
+    expect(e!.workStatus).toBe("pending");
+  });
+
+  test("TC_UC1.10_01 (lần 3): option B moves children to the new parent", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Khoa Môi trường B");
+    const child1 = await createTestOrgUnit("T_DISSOLVE", "Bộ môn 1", { parentId: unitId });
+    const child2 = await createTestOrgUnit("T_DISSOLVE", "Bộ môn 2", { parentId: unitId });
+    const newParent = await createTestOrgUnit("T_DISSOLVE", "Khoa KTTNN");
+
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${unitId}/dissolve`,
+      decisionBody({ reason: "KHAC", childAction: "reassign", newParentId: newParent }),
+    );
+    expect(res.status).toBe(200);
+    for (const c of [child1, child2]) {
+      const unit = await getUnit(c);
+      expect(unit.status).toBe("active");
+      expect(unit.parentId).toBe(newParent);
+    }
+  });
+
+  test("TC_UC1.10_02: option B without new parent → E3 (checked before fields)", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Khoa Môi trường C");
+    await createTestOrgUnit("T_DISSOLVE", "Bộ môn", { parentId: unitId });
+
+    const res = await adminRequest("POST", `/api/org-units/${unitId}/dissolve`, {
+      childAction: "reassign",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể.",
+    );
+    expect((await getUnit(unitId)).status).toBe("active");
+  });
+
+  test("option B to self or a descendant is rejected", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Khoa D");
+    const child = await createTestOrgUnit("T_DISSOLVE", "Bộ môn", { parentId: unitId });
+    const grandChild = await createTestOrgUnit("T_DISSOLVE", "Nhóm", { parentId: child });
+
+    for (const newParentId of [unitId, grandChild]) {
+      const res = await adminRequest(
+        "POST",
+        `/api/org-units/${unitId}/dissolve`,
+        decisionBody({ reason: "GIAI_THE", childAction: "reassign", newParentId }),
+      );
+      expect(res.status).toBe(400);
+    }
+    expect((await getUnit(unitId)).status).toBe("active");
+  });
+
+  test("TC_UC1.10_03: each missing field or impossible date → 400", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Bộ môn THUD");
+    const full = decisionBody({ reason: "GIAI_THE" });
+    for (const key of ["effectiveOn", "decisionNo", "decisionOn", "decisionFileId", "reason"]) {
+      const body: Record<string, unknown> = { ...full };
+      delete body[key];
+      const res = await adminRequest("POST", `/api/org-units/${unitId}/dissolve`, body);
+      expect(res.status).toBe(400);
+      expect(res.body.fields[key]).toBeDefined();
+    }
+
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${unitId}/dissolve`,
+      decisionBody({ reason: "GIAI_THE", effectiveOn: "2026-02-31" }),
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.fields.effectiveOn).toBeDefined();
+    expect((await getUnit(unitId)).status).toBe("active");
+  });
+
+  test("TC_UC1.10_04: unit with a manager → E4", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Khoa Kinh tế");
+    const emp = await createTestEmployee("Test Org Unit Assignment Emp Mgr");
+    await appointDirect(emp, unitId, "Trưởng khoa");
+
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${unitId}/dissolve`,
+      decisionBody({ reason: "GIAI_THE" }),
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể.",
+    );
+    expect((await getUnit(unitId)).status).toBe("active");
+    const [e] = await db.select().from(employees).where(eq(employees.id, emp));
+    expect(e!.workStatus).toBe("working");
+  });
+
+  test("TC_UC1.10_05: inactive unit → E1", async () => {
+    for (const status of ["dissolved", "merged"] as const) {
+      const unitId = await createTestOrgUnit("T_DISSOLVE", "Trung tâm Tin học", { status });
+      const res = await adminRequest(
+        "POST",
+        `/api/org-units/${unitId}/dissolve`,
+        decisionBody({ reason: "GIAI_THE" }),
+      );
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Đơn vị này không còn hoạt động");
+    }
   });
 
   test("cannot edit dissolved unit → 400", async () => {
-    const res = await adminRequest("PUT", `/api/org-units/${createdDissolveId}`, {
-      unitName: "Should fail",
-    });
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Đã giải thể", { status: "dissolved" });
+    const res = await adminRequest("PUT", `/api/org-units/${unitId}`, { unitName: "Should fail" });
     expect(res.status).toBe(400);
   });
 });
 
-// ── POST /api/org-units/:id/merge ───────────────────────────────────────
+// ── UC 1.12 — Sáp nhập ──────────────────────────────────────────────────
 
-describe("POST /api/org-units/:id/merge", () => {
-  test("merge active unit into another succeeds", async () => {
-    const srcRes = await adminRequest("POST", "/api/org-units", {
-      unitCode: `T_MERGE_S_${suffix}`,
-      unitName: `Đơn vị sáp nhập nguồn ${suffix}`,
-      unitType: "PHONG",
+describe("UC 1.12 — merge org unit", () => {
+  test("TC_UC1.12_01/02: employees move and keep statuses, children re-parented", async () => {
+    const source = await createTestOrgUnit("T_MERGE", "Phòng Thiết bị");
+    const child = await createTestOrgUnit("T_MERGE", "Tổ", { parentId: source });
+    const target = await createTestOrgUnit("T_MERGE", "Phòng Hành chính");
+    const empA = await createTestEmployee("Test Org Unit Assignment Emp MrgA");
+    const empB = await createTestEmployee("Test Org Unit Assignment Emp MrgB", {
+      contractStatus: "renewal_wait",
     });
-    expect(srcRes.status).toBe(200);
-    const srcBody = await srcRes.json();
-    const mergeSourceId = srcBody.data.id;
+    await appointDirect(empA, source, "Chuyên viên");
+    await appointDirect(empB, source);
 
-    const tgtRes = await adminRequest("POST", "/api/org-units", {
-      unitCode: `T_MERGE_T_${suffix}`,
-      unitName: `Đơn vị sáp nhập đích ${suffix}`,
-      unitType: "PHONG",
-    });
-    expect(tgtRes.status).toBe(200);
-    const tgtBody = await tgtRes.json();
-    createdMergeTargetId = tgtBody.data.id;
-
-    const res = await adminRequest("POST", `/api/org-units/${mergeSourceId}/merge`, {
-      effectiveOn: "2025-06-01",
-      reason: "SAP_NHAP",
-      targetOrgUnitId: createdMergeTargetId,
-    });
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${source}/merge`,
+      decisionBody({ reason: "SAP_NHAP", targetOrgUnitId: target }),
+    );
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data.status).toBe("merged");
+    expect(res.body.data.status).toBe("merged");
+    expect((await getUnit(child)).parentId).toBe(target);
+
+    const emps = await db
+      .select()
+      .from(employees)
+      .where(inArray(employees.id, [empA, empB]));
+    for (const emp of emps) {
+      expect(emp.currentOrgUnitId).toBe(target);
+      expect(emp.workStatus).toBe("working");
+    }
+    expect(emps.find((e) => e.id === empB)!.contractStatus).toBe("renewal_wait");
+
+    const openAtTarget = await db
+      .select()
+      .from(employeeAssignments)
+      .where(and(eq(employeeAssignments.orgUnitId, target), isNull(employeeAssignments.endedOn)));
+    expect(openAtTarget).toHaveLength(2);
+
+    const [event] = await db
+      .select()
+      .from(orgUnitStatusEvents)
+      .where(
+        and(eq(orgUnitStatusEvents.orgUnitId, source), eq(orgUnitStatusEvents.eventType, "MERGE")),
+      );
+    expect(event!.mergedIntoOrgUnitId).toBe(target);
+    expect(event!.decisionFileId).toBe(decisionFileId);
+  });
+
+  test("TC_UC1.12_03: unit with a manager → merge wording", async () => {
+    const source = await createTestOrgUnit("T_MERGE", "Phòng Đào tạo");
+    const target = await createTestOrgUnit("T_MERGE", "Đích");
+    const emp = await createTestEmployee("Test Org Unit Assignment Emp MrgMgr");
+    await appointDirect(emp, source, "Trưởng phòng");
+
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${source}/merge`,
+      decisionBody({ reason: "SAP_NHAP", targetOrgUnitId: target }),
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện sáp nhập.",
+    );
+    expect((await getUnit(source)).status).toBe("active");
+  });
+
+  test("TC_UC1.12_04: missing field / impossible date / no file → 400", async () => {
+    const source = await createTestOrgUnit("T_MERGE", "Phòng Thiết bị 2");
+    const target = await createTestOrgUnit("T_MERGE", "Đích 2");
+    const full = decisionBody({ reason: "SAP_NHAP", targetOrgUnitId: target });
+    for (const key of [
+      "effectiveOn",
+      "decisionNo",
+      "decisionOn",
+      "reason",
+      "targetOrgUnitId",
+      "decisionFileId",
+    ]) {
+      const body: Record<string, unknown> = { ...full };
+      delete body[key];
+      const res = await adminRequest("POST", `/api/org-units/${source}/merge`, body);
+      expect(res.status).toBe(400);
+      expect(res.body.fields[key]).toBeDefined();
+    }
+    const res = await adminRequest("POST", `/api/org-units/${source}/merge`, {
+      ...full,
+      effectiveOn: "2026-02-30",
+    });
+    expect(res.status).toBe(400);
+    expect((await getUnit(source)).status).toBe("active");
+  });
+
+  test("merge into self or a descendant is rejected", async () => {
+    const source = await createTestOrgUnit("T_MERGE", "Nguồn");
+    const child = await createTestOrgUnit("T_MERGE", "Con", { parentId: source });
+    for (const targetOrgUnitId of [source, child]) {
+      const res = await adminRequest(
+        "POST",
+        `/api/org-units/${source}/merge`,
+        decisionBody({ reason: "SAP_NHAP", targetOrgUnitId }),
+      );
+      expect(res.status).toBe(400);
+    }
+  });
+
+  test("TC_UC1.12_05: inactive unit → E1", async () => {
+    const target = await createTestOrgUnit("T_MERGE", "Đích 3");
+    for (const status of ["dissolved", "merged"] as const) {
+      const source = await createTestOrgUnit("T_MERGE", "Không hoạt động", { status });
+      const res = await adminRequest(
+        "POST",
+        `/api/org-units/${source}/merge`,
+        decisionBody({ reason: "SAP_NHAP", targetOrgUnitId: target }),
+      );
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("Đơn vị này không còn hoạt động");
+    }
   });
 });

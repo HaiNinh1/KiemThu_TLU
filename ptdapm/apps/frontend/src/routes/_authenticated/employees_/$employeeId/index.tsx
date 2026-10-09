@@ -3,7 +3,7 @@ import { ReadOnlyField } from "@/components/shared/read-only-field";
 import { Button } from "@/components/ui/button";
 import { getFileUrl, useEmployeeDetail } from "@/features/employees/api";
 import { formatDate } from "@/lib/date-utils";
-import { Gender } from "@hrms/shared";
+import { ContractStatus, FamilyRelation, Gender, WorkStatus } from "@hrms/shared";
 import { createFileRoute } from "@tanstack/react-router";
 import { Eye, Plus } from "lucide-react";
 
@@ -17,6 +17,7 @@ function GeneralInfoTab() {
   const partyMemberships = aggregate?.partyMemberships;
   const bankAccounts = aggregate?.bankAccounts;
   const foreignWorkPermits = aggregate?.foreignWorkPermits;
+  const familyMembers = aggregate?.familyMembers;
 
   if (isLoading) return <FormSkeleton fields={6} />;
   if (!emp) return null;
@@ -45,6 +46,18 @@ function GeneralInfoTab() {
 
         {/* Rows 1-2: 3-col grid beside photo */}
         <div className="flex-1 grid grid-cols-3 gap-x-6 gap-y-4">
+          <ReadOnlyField label="Mã cán bộ" value={emp.staffCode} />
+          <ReadOnlyField
+            label="Trạng thái công việc"
+            value={WorkStatus[emp.workStatus as keyof typeof WorkStatus]?.label ?? emp.workStatus}
+          />
+          <ReadOnlyField
+            label="Trạng thái hợp đồng"
+            value={
+              ContractStatus[emp.contractStatus as keyof typeof ContractStatus]?.label ??
+              emp.contractStatus
+            }
+          />
           <ReadOnlyField label="Họ tên" value={emp.fullName} />
           <ReadOnlyField label="Giới tính" value={genderLabel} />
           <ReadOnlyField label="Ngày sinh" value={formatDate(emp.dob)} />
@@ -113,6 +126,31 @@ function GeneralInfoTab() {
       <div className="grid grid-cols-2 gap-x-6">
         <ReadOnlyField label="Thông tin Đảng/Đoàn" value={party?.organizationType} />
         <ReadOnlyField label="Ngày vào Đảng/Đoàn" value={formatDate(party?.joinedOn)} />
+      </div>
+
+      {/* ── Divider ── */}
+      <div className="h-px bg-border" />
+
+      {/* ── Gia đình ── */}
+      <div className="space-y-3">
+        <p className="text-sm font-semibold">Thông tin gia đình</p>
+        {familyMembers && familyMembers.length > 0 ? (
+          familyMembers.map((member) => (
+            <div key={member.id} className="grid grid-cols-3 gap-x-6">
+              <ReadOnlyField
+                label="Mối quan hệ"
+                value={
+                  FamilyRelation[member.relation as keyof typeof FamilyRelation]?.label ??
+                  member.relation
+                }
+              />
+              <ReadOnlyField label="Họ tên" value={member.fullName} />
+              <ReadOnlyField label="Người phụ thuộc" value={member.isDependent ? "Có" : "Không"} />
+            </div>
+          ))
+        ) : (
+          <p className="text-sm text-muted-foreground">Chưa có thông tin gia đình.</p>
+        )}
       </div>
 
       {/* ── Divider ── */}

@@ -1,29 +1,33 @@
+import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { applyFieldErrors } from "@/lib/error-handler";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { type LoginInput, loginSchema } from "@hrms/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 import logoImg from "../../../../assets/tlu-logo.png";
 import { useLogin } from "../api";
 
-const loginSchema = z.object({
-  username: z.string().min(1, "Vui lòng nhập tên đăng nhập"),
-  password: z.string().min(1, "Vui lòng nhập mật khẩu"),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+/** Message from a failed login response (UC 1.1 E1/E2/E3), shown on the form itself. */
+function loginErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    const value = error.value;
+    if (typeof value === "object" && value !== null && "error" in value) {
+      if (typeof value.error === "string") return value.error;
+    }
+  }
+  return "Lỗi hệ thống";
+}
 
 export function LoginForm() {
   const navigate = useNavigate();
   const loginMutation = useLogin();
   const [showPassword, setShowPassword] = useState(false);
 
-  const form = useForm<LoginFormValues>({
+  const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       username: "",
@@ -37,11 +41,13 @@ export function LoginForm() {
       toast.success("Đăng nhập thành công");
       navigate({ to: "/" });
     } catch (error) {
-      applyFieldErrors(form.setError, error);
+      form.setError("root", { message: loginErrorMessage(error) });
     }
   });
 
-  const rootError = form.formState.errors.root?.message;
+  // Both empty-field errors carry the same UC 1.1 E3 message, so show it once.
+  const { errors } = form.formState;
+  const formError = errors.username?.message ?? errors.password?.message ?? errors.root?.message;
 
   return (
     <div
@@ -78,9 +84,6 @@ export function LoginForm() {
             className="h-11 border-gray-300 bg-white/80 text-base placeholder:text-gray-400 focus-visible:ring-primary"
             {...form.register("username")}
           />
-          {form.formState.errors.username && (
-            <p className="text-sm text-destructive">{form.formState.errors.username.message}</p>
-          )}
         </div>
 
         {/* Password */}
@@ -106,14 +109,12 @@ export function LoginForm() {
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          {form.formState.errors.password && (
-            <p className="text-sm text-destructive">{form.formState.errors.password.message}</p>
-          )}
         </div>
 
-        {/* Root error message */}
-        {rootError && (
-          <p className="text-center text-sm font-medium text-destructive">{rootError}</p>
+        {formError && (
+          <p role="alert" className="text-center text-sm font-medium text-destructive">
+            {formError}
+          </p>
         )}
 
         {/* Submit */}

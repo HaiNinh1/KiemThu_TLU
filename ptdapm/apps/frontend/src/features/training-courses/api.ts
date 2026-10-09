@@ -1,13 +1,15 @@
-import { api } from "@/api/client";
-import { handleApiError } from "@/lib/error-handler";
+import { type ApiResponse, api } from "@/api/client";
 import type {
   CreateTrainingCourseInput,
   CreateTrainingResultInput,
+  DropdownOption,
+  PaginatedResponse,
   TrainingStatusCode,
   UpdateTrainingCourseInput,
 } from "@hrms/shared";
 import type { ParticipationStatusCode } from "@hrms/shared";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TrainingCourseRow } from "./columns";
 
 export const trainingCourseKeys = {
   all: ["training-courses"] as const,
@@ -24,34 +26,28 @@ export const trainingCourseListOptions = (params: {
 }) =>
   queryOptions({
     queryKey: trainingCourseKeys.list(params as Record<string, unknown>),
-    queryFn: async () => {
-      const { data, error } = await api.api["training-courses"].get({
+    queryFn: () =>
+      api.get<ApiResponse<PaginatedResponse<TrainingCourseRow>>>("/api/training-courses", {
         query: { page: 1, pageSize: 20, ...params },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+      }),
   });
 
 export const trainingTypeDropdownOptions = queryOptions({
   queryKey: ["training-types", "dropdown"],
   queryFn: async () => {
-    const { data, error } = await api.api.config["training-types"].dropdown.get({
-      query: { limit: 100 },
-    });
-    if (error) throw handleApiError(error);
-    return data?.data as Array<{ value: string; label: string }>;
+    const { data } = await api.get<ApiResponse<DropdownOption[]>>(
+      "/api/config/training-types/dropdown",
+      { query: { limit: 100 } },
+    );
+    return data;
   },
 });
 
 export function useCreateTrainingCourse() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: CreateTrainingCourseInput) => {
-      const { data, error } = await api.api["training-courses"].post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: (input: CreateTrainingCourseInput) =>
+      api.post<ApiResponse<TrainingCourseRow>>("/api/training-courses", input),
     onSuccess: () => qc.invalidateQueries({ queryKey: trainingCourseKeys.lists() }),
   });
 }
@@ -59,16 +55,8 @@ export function useCreateTrainingCourse() {
 export function useUpdateTrainingCourse() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({
-      courseId,
-      ...input
-    }: UpdateTrainingCourseInput & { courseId: string }) => {
-      const { data, error } = await api.api["training-courses"]({
-        courseId,
-      }).put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: async ({ courseId, ...input }: UpdateTrainingCourseInput & { courseId: string }) =>
+      api.put<ApiResponse<TrainingCourseRow>>(`/api/training-courses/${courseId}`, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: trainingCourseKeys.lists() }),
   });
 }
@@ -82,13 +70,10 @@ export function useChangeTrainingCourseStatus() {
     }: {
       courseId: string;
       status: TrainingStatusCode;
-    }) => {
-      const { data, error } = await api.api["training-courses"]({
-        courseId,
-      }).status.patch({ status });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.patch<ApiResponse<TrainingCourseRow>>(`/api/training-courses/${courseId}/status`, {
+        status,
+      }),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: trainingCourseKeys.lists() });
       qc.invalidateQueries({
@@ -138,11 +123,10 @@ export const trainingCourseDetailOptions = (courseId: string) =>
   queryOptions({
     queryKey: trainingCourseKeys.detail(courseId),
     queryFn: async () => {
-      const { data, error } = await api.api["training-courses"]({
-        courseId,
-      }).get();
-      if (error) throw handleApiError(error);
-      return data?.data as unknown as TrainingCourseDetail;
+      const { data } = await api.get<ApiResponse<TrainingCourseDetail>>(
+        `/api/training-courses/${courseId}`,
+      );
+      return data;
     },
     enabled: !!courseId,
   });
@@ -159,13 +143,8 @@ export function useTrainingCourseDetail(courseId: string) {
 export function useCreateTrainingResult(courseId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: CreateTrainingResultInput) => {
-      const { data, error } = await api.api["training-courses"]({
-        courseId,
-      }).results.post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: (input: CreateTrainingResultInput) =>
+      api.post<ApiResponse<{ id: string }>>(`/api/training-courses/${courseId}/results`, input),
     onSuccess: () => qc.invalidateQueries({ queryKey: trainingCourseKeys.detail(courseId) }),
   });
 }

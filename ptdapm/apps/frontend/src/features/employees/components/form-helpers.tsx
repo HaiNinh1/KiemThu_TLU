@@ -9,16 +9,52 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Minus, Plus } from "lucide-react";
-import type { FieldValues, UseFormReturn } from "react-hook-form";
+import type { FieldErrors, FieldValues, UseFormReturn } from "react-hook-form";
 
-export function SectionHeader({ title, compact = false }: { title: string; compact?: boolean }) {
+/** Form section that owns each top-level field — used to mark sections with errors (UC 1.31 E1). */
+const FIELD_SECTIONS: Record<string, string> = {
+  visaNumber: "NGƯỜI NƯỚC NGOÀI",
+  visaExpiry: "NGƯỜI NƯỚC NGOÀI",
+  passportNumber: "NGƯỜI NƯỚC NGOÀI",
+  passportExpiry: "NGƯỜI NƯỚC NGOÀI",
+  workPermitNumber: "NGƯỜI NƯỚC NGOÀI",
+  workPermitExpiry: "NGƯỜI NƯỚC NGOÀI",
+  workPermitFileId: "NGƯỜI NƯỚC NGOÀI",
+  familyMembers: "THÔNG TIN GIA ĐÌNH",
+  previousJobs: "LỊCH SỬ CÔNG TÁC",
+  bankAccounts: "THÔNG TIN NGÂN HÀNG",
+  partyMemberships: "THÔNG TIN ĐOÀN/ĐẢNG",
+  educationLevel: "TRÌNH ĐỘ HỌC VẤN",
+  academicRank: "TRÌNH ĐỘ HỌC VẤN",
+  degrees: "THÔNG TIN BẰNG CẤP",
+  certificates: "THÔNG TIN CHỨNG CHỈ",
+};
+
+export function getErrorSections(errors: FieldErrors): Set<string> {
+  return new Set(Object.keys(errors).map((field) => FIELD_SECTIONS[field] ?? "THÔNG TIN CÁ NHÂN"));
+}
+
+export function SectionHeader({
+  title,
+  compact = false,
+  hasError = false,
+}: {
+  title: string;
+  compact?: boolean;
+  hasError?: boolean;
+}) {
   return (
     <div className={compact ? "" : "mt-2"}>
       <div className="flex items-center gap-3">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+        <span
+          className={`text-[11px] font-semibold uppercase tracking-wide ${
+            hasError ? "text-red-600" : "text-slate-500"
+          }`}
+        >
           {title}
+          {hasError && <span className="ml-2 normal-case">(có lỗi)</span>}
         </span>
-        <div className="h-px flex-1 bg-slate-200" />
+        <div className={`h-px flex-1 ${hasError ? "bg-red-300" : "bg-slate-200"}`} />
       </div>
     </div>
   );
@@ -115,15 +151,17 @@ export function DynamicSection({
   title,
   onAdd,
   children,
+  hasError = false,
 }: {
   title: string;
   onAdd: () => void;
   children: React.ReactNode;
+  hasError?: boolean;
 }) {
   return (
     <section>
       <div className="flex items-center justify-between">
-        <SectionHeader title={title} compact />
+        <SectionHeader title={title} compact hasError={hasError} />
         <Button
           type="button"
           variant="ghost"

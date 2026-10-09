@@ -1,52 +1,14 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cors } from "@elysiajs/cors";
 import { eq } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../../common/plugins/auth";
-import { dbPlugin } from "../../../common/plugins/db";
-import { errorPlugin } from "../../../common/plugins/error-handler";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "../../../db";
 import { allowanceTypes } from "../../../db/schema";
-import { authRoutes } from "../../auth";
-import { allowanceTypeRoutes } from "./index";
-
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(allowanceTypeRoutes);
-
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
-
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
+import { app, extractCookies, sendRequest, signIn } from "../../../test/helpers";
 
 async function adminRequest(method: string, path: string, body?: unknown) {
   const signInRes = await signIn("admin", "admin123");
   const cookies = extractCookies(signInRes);
-  const headers: Record<string, string> = { Cookie: cookies };
-  if (body) headers["Content-Type"] = "application/json";
-  return app.handle(
-    new Request(`http://localhost${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    }),
-  );
+  return sendRequest(method, path, { cookies, body });
 }
 
 let createdAllowanceTypeId: string;
@@ -62,20 +24,17 @@ afterAll(async () => {
 
 describe("RBAC — ADMIN/TCCB only", () => {
   test("unauthenticated request → 401", async () => {
-    const res = await app.handle(new Request("http://localhost/api/config/allowance-types"));
+    const res = await request(app).get("/api/config/allowance-types");
     expect(res.status).toBe(401);
   });
 
   test("EMPLOYEE role cannot create → 403", async () => {
     const signInRes = await signIn("employee_user", "employee1234");
     const cookies = extractCookies(signInRes);
-    const res = await app.handle(
-      new Request("http://localhost/api/config/allowance-types", {
-        method: "POST",
-        headers: { Cookie: cookies, "Content-Type": "application/json" },
-        body: JSON.stringify({ allowanceName: "Test", defaultAmount: 1000 }),
-      }),
-    );
+    const res = await request(app)
+      .post("/api/config/allowance-types")
+      .set("Cookie", cookies)
+      .send({ allowanceName: "Test", defaultAmount: 1000 });
     expect(res.status).toBe(403);
   });
 });
@@ -86,9 +45,9 @@ describe("GET /api/config/allowance-types — List", () => {
   test("returns paginated list with correct shape", async () => {
     const res = await adminRequest("GET", "/api/config/allowance-types");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.items).toBeArray();
+    expect(body.data.items).toBeInstanceOf(Array);
     expect(typeof body.data.total).toBe("number");
     expect(typeof body.data.page).toBe("number");
     expect(typeof body.data.pageSize).toBe("number");
@@ -97,14 +56,14 @@ describe("GET /api/config/allowance-types — List", () => {
   test("pagination works (pageSize=1)", async () => {
     const res = await adminRequest("GET", "/api/config/allowance-types?pageSize=1&page=1");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBeLessThanOrEqual(1);
   });
 
   test("search by allowanceName filters results", async () => {
     const res = await adminRequest("GET", "/api/config/allowance-types?search=nonexistent_xyz");
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBe(0);
   });
 });
@@ -115,8 +74,8 @@ describe("GET /api/config/allowance-types/dropdown", () => {
   test("returns dropdown list", async () => {
     const res = await adminRequest("GET", "/api/config/allowance-types/dropdown");
     expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.data).toBeArray();
+    const body = res.body;
+    expect(body.data).toBeInstanceOf(Array);
   });
 });
 
@@ -131,9 +90,9 @@ describe("POST /api/config/allowance-types — Create", () => {
       calcMethod: "Tính theo tháng",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.id).toBeString();
+    expect(body.data.id).toBeTypeOf("string");
     expect(body.data.allowanceName).toBe(`Phụ cấp test ${suffix}`);
     expect(body.data.defaultAmount).toBe("1250000.00");
     expect(body.data.status).toBe("active");
@@ -160,7 +119,7 @@ describe("GET /api/config/allowance-types/:id — Get by ID", () => {
   test("valid ID returns detail", async () => {
     const res = await adminRequest("GET", `/api/config/allowance-types/${createdAllowanceTypeId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.id).toBe(createdAllowanceTypeId);
   });
 
@@ -187,7 +146,7 @@ describe("PUT /api/config/allowance-types/:id — Update", () => {
       defaultAmount: 1500000,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.description).toBe("Mô tả mới");
     expect(body.data.defaultAmount).toBe("1500000.00");
   });
@@ -197,7 +156,7 @@ describe("PUT /api/config/allowance-types/:id — Update", () => {
       status: "inactive",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.status).toBe("inactive");
   });
 
@@ -213,7 +172,7 @@ describe("PUT /api/config/allowance-types/:id — Update", () => {
       status: "active",
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.status).toBe("active");
   });
 

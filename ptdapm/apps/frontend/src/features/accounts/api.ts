@@ -1,13 +1,29 @@
-import { api } from "@/api/client";
-import { handleApiError } from "@/lib/error-handler";
+import { type ApiResponse, api } from "@/api/client";
 import type {
   AuthUserStatusCode,
   CreateAccountInput,
+  PaginatedResponse,
   RoleCode,
-  SetAccountStatusInput,
   UpdateAccountInput,
 } from "@hrms/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+
+// ──────────────────────────────────────────
+// Types (mirror accounts.service.ts)
+// ──────────────────────────────────────────
+export type Account = {
+  id: string;
+  username: string;
+  name: string;
+  email: string | null;
+  roleCode: RoleCode;
+  roleName: string;
+  status: AuthUserStatusCode;
+  employeeId: string | null;
+  staffCode: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
 
 // ──────────────────────────────────────────
 // Keys
@@ -31,27 +47,20 @@ export const accountListOptions = (params: {
 }) =>
   queryOptions({
     queryKey: accountKeys.list(params),
-    queryFn: async () => {
-      const { data, error } = await api.api.accounts.get({
+    queryFn: () =>
+      api.get<ApiResponse<PaginatedResponse<Account>>>("/api/accounts", {
         query: {
           ...params,
           page: params.page ?? 1,
           pageSize: params.pageSize ?? 20,
         },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+      }),
   });
 
 export const accountDetailOptions = (id: string) =>
   queryOptions({
     queryKey: accountKeys.detail(id),
-    queryFn: async () => {
-      const { data, error } = await api.api.accounts({ id }).get();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    queryFn: () => api.get<ApiResponse<Account>>(`/api/accounts/${id}`),
     enabled: !!id,
   });
 
@@ -61,11 +70,15 @@ export const accountDetailOptions = (id: string) =>
 export function useCreateAccount() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: CreateAccountInput) => {
-      const { data, error } = await api.api.accounts.post(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: (input: CreateAccountInput) =>
+      api.post<
+        ApiResponse<{
+          account: Account;
+          generatedPassword: string;
+          emailSent: boolean;
+          message: string;
+        }>
+      >("/api/accounts", input),
     onSuccess: () => qc.invalidateQueries({ queryKey: accountKeys.lists() }),
   });
 }
@@ -73,11 +86,8 @@ export function useCreateAccount() {
 export function useUpdateAccount() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...input }: UpdateAccountInput & { id: string }) => {
-      const { data, error } = await api.api.accounts({ id }).put(input);
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: ({ id, ...input }: UpdateAccountInput & { id: string }) =>
+      api.put<ApiResponse<Account>>(`/api/accounts/${id}`, input),
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: accountKeys.lists() });
       qc.invalidateQueries({ queryKey: accountKeys.detail(vars.id) });
@@ -88,11 +98,8 @@ export function useUpdateAccount() {
 export function useSetAccountStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: AuthUserStatusCode }) => {
-      const { data, error } = await api.api.accounts({ id }).status.patch({ status });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: ({ id, status }: { id: string; status: AuthUserStatusCode }) =>
+      api.patch<ApiResponse<Account>>(`/api/accounts/${id}/status`, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: accountKeys.lists() }),
   });
 }

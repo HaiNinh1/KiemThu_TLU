@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { ORG_EVENT_REASON_CODES, ORG_UNIT_TYPE_CODES } from "../constants/enums";
+import { ORG_UNIT_TYPE_CODES } from "../constants/enums";
+import { POSITION_TITLES } from "../constants/positions";
 
-const orgUnitTypeSchema = z.enum(ORG_UNIT_TYPE_CODES);
+const orgUnitTypeSchema = z.enum(ORG_UNIT_TYPE_CODES, { error: "Vui lòng chọn loại đơn vị" });
 
-const orgEventReasonSchema = z.enum(ORG_EVENT_REASON_CODES);
-
-const getTodayDateString = (now = new Date()) => now.toISOString().split("T")[0]!;
+/** Ngày hiện tại theo giờ địa phương, dạng YYYY-MM-DD. */
+export const getTodayDateString = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
 export const isTodayOrFutureDateString = (value: string, now = new Date()) =>
   value >= getTodayDateString(now);
@@ -61,28 +62,48 @@ export const updateOrgUnitSchema = z.object({
 
 export type UpdateOrgUnitInput = z.infer<typeof updateOrgUnitSchema>;
 
-export const dissolveOrgUnitSchema = z.object({
-  effectiveOn: z
-    .string({ error: "Ngày hiệu lực không được để trống" })
-    .min(1, "Ngày hiệu lực không được để trống"),
-  decisionNo: z.string().nullish(),
-  decisionOn: z.string().nullish(),
-  reason: orgEventReasonSchema,
+const isValidDateString = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+};
+
+const requiredDateSchema = (label: string) =>
+  z
+    .string({ error: `${label} không được để trống` })
+    .min(1, `${label} không được để trống`)
+    .refine(isValidDateString, `${label} không hợp lệ`);
+
+const decisionFields = {
+  effectiveOn: requiredDateSchema("Ngày hiệu lực"),
+  decisionNo: z
+    .string({ error: "Số quyết định không được để trống" })
+    .trim()
+    .min(1, "Số quyết định không được để trống")
+    .max(50, "Số quyết định không được vượt quá 50 ký tự"),
+  decisionOn: requiredDateSchema("Ngày quyết định"),
+  decisionFileId: z.uuid({ error: "Vui lòng đính kèm file quyết định" }),
   note: z.string().nullish(),
-  childAction: z.enum(["dissolve_all", "reassign"]),
+};
+
+/** Lý do giải thể theo UC 1.10. */
+export const DISSOLVE_REASON_CODES = ["GIAI_THE", "TAI_CO_CAU", "KHAC"] as const;
+/** Lý do sáp nhập. */
+export const MERGE_REASON_CODES = ["SAP_NHAP", "TAI_CO_CAU", "KHAC"] as const;
+
+export const dissolveOrgUnitSchema = z.object({
+  ...decisionFields,
+  reason: z.enum(DISSOLVE_REASON_CODES, { error: "Vui lòng chọn lý do giải thể" }),
+  // Chỉ bắt buộc khi đơn vị có đơn vị trực thuộc — kiểm tra trong service.
+  childAction: z.enum(["dissolve_all", "reassign"]).nullish(),
   newParentId: z.uuid().nullish(),
 });
 
 export type DissolveOrgUnitInput = z.infer<typeof dissolveOrgUnitSchema>;
 
 export const mergeOrgUnitSchema = z.object({
-  effectiveOn: z
-    .string({ error: "Ngày hiệu lực không được để trống" })
-    .min(1, "Ngày hiệu lực không được để trống"),
-  decisionNo: z.string().nullish(),
-  decisionOn: z.string().nullish(),
-  reason: orgEventReasonSchema,
-  note: z.string().nullish(),
+  ...decisionFields,
+  reason: z.enum(MERGE_REASON_CODES, { error: "Vui lòng chọn lý do sáp nhập" }),
   targetOrgUnitId: z.uuid({ error: "Đơn vị nhận sáp nhập không được để trống" }),
 });
 
@@ -94,7 +115,13 @@ export type MergeOrgUnitInput = z.infer<typeof mergeOrgUnitSchema>;
 export const createAssignmentSchema = z.object({
   employeeId: z.uuid({ error: "Mã nhân sự không được để trống" }),
   sourceOrgUnitId: z.uuid().optional().nullish(),
-  positionTitle: z.string().nullish(),
+  positionTitle: z
+    .string()
+    .nullish()
+    .refine(
+      (val) => !val || (POSITION_TITLES as readonly string[]).includes(val),
+      "Chức vụ không hợp lệ",
+    ),
   startedOn: z
     .string({ error: "Ngày bắt đầu không được để trống" })
     .min(1, "Ngày bắt đầu không được để trống")
@@ -104,3 +131,12 @@ export const createAssignmentSchema = z.object({
 });
 
 export type CreateAssignmentInput = z.infer<typeof createAssignmentSchema>;
+
+export const assignableEmployeesQuerySchema = z.object({
+  mode: z.enum(["new", "transfer"]).default("new"),
+  sourceOrgUnitId: z.uuid().optional(),
+  search: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export type AssignableEmployeesQuery = z.infer<typeof assignableEmployeesQuerySchema>;

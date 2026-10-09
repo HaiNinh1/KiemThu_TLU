@@ -69,9 +69,10 @@ export const WORK_STATUS_CODES = Object.keys(WorkStatus) as [
 // ---------------------------------------------------------------------------
 export const ContractStatus = {
   none: { code: "none", label: "Chưa hợp đồng", sortOrder: 1 },
-  valid: { code: "valid", label: "Còn hiệu lực", sortOrder: 2 },
-  expired: { code: "expired", label: "Hết hiệu lực", sortOrder: 3 },
+  not_effective: { code: "not_effective", label: "Chưa có hiệu lực", sortOrder: 2 },
+  valid: { code: "valid", label: "Còn hiệu lực", sortOrder: 3 },
   renewal_wait: { code: "renewal_wait", label: "Chờ gia hạn", sortOrder: 4 },
+  expired: { code: "expired", label: "Hết hiệu lực", sortOrder: 5 },
 } as const;
 export type ContractStatusCode = keyof typeof ContractStatus;
 export const CONTRACT_STATUS_CODES = Object.keys(ContractStatus) as [
@@ -121,6 +122,7 @@ export const ORG_UNIT_STATUS_CODES = Object.keys(OrgUnitStatus) as [
 export const OrgEventType = {
   DISSOLVE: { code: "DISSOLVE", label: "Giải thể", sortOrder: 1 },
   MERGE: { code: "MERGE", label: "Sáp nhập", sortOrder: 2 },
+  CREATE: { code: "CREATE", label: "Thành lập", sortOrder: 3 },
 } as const;
 export type OrgEventTypeCode = keyof typeof OrgEventType;
 export const ORG_EVENT_TYPE_CODES = Object.keys(OrgEventType) as [
@@ -136,6 +138,7 @@ export const OrgEventReason = {
   SAP_NHAP: { code: "SAP_NHAP", label: "Sáp nhập", sortOrder: 2 },
   TAI_CO_CAU: { code: "TAI_CO_CAU", label: "Tái cơ cấu", sortOrder: 3 },
   KHAC: { code: "KHAC", label: "Khác", sortOrder: 4 },
+  THANH_LAP: { code: "THANH_LAP", label: "Thành lập", sortOrder: 5 },
 } as const;
 export type OrgEventReasonCode = keyof typeof OrgEventReason;
 export const ORG_EVENT_REASON_CODES = Object.keys(OrgEventReason) as [
@@ -296,10 +299,10 @@ export const ACADEMIC_RANK_CODES = Object.keys(AcademicRank) as [
 // 0.16  Trạng thái tài liệu hợp đồng (ref_contract_doc_statuses)
 // ---------------------------------------------------------------------------
 export const ContractDocStatus = {
-  draft: { code: "draft", label: "Nháp", sortOrder: 1 },
-  valid: { code: "valid", label: "Đang hiệu lực", sortOrder: 2 },
-  expired: { code: "expired", label: "Hết hiệu lực", sortOrder: 3 },
-  terminated: { code: "terminated", label: "Đã chấm dứt", sortOrder: 4 },
+  not_effective: { code: "not_effective", label: "Chưa có hiệu lực", sortOrder: 1 },
+  valid: { code: "valid", label: "Còn hiệu lực", sortOrder: 2 },
+  renewal_wait: { code: "renewal_wait", label: "Chờ gia hạn", sortOrder: 3 },
+  expired: { code: "expired", label: "Hết hiệu lực", sortOrder: 4 },
 } as const;
 export type ContractDocStatusCode = keyof typeof ContractDocStatus;
 export const CONTRACT_DOC_STATUS_CODES = Object.keys(ContractDocStatus) as [

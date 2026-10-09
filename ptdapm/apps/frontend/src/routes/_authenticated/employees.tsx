@@ -10,8 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuth } from "@/features/auth/hooks";
 import { employeeListOptions } from "@/features/employees/api";
 import { ImportEmployeesDialog } from "@/features/employees/components/ImportEmployeesDialog";
+import { RecordEvaluationDialog } from "@/features/employees/components/RecordEvaluationDialog";
 import { useDebounce } from "@/hooks/use-debounce";
 import { fetchOrgUnitDropdown } from "@/lib/api/config-dropdowns";
 import { authorizeRoute } from "@/lib/permissions";
@@ -25,13 +27,15 @@ import {
   AcademicRank,
   ContractStatus,
   EMPLOYEE_PROFILE_MANAGE_ROLES,
+  Gender,
   WorkStatus,
+  canManageEmployeeProfiles,
   enumToSortedList,
 } from "@hrms/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
-import { FileSpreadsheet, Pencil, Plus, Search, Users } from "lucide-react";
+import { Award, FileSpreadsheet, Pencil, Plus, Search, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
@@ -56,8 +60,11 @@ function EmployeesLayout() {
   const allOrgUnitsValue = "__all_org_units__";
   const navigate = useNavigate({ from: "/employees" });
   const search = Route.useSearch();
+  const { user } = useAuth();
+  const canManage = canManageEmployeeProfiles(user?.role);
   const [searchText, setSearchText] = useState(search.search ?? "");
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [evaluationDialogOpen, setEvaluationDialogOpen] = useState(false);
   const debouncedSearch = useDebounce(searchText);
   const routeSearch = search.search ?? "";
   const normalizedSearch = debouncedSearch.trim();
@@ -104,6 +111,10 @@ function EmployeesLayout() {
 
   const academicRankMap = useMemo(() => {
     return new Map(enumToSortedList(AcademicRank).map((item) => [item.code, item.label]));
+  }, []);
+
+  const genderMap = useMemo(() => {
+    return new Map(enumToSortedList(Gender).map((item) => [item.code, item.label]));
   }, []);
 
   const workStatusMap = useMemo(() => {
@@ -172,10 +183,18 @@ function EmployeesLayout() {
     );
   };
 
+  const TruncatedCell = ({ value, width }: { value?: string | null; width: string }) => (
+    <span className={`block ${width} truncate`} title={value ?? undefined}>
+      {value || "—"}
+    </span>
+  );
+
+  // UC 1.29: Mã, Họ tên, CCCD, Giới tính, Địa chỉ, SĐT, Chức danh khoa học, Đơn vị công tác,
+  // Chức vụ, Trạng thái công việc, Trạng thái hợp đồng.
   const columns: ColumnDef<any>[] = [
     {
       accessorKey: "staffCode",
-      header: "Mã NS",
+      header: "Mã",
       cell: ({ row }) => (
         <span className="font-mono text-xs text-slate-700">{row.original.staffCode ?? "—"}</span>
       ),
@@ -194,21 +213,38 @@ function EmployeesLayout() {
       ),
     },
     {
-      accessorKey: "currentOrgUnitName",
-      header: "Đơn vị công tác",
+      accessorKey: "nationalId",
+      header: "CCCD",
       cell: ({ row }) => (
-        <span
-          className="block max-w-[180px] truncate text-slate-700"
-          title={row.original.currentOrgUnitName}
-        >
-          {row.original.currentOrgUnitName ?? "—"}
-        </span>
+        <span className="font-mono text-xs">{row.original.nationalId ?? "—"}</span>
       ),
     },
     {
+      accessorKey: "gender",
+      header: "Giới tính",
+      cell: ({ row }) => genderMap.get(row.original.gender) ?? "—",
+    },
+    {
+      accessorKey: "address",
+      header: "Địa chỉ",
+      cell: ({ row }) => <TruncatedCell value={row.original.address} width="max-w-[180px]" />,
+    },
+    {
+      accessorKey: "phone",
+      header: "SĐT",
+      cell: ({ row }) => row.original.phone ?? "—",
+    },
+    {
       accessorKey: "academicRank",
-      header: "Học hàm/học vị",
+      header: "Chức danh khoa học",
       cell: ({ row }) => academicRankMap.get(row.original.academicRank) ?? "—",
+    },
+    {
+      accessorKey: "currentOrgUnitName",
+      header: "Đơn vị công tác",
+      cell: ({ row }) => (
+        <TruncatedCell value={row.original.currentOrgUnitName} width="max-w-[180px]" />
+      ),
     },
     {
       accessorKey: "currentPositionTitle",
@@ -216,23 +252,8 @@ function EmployeesLayout() {
       cell: ({ row }) => row.original.currentPositionTitle ?? "—",
     },
     {
-      accessorKey: "contractStatus",
-      header: () => <div className="text-center">Hợp đồng</div>,
-      cell: ({ row }) => {
-        const label = contractStatusMap.get(row.original.contractStatus);
-        return (
-          <div className="flex justify-center">
-            <StatusPill
-              code={row.original.contractStatus}
-              label={label ?? row.original.contractStatus ?? "—"}
-            />
-          </div>
-        );
-      },
-    },
-    {
       accessorKey: "workStatus",
-      header: () => <div className="text-center">Trạng thái</div>,
+      header: () => <div className="text-center">Trạng thái công việc</div>,
       cell: ({ row }) => {
         const label = workStatusMap.get(row.original.workStatus);
         return (
@@ -246,21 +267,37 @@ function EmployeesLayout() {
       },
     },
     {
+      accessorKey: "contractStatus",
+      header: () => <div className="text-center">Trạng thái hợp đồng</div>,
+      cell: ({ row }) => {
+        const label = contractStatusMap.get(row.original.contractStatus);
+        return (
+          <div className="flex justify-center">
+            <StatusPill
+              code={row.original.contractStatus}
+              label={label ?? row.original.contractStatus ?? "—"}
+            />
+          </div>
+        );
+      },
+    },
+    {
       id: "actions",
       header: () => <div className="text-center">Thao tác</div>,
-      cell: ({ row }) => (
-        <div className="flex items-center justify-center">
-          <Button variant="ghost" size="sm" asChild title="Chỉnh sửa">
-            <Link
-              to="/employees/$employeeId/edit"
-              params={{ employeeId: row.original.id }}
-              search={{ from: "list" }}
-            >
-              <Pencil className="h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
-      ),
+      cell: ({ row }) =>
+        canManage && row.original.workStatus !== "terminated" ? (
+          <div className="flex items-center justify-center">
+            <Button variant="ghost" size="sm" asChild title="Chỉnh sửa">
+              <Link
+                to="/employees/$employeeId/edit"
+                params={{ employeeId: row.original.id }}
+                search={{ from: "list" }}
+              >
+                <Pencil className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        ) : null,
     },
   ];
 
@@ -287,10 +324,10 @@ function EmployeesLayout() {
           <div className="px-6 py-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-1 flex-wrap items-center gap-3">
-                <div className="relative flex-[1.5] min-w-[180px] max-w-[280px]">
+                <div className="relative flex-[1.5] min-w-[220px] max-w-[340px]">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <Input
-                    placeholder="Tìm kiếm"
+                    placeholder="Tìm theo họ tên, mã, CCCD, email, SĐT"
                     className="h-10 w-full rounded-lg pl-9"
                     value={searchText}
                     onChange={(e) => setSearchText(e.target.value)}
@@ -385,6 +422,14 @@ function EmployeesLayout() {
                   <FileSpreadsheet className="mr-2 h-4 w-4" />
                   Thêm mới từ Excel
                 </Button>
+                <Button
+                  variant="outline"
+                  className="h-10 flex-shrink-0 rounded-lg px-4"
+                  onClick={() => setEvaluationDialogOpen(true)}
+                >
+                  <Award className="mr-2 h-4 w-4" />
+                  Thêm đánh giá
+                </Button>
               </RoleGuard>
             </div>
           </div>
@@ -403,7 +448,7 @@ function EmployeesLayout() {
                   typeof updater === "function"
                     ? updater({
                         pageIndex: (search.page ?? 1) - 1,
-                        pageSize: search.pageSize ?? 20,
+                        pageSize: search.pageSize ?? 10,
                       })
                     : updater;
                 navigate({
@@ -445,6 +490,7 @@ function EmployeesLayout() {
       {isDetail && <Outlet />}
 
       <ImportEmployeesDialog open={importDialogOpen} onOpenChange={setImportDialogOpen} />
+      <RecordEvaluationDialog open={evaluationDialogOpen} onOpenChange={setEvaluationDialogOpen} />
     </div>
   );
 }

@@ -16,8 +16,11 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    // Accounts are created by an admin (UC 1.5); don't open a session for the new user.
+    autoSignIn: false,
   },
-  plugins: [username()],
+  // Usernames are staff codes (Mã cán bộ), which can be shorter than the default minimum of 3.
+  plugins: [username({ minUsernameLength: 1 })],
   user: {
     modelName: "auth_users",
     additionalFields: {

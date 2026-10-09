@@ -77,6 +77,7 @@ export const employeeTerminations = pgTable("employee_terminations", {
     .references(() => employees.id, { onDelete: "cascade" }),
   terminatedOn: date("terminated_on").notNull(),
   reason: text("reason").notNull(),
+  contractLiquidationReason: text("contract_liquidation_reason"),
   isAuto: boolean("is_auto").notNull().default(false),
   createdByUserId: uuid("created_by_user_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

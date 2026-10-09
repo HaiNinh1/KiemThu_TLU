@@ -9,6 +9,10 @@ function getTransporter(): nodemailer.Transporter {
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
       secure: env.SMTP_SECURE,
+      // Fail fast when SMTP is unreachable so account creation can report it (UC 1.5 E3).
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
       auth: {
         user: env.SMTP_USER,
         pass: env.SMTP_PASS,

@@ -19,8 +19,11 @@ const employeeFlatFields = {
     .min(1, "Số điện thoại không được để trống")
     .regex(/^[0-9+\-\s()]+$/, "Số điện thoại không hợp lệ (chỉ được nhập số)"),
   address: z.string().min(1, "Địa chỉ không được để trống"),
-  nationalId: z.string().min(1, "Số CCCD/CMND không được để trống"),
-  taxCode: z.string().min(1, "Mã số thuế không được để trống"),
+  nationalId: z
+    .string()
+    .min(1, "Số CCCD không được để trống")
+    .regex(/^\d{12}$/, "Số CCCD phải gồm đúng 12 chữ số"),
+  taxCode: z.string().optional(),
   socialInsuranceNo: z.string().optional(),
   healthInsuranceNo: z.string().optional(),
   portraitFileId: z.string().min(1, "Ảnh chân dung không được để trống"),
@@ -71,11 +74,25 @@ const previousJobBase = z.object({
   endedOn: z.string().min(1, "Ngày kết thúc không được để trống"),
 });
 
-// ── SuperRefine for foreigner validation ──
+// ── SuperRefine: foreigner fields (UC 1.31: 7 trường bắt buộc) + previous-job date ranges ──
 const foreignerValidation = (
-  data: { isForeigner: boolean; [key: string]: unknown },
+  data: {
+    isForeigner: boolean;
+    previousJobs: Array<{ startedOn: string; endedOn: string }>;
+    [key: string]: unknown;
+  },
   ctx: z.RefinementCtx,
 ) => {
+  data.previousJobs.forEach((job, index) => {
+    if (job.startedOn && job.endedOn && job.endedOn <= job.startedOn) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Ngày kết thúc phải sau ngày bắt đầu",
+        path: ["previousJobs", index, "endedOn"],
+      });
+    }
+  });
+
   if (data.isForeigner) {
     const foreignerFields = [
       { field: "visaNumber", label: "Số visa" },
@@ -84,6 +101,7 @@ const foreignerValidation = (
       { field: "passportExpiry", label: "Ngày hết hạn hộ chiếu" },
       { field: "workPermitNumber", label: "Số giấy phép lao động" },
       { field: "workPermitExpiry", label: "Ngày hết hạn giấy phép" },
+      { field: "workPermitFileId", label: "File PDF giấy phép lao động" },
     ] as const;
     for (const { field, label } of foreignerFields) {
       if (!data[field]) {

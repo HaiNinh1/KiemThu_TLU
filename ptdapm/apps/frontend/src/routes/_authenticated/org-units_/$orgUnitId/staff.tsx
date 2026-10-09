@@ -19,15 +19,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { orgUnitDetailOptions, useAddAssignment, useEndAssignment } from "@/features/org-units/api";
-import { createEmployeeDropdownFetcher, fetchOrgUnitDropdown } from "@/lib/api/config-dropdowns";
+import {
+  createAssignableEmployeeFetcher,
+  orgUnitDetailOptions,
+  useAddAssignment,
+  useEndAssignment,
+} from "@/features/org-units/api";
+import { fetchOrgUnitDropdown } from "@/lib/api/config-dropdowns";
 import { formatDate } from "@/lib/date-utils";
 import { ApiResponseError } from "@/lib/error-handler";
-import { WorkStatus, enumToSortedList } from "@hrms/shared";
+import {
+  NO_POSITION_TITLE,
+  POSITION_TITLES,
+  WorkStatus,
+  type WorkStatusCode,
+  getTodayDateString,
+} from "@hrms/shared";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRouteContext } from "@tanstack/react-router";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, UserMinus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -43,19 +54,20 @@ type AssignmentEntry = {
   endedOn: string | null;
   staffCode: string;
   fullName: string;
+  workStatus: WorkStatusCode;
 };
 
 type AssignmentMode = "new" | "transfer";
 
-function getTodayDateString() {
-  return new Date().toISOString().split("T")[0]!;
-}
+const INACTIVE_APPOINT_MESSAGE = "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm";
+const INACTIVE_DISMISS_MESSAGE = "Đơn vị này không còn hoạt động, không thể tiếp tục bãi nhiệm";
 
 function StaffTab() {
   const { orgUnitId } = Route.useParams();
   const { user } = useRouteContext({ from: "/_authenticated" });
-  const isAdmin = user.role === "ADMIN";
   const isTCCB = user.role === "TCCB";
+  // Bãi nhiệm thay cho nút "Cập nhật trạng thái" cũ của ADMIN (chỉ hiện toast, không gọi API)
+  const canDismiss = isTCCB || user.role === "ADMIN";
 
   const { data: orgDetail } = useQuery(orgUnitDetailOptions(orgUnitId));
   const endAssignment = useEndAssignment();
@@ -66,36 +78,37 @@ function StaffTab() {
 
   const [endTarget, setEndTarget] = useState<AssignmentEntry | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
-  const [statusTarget, setStatusTarget] = useState<AssignmentEntry | null>(null);
-  const [newStatus, setNewStatus] = useState("");
 
   const [addForm, setAddForm] = useState({
     mode: "new" as AssignmentMode,
     sourceOrgUnitId: "",
     employeeId: "",
-    positionTitle: "",
+    positionTitle: NO_POSITION_TITLE as string,
     startedOn: getTodayDateString(),
   });
 
-  const pendingEmployeeFetcher = useMemo(
-    () => createEmployeeDropdownFetcher({ workStatus: "pending" }),
-    [],
-  );
-  const transferEmployeeFetcher = useMemo(
+  const employeeFetcher = useMemo(
     () =>
-      createEmployeeDropdownFetcher({
-        orgUnitId: addForm.sourceOrgUnitId || undefined,
-        workStatus: "working",
-      }),
-    [addForm.sourceOrgUnitId],
+      createAssignableEmployeeFetcher(
+        orgUnitId,
+        addForm.mode,
+        addForm.sourceOrgUnitId || undefined,
+      ),
+    [orgUnitId, addForm.mode, addForm.sourceOrgUnitId],
   );
+  const fetchSourceUnits = useMemo(
+    () => async (search: string) =>
+      (await fetchOrgUnitDropdown(search)).filter((o) => o.value !== orgUnitId),
+    [orgUnitId],
+  );
+  const isActiveUnit = unit?.status === "active";
 
   const resetAddForm = () => {
     setAddForm({
       mode: "new",
       sourceOrgUnitId: "",
       employeeId: "",
-      positionTitle: "",
+      positionTitle: NO_POSITION_TITLE,
       startedOn: getTodayDateString(),
     });
   };
@@ -138,7 +151,7 @@ function StaffTab() {
         orgUnitId,
         employeeId: addForm.employeeId,
         sourceOrgUnitId: addForm.mode === "transfer" ? addForm.sourceOrgUnitId : undefined,
-        positionTitle: addForm.positionTitle || undefined,
+        positionTitle: addForm.positionTitle,
         startedOn: addForm.startedOn,
       });
       toast.success("Bổ nhiệm thành công");
@@ -151,29 +164,24 @@ function StaffTab() {
     }
   };
 
-  const handleUpdateStatus = () => {
-    if (!statusTarget || !newStatus) return;
-    toast.success(
-      `Cập nhật trạng thái ${statusTarget.staffCode} — ${statusTarget.fullName} thành "${WorkStatus[newStatus as keyof typeof WorkStatus]?.label ?? newStatus}"`,
-    );
-    setStatusTarget(null);
-    setNewStatus("");
-  };
-
-  const sortedStatuses = enumToSortedList(WorkStatus);
-
   return (
     <div className="rounded-xl border bg-card p-6">
       {/* TCCB: "Bổ nhiệm nhân sự" button */}
       <RoleGuard roles={["TCCB"]}>
-        {unit?.status === "active" && (
-          <div className="flex justify-end mb-4">
-            <Button onClick={() => setShowAddDialog(true)}>
-              <Plus className="mr-2 h-4 w-4" />
-              Bổ nhiệm nhân sự
-            </Button>
-          </div>
-        )}
+        <div className="flex justify-end mb-4">
+          <Button
+            onClick={() => {
+              if (!isActiveUnit) {
+                toast.error(INACTIVE_APPOINT_MESSAGE);
+                return;
+              }
+              setShowAddDialog(true);
+            }}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Bổ nhiệm nhân sự
+          </Button>
+        </div>
       </RoleGuard>
 
       {assignments.length > 0 ? (
@@ -186,63 +194,52 @@ function StaffTab() {
                 <th className="px-4 py-2.5 text-left font-medium">Đơn vị công tác</th>
                 <th className="px-4 py-2.5 text-left font-medium">Chức vụ</th>
                 <th className="px-4 py-2.5 text-left font-medium">Ngày bổ nhiệm</th>
-                <th className={`px-4 py-2.5 text-left font-medium ${isTCCB ? "" : "rounded-r-lg"}`}>
+                <th
+                  className={`px-4 py-2.5 text-left font-medium ${canDismiss ? "" : "rounded-r-lg"}`}
+                >
                   Trạng thái
                 </th>
-                {isTCCB && (
+                {canDismiss && (
                   <th className="rounded-r-lg px-4 py-2.5 text-left font-medium">Thao tác</th>
                 )}
               </tr>
             </thead>
             <tbody>
-              {assignments.map((a) => {
-                const isEnded = !!a.endedOn;
-                return (
-                  <tr key={a.id} className="border-b border-gray-100 last:border-0">
-                    <td className="px-4 py-2.5">{a.staffCode}</td>
-                    <td className="px-4 py-2.5">{a.fullName}</td>
-                    <td className="px-4 py-2.5">{unit?.unitName ?? "—"}</td>
-                    <td className="px-4 py-2.5">{a.positionTitle ?? "—"}</td>
-                    <td className="px-4 py-2.5">{formatDate(a.startedOn)}</td>
+              {assignments.map((a) => (
+                <tr key={a.id} className="border-b border-gray-100 last:border-0">
+                  <td className="px-4 py-2.5">{a.staffCode}</td>
+                  <td className="px-4 py-2.5">{a.fullName}</td>
+                  <td className="px-4 py-2.5">{unit?.unitName ?? "—"}</td>
+                  <td className="px-4 py-2.5">{a.positionTitle ?? NO_POSITION_TITLE}</td>
+                  <td className="px-4 py-2.5">{formatDate(a.startedOn)}</td>
+                  <td className="px-4 py-2.5">
+                    <StatusBadgeFromCode
+                      code={a.workStatus}
+                      label={WorkStatus[a.workStatus]?.label ?? a.workStatus}
+                    />
+                  </td>
+                  {canDismiss && (
                     <td className="px-4 py-2.5">
-                      {isAdmin ? (
-                        <button
-                          type="button"
-                          className="cursor-pointer hover:opacity-80 transition-opacity"
-                          onClick={() => {
-                            setStatusTarget(a);
-                            setNewStatus(isEnded ? "terminated" : "working");
-                          }}
-                        >
-                          <StatusBadgeFromCode
-                            code={isEnded ? "terminated" : "active"}
-                            label={isEnded ? "Đã thôi việc" : "Đang công tác"}
-                          />
-                        </button>
-                      ) : (
-                        <StatusBadgeFromCode
-                          code={isEnded ? "terminated" : "active"}
-                          label={isEnded ? "Đã thôi việc" : "Đang công tác"}
-                        />
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="Bãi nhiệm"
+                        aria-label="Bãi nhiệm"
+                        className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => {
+                          if (!isActiveUnit) {
+                            toast.error(INACTIVE_DISMISS_MESSAGE);
+                            return;
+                          }
+                          setEndTarget(a);
+                        }}
+                      >
+                        <UserMinus className="h-4 w-4" />
+                      </Button>
                     </td>
-                    {isTCCB && (
-                      <td className="px-4 py-2.5">
-                        {!isEnded && unit?.status === "active" && (
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                            onClick={() => setEndTarget(a)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
+                  )}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -264,9 +261,10 @@ function StaffTab() {
             <DialogTitle className="text-center text-lg">Bãi nhiệm nhân sự</DialogTitle>
             <DialogDescription className="text-center">
               Bạn có chắc chắn muốn bãi nhiệm nhân sự {endTarget?.staffCode} — {endTarget?.fullName}
-              ?
+              {endTarget?.positionTitle ? ` (${endTarget.positionTitle})` : ""} khỏi đơn vị{" "}
+              {unit?.unitName}?
               <br />
-              Hành động này không thể hoàn tác
+              Nhân sự sẽ chuyển sang trạng thái "Đang chờ xét".
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="justify-center sm:justify-center gap-3">
@@ -279,62 +277,6 @@ function StaffTab() {
               onClick={handleEndAssignment}
             >
               {endAssignment.isPending ? "Đang xử lý..." : "Xác nhận"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Update Employee Status Dialog (ADMIN) ─────────── */}
-      <Dialog
-        open={!!statusTarget}
-        onOpenChange={(open) => {
-          if (!open) {
-            setStatusTarget(null);
-            setNewStatus("");
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cập nhật trạng thái</DialogTitle>
-            <DialogDescription>
-              Cập nhật trạng thái nhân sự{" "}
-              <strong>
-                {statusTarget?.staffCode} — {statusTarget?.fullName}
-              </strong>
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>
-                Trạng thái <span className="text-destructive">*</span>
-              </Label>
-              <Select value={newStatus} onValueChange={setNewStatus}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Chọn trạng thái" />
-                </SelectTrigger>
-                <SelectContent>
-                  {sortedStatuses.map((s) => (
-                    <SelectItem key={s.code} value={s.code}>
-                      {s.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setStatusTarget(null);
-                setNewStatus("");
-              }}
-            >
-              Hủy
-            </Button>
-            <Button disabled={!newStatus} onClick={handleUpdateStatus}>
-              Cập nhật
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -392,8 +334,8 @@ function StaffTab() {
                   Đơn vị nguồn <span className="text-destructive">*</span>
                 </Label>
                 <Combobox
-                  queryKey={["org-units", "transfer-source"]}
-                  fetchOptions={fetchOrgUnitDropdown}
+                  queryKey={["org-units", "transfer-source", orgUnitId]}
+                  fetchOptions={fetchSourceUnits}
                   value={addForm.sourceOrgUnitId}
                   onChange={(val) =>
                     setAddForm((f) => ({ ...f, sourceOrgUnitId: val, employeeId: "" }))
@@ -408,14 +350,14 @@ function StaffTab() {
                 Nhân sự <span className="text-destructive">*</span>
               </Label>
               <Combobox
-                queryKey={
-                  addForm.mode === "transfer"
-                    ? ["employees", "combobox", "working", addForm.sourceOrgUnitId || "no-source"]
-                    : ["employees", "combobox", "pending"]
-                }
-                fetchOptions={
-                  addForm.mode === "transfer" ? transferEmployeeFetcher : pendingEmployeeFetcher
-                }
+                queryKey={[
+                  "org-units",
+                  "assignable-employees",
+                  orgUnitId,
+                  addForm.mode,
+                  addForm.sourceOrgUnitId || "no-source",
+                ]}
+                fetchOptions={employeeFetcher}
                 value={addForm.employeeId}
                 onChange={(val) => setAddForm((f) => ({ ...f, employeeId: val }))}
                 placeholder={
@@ -423,7 +365,7 @@ function StaffTab() {
                     ? addForm.sourceOrgUnitId
                       ? "Tìm kiếm nhân sự đang công tác..."
                       : "Chọn đơn vị nguồn trước"
-                    : "Tìm kiếm nhân sự chờ xét..."
+                    : "Tìm nhân sự đang chờ xét (HĐ còn hiệu lực / chờ gia hạn)..."
                 }
                 emptyMessage={
                   addForm.mode === "transfer"
@@ -434,15 +376,29 @@ function StaffTab() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Chức vụ</Label>
-              <Input
-                placeholder="Ví dụ: Giảng viên, Trưởng phòng..."
+              <Label>
+                Chức vụ <span className="text-destructive">*</span>
+              </Label>
+              <Select
                 value={addForm.positionTitle}
-                onChange={(e) => setAddForm((f) => ({ ...f, positionTitle: e.target.value }))}
-              />
+                onValueChange={(val) => setAddForm((f) => ({ ...f, positionTitle: val }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Chọn chức vụ" />
+                </SelectTrigger>
+                <SelectContent>
+                  {POSITION_TITLES.map((title) => (
+                    <SelectItem key={title} value={title}>
+                      {title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
-              <Label>Ngày bổ nhiệm</Label>
+              <Label>
+                Ngày bắt đầu <span className="text-destructive">*</span>
+              </Label>
               <Input
                 type="date"
                 min={getTodayDateString()}

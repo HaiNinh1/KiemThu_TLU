@@ -1,10 +1,10 @@
-import { describe, expect, mock, test } from "bun:test";
-import { Elysia } from "elysia";
-import { errorPlugin } from "../../common/plugins/error-handler";
+import request from "supertest";
+import { describe, expect, test, vi } from "vitest";
+import { app } from "../../test/helpers";
 
-mock.module("../employees/employee.service", () => {
+vi.mock("../employees/employee.service", () => {
   return {
-    list: mock(async () => {
+    list: vi.fn(async () => {
       return {
         items: [
           {
@@ -37,7 +37,7 @@ mock.module("../employees/employee.service", () => {
         pageSize: 500,
       };
     }),
-    getAggregateById: mock(async (employeeId: string) => {
+    getAggregateById: vi.fn(async (employeeId: string) => {
       return {
         employee: {
           id: employeeId,
@@ -88,9 +88,9 @@ mock.module("../employees/employee.service", () => {
   };
 });
 
-mock.module("../auth/auth.service", () => {
+vi.mock("../auth/auth.service", () => {
   return {
-    getSessionFromHeaders: mock(async () => {
+    getSessionFromHeaders: vi.fn(async () => {
       return {
         user: {
           id: "admin-user",
@@ -103,14 +103,14 @@ mock.module("../auth/auth.service", () => {
         session: { expiresAt: new Date(Date.now() + 1000000) },
       };
     }),
-    isUserLocked: mock(async () => false),
-    buildAuthUser: mock(
+    isUserLocked: vi.fn(async () => false),
+    buildAuthUser: vi.fn(
       async (user: { id: string; username: string; name: string; email: string }) => ({
         id: user.id,
         username: user.username,
         fullName: user.name,
         email: user.email,
-        role: "ADMIN",
+        role: "TCCB",
         status: "active",
         employeeId: null,
       }),
@@ -118,24 +118,21 @@ mock.module("../auth/auth.service", () => {
   };
 });
 
-const { employeeExportRoutes } = await import("./index");
-
-const app = new Elysia().use(errorPlugin).use(employeeExportRoutes);
-
+// vi.mock calls are hoisted above the imports, so the app below already uses the mocked services.
 describe("Employee Export API", () => {
   test("GET /api/employees/export without format defaults to CSV (200)", async () => {
-    const res = await app.handle(new Request("http://localhost/api/employees/export"));
+    const res = await request(app).get("/api/employees/export");
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("text/csv");
+    expect(res.headers["content-type"]).toBe("text/csv");
   });
 
   test("GET /api/employees/export?format=csv returns valid CSV", async () => {
-    const res = await app.handle(new Request("http://localhost/api/employees/export?format=csv"));
+    const res = await request(app).get("/api/employees/export?format=csv");
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("text/csv");
-    expect(res.headers.get("Content-Disposition")).toBe('attachment; filename="employees.csv"');
+    expect(res.headers["content-type"]).toBe("text/csv");
+    expect(res.headers["content-disposition"]).toBe('attachment; filename="employees.csv"');
 
-    const csvText = await res.text();
+    const csvText = res.text;
     // Headers length check
     expect(csvText).toContain(
       "staffCode,fullName,gender,dob,nationalId,email,phone,workStatus,contractStatus",
@@ -151,23 +148,21 @@ describe("Employee Export API", () => {
 
   test("GET /api/employees/:id/export without format defaults to CSV (200)", async () => {
     const validUuid = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
-    const res = await app.handle(new Request(`http://localhost/api/employees/${validUuid}/export`));
+    const res = await request(app).get(`/api/employees/${validUuid}/export`);
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("text/csv");
+    expect(res.headers["content-type"]).toBe("text/csv");
   });
 
   test("GET /api/employees/:id/export?format=csv returns multi-section CSV", async () => {
     const validUuid = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
-    const res = await app.handle(
-      new Request(`http://localhost/api/employees/${validUuid}/export?format=csv`),
-    );
+    const res = await request(app).get(`/api/employees/${validUuid}/export?format=csv`);
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("text/csv");
-    expect(res.headers.get("Content-Disposition")).toBe(
+    expect(res.headers["content-type"]).toBe("text/csv");
+    expect(res.headers["content-disposition"]).toBe(
       `attachment; filename="employee-${validUuid}.csv"`,
     );
 
-    const csvText = await res.text();
+    const csvText = res.text;
 
     expect(csvText).toContain("Employee");
     expect(csvText).toContain(
@@ -186,46 +181,43 @@ describe("Employee Export API", () => {
   });
 
   test("GET /api/employees/export?format=xlsx returns Excel file", async () => {
-    const res = await app.handle(new Request("http://localhost/api/employees/export?format=xlsx"));
+    const res = await request(app).get("/api/employees/export?format=xlsx").responseType("blob");
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe(
+    expect(res.headers["content-type"]).toBe(
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     );
-    expect(res.headers.get("Content-Disposition")).toBe('attachment; filename="employees.xlsx"');
+    expect(res.headers["content-disposition"]).toBe('attachment; filename="employees.xlsx"');
 
-    const buffer = await res.arrayBuffer();
-    expect(buffer.byteLength).toBeGreaterThan(0);
+    expect((res.body as Buffer).length).toBeGreaterThan(0);
   });
 
   test("GET /api/employees/:id/export?format=xlsx returns Excel file", async () => {
     const validUuid = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
-    const res = await app.handle(
-      new Request(`http://localhost/api/employees/${validUuid}/export?format=xlsx`),
-    );
+    const res = await request(app)
+      .get(`/api/employees/${validUuid}/export?format=xlsx`)
+      .responseType("blob");
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe(
+    expect(res.headers["content-type"]).toBe(
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     );
-    expect(res.headers.get("Content-Disposition")).toBe(
+    expect(res.headers["content-disposition"]).toBe(
       `attachment; filename="employee-${validUuid}.xlsx"`,
     );
 
-    const buffer = await res.arrayBuffer();
-    expect(buffer.byteLength).toBeGreaterThan(0);
+    expect((res.body as Buffer).length).toBeGreaterThan(0);
   });
 
   test("GET /api/employees/:id/export?format=pdf returns PDF file", async () => {
     const validUuid = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
-    const res = await app.handle(
-      new Request(`http://localhost/api/employees/${validUuid}/export?format=pdf`),
-    );
+    const res = await request(app)
+      .get(`/api/employees/${validUuid}/export?format=pdf`)
+      .responseType("blob");
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("application/pdf");
-    expect(res.headers.get("Content-Disposition")).toBe(
+    expect(res.headers["content-type"]).toBe("application/pdf");
+    expect(res.headers["content-disposition"]).toBe(
       `attachment; filename="employee-${validUuid}.pdf"`,
     );
 
-    const buffer = await res.arrayBuffer();
-    expect(buffer.byteLength).toBeGreaterThan(0);
+    expect((res.body as Buffer).length).toBeGreaterThan(0);
   });
 });

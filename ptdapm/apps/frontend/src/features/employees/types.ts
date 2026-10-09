@@ -43,6 +43,11 @@ export type EmployeeRecord = {
   updatedAt: string;
 };
 
+/** Row of GET /api/employees (UC 1.29 list). */
+export type EmployeeListRow = Omit<EmployeeRecord, "currentOrgUnitName"> & {
+  currentOrgUnitName: string | null;
+};
+
 // ─── Sub-entity types ────────────────────────────────────────────────
 
 export type FamilyMember = {
@@ -185,10 +190,42 @@ export type EmployeeSalaryGradeStep = {
   coefficient: string;
 };
 
+export type EmployeeAssignment = {
+  id: string;
+  orgUnitId: string;
+  orgUnitName: string;
+  positionTitle: string | null;
+  eventType: string;
+  startedOn: string;
+  endedOn: string | null;
+  note: string | null;
+};
+
+export type EmployeeTermination = {
+  id: string;
+  employeeId: string;
+  terminatedOn: string;
+  reason: string;
+  contractLiquidationReason: string | null;
+  isAuto: boolean;
+  createdAt: string;
+};
+
+/** GET /api/employees/by-code/:staffCode (UC 1.40). */
+export type EmployeeCodeLookup = {
+  id: string;
+  staffCode: string;
+  fullName: string;
+  workStatus: string;
+  currentOrgUnitName: string | null;
+  currentPositionTitle: string | null;
+};
+
 // ─── Aggregate (GET /api/employees/:id response.data) ────────────────
 
 export type EmployeeAggregate = {
   employee: EmployeeRecord;
+  currentOrgUnitName: string | null;
   salaryGradeStep: EmployeeSalaryGradeStep | null;
   familyMembers: FamilyMember[];
   bankAccounts: BankAccount[];
@@ -200,6 +237,7 @@ export type EmployeeAggregate = {
   allowances: EmployeeAllowance[];
   contracts: EmploymentContract[];
   evaluations: EmployeeEvaluation[];
+  assignments: EmployeeAssignment[];
 };
 
 export function isEmployeeAggregate(value: unknown): value is EmployeeAggregate {

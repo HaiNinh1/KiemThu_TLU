@@ -5,11 +5,22 @@ import { paginationSchema } from "./common";
 // ---------------------------------------------------------------------------
 // Create Account
 // ---------------------------------------------------------------------------
+// UC 1.5 — Email, linked employee and role are all required.
 export const createAccountSchema = z.object({
-  email: z.string().email("Email không hợp lệ"),
-  employeeId: z.uuid("Mã nhân sự không hợp lệ"),
+  email: z
+    .string({ error: "Vui lòng nhập Email" })
+    .trim()
+    .min(1, "Vui lòng nhập Email")
+    .pipe(z.email("Email không đúng định dạng")),
+  employeeId: z
+    .string({ error: "Vui lòng chọn hồ sơ nhân sự" })
+    .min(1, "Vui lòng chọn hồ sơ nhân sự")
+    .pipe(z.uuid("Hồ sơ nhân sự không tồn tại")),
   roleCode: z.enum(ROLE_CODES, {
-    error: "Vai trò không hợp lệ",
+    error: (issue) =>
+      issue.input === undefined || issue.input === ""
+        ? "Vui lòng chọn vai trò"
+        : "Vai trò không hợp lệ",
   }),
 });
 
@@ -18,16 +29,12 @@ export type CreateAccountInput = z.infer<typeof createAccountSchema>;
 // ---------------------------------------------------------------------------
 // Update Account
 // ---------------------------------------------------------------------------
+// Status is changed only through PATCH /:id/status (UC 1.7), never through this schema.
 export const updateAccountSchema = z.object({
-  email: z.string().email("Email không hợp lệ").optional(),
+  email: z.email("Email không đúng định dạng").optional(),
   roleCode: z
     .enum(ROLE_CODES, {
       error: "Vai trò không hợp lệ",
-    })
-    .optional(),
-  status: z
-    .enum(AUTH_USER_STATUS_CODES, {
-      error: "Trạng thái không hợp lệ",
     })
     .optional(),
 });

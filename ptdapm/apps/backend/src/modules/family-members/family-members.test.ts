@@ -1,39 +1,8 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { cors } from "@elysiajs/cors";
 import { eq } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../common/plugins/auth";
-import { dbPlugin } from "../../common/plugins/db";
-import { errorPlugin } from "../../common/plugins/error-handler";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "../../db";
 import { employeeFamilyMembers, employees } from "../../db/schema";
-import { authRoutes } from "../auth";
-import { familyMemberRoutes } from "./index";
-
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(familyMemberRoutes);
-
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
-
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
+import { extractCookies, sendRequest, signIn } from "../../test/helpers";
 
 async function requestAs(
   username: string,
@@ -44,15 +13,7 @@ async function requestAs(
 ) {
   const signInRes = await signIn(username, password);
   const cookies = extractCookies(signInRes);
-  const headers: Record<string, string> = { Cookie: cookies };
-  if (body) headers["Content-Type"] = "application/json";
-  return app.handle(
-    new Request(`http://localhost${path}`, {
-      method,
-      headers,
-      body: body ? JSON.stringify(body) : undefined,
-    }),
-  );
+  return sendRequest(method, path, { cookies, body });
 }
 
 async function tccbRequest(method: string, path: string, body?: unknown) {
@@ -93,9 +54,9 @@ describe("RBAC — Family Members role guards", () => {
   test("TCCB can list family members (200)", async () => {
     const res = await tccbRequest("GET", BASE());
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.items).toBeArray();
+    expect(body.data.items).toBeInstanceOf(Array);
   });
 
   test("TCCB can list family members (200)", async () => {
@@ -148,7 +109,7 @@ describe("CRUD — Family Members", () => {
       isDependent: false,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
     expect(body.data.fullName).toBe("Nguyen Van Cha");
     expect(body.data.relation).toBe("CHA");
@@ -172,14 +133,14 @@ describe("CRUD — Family Members", () => {
       isDependent: false,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     createdIds.push(body.data.id);
   });
 
   test("list returns created members with pagination", async () => {
     const res = await tccbRequest("GET", BASE());
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.items.length).toBeGreaterThanOrEqual(2);
     expect(body.data.total).toBeGreaterThanOrEqual(2);
     expect(body.data.page).toBe(1);
@@ -191,7 +152,7 @@ describe("CRUD — Family Members", () => {
       isDependent: true,
     });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.fullName).toBe("Nguyen Van Cha Updated");
     expect(body.data.isDependent).toBe(true);
   });
@@ -211,7 +172,7 @@ describe("CRUD — Family Members", () => {
   test("TCCB can delete family member (200)", async () => {
     const res = await tccbRequest("DELETE", `${BASE()}/${memberId}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = res.body;
     expect(body.data.id).toBe(memberId);
     // Remove from cleanup list since already deleted
     const idx = createdIds.indexOf(memberId);

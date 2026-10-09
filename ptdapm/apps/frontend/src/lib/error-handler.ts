@@ -1,22 +1,10 @@
+import type { ApiError } from "@/api/client";
 import type { FieldErrorResponse, ToastErrorResponse } from "@hrms/shared";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { toast } from "sonner";
 
 // ──────────────────────────────────────────
-// Eden Treaty Error Shape
-// ──────────────────────────────────────────
-/**
- * Shape of the error object returned by Eden Treaty on non-2xx responses.
- * Eden wraps every HTTP error as `{ status, value }` where `value` is
- * the parsed response body from the backend.
- */
-export interface EdenApiError {
-  status: number;
-  value: unknown;
-}
-
-// ──────────────────────────────────────────
-// Type Guards (applied to the unwrapped error.value)
+// Type Guards (applied to ApiError.value, the parsed response body)
 // ──────────────────────────────────────────
 function isFieldError(value: unknown): value is FieldErrorResponse {
   return (
@@ -57,15 +45,15 @@ export class ApiResponseError extends Error {
 // ──────────────────────────────────────────
 // Main handler — call this from queryFn / mutationFn
 // ──────────────────────────────────────────
-export function handleApiError(edenError: EdenApiError): ApiResponseError {
+export function handleApiError(apiError: Pick<ApiError, "status" | "value">): ApiResponseError {
   // Guard: skip redirect on login page to avoid infinite loops (login errors can also be 401)
-  if (edenError.status === 401 && !window.location.pathname.startsWith("/login")) {
+  if (apiError.status === 401 && !window.location.pathname.startsWith("/login")) {
     toast.error("Phiên đăng nhập hết hạn");
     window.location.href = "/login";
     return new ApiResponseError("Phiên đăng nhập hết hạn");
   }
 
-  const value = edenError.value;
+  const value = apiError.value;
 
   // Plain string (401/403 from auth middleware)
   if (typeof value === "string") {

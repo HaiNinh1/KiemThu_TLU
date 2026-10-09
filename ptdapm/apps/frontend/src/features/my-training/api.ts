@@ -1,7 +1,6 @@
-import { api } from "@/api/client";
+import { type ApiResponse, api } from "@/api/client";
 import { trainingCourseKeys } from "@/features/training-courses/api";
-import { handleApiError } from "@/lib/error-handler";
-import type { ParticipationStatusCode } from "@hrms/shared";
+import type { PaginatedResponse, ParticipationStatusCode } from "@hrms/shared";
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 // ---------------------------------------------------------------------------
@@ -36,6 +35,16 @@ export interface MyTrainingRow {
   cost: string | null;
   registrationLimit: number | null;
   registrationCount: number;
+}
+
+export interface MyAvailableTrainingRow {
+  id: string;
+  courseName: string;
+  courseTypeId: string;
+  trainingFrom: string;
+  trainingTo: string;
+  location: string | null;
+  status: string;
 }
 
 export interface MyTrainingCourseDetail {
@@ -74,13 +83,10 @@ export const myTrainingListOptions = (params: {
 }) =>
   queryOptions({
     queryKey: myTrainingKeys.list(params as Record<string, unknown>),
-    queryFn: async () => {
-      const { data, error } = await api.api.my.training.get({
+    queryFn: () =>
+      api.get<ApiResponse<PaginatedResponse<MyTrainingRow>>>("/api/my/training", {
         query: { page: 1, pageSize: 20, ...params },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+      }),
   });
 
 export const myAvailableTrainingListOptions = (params: {
@@ -89,26 +95,21 @@ export const myAvailableTrainingListOptions = (params: {
 }) =>
   queryOptions({
     queryKey: myTrainingKeys.availableList(params as Record<string, unknown>),
-    queryFn: async () => {
-      const { data, error } = await api.api.my.training.available.get({
-        query: { page: 1, pageSize: 20, ...params },
-      });
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    queryFn: () =>
+      api.get<ApiResponse<PaginatedResponse<MyAvailableTrainingRow>>>(
+        "/api/my/training/available",
+        { query: { page: 1, pageSize: 20, ...params } },
+      ),
   });
 
 export const myTrainingCourseDetailOptions = (courseId: string) =>
   queryOptions({
     queryKey: myTrainingKeys.courseDetail(courseId),
     queryFn: async () => {
-      const { data, error } = await api.api.my.training
-        .courses({
-          courseId,
-        })
-        .get();
-      if (error) throw handleApiError(error);
-      return data?.data as unknown as MyTrainingCourseDetail;
+      const { data } = await api.get<ApiResponse<MyTrainingCourseDetail>>(
+        `/api/my/training/courses/${courseId}`,
+      );
+      return data;
     },
     enabled: !!courseId,
   });
@@ -120,13 +121,8 @@ export const myTrainingCourseDetailOptions = (courseId: string) =>
 export function useRegisterForCourse() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ courseId }: { courseId: string }) => {
-      const { data, error } = await api.api["training-courses"]({
-        courseId,
-      }).registrations.post({});
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    mutationFn: ({ courseId }: { courseId: string }) =>
+      api.post<ApiResponse<{ id: string }>>(`/api/training-courses/${courseId}/registrations`, {}),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: myTrainingKeys.lists() });
       qc.invalidateQueries({ queryKey: myTrainingKeys.availableLists() });
@@ -148,13 +144,10 @@ export function useCancelRegistration() {
     }: {
       courseId: string;
       registrationId: string;
-    }) => {
-      const { data, error } = await api.api["training-courses"]({ courseId })
-        .registrations({ id: registrationId })
-        .delete();
-      if (error) throw handleApiError(error);
-      return data;
-    },
+    }) =>
+      api.delete<ApiResponse<{ id: string }>>(
+        `/api/training-courses/${courseId}/registrations/${registrationId}`,
+      ),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: myTrainingKeys.lists() });
       qc.invalidateQueries({ queryKey: myTrainingKeys.availableLists() });

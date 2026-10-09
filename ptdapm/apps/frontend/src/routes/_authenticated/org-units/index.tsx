@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { AddChildUnitButton } from "@/features/org-units/AddChildUnitButton";
 import { OrgUnitFormDialog } from "@/features/org-units/OrgUnitFormDialog";
 import { orgUnitTreeOptions } from "@/features/org-units/api";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -73,44 +74,27 @@ function OrgUnitNode({
         </span>
 
         {/* Inactive badge */}
-        {isInactive ? (
+        {isInactive && (
           <span className="rounded border border-gray-300 px-2 py-0.5 text-xs text-muted-foreground">
             {statusLabel}
           </span>
-        ) : (
-          /* Eye icon — always visible */
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onView(node);
-            }}
-          >
-            <Eye className="h-3.5 w-3.5" />
-          </Button>
         )}
+        {/* Eye icon — always visible (đơn vị đã giải thể/sáp nhập vẫn xem được lịch sử) */}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onView(node);
+          }}
+        >
+          <Eye className="h-3.5 w-3.5" />
+        </Button>
 
         {/* Action buttons — visible on hover */}
         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
           <TooltipProvider delayDuration={300}>
-            {!isInactive && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAdd(node.id);
-                    }}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Thêm đơn vị con</TooltipContent>
-              </Tooltip>
-            )}
+            <AddChildUnitButton node={node} onAdd={onAdd} />
             {!isInactive && (
               <Tooltip>
                 <TooltipTrigger asChild>

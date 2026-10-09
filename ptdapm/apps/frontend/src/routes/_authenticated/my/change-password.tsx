@@ -11,11 +11,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useChangePassword } from "@/features/auth/api";
+import { useChangePassword, useValidateChangePassword } from "@/features/auth/api";
 import { applyFieldErrors } from "@/lib/error-handler";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type ChangePasswordInput, changePasswordSchema } from "@hrms/shared";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Eye, EyeOff, Loader2, Save } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -26,7 +26,9 @@ export const Route = createFileRoute("/_authenticated/my/change-password")({
 });
 
 function ChangePasswordPage() {
+  const router = useRouter();
   const changePasswordMutation = useChangePassword();
+  const validateMutation = useValidateChangePassword();
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -42,9 +44,16 @@ function ChangePasswordPage() {
     },
   });
 
-  const onSubmit = form.handleSubmit((values) => {
-    setPendingValues(values);
-    setShowConfirmDialog(true);
+  // UC 1.3: the server checks the current password, the rule, the confirmation and
+  // "same as current" (in that order) before the confirmation dialog is shown.
+  const onSubmit = form.handleSubmit(async (values) => {
+    try {
+      await validateMutation.mutateAsync(values);
+      setPendingValues(values);
+      setShowConfirmDialog(true);
+    } catch (error) {
+      applyFieldErrors(form.setError, error);
+    }
   });
 
   const handleConfirmChange = async () => {
@@ -83,11 +92,7 @@ function ChangePasswordPage() {
               onClick={() => setShowCurrentPassword(!showCurrentPassword)}
               tabIndex={-1}
             >
-              {showCurrentPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
+              {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
           {form.formState.errors.currentPassword && (
@@ -120,9 +125,7 @@ function ChangePasswordPage() {
             </button>
           </div>
           {form.formState.errors.newPassword && (
-            <p className="text-sm text-destructive">
-              {form.formState.errors.newPassword.message}
-            </p>
+            <p className="text-sm text-destructive">{form.formState.errors.newPassword.message}</p>
           )}
         </div>
 
@@ -145,11 +148,7 @@ function ChangePasswordPage() {
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               tabIndex={-1}
             >
-              {showConfirmPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
+              {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
           {form.formState.errors.confirmPassword && (
@@ -159,14 +158,29 @@ function ChangePasswordPage() {
           )}
         </div>
 
-        <Button type="submit" className="w-full mt-5" disabled={changePasswordMutation.isPending}>
-          {changePasswordMutation.isPending ? (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          ) : (
-            <Save className="mr-2 h-4 w-4" />
-          )}
-          Lưu mật khẩu
-        </Button>
+        <div className="mt-5 flex gap-3">
+          {/* UC 1.3 E2: cancel returns to the previous screen without saving */}
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1"
+            onClick={() => router.history.back()}
+          >
+            Hủy
+          </Button>
+          <Button
+            type="submit"
+            className="flex-1"
+            disabled={changePasswordMutation.isPending || validateMutation.isPending}
+          >
+            {changePasswordMutation.isPending || validateMutation.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" />
+            )}
+            Lưu mật khẩu
+          </Button>
+        </div>
       </form>
 
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>

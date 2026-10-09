@@ -1,21 +1,36 @@
-import type {
-  CreateEvaluationInput,
-  PaginatedResponse,
-  UpdateEvaluationInput,
-} from "@hrms/shared";
+import type { CreateEvaluationInput, PaginatedResponse, UpdateEvaluationInput } from "@hrms/shared";
 import { type SQL, and, eq, ne, sql } from "drizzle-orm";
 import { BadRequestError, NotFoundError } from "../../common/utils/errors";
-import {
-  buildPaginatedResponse,
-  countRows,
-} from "../../common/utils/pagination";
+import { buildPaginatedResponse, countRows } from "../../common/utils/pagination";
 import { db } from "../../db";
 import { auditLogs } from "../../db/schema/audit";
 import { employees } from "../../db/schema/employees";
-import {
-  type EmployeeEvaluation,
-  employeeEvaluations,
-} from "../../db/schema/evaluations";
+import { type EmployeeEvaluation, employeeEvaluations } from "../../db/schema/evaluations";
+
+export const TERMINATED_EMPLOYEE_MESSAGE = "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc.";
+
+/**
+ * Keeps only the fields of the chosen evaluation type: a discipline has no decision number
+ * or reward fields (UC 1.40), a reward has no discipline fields.
+ */
+function toEvaluationColumns(data: CreateEvaluationInput) {
+  const isReward = data.evalType === "REWARD";
+  return {
+    evalType: data.evalType,
+    decisionOn: data.decisionOn || null,
+    rewardType: isReward ? (data.rewardType ?? null) : null,
+    rewardName: isReward ? (data.rewardName ?? null) : null,
+    decisionNo: isReward ? (data.decisionNo ?? null) : null,
+    content: isReward ? (data.content ?? null) : null,
+    rewardAmount: isReward ? (data.rewardAmount ?? null) : null,
+    disciplineType: isReward ? null : (data.disciplineType ?? null),
+    disciplineName: isReward ? null : (data.disciplineName ?? null),
+    reason: isReward ? null : (data.reason ?? null),
+    actionForm: isReward ? null : (data.actionForm ?? null),
+    visibleToEmployee: data.visibleToEmployee ?? true,
+    visibleToTckt: data.visibleToTckt ?? true,
+  };
+}
 
 async function ensureEmployeeExists(employeeId: string) {
   const [employee] = await db
@@ -29,9 +44,7 @@ async function ensureEmployeeExists(employeeId: string) {
 
 function ensureEmployeeCanBeEvaluated(workStatus: string) {
   if (workStatus === "terminated") {
-    throw new BadRequestError(
-      "Không thể tạo hoặc cập nhật đánh giá cho nhân sự đã thôi việc.",
-    );
+    throw new BadRequestError(TERMINATED_EMPLOYEE_MESSAGE);
   }
 }
 
@@ -43,10 +56,7 @@ async function ensureEvaluationExists(
     .select()
     .from(employeeEvaluations)
     .where(
-      and(
-        eq(employeeEvaluations.id, evaluationId),
-        eq(employeeEvaluations.employeeId, employeeId),
-      ),
+      and(eq(employeeEvaluations.id, evaluationId), eq(employeeEvaluations.employeeId, employeeId)),
     );
 
   if (!evaluation) throw new NotFoundError("Không tìm thấy bản đánh giá");
@@ -140,29 +150,14 @@ export async function create(
   const employee = await ensureEmployeeExists(employeeId);
   ensureEmployeeCanBeEvaluated(employee.workStatus);
 
+  const values = toEvaluationColumns(data);
   // Check for duplicate decision number within the same year
-  await ensureDecisionNoNotDuplicate(data.decisionNo, data.decisionOn);
+  await ensureDecisionNoNotDuplicate(values.decisionNo, values.decisionOn);
 
   const [created] = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(employeeEvaluations)
-      .values({
-        employeeId,
-        evalType: data.evalType,
-        rewardType: data.rewardType ?? null,
-        rewardName: data.rewardName ?? null,
-        decisionOn: data.decisionOn ?? null,
-        decisionNo: data.decisionNo ?? null,
-        content: data.content ?? null,
-        rewardAmount: data.rewardAmount ?? null,
-        disciplineType: data.disciplineType ?? null,
-        disciplineName: data.disciplineName ?? null,
-        reason: data.reason ?? null,
-        actionForm: data.actionForm ?? null,
-        visibleToEmployee: data.visibleToEmployee ?? true,
-        visibleToTckt: data.visibleToTckt ?? true,
-        createdByUserId: actorUserId,
-      })
+      .values({ employeeId, ...values, createdByUserId: actorUserId })
       .returning();
 
     if (!row) throw new Error("Insert evaluation failed");
@@ -172,10 +167,7 @@ export async function create(
       action: "CREATE",
       entityType: "employee_evaluation",
       entityId: row.id,
-      newValues: {
-        employeeId,
-        evalType: data.evalType,
-      },
+      newValues: { employeeId, ...values },
     });
 
     return [row] as const;
@@ -197,30 +189,13 @@ export async function update(
   const existing = await ensureEvaluationExists(employeeId, evaluationId);
 
   // Check for duplicate decision number within the same year (excluding current record)
-  await ensureDecisionNoNotDuplicate(
-    data.decisionNo,
-    data.decisionOn,
-    evaluationId,
-  );
+  const values = toEvaluationColumns(data);
+  await ensureDecisionNoNotDuplicate(values.decisionNo, values.decisionOn, evaluationId);
 
   const [updated] = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(employeeEvaluations)
-      .set({
-        evalType: data.evalType,
-        rewardType: data.rewardType ?? null,
-        rewardName: data.rewardName ?? null,
-        decisionOn: data.decisionOn ?? null,
-        decisionNo: data.decisionNo ?? null,
-        content: data.content ?? null,
-        rewardAmount: data.rewardAmount ?? null,
-        disciplineType: data.disciplineType ?? null,
-        disciplineName: data.disciplineName ?? null,
-        reason: data.reason ?? null,
-        actionForm: data.actionForm ?? null,
-        visibleToEmployee: data.visibleToEmployee ?? true,
-        visibleToTckt: data.visibleToTckt ?? true,
-      })
+      .set(values)
       .where(eq(employeeEvaluations.id, evaluationId))
       .returning();
 
@@ -231,8 +206,8 @@ export async function update(
       action: "UPDATE",
       entityType: "employee_evaluation",
       entityId: evaluationId,
-      oldValues: { evalType: existing.evalType },
-      newValues: { evalType: data.evalType },
+      oldValues: existing,
+      newValues: values,
     });
 
     return [row] as const;
@@ -252,9 +227,7 @@ export async function remove(
   const existing = await ensureEvaluationExists(employeeId, evaluationId);
 
   await db.transaction(async (tx) => {
-    await tx
-      .delete(employeeEvaluations)
-      .where(eq(employeeEvaluations.id, evaluationId));
+    await tx.delete(employeeEvaluations).where(eq(employeeEvaluations.id, evaluationId));
 
     await tx.insert(auditLogs).values({
       actorUserId,

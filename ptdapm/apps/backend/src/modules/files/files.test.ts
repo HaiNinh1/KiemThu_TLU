@@ -1,26 +1,15 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { cors } from "@elysiajs/cors";
 import { env } from "@hrms/env";
 import { eq } from "drizzle-orm";
-import { Elysia } from "elysia";
-import { authPlugin } from "../../common/plugins/auth";
-import { dbPlugin } from "../../common/plugins/db";
-import { errorPlugin } from "../../common/plugins/error-handler";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "../../db";
-import { files } from "../../db/schema";
-import { authRoutes } from "../auth";
-import { fileRoutes } from "./index";
-
-const app = new Elysia()
-  .use(cors({ origin: "http://localhost:5173", credentials: true }))
-  .use(errorPlugin)
-  .use(dbPlugin)
-  .use(authPlugin)
-  .use(authRoutes)
-  .use(fileRoutes);
+import { employeeDegrees, employees, files } from "../../db/schema";
+import { authUsers } from "../../db/schema/auth";
+import { app, extractCookies, signIn } from "../../test/helpers";
 
 let tempDir: string;
 let originalUploadDir: string;
@@ -40,23 +29,6 @@ afterAll(async () => {
   await rm(tempDir, { recursive: true, force: true });
 });
 
-async function signIn(username: string, password: string) {
-  return app.handle(
-    new Request("http://localhost/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
-  );
-}
-
-function extractCookies(res: Response): string {
-  return res.headers
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-}
-
 function createTestPdf(sizeBytes = 1024): File {
   const buffer = new Uint8Array(sizeBytes);
   buffer[0] = 0x25; // %
@@ -69,25 +41,20 @@ function createTestPdf(sizeBytes = 1024): File {
 async function uploadAs(username: string, password: string, file: File) {
   const signInRes = await signIn(username, password);
   const cookies = extractCookies(signInRes);
-  const formData = new FormData();
-  formData.append("file", file);
-  return app.handle(
-    new Request("http://localhost/api/files/upload", {
-      method: "POST",
-      headers: { Cookie: cookies },
-      body: formData,
-    }),
-  );
+  return request(app)
+    .post("/api/files/upload")
+    .set("Cookie", cookies)
+    .attach("file", Buffer.from(await file.arrayBuffer()), {
+      filename: file.name,
+      contentType: file.type,
+    });
 }
 
 async function downloadAs(username: string, password: string, fileId: string) {
   const signInRes = await signIn(username, password);
   const cookies = extractCookies(signInRes);
-  return app.handle(
-    new Request(`http://localhost/api/files/${fileId}`, {
-      headers: { Cookie: cookies },
-    }),
-  );
+  // responseType("blob") makes supertest put the raw file bytes in res.body (a Buffer)
+  return request(app).get(`/api/files/${fileId}`).set("Cookie", cookies).responseType("blob");
 }
 
 describe("POST /api/files/upload — Success", () => {
@@ -96,20 +63,19 @@ describe("POST /api/files/upload — Success", () => {
     const res = await uploadAs("tccb_user", "tccb1234", file);
     expect(res.status).toBe(200);
 
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.id).toBeString();
+    expect(body.data.id).toBeTypeOf("string");
     expect(body.data.originalName).toBe("test-document.pdf");
     expect(body.data.mimeType).toBe("application/pdf");
     expect(body.data.byteSize).toBe(1024);
-    expect(body.data.sha256).toBeString();
+    expect(body.data.sha256).toBeTypeOf("string");
     expect(body.data.sha256.length).toBe(64);
 
     createdFileIds.push(body.data.id);
 
     const storagePath = body.data.storagePath;
-    const diskFile = Bun.file(storagePath);
-    expect(await diskFile.exists()).toBe(true);
+    expect(existsSync(storagePath)).toBe(true);
   });
 
   test("TCCB uploads valid PDF successfully", async () => {
@@ -117,23 +83,18 @@ describe("POST /api/files/upload — Success", () => {
     const res = await uploadAs("tccb_user", "tccb1234", file);
     expect(res.status).toBe(200);
 
-    const body = await res.json();
+    const body = res.body;
     expect(body.data).toBeDefined();
-    expect(body.data.id).toBeString();
+    expect(body.data.id).toBeTypeOf("string");
     createdFileIds.push(body.data.id);
   });
 });
 
 describe("POST /api/files/upload — Auth / Role", () => {
   test("unauthenticated upload returns 401", async () => {
-    const formData = new FormData();
-    formData.append("file", createTestPdf());
-    const res = await app.handle(
-      new Request("http://localhost/api/files/upload", {
-        method: "POST",
-        body: formData,
-      }),
-    );
+    const res = await request(app)
+      .post("/api/files/upload")
+      .attach("file", Buffer.from("%PDF"), { filename: "a.pdf", contentType: "application/pdf" });
     expect(res.status).toBe(401);
   });
 
@@ -176,17 +137,16 @@ describe("GET /api/files/:id — Download Success", () => {
     const testFile = createTestPdf(512);
     const uploadRes = await uploadAs("tccb_user", "tccb1234", testFile);
     expect(uploadRes.status).toBe(200);
-    const uploadBody = await uploadRes.json();
+    const uploadBody = uploadRes.body;
     createdFileIds.push(uploadBody.data.id);
 
     const downloadRes = await downloadAs("tccb_user", "tccb1234", uploadBody.data.id);
     expect(downloadRes.status).toBe(200);
-    expect(downloadRes.headers.get("Content-Type")).toBe("application/pdf");
-    expect(downloadRes.headers.get("Content-Disposition")).toContain("test-document.pdf");
-    expect(downloadRes.headers.get("Content-Length")).toBe("512");
+    expect(downloadRes.headers["content-type"]).toBe("application/pdf");
+    expect(downloadRes.headers["content-disposition"]).toContain("test-document.pdf");
+    expect(downloadRes.headers["content-length"]).toBe("512");
 
-    const downloadedBuffer = await downloadRes.arrayBuffer();
-    expect(downloadedBuffer.byteLength).toBe(512);
+    expect((downloadRes.body as Buffer).length).toBe(512);
   });
 
   test("legacy PDF without mimeType still opens inline", async () => {
@@ -218,16 +178,16 @@ describe("GET /api/files/:id — Download Success", () => {
 
     const downloadRes = await downloadAs("tccb_user", "tccb1234", inserted.id);
     expect(downloadRes.status).toBe(200);
-    expect(downloadRes.headers.get("Content-Type")).toBe("application/pdf");
-    expect(downloadRes.headers.get("Content-Disposition")).toContain("inline;");
-    expect(downloadRes.headers.get("Content-Disposition")).toContain("legacy-inline.pdf");
+    expect(downloadRes.headers["content-type"]).toBe("application/pdf");
+    expect(downloadRes.headers["content-disposition"]).toContain("inline;");
+    expect(downloadRes.headers["content-disposition"]).toContain("legacy-inline.pdf");
   });
 
   test("TCCB can download file uploaded by another user", async () => {
     const testFile = createTestPdf(256);
     const uploadRes = await uploadAs("tccb_user", "tccb1234", testFile);
     expect(uploadRes.status).toBe(200);
-    const uploadBody = await uploadRes.json();
+    const uploadBody = uploadRes.body;
     createdFileIds.push(uploadBody.data.id);
 
     const downloadRes = await downloadAs("tccb_user", "tccb1234", uploadBody.data.id);
@@ -238,7 +198,7 @@ describe("GET /api/files/:id — Download Success", () => {
     const testFile = createTestPdf(256);
     const uploadRes = await uploadAs("tccb_user", "tccb1234", testFile);
     expect(uploadRes.status).toBe(200);
-    const uploadBody = await uploadRes.json();
+    const uploadBody = uploadRes.body;
     createdFileIds.push(uploadBody.data.id);
 
     const downloadRes = await downloadAs("tckt_user", "tckt1234", uploadBody.data.id);
@@ -251,18 +211,53 @@ describe("GET /api/files/:id — Access Control", () => {
     const testFile = createTestPdf(256);
     const uploadRes = await uploadAs("tccb_user", "tccb1234", testFile);
     expect(uploadRes.status).toBe(200);
-    const uploadBody = await uploadRes.json();
+    const uploadBody = uploadRes.body;
     createdFileIds.push(uploadBody.data.id);
 
     const downloadRes = await downloadAs("employee_user", "employee1234", uploadBody.data.id);
     expect(downloadRes.status).toBe(403);
   });
 
+  test("EMPLOYEE can download a file attached to their own employee record", async () => {
+    // employee_user may be linked by employeeId or only by email (same rule as GET /me).
+    const [account] = await db
+      .select({ employeeId: authUsers.employeeId, email: authUsers.email })
+      .from(authUsers)
+      .where(eq(authUsers.username, "employee_user"));
+    const [byEmail] = await db
+      .select({ id: employees.id })
+      .from(employees)
+      .where(eq(employees.email, account?.email ?? ""));
+    const owner = { employeeId: account?.employeeId ?? byEmail?.id };
+    expect(owner.employeeId).toBeTruthy();
+
+    const uploadRes = await uploadAs("tccb_user", "tccb1234", createTestPdf(256));
+    expect(uploadRes.status).toBe(200);
+    const fileId = uploadRes.body.data.id as string;
+    createdFileIds.push(fileId);
+
+    const [degree] = await db
+      .insert(employeeDegrees)
+      .values({
+        employeeId: owner?.employeeId as string,
+        degreeName: "Own degree",
+        school: "TLU",
+        degreeFileId: fileId,
+      })
+      .returning({ id: employeeDegrees.id });
+    try {
+      const downloadRes = await downloadAs("employee_user", "employee1234", fileId);
+      expect(downloadRes.status).toBe(200);
+    } finally {
+      await db.delete(employeeDegrees).where(eq(employeeDegrees.id, degree?.id as string));
+    }
+  });
+
   test("ADMIN cannot download file uploaded by another user", async () => {
     const testFile = createTestPdf(256);
     const uploadRes = await uploadAs("tccb_user", "tccb1234", testFile);
     expect(uploadRes.status).toBe(200);
-    const uploadBody = await uploadRes.json();
+    const uploadBody = uploadRes.body;
     createdFileIds.push(uploadBody.data.id);
 
     const downloadRes = await downloadAs("admin", "admin123", uploadBody.data.id);
@@ -272,9 +267,7 @@ describe("GET /api/files/:id — Access Control", () => {
 
 describe("GET /api/files/:id — Errors", () => {
   test("unauthenticated download returns 401", async () => {
-    const res = await app.handle(
-      new Request("http://localhost/api/files/00000000-0000-0000-0000-000000000000"),
-    );
+    const res = await request(app).get("/api/files/00000000-0000-0000-0000-000000000000");
     expect(res.status).toBe(401);
   });
 
