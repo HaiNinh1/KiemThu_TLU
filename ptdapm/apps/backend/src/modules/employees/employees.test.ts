@@ -4,6 +4,8 @@ import { db } from "../../db";
 import { employeeEvaluations, employees, salaryGradeSteps, salaryGrades } from "../../db/schema";
 import { auditLogs } from "../../db/schema/audit";
 import { authUsers } from "../../db/schema/auth";
+import type { Request, Response } from "express";
+import { errorHandler } from "../../common/middleware/error-handler";
 import { extractCookies, sendRequest, signIn } from "../../test/helpers";
 
 async function requestAs(
@@ -696,5 +698,219 @@ describe("UC 1.35 — GET /api/employees/:id", () => {
     const res = await tccbRequest("GET", "/api/employees/00000000-0000-4000-8000-000000000000");
     expect(res.status).toBe(404);
     expect(res.body.error).toBe("Không tìm thấy hồ sơ nhân sự");
+  });
+});
+
+describe("Fix: UC 1.29 — search keyword wildcards are matched literally", () => {
+  test("Fix: searching '%' or '_' does not return every employee", async () => {
+    const all = await tccbRequest("GET", "/api/employees?pageSize=100");
+    expect(all.status).toBe(200);
+    for (const keyword of ["%", "_", "\\"]) {
+      const res = await tccbRequest(
+        "GET",
+        `/api/employees?pageSize=100&search=${encodeURIComponent(keyword)}`,
+      );
+      expect(res.status).toBe(200);
+      expect(res.body.data.total).toBeLessThan(all.body.data.total);
+      for (const item of res.body.data.items as Record<string, string | null>[]) {
+        const fields = [item.fullName, item.staffCode, item.email, item.phone, item.nationalId];
+        expect(fields.some((value) => value?.includes(keyword))).toBe(true);
+      }
+    }
+    const byPosition = await tccbRequest("GET", "/api/employees?pageSize=100&positionTitle=%25");
+    expect(byPosition.status).toBe(200);
+    for (const item of byPosition.body.data.items as { currentPositionTitle: string | null }[]) {
+      expect(item.currentPositionTitle).toContain("%");
+    }
+  });
+});
+
+describe("Fix: UC 1.31 — org unit must exist, email unique case-insensitively", () => {
+  const createdIds: string[] = [];
+  const stamp = `${Date.now()}`.slice(-9);
+  const body = (n: number) => ({
+    fullName: "Fix Test",
+    dob: "1985-05-15",
+    gender: "NAM",
+    nationalId: `${stamp}${n}`.padStart(12, "0").slice(-12),
+    hometown: "Hà Nội",
+    address: "175 Tây Sơn",
+    educationLevel: "LOP_12_12",
+    academicRank: "THAC_SI",
+    email: `fix.case.${stamp}.${n}@tlu.edu.vn`,
+    phone: "0987650001",
+  });
+  const missingUnitId = "00000000-0000-4000-8000-000000000000";
+
+  afterAll(async () => {
+    if (createdIds.length > 0) {
+      await db.delete(auditLogs).where(inArray(auditLogs.entityId, createdIds));
+      await db.delete(employees).where(inArray(employees.id, createdIds));
+    }
+  });
+
+  test("Fix: create/update with a non-existent currentOrgUnitId → field error, not 500", async () => {
+    const created = await tccbRequest("POST", "/api/employees", {
+      ...body(5),
+      currentOrgUnitId: missingUnitId,
+    });
+    expect(created.status).toBe(400);
+    expect(created.body.fields.currentOrgUnitId).toBe("Đơn vị không tồn tại");
+
+    const updated = await tccbRequest("PUT", `/api/employees/${testEmployeeId}`, {
+      currentOrgUnitId: missingUnitId,
+    });
+    expect(updated.status).toBe(400);
+    expect(updated.body.fields.currentOrgUnitId).toBe("Đơn vị không tồn tại");
+  });
+
+  test("Fix: create/update with a non-existent salaryGradeStepId → field error, not FK toast", async () => {
+    const created = await tccbRequest("POST", "/api/employees", {
+      ...body(8),
+      salaryGradeStepId: missingUnitId,
+    });
+    expect(created.status).toBe(400);
+    expect(created.body.type).toBe("field");
+    expect(created.body.fields.salaryGradeStepId).toBe("Bậc lương không tồn tại");
+
+    const updated = await tccbRequest("PUT", `/api/employees/${testEmployeeId}`, {
+      salaryGradeStepId: missingUnitId,
+    });
+    expect(updated.status).toBe(400);
+    expect(updated.body.fields.salaryGradeStepId).toBe("Bậc lương không tồn tại");
+  });
+
+  test("Fix: create/update with an existing email in different case → 'Email đã tồn tại'", async () => {
+    const first = await tccbRequest("POST", "/api/employees", body(6));
+    expect(first.status).toBe(200);
+    createdIds.push(first.body.data.id);
+
+    const dup = await tccbRequest("POST", "/api/employees", {
+      ...body(7),
+      email: body(6).email.toUpperCase(),
+    });
+    expect(dup.status).toBe(400);
+    expect(dup.body.fields.email).toBe("Email đã tồn tại");
+
+    const upd = await tccbRequest("PUT", `/api/employees/${testEmployeeId}`, {
+      email: body(6).email.toUpperCase(),
+    });
+    expect(upd.status).toBe(400);
+    expect(upd.body.fields.email).toBe("Email đã tồn tại");
+  });
+});
+
+describe("Fix: UC 1.35 — /me is a self view whatever the role", () => {
+  test("Fix: ADMIN linked to an employee does not see hidden evaluations on /me", async () => {
+    const [admin] = await db
+      .select({ id: authUsers.id, employeeId: authUsers.employeeId })
+      .from(authUsers)
+      .where(eq(authUsers.username, "admin"));
+    const stamp = `${Date.now()}`.slice(-8);
+    const [emp] = await db
+      .insert(employees)
+      .values({
+        fullName: "Admin Self",
+        dob: "1990-01-01",
+        gender: "NAM",
+        nationalId: `ADM${stamp}`,
+        address: "x",
+        email: `admin.self.${stamp}@example.com`,
+        phone: "0900000001",
+      })
+      .returning({ id: employees.id });
+    const evals = await db
+      .insert(employeeEvaluations)
+      .values([
+        { employeeId: emp!.id, evalType: "REWARD", rewardName: "Shown", visibleToEmployee: true },
+        {
+          employeeId: emp!.id,
+          evalType: "DISCIPLINE",
+          disciplineName: "Hidden",
+          visibleToEmployee: false,
+        },
+      ])
+      .returning({ id: employeeEvaluations.id });
+    try {
+      await db.update(authUsers).set({ employeeId: emp!.id }).where(eq(authUsers.id, admin!.id));
+      const res = await requestAs("admin", "admin123", "GET", "/api/employees/me");
+      expect(res.status).toBe(200);
+      const ids = (res.body.data.evaluations as { id: string }[]).map((e) => e.id);
+      expect(ids).toEqual([evals[0]!.id]);
+    } finally {
+      await db
+        .update(authUsers)
+        .set({ employeeId: admin!.employeeId })
+        .where(eq(authUsers.id, admin!.id));
+      await db.delete(employeeEvaluations).where(eq(employeeEvaluations.employeeId, emp!.id));
+      await db.delete(employees).where(eq(employees.id, emp!.id));
+    }
+  });
+
+  test("Fix: /me without a profile → 'Không tìm thấy hồ sơ nhân sự'", async () => {
+    const [admin] = await db
+      .select({ id: authUsers.id, employeeId: authUsers.employeeId, email: authUsers.email })
+      .from(authUsers)
+      .where(eq(authUsers.username, "admin"));
+    const email = admin!.email ?? "";
+    const hidden = await db
+      .update(employees)
+      .set({ email: `hidden.${email}` })
+      .where(eq(employees.email, email))
+      .returning({ id: employees.id });
+    try {
+      await db.update(authUsers).set({ employeeId: null }).where(eq(authUsers.id, admin!.id));
+      const res = await requestAs("admin", "admin123", "GET", "/api/employees/me");
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe("Không tìm thấy hồ sơ nhân sự");
+    } finally {
+      for (const row of hidden) {
+        await db.update(employees).set({ email }).where(eq(employees.id, row.id));
+      }
+      await db
+        .update(authUsers)
+        .set({ employeeId: admin!.employeeId })
+        .where(eq(authUsers.id, admin!.id));
+    }
+  });
+});
+
+describe("Fix: global error handler unwraps Drizzle-wrapped Postgres errors", () => {
+  test("Fix: FK violation on INSERT thrown through Drizzle → 400 'missing reference', not 500", async () => {
+    const error = await db
+      .insert(employeeEvaluations)
+      .values({ employeeId: "00000000-0000-4000-8000-000000000000", evalType: "REWARD" })
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(error).toBeInstanceOf(Error);
+    expect((error as { code?: unknown }).code).toBeUndefined();
+
+    let statusCode = 0;
+    let body: { type?: string; error?: string } = {};
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json(payload: typeof body) {
+        body = payload;
+        return this;
+      },
+    } as unknown as Response;
+    errorHandler(error, {} as Request, res, () => {});
+    expect(statusCode).toBe(400);
+    expect(body.type).toBe("toast");
+    expect(body.error).toBe("Dữ liệu tham chiếu không tồn tại");
+
+    // DELETE of a still-referenced row keeps the 409 "cannot delete" message.
+    const deleteError = {
+      code: "23503",
+      detail: 'Key (id)=(x) is still referenced from table "employee_evaluations".',
+    };
+    errorHandler(deleteError, {} as Request, res, () => {});
+    expect(statusCode).toBe(409);
+    expect(body.error).toBe("Không thể xoá vì dữ liệu đang được tham chiếu");
   });
 });

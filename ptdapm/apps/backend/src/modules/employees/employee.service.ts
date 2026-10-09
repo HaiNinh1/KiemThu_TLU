@@ -95,6 +95,23 @@ function mapUniqueViolation(error: unknown): FieldValidationError {
   return new FieldValidationError({}, "Dữ liệu đã tồn tại");
 }
 
+/** Escapes ILIKE wildcards so the keyword is matched literally. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+async function assertOrgUnitExists(orgUnitId?: string | null): Promise<void> {
+  if (!orgUnitId) return;
+  const [unit] = await db
+    .select({ id: orgUnits.id })
+    .from(orgUnits)
+    .where(eq(orgUnits.id, orgUnitId))
+    .limit(1);
+  if (!unit) {
+    throw new FieldValidationError({ currentOrgUnitId: "Đơn vị không tồn tại" });
+  }
+}
+
 export async function list(
   page: number,
   pageSize: number,
@@ -121,17 +138,16 @@ export async function list(
   const conditions: SQL[] = [];
 
   if (normalizedSearch) {
-    const searchCondition = or(
-      ilike(employees.fullName, `%${normalizedSearch}%`),
-      ilike(employees.staffCode, `%${normalizedSearch}%`),
-      ilike(employees.email, `%${normalizedSearch}%`),
-      ilike(employees.phone, `%${normalizedSearch}%`),
-      ilike(employees.nationalId, `%${normalizedSearch}%`),
+    const pattern = `%${escapeLike(normalizedSearch)}%`;
+    conditions.push(
+      or(
+        ilike(employees.fullName, pattern),
+        ilike(employees.staffCode, pattern),
+        ilike(employees.email, pattern),
+        ilike(employees.phone, pattern),
+        ilike(employees.nationalId, pattern),
+      ) as SQL,
     );
-
-    if (searchCondition) {
-      conditions.push(searchCondition);
-    }
   }
 
   if (normalizedOrgUnitId) {
@@ -155,7 +171,9 @@ export async function list(
   }
 
   if (normalizedPositionTitle) {
-    conditions.push(ilike(employees.currentPositionTitle, `%${normalizedPositionTitle}%`));
+    conditions.push(
+      ilike(employees.currentPositionTitle, `%${escapeLike(normalizedPositionTitle)}%`),
+    );
   }
 
   const where = conditions.length > 0 ? and(...conditions) : undefined;
@@ -342,7 +360,7 @@ async function validateSalaryGradeStepChange(
   const nextStep = await getSalaryStepSnapshot(nextSalaryGradeStepId);
 
   if (!nextStep) {
-    throw new BadRequestError("Bậc lương không tồn tại");
+    throw new FieldValidationError({ salaryGradeStepId: "Bậc lương không tồn tại" });
   }
 
   if (nextStep.stepStatus !== "active" || nextStep.gradeStatus !== "active") {
@@ -998,6 +1016,18 @@ export async function getByEmail(email: string): Promise<Employee | null> {
   return employee ?? null;
 }
 
+async function assertSalaryGradeStepExists(salaryGradeStepId?: string | null): Promise<void> {
+  if (!salaryGradeStepId) return;
+  const [step] = await db
+    .select({ id: salaryGradeSteps.id })
+    .from(salaryGradeSteps)
+    .where(eq(salaryGradeSteps.id, salaryGradeStepId))
+    .limit(1);
+  if (!step) {
+    throw new FieldValidationError({ salaryGradeStepId: "Bậc lương không tồn tại" });
+  }
+}
+
 export async function create(data: CreateEmployeeInput, actorUserId: string): Promise<Employee> {
   const nationalId = normalizeOptional(data.nationalId);
   const email = normalizeOptional(data.email);
@@ -1009,6 +1039,9 @@ export async function create(data: CreateEmployeeInput, actorUserId: string): Pr
   if (!email) {
     throw new FieldValidationError({ email: "Email không hợp lệ" });
   }
+
+  await assertOrgUnitExists(data.currentOrgUnitId);
+  await assertSalaryGradeStepExists(data.salaryGradeStepId);
 
   // Mã cán bộ và trạng thái ban đầu do hệ thống đặt (UC 1.31 hậu điều kiện).
   const payload = undefinedToNull({
@@ -1034,7 +1067,7 @@ export async function create(data: CreateEmployeeInput, actorUserId: string): Pr
         });
       }
 
-      if (await txHasConflict(eq(employees.email, email))) {
+      if (await txHasConflict(sql`lower(${employees.email}) = lower(${email})`)) {
         throw new FieldValidationError({ email: "Email đã tồn tại" });
       }
 
@@ -1082,6 +1115,7 @@ export async function update(id: string, data: UpdateEmployeeInput): Promise<Emp
   const email = normalizeOptional(data.email ?? undefined);
 
   await validateSalaryGradeStepChange(existing, data.salaryGradeStepId);
+  await assertOrgUnitExists(data.currentOrgUnitId);
 
   const payload = undefinedToNull({
     ...data,
@@ -1109,7 +1143,10 @@ export async function update(id: string, data: UpdateEmployeeInput): Promise<Emp
       }
 
       if (email) {
-        const condition = and(eq(employees.email, email), ne(employees.id, id));
+        const condition = and(
+          sql`lower(${employees.email}) = lower(${email})`,
+          ne(employees.id, id),
+        );
         if (condition && (await txHasConflict(condition))) {
           throw new FieldValidationError({ email: "Email đã tồn tại" });
         }

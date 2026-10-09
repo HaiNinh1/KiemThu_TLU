@@ -17,6 +17,7 @@ import { requireRole } from "../../common/middleware/require-role";
 import { toWebFile, upload } from "../../common/middleware/upload";
 import { validate } from "../../common/middleware/validate";
 import { BadRequestError, NotFoundError } from "../../common/utils/errors";
+import { EMPLOYEE_NOT_FOUND_MESSAGE } from "./employee-access";
 import * as employeeService from "./employee.service";
 
 const listQuerySchema = paginationSchema.extend({
@@ -40,17 +41,18 @@ const employeeIdParamSchema = z.object({ employeeId: z.string().uuid() });
 // Fixed paths ("/me", "/import/...", "/dropdown") must come before "/:employeeId".
 export const employeesRouter = Router();
 
+// Self view (UC 1.35): evaluations are filtered as for an employee, whatever the user's role.
 employeesRouter.get("/me", requireAuth, async (req, res) => {
   const { user } = req;
   if (user.employeeId) {
-    const data = await employeeService.getAggregateById(user.employeeId, user.role);
+    const data = await employeeService.getAggregateById(user.employeeId, "EMPLOYEE");
     res.json({ data });
     return;
   }
 
   const employee = await employeeService.getByEmail(user.email ?? "");
-  if (!employee) throw new NotFoundError("Không tìm thấy hồ sơ nhân viên");
-  const data = await employeeService.getAggregateById(employee.id, user.role);
+  if (!employee) throw new NotFoundError(EMPLOYEE_NOT_FOUND_MESSAGE);
+  const data = await employeeService.getAggregateById(employee.id, "EMPLOYEE");
   res.json({ data });
 });
 

@@ -147,10 +147,12 @@ export async function create(
   emailSent: boolean;
   message: string;
 }> {
+  // better-auth stores emails lowercased, so compare case-insensitively.
+  const email = data.email.trim().toLowerCase();
   const [existingEmail] = await db
     .select({ id: authUsers.id })
     .from(authUsers)
-    .where(eq(authUsers.email, data.email));
+    .where(sql`lower(${authUsers.email}) = ${email}`);
 
   if (existingEmail) {
     throw new FieldValidationError<CreateAccountInput>(
@@ -218,7 +220,7 @@ export async function create(
   const result = await auth.api
     .signUpEmail({
       body: {
-        email: data.email,
+        email,
         password,
         name,
         username,
@@ -231,6 +233,14 @@ export async function create(
     throw new BadRequestError("Không thể tạo tài khoản");
   }
 
+  const [createdUser] = await db
+    .select({ id: authUsers.id })
+    .from(authUsers)
+    .where(eq(authUsers.id, result.user.id));
+  if (!createdUser) {
+    throw new BadRequestError("Không thể tạo tài khoản");
+  }
+
   await db
     .update(authUsers)
     .set({ employeeId: data.employeeId })
@@ -238,12 +248,12 @@ export async function create(
 
   await withAuditLog(db, actorUserId, "CREATE", "auth_user", result.user.id, undefined, {
     username,
-    email: data.email,
+    email,
     employeeId: data.employeeId,
     roleCode: data.roleCode,
   });
 
-  const emailSent = await sendNewAccountEmail(data.email, username, password).then(
+  const emailSent = await sendNewAccountEmail(email, username, password).then(
     () => true,
     () => false,
   );

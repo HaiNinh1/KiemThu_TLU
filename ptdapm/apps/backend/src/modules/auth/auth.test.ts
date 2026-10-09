@@ -345,6 +345,21 @@ describe("UC 1.3 — Đổi mật khẩu", () => {
     expectFieldError(res, "newPassword", PASSWORD_RULE_MESSAGE);
   });
 
+  test("Fix: spaces and Vietnamese accented letters do not count as special characters", async () => {
+    for (const newPassword of ["Abcd 12345", "Mậtkhẩu123", "Đổi mật khẩu1"]) {
+      const res = await changePassword(
+        { currentPassword: password, newPassword, confirmPassword: newPassword },
+        "/auth/change-password/validate",
+      );
+      expectFieldError(res, "newPassword", PASSWORD_RULE_MESSAGE);
+    }
+    const ok = await changePassword(
+      { currentPassword: password, newPassword: "Mậtkhẩu#123", confirmPassword: "Mậtkhẩu#123" },
+      "/auth/change-password/validate",
+    );
+    expect(ok.status).toBe(200);
+  });
+
   test("TC_UC1.3_04: confirmation does not match", async () => {
     const res = await changePassword({
       currentPassword: password,

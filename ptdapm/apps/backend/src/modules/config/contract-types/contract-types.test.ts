@@ -101,6 +101,25 @@ describe("UC 1.22 — status toggle", () => {
     expect(dropdown.body.data.map((o: { value: string }) => o.value)).toContain(id);
   });
 
+  test("Fix: setting the current status again → 400, no audit written", async () => {
+    const id = createdIds[0] as string;
+    const auditCount = async () =>
+      (
+        await db
+          .select()
+          .from(auditLogs)
+          .where(and(eq(auditLogs.entityId, id), eq(auditLogs.action, "UPDATE_STATUS")))
+      ).length;
+    const before = await auditCount();
+    const res = await sendRequest("PATCH", `${basePath}/${id}/status`, {
+      cookies: tccbCookies,
+      body: { status: "active" },
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("Loại hợp đồng đã ở trạng thái này");
+    expect(await auditCount()).toBe(before);
+  });
+
   test("invalid status and non-TCCB roles are rejected", async () => {
     const id = createdIds[0] as string;
     const bad = await sendRequest("PATCH", `${basePath}/${id}/status`, {

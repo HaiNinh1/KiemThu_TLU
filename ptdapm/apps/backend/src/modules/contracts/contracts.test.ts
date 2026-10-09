@@ -849,6 +849,73 @@ describe("UC 1.28 Chấm dứt hợp đồng trước hạn", () => {
   });
 });
 
+describe("Fix: UC 1.25 / 1.28 — new contract after early termination, terminatedOn boundary", () => {
+  const terminatePath = (employeeId: string, contractId: string) =>
+    `${basePath(employeeId)}/${contractId}/terminate`;
+
+  test("Fix: employee whose contract was terminated early can sign a new contract", async () => {
+    const emp = await createEmployee({ contractStatus: "valid" });
+    const contract = await insertContract(emp.id, {
+      effectiveFrom: addDays(today, -100),
+      effectiveTo: addDays(today, 300),
+    });
+    const term = await requestWithCookies("POST", terminatePath(emp.id, contract.id), tccbCookies, {
+      terminatedOn: today,
+      reason: "Chấm dứt theo thỏa thuận",
+    });
+    expect(term.status).toBe(200);
+    expect((await getEmployee(emp.id)).contractStatus).toBe("expired");
+
+    const from = addDays(today, 1);
+    const res = await requestWithCookies(
+      "POST",
+      basePath(emp.id),
+      tccbCookies,
+      contractPayload({
+        contractTypeId: flexibleContractTypeId,
+        effectiveFrom: from,
+        effectiveTo: endOf(from, 12),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe("not_effective");
+  });
+
+  test("Fix: terminated employee with expired contracts still cannot get a new contract", async () => {
+    const emp = await createEmployee({ contractStatus: "expired", workStatus: "terminated" });
+    const res = await requestWithCookies("POST", basePath(emp.id), tccbCookies, contractPayload());
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(CANNOT_CREATE);
+  });
+
+  test("Fix: terminatedOn equal to effectiveTo is rejected, the day before is accepted", async () => {
+    const emp = await createEmployee({ contractStatus: "valid" });
+    const contract = await insertContract(emp.id, {
+      effectiveFrom: addDays(today, -100),
+      effectiveTo: addDays(today, 300),
+    });
+    const onExpiry = await requestWithCookies(
+      "POST",
+      terminatePath(emp.id, contract.id),
+      tccbCookies,
+      { terminatedOn: addDays(today, 300), reason: "x" },
+    );
+    expect(onExpiry.status).toBe(400);
+    expect(onExpiry.body.fields.terminatedOn).toBe(
+      "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn",
+    );
+    expect((await getContract(contract.id)).status).toBe("valid");
+
+    const dayBefore = await requestWithCookies(
+      "POST",
+      terminatePath(emp.id, contract.id),
+      tccbCookies,
+      { terminatedOn: addDays(today, 299), reason: "x" },
+    );
+    expect(dayBefore.status).toBe(200);
+  });
+});
+
 describe("Contract Appendices CRUD", () => {
   const appendixBasePath = () => `${basePath(testEmployeeId)}/${createdContractId}/appendices`;
 

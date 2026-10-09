@@ -822,3 +822,60 @@ describe("UC 1.12 — merge org unit", () => {
     }
   });
 });
+
+describe("Fix: UC 1.10 / 1.12 — leaf target and cyclic hierarchy", () => {
+  test("Fix: dissolve option B to a leaf unit is rejected", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Khoa Fix");
+    await createTestOrgUnit("T_DISSOLVE", "Bộ môn", { parentId: unitId });
+    const leaf = await createTestOrgUnit("T_DISSOLVE", "Nút", { isLeafConfirmed: true });
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${unitId}/dissolve`,
+      decisionBody({ reason: "GIAI_THE", childAction: "reassign", newParentId: leaf }),
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      "Đơn vị quản lý mới là đơn vị nút, không thể nhận đơn vị trực thuộc",
+    );
+    expect((await getUnit(unitId)).status).toBe("active");
+  });
+
+  test("Fix: merge into a leaf unit is rejected", async () => {
+    const source = await createTestOrgUnit("T_MERGE", "Nguồn Fix");
+    const leaf = await createTestOrgUnit("T_MERGE", "Đích nút", { isLeafConfirmed: true });
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${source}/merge`,
+      decisionBody({ reason: "SAP_NHAP", targetOrgUnitId: leaf }),
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(
+      "Đơn vị nhận sáp nhập là đơn vị nút, không thể nhận đơn vị trực thuộc",
+    );
+    expect((await getUnit(source)).status).toBe("active");
+  });
+
+  test("Fix: dissolving a subtree with a parent cycle records the root only once", async () => {
+    const unitId = await createTestOrgUnit("T_DISSOLVE", "Vòng A");
+    const child = await createTestOrgUnit("T_DISSOLVE", "Vòng B", { parentId: unitId });
+    await db.update(orgUnits).set({ parentId: child }).where(eq(orgUnits.id, unitId));
+
+    const res = await adminRequest(
+      "POST",
+      `/api/org-units/${unitId}/dissolve`,
+      decisionBody({ reason: "GIAI_THE", childAction: "dissolve_all" }),
+    );
+    expect(res.status).toBe(200);
+    const events = await db
+      .select({ id: orgUnitStatusEvents.id })
+      .from(orgUnitStatusEvents)
+      .where(
+        and(
+          eq(orgUnitStatusEvents.orgUnitId, unitId),
+          eq(orgUnitStatusEvents.eventType, "DISSOLVE"),
+        ),
+      );
+    expect(events).toHaveLength(1);
+    expect((await getUnit(child)).status).toBe("dissolved");
+  });
+});

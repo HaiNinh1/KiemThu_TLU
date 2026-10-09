@@ -64,24 +64,28 @@ async function ensureEvaluationExists(
 }
 
 /**
- * Check if a decision number already exists within the same year
+ * Check if a decision number already exists for the same employee within the same year
+ * (scoped per employee: a group reward shares one decision number across many people)
+ * @param employeeId - The employee the evaluation belongs to
  * @param decisionNo - The decision number to check
  * @param decisionOn - The decision date (to extract year)
  * @param excludeId - Optional ID to exclude (for update operations)
  * @throws BadRequestError if a duplicate is found
  */
 async function ensureDecisionNoNotDuplicate(
+  employeeId: string,
   decisionNo: string | null | undefined,
   decisionOn: string | null | undefined,
   excludeId?: string,
 ): Promise<void> {
   if (!decisionNo || !decisionOn) return;
 
-  const year = new Date(decisionOn).getFullYear();
+  const year = decisionOn.slice(0, 4);
   const startOfYear = `${year}-01-01`;
   const endOfYear = `${year}-12-31`;
 
   const conditions: SQL[] = [
+    eq(employeeEvaluations.employeeId, employeeId),
     eq(employeeEvaluations.decisionNo, decisionNo),
     sql`${employeeEvaluations.decisionOn} >= ${startOfYear}`,
     sql`${employeeEvaluations.decisionOn} <= ${endOfYear}`,
@@ -152,7 +156,7 @@ export async function create(
 
   const values = toEvaluationColumns(data);
   // Check for duplicate decision number within the same year
-  await ensureDecisionNoNotDuplicate(values.decisionNo, values.decisionOn);
+  await ensureDecisionNoNotDuplicate(employeeId, values.decisionNo, values.decisionOn);
 
   const [created] = await db.transaction(async (tx) => {
     const [row] = await tx
@@ -190,7 +194,12 @@ export async function update(
 
   // Check for duplicate decision number within the same year (excluding current record)
   const values = toEvaluationColumns(data);
-  await ensureDecisionNoNotDuplicate(values.decisionNo, values.decisionOn, evaluationId);
+  await ensureDecisionNoNotDuplicate(
+    employeeId,
+    values.decisionNo,
+    values.decisionOn,
+    evaluationId,
+  );
 
   const [updated] = await db.transaction(async (tx) => {
     const [row] = await tx

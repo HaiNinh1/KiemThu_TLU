@@ -322,6 +322,41 @@ describe("UC 1.5 — Thêm mới tài khoản (POST /api/accounts)", () => {
   });
 });
 
+describe("Fix: UC 1.5 — email is compared case-insensitively", () => {
+  test("Fix: duplicate email with different case → field error, no account created", async () => {
+    const [admin] = await db
+      .select({ email: authUsers.email })
+      .from(authUsers)
+      .where(eq(authUsers.username, "admin"));
+    const emp = await insertEmployee(4);
+    const res = await adminRequest("POST", "/api/accounts", {
+      email: (admin?.email ?? "").toUpperCase(),
+      employeeId: emp.id,
+      roleCode: "EMPLOYEE",
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.fields.email).toBe("Email đã tồn tại");
+    const linked = await db
+      .select({ id: authUsers.id })
+      .from(authUsers)
+      .where(eq(authUsers.employeeId, emp.id));
+    expect(linked).toHaveLength(0);
+  });
+
+  test("Fix: mixed-case new email → account created with lowercased email", async () => {
+    const emp = await insertEmployee(5);
+    const res = await adminRequest("POST", "/api/accounts", {
+      email: `Mixed.Case.${suffix}@Example.COM`,
+      employeeId: emp.id,
+      roleCode: "EMPLOYEE",
+    });
+    expect(res.status).toBe(200);
+    createdAccountIds.push(res.body.data.account.id);
+    expect(res.body.data.account.email).toBe(`mixed.case.${suffix}@example.com`);
+    expect(res.body.data.account.employeeId).toBe(emp.id);
+  });
+});
+
 describe("PUT /api/accounts/:id — Update", () => {
   test("update email succeeds", async () => {
     const accountId = createdAccountIds[0];

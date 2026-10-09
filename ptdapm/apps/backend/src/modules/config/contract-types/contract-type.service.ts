@@ -122,6 +122,7 @@ export async function setStatus(
   actorUserId: string,
 ): Promise<ContractType> {
   const item = await getById(id);
+  if (item.status === status) throw new BadRequestError("Loại hợp đồng đã ở trạng thái này");
 
   return db.transaction(async (tx) => {
     const [updated] = await tx

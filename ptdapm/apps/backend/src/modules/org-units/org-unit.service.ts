@@ -263,7 +263,12 @@ export async function dissolve(id: string, body: unknown, userId?: string) {
 
   const raw = (body ?? {}) as { childAction?: unknown; newParentId?: unknown };
   const allUnits = await db
-    .select({ id: orgUnits.id, parentId: orgUnits.parentId, status: orgUnits.status })
+    .select({
+      id: orgUnits.id,
+      parentId: orgUnits.parentId,
+      status: orgUnits.status,
+      isLeafConfirmed: orgUnits.isLeafConfirmed,
+    })
     .from(orgUnits);
   const activeChildren = allUnits.filter((u) => u.parentId === id && u.status === "active");
 
@@ -342,7 +347,12 @@ export async function merge(id: string, body: unknown, userId?: string) {
   await assertFileExists(data.decisionFileId);
 
   const allUnits = await db
-    .select({ id: orgUnits.id, parentId: orgUnits.parentId, status: orgUnits.status })
+    .select({
+      id: orgUnits.id,
+      parentId: orgUnits.parentId,
+      status: orgUnits.status,
+      isLeafConfirmed: orgUnits.isLeafConfirmed,
+    })
     .from(orgUnits);
   assertValidTargetUnit(allUnits, id, data.targetOrgUnitId, "Đơn vị nhận sáp nhập");
 
@@ -422,7 +432,7 @@ export async function merge(id: string, body: unknown, userId?: string) {
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
-type UnitNode = { id: string; parentId: string | null; status: string };
+type UnitNode = { id: string; parentId: string | null; status: string; isLeafConfirmed?: boolean };
 
 function isActive(units: UnitNode[], id: string) {
   return units.find((u) => u.id === id)?.status === "active";
@@ -434,7 +444,8 @@ function collectDescendantIds(units: UnitNode[], rootId: string): string[] {
   while (queue.length > 0) {
     const current = queue.shift()!;
     for (const u of units) {
-      if (u.parentId === current && !result.includes(u.id)) {
+      // rootId is never its own descendant, even if the data contains a cycle.
+      if (u.parentId === current && u.id !== rootId && !result.includes(u.id)) {
         result.push(u.id);
         queue.push(u.id);
       }
@@ -443,7 +454,10 @@ function collectDescendantIds(units: UnitNode[], rootId: string): string[] {
   return result;
 }
 
-/** Đơn vị đích phải tồn tại, đang hoạt động, khác đơn vị nguồn và không phải đơn vị con cháu. */
+/**
+ * Đơn vị đích phải tồn tại, đang hoạt động, không phải đơn vị nút (nó sẽ nhận đơn vị trực thuộc),
+ * khác đơn vị nguồn và không phải đơn vị con cháu.
+ */
 function assertValidTargetUnit(
   units: UnitNode[],
   sourceId: string,
@@ -453,6 +467,9 @@ function assertValidTargetUnit(
   const target = units.find((u) => u.id === targetId);
   if (!target) throw new BadRequestError(`${label} không tồn tại`);
   if (target.status !== "active") throw new BadRequestError(`${label} không còn hoạt động`);
+  if (target.isLeafConfirmed) {
+    throw new BadRequestError(`${label} là đơn vị nút, không thể nhận đơn vị trực thuộc`);
+  }
   if (targetId === sourceId || collectDescendantIds(units, sourceId).includes(targetId)) {
     throw new BadRequestError(`${label} không được là chính đơn vị này hoặc đơn vị trực thuộc`);
   }

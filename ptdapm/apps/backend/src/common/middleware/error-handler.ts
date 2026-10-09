@@ -44,6 +44,19 @@ function isPostgresError(error: unknown): error is { code: string; detail?: stri
   );
 }
 
+/**
+ * Drizzle wraps driver errors (DrizzleQueryError) and keeps the Postgres error in `.cause`,
+ * so walk the cause chain to find it.
+ */
+function findPostgresError(error: unknown): { code: string; detail?: string } | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current; depth++) {
+    if (isPostgresError(current)) return current;
+    current = typeof current === "object" ? (current as { cause?: unknown }).cause : undefined;
+  }
+  return undefined;
+}
+
 /** Errors thrown by express.json() (body-parser), e.g. invalid JSON. */
 function isBodyParserError(error: unknown): error is { type: string; status: number } {
   return (
@@ -93,14 +106,19 @@ export function errorHandler(error: unknown, _req: Request, res: Response, _next
     }
     return sendToastError(res, error.status, "Dữ liệu gửi lên không hợp lệ");
   }
-  if (isPostgresError(error)) {
-    if (error.code === "23505") {
+  const pgError = findPostgresError(error);
+  if (pgError) {
+    if (pgError.code === "23505") {
       return sendToastError(res, 409, "Dữ liệu đã tồn tại");
     }
-    if (error.code === "23503") {
+    if (pgError.code === "23503") {
+      // INSERT/UPDATE pointing at a missing row: 'Key (...)=(...) is not present in table "..."'.
+      if (pgError.detail?.includes("is not present in table")) {
+        return sendToastError(res, 400, "Dữ liệu tham chiếu không tồn tại");
+      }
       return sendToastError(res, 409, "Không thể xoá vì dữ liệu đang được tham chiếu");
     }
-    if (error.code === "23502") {
+    if (pgError.code === "23502") {
       return sendToastError(res, 400, "Thiếu dữ liệu bắt buộc");
     }
   }

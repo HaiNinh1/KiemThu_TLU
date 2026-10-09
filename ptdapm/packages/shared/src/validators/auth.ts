@@ -30,7 +30,7 @@ export const changePasswordSchema = z
       .string({ error: PASSWORD_RULE_MESSAGE })
       .min(8, PASSWORD_RULE_MESSAGE)
       .max(20, PASSWORD_RULE_MESSAGE)
-      .regex(/[^A-Za-z0-9]/, PASSWORD_RULE_MESSAGE),
+      .regex(/[!-/:-@[-`{-~]/, PASSWORD_RULE_MESSAGE),
     confirmPassword: z.string({ error: PASSWORD_CONFIRM_MISMATCH_MESSAGE }),
   })
   .superRefine((data, ctx) => {

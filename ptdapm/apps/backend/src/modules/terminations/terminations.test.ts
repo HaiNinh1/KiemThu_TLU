@@ -203,6 +203,15 @@ describe("UC 1.33 — POST /api/employees/:id/terminate", () => {
     expect(after.currentOrgUnitId).toBeNull();
   });
 
+  test("Fix: employee who never had a contract keeps contractStatus 'none'", async () => {
+    const emp = await createEmployee({ contractStatus: "none" });
+    const res = await terminate(emp.id, { terminatedOn: "2026-09-30", reason: "Nghỉ việc" });
+    expect(res.status).toBe(200);
+    const after = await reload(emp.id);
+    expect(after.workStatus).toBe("terminated");
+    expect(after.contractStatus).toBe("none");
+  });
+
   test("TC_UC1.33_04 (1): already terminated → E1 message", async () => {
     const emp = await createEmployee({ workStatus: "terminated", currentOrgUnitId: null });
     const res = await terminate(emp.id, { terminatedOn: "2026-09-30", reason: "Nghỉ việc" });

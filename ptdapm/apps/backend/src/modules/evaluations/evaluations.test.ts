@@ -162,3 +162,67 @@ describe("UC 1.40 — POST /api/employees/:id/evaluations", () => {
     expect(tckt.status).toBe(403);
   });
 });
+
+describe("Fix: UC 1.40 — decision number per year, unknown employee", () => {
+  test("Fix: duplicate decision number in the same year → 400; other year accepted", async () => {
+    const decisionNo = `FIX/QĐ-${suffix}`;
+    const first = await post(working.id, { ...reward, decisionNo, decisionOn: "2026-01-01" });
+    expect(first.status).toBe(200);
+
+    const dup = await post(working.id, { ...reward, decisionNo, decisionOn: "2026-12-31" });
+    expect(dup.status).toBe(400);
+    expect(dup.body.error).toBe(
+      `Số quyết định "${decisionNo}" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.`,
+    );
+
+    const otherYear = await post(working.id, { ...reward, decisionNo, decisionOn: "2025-12-31" });
+    expect(otherYear.status).toBe(200);
+  });
+
+  test("Fix: group reward — same decision number, same year for two employees → both accepted", async () => {
+    const [colleague] = await db
+      .insert(employees)
+      .values({
+        staffCode: `EVG${suffix}`,
+        fullName: "Evaluation G",
+        dob: "1990-01-01",
+        gender: "NAM",
+        nationalId: `73${suffix}00`,
+        address: "175 Tây Sơn",
+        email: `eval.G.${suffix}@example.com`,
+        phone: "0901234567",
+        workStatus: "working",
+      })
+      .returning({ id: employees.id });
+    try {
+      const decisionNo = `GROUP/QĐ-${suffix}`;
+      const a = await post(working.id, { ...reward, decisionNo, decisionOn: "2026-05-19" });
+      expect(a.status).toBe(200);
+      const b = await post(colleague!.id, { ...reward, decisionNo, decisionOn: "2026-05-19" });
+      expect(b.status).toBe(200);
+
+      const again = await post(working.id, { ...reward, decisionNo, decisionOn: "2026-06-01" });
+      expect(again.status).toBe(400);
+    } finally {
+      const evals = await db
+        .select({ id: employeeEvaluations.id })
+        .from(employeeEvaluations)
+        .where(eq(employeeEvaluations.employeeId, colleague!.id));
+      if (evals.length > 0) {
+        await db.delete(auditLogs).where(
+          inArray(
+            auditLogs.entityId,
+            evals.map((e) => e.id),
+          ),
+        );
+      }
+      await db.delete(employees).where(eq(employees.id, colleague!.id));
+    }
+  });
+
+  test("Fix: POST for a non-existent employee id → 404", async () => {
+    const res = await post("00000000-0000-4000-8000-000000000000", reward);
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe("Không tìm thấy nhân sự");
+  });
+});

@@ -84,6 +84,7 @@ async function ensureContractNoUnique(contractNo: string, exceptId?: string): Pr
 
 /**
  * UC 1.25 step 4: the employee must exist and have contract status "none", "renewal_wait",
+ * "expired" while not terminated (e.g. after an early termination, UC 1.28),
  * or "valid" with the remaining days of the current contract ≤ its type's renewal grace days.
  */
 async function assertEmployeeEligible(employeeId: string, today: string) {
@@ -93,6 +94,7 @@ async function assertEmployeeEligible(employeeId: string, today: string) {
       staffCode: employees.staffCode,
       fullName: employees.fullName,
       contractStatus: employees.contractStatus,
+      workStatus: employees.workStatus,
     })
     .from(employees)
     .where(eq(employees.id, employeeId))
@@ -100,6 +102,10 @@ async function assertEmployeeEligible(employeeId: string, today: string) {
   if (!employee) throw new BadRequestError(CANNOT_CREATE_MESSAGE);
 
   if (employee.contractStatus === "none" || employee.contractStatus === "renewal_wait") {
+    return employee;
+  }
+
+  if (employee.contractStatus === "expired" && employee.workStatus !== "terminated") {
     return employee;
   }
 
@@ -375,8 +381,9 @@ export async function terminate(
   const current = await getByIdForEmployee(employeeId, id);
   if (current.status !== "valid") throw new BadRequestError(TERMINATE_VALID_ONLY_MESSAGE);
 
-  if (data.terminatedOn < current.effectiveFrom || data.terminatedOn > current.effectiveTo) {
-    const message = "Ngày chấm dứt phải nằm trong thời hạn hợp đồng";
+  // "Trước hạn": effectiveFrom ≤ terminatedOn < effectiveTo.
+  if (data.terminatedOn < current.effectiveFrom || data.terminatedOn >= current.effectiveTo) {
+    const message = "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn";
     throw new FieldValidationError({ terminatedOn: message }, message);
   }
 

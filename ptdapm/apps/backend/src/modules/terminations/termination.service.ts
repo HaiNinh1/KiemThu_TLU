@@ -10,6 +10,7 @@ import {
 } from "../../db/schema";
 import { auditLogs } from "../../db/schema/audit";
 import { authUsers, session as sessionTable } from "../../db/schema/auth";
+import { recomputeEmployeeContractStatus } from "../contracts/contract-status";
 import { EMPLOYEE_NOT_FOUND_MESSAGE } from "../employees/employee-access";
 
 export const ALREADY_TERMINATED_MESSAGE = "Nhân sự này đã được đánh dấu thôi việc trước đó.";
@@ -114,7 +115,6 @@ export async function terminate(employeeId: string, data: CreateTerminationInput
       .update(employees)
       .set({
         workStatus: "terminated",
-        contractStatus: "expired",
         currentOrgUnitId: null,
         currentPositionTitle: null,
         terminatedOn: data.terminatedOn,
@@ -137,6 +137,8 @@ export async function terminate(employeeId: string, data: CreateTerminationInput
           sql`${employmentContracts.status} not in ${FINAL_CONTRACT_STATUSES}`,
         ),
       );
+    // "expired" when the employee had contracts, "none" when they never had one.
+    await recomputeEmployeeContractStatus(tx, employeeId);
 
     // Only non-manager assignments can be open here (managers are blocked above).
     await tx
