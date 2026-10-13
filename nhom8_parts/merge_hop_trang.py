@@ -8,7 +8,8 @@ Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow
   và quy ước hộp trắng chèn trước "II. ĐẶC TẢ CA SỬ DỤNG".
 - Heading: La Mã → H1, phân hệ (… (UC …)) → H2, "1.N. Use Case" → H3,
   "BẢNG CA KIỂM THỬ HỘP ĐEN…", "KIỂM THỬ HỘP TRẮNG…" → H4 (mục a), b)… giữ nguyên).
-- Mọi section: A4 dọc; ảnh co về bề rộng vùng in; cột bảng chia theo nội dung, không tách từ.
+- Mọi section: A4 dọc; ảnh co về bề rộng vùng in; cột bảng chia theo nội dung, không tách từ;
+  comment đánh số trong khối mã nằm cùng dòng với lệnh.
 """
 import copy
 import os
@@ -334,6 +335,97 @@ def fit_tables(root):
                 el.set(qn('w:type'), 'fixed')
 
 
+CODE_PT = (11, 8)                              # cỡ chữ khối mã: mặc định (Source Code) và nhỏ nhất
+CONSOLAS_EM = 1126 / 2048                      # bề rộng một ký tự Consolas / cỡ chữ
+
+
+def code_lines(p):
+    """Các dòng của khối mã: mỗi dòng là danh sách (run, w:t)."""
+    lines, cur = [], []
+    for r in p.iter(qn('w:r')):
+        for el in r:
+            if el.tag == qn('w:br'):
+                lines.append(cur)
+                cur = []
+            elif el.tag == qn('w:t'):
+                cur.append((r, el))
+    return lines + [cur]
+
+
+def split_long_line(ts, cpl, label_len):
+    """Ngắt một dòng mã quá dài ở chỗ hợp lý (trước '.method(', 'return', '||'/'&&'; sau ', ', '. ', '{ ');
+    phần sau xuống dòng, thụt thêm 4 cách."""
+    code = ''.join(t.text or '' for _, t in ts)
+    indent = len(code) - len(code.lstrip()) + 4
+    cuts = [m.start() for m in re.finditer(r'(?<=\))\.\w+\(|(?<=, |\. |\{ )\S| (?:\|\||&&) |(?<=\) )return ', code)]
+    ok = [i for i in cuts if len(code[:i].rstrip()) <= cpl and indent + len(code[i:].strip()) + label_len <= cpl]
+    if not ok:
+        return
+    i = min(ok, key=lambda i: max(len(code[:i]), indent + len(code) - i))  # hai nửa cân nhất
+    pos = 0
+    for r, t in ts:
+        txt = t.text or ''
+        if pos <= i < pos + len(txt):
+            k = i - pos
+            t.text = txt[:k].rstrip()
+            new = copy.deepcopy(r)
+            for el in list(new):
+                if el.tag in (qn('w:t'), qn('w:br')):
+                    new.remove(el)
+            nt = new.makeelement(qn('w:t'), {'{http://www.w3.org/XML/1998/namespace}space': 'preserve'})
+            nt.text = ' ' * indent + txt[k:].lstrip()
+            new.append(nt)
+            br = r.makeelement(qn('w:r'), {})
+            br.append(br.makeelement(qn('w:br'), {}))
+            r.addnext(br)
+            br.addnext(new)
+            return
+        pos += len(txt)
+
+
+def fit_code(root):
+    """Khối mã: comment đánh số (// N) nằm cùng dòng với lệnh, căn ngay sau dòng lệnh dài nhất;
+    giảm cỡ chữ (tối thiểu 8pt) cho khối có dòng dài để không phải xuống dòng."""
+    for p in root.iter(qn('w:p')):
+        if style(p) != 'SourceCode':
+            continue
+        min_cpl = int(TEXT_W / (CONSOLAS_EM * CODE_PT[1] * 20))
+        for ts in code_lines(p):  # dòng không vừa cả ở cỡ nhỏ nhất → tự ngắt thay vì để Word gãy
+            if len(''.join(t.text or '' for _, t in ts)) > min_cpl:
+                label = ts[-1][1].text.strip() if ts and (ts[-1][1].text or '').strip().startswith('//') else ''
+                split_long_line(ts[:-1] if label else ts, min_cpl, len(label) + 2 if label else 0)
+        lines = code_lines(p)
+        rows = []  # (đoạn mã, phần tử comment hoặc None)
+        for ts in lines:
+            ts = [x for x in ts if x[1].text]
+            label = None
+            if ts:
+                rs = ts[-1][0].find(qn('w:rPr') + '/' + qn('w:rStyle'))
+                if rs is not None and rs.get(qn('w:val')) == 'CommentTok' and ts[-1][1].text.strip().startswith('//'):
+                    label = ts.pop()[1]
+                    for _, t in reversed(ts):  # bỏ khoảng trắng đệm trước comment
+                        t.text = t.text.rstrip()
+                        if t.text:
+                            break
+            code = ''.join(t.text for _, t in ts)
+            rows.append((code, label))
+        need = max(len(c) + (len(l.text.strip()) + 2 if l is not None else 0) for c, l in rows)
+        pt = CODE_PT[0]
+        while pt > CODE_PT[1] and TEXT_W / (CONSOLAS_EM * pt * 20) < need:
+            pt -= 0.5
+        cpl = int(TEXT_W / (CONSOLAS_EM * pt * 20))
+        labeled = [(c, l) for c, l in rows if l is not None]
+        if not labeled:
+            continue
+        col = min(max(len(c) for c, _ in labeled) + 2, cpl - max(len(l.text.strip()) for _, l in labeled))
+        for c, l in labeled:
+            l.text = ' ' * max(col - len(c), 2) + l.text.strip()
+            l.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+        if pt < CODE_PT[0]:
+            for r in p.iter(qn('w:r')):
+                set_sz(r, pt)
+
+
 def fit_images(root):
     wp = '{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}'
     a = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
@@ -375,6 +467,7 @@ def main():
     restyle(root.body)
     a4_portrait(root)
     fit_tables(root)
+    fit_code(root)
     fit_images(root)
 
     settings = composer.doc.settings.element
