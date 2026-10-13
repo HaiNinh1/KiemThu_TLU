@@ -4,7 +4,7 @@
 
 **Kiểm thử hộp trắng (White-box testing)**
 
-*Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case: đánh số câu lệnh, vẽ CFG, tính V(G), chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp); hàm có vòng lặp được kiểm thử thêm 7 trường hợp số lần lặp.
+*Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case: đánh số câu lệnh, vẽ CFG, chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp); hàm có vòng lặp được kiểm thử thêm 7 trường hợp số lần lặp.
 *Quy ước:* mỗi truy vấn CSDL / `await` là 1 câu lệnh; kiểm tra Zod trong service là 1 điểm quyết định; hàm phụ chỉ gồm `if … throw` được vẽ thành 1 đỉnh quyết định (Đ = ném lỗi).
 *Dữ liệu chung:* bộ quyết định mẫu **D** = `{ effectiveOn: "2026-06-01", decisionNo: "QD-01/2026", decisionOn: "2026-05-20", decisionFileId: <id file "QD_2026.pdf"> }`; ngày hiện tại `2026-10-09`.
 
@@ -76,13 +76,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2 (Đ), 1→7 (S), 2→end (Đ), 2→3 (S), 3→4 (Đ), 3→5 (S), 4→end, 5→6 (Đ), 5→7 (S), 6→end, 7→8, 8→9 (Đ), 8→10 (S), 9→end, 10→11, 11→12 (Đ), 11→13,14,15 (S), 12→end, 13,14,15→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 13 đỉnh (`1, 2, …, 12, 13-15`) + end = **14**; E = **19** (bỏ `start→1`).
-- Cách 1: `V(G) = E − N + 2 = 19 − 14 + 2 = 7`.
-- Cách 2: điểm quyết định {1, 2, 3, 5, 8, 11} = 6 ⇒ `V(G) = P + 1 = 6 + 1 = 7` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 Đường gốc P1 (tạo đơn vị con hợp lệ) đi qua nhiều quyết định nhất; P2 lật 1; P3–P5 lật 2, 3, 5 từ P1; P6, P7 lật 8, 11 từ P2:
 
@@ -94,7 +88,7 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→7 (S), 2→end (Đ), 2→3 (S), 3
 6. **P6:** 1, 7, 8, 9 *(lật 8)*
 7. **P7:** 1, 7, 8, 10, 11, 12 *(lật 11)*
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -105,7 +99,7 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→7 (S), 2→end (Đ), 2→3 (S), 3
 | 8 | `existing.length > 0` (trùng mã đơn vị) | WB_UC1.8_06 | WB_UC1.8_01 |
 | 11 | `!campus` (chưa có cơ sở nào) | WB_UC1.8_07 | WB_UC1.8_01 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 |---|---|---|---|---|---|
@@ -116,7 +110,7 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→7 (S), 2→end (Đ), 2→3 (S), 3
 | **WB_UC1.8_05** | P5 | `{ parentId: <id Phòng thí nghiệm Phần mềm>, unitCode: "NHOM-PM", unitName: "Nhóm Kiểm thử", unitType: "PHONG" }`<br>Tiền đề: "Phòng thí nghiệm Phần mềm" đang hoạt động, `isLeafConfirmed = true` | 400 "Đơn vị này đã được đánh dấu là đơn vị nút, không thể thêm đơn vị con." | Đúng như mong đợi | Đạt |
 | **WB_UC1.8_06** | P6 | `{ unitCode: "CNTT", unitName: "Khoa CNTT 2", unitType: "KHOA" }`<br>Tiền đề: đã có đơn vị mã `CNTT` | 409 "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | Đúng như mong đợi | Đạt |
 | **WB_UC1.8_07** | P7 | `{ unitCode: "TRUONG", unitName: "Trường Đại học Thủy Lợi", unitType: "HOI_DONG" }`<br>Tiền đề: CSDL mới, bảng `campuses` rỗng (nên bảng `org_units` cũng rỗng) | 400 "Không tìm thấy cơ sở — vui lòng kiểm tra dữ liệu hệ thống" | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: 7 ca đi qua 15/15 câu lệnh ⇒ **C1 = 15/15 = 100%**.
 - C2: 6 điểm quyết định × 2 = 12 nhánh, phủ đủ 12 (bảng e) ⇒ **C2 = 12/12 = 100%**.
@@ -170,7 +164,7 @@ export async function dissolve(id: string, body: unknown, userId?: string) {
 }
 ```
 
-*Ghi chú:* câu 16 là phép gán, không rẽ nhánh; `assertValidTargetUnit` và `collectDescendantIds` được phân tích riêng ở mục h) và i).
+*Ghi chú:* câu 16 là phép gán, không rẽ nhánh; `assertValidTargetUnit` và `collectDescendantIds` được phân tích riêng ở mục g) và h).
 
 **b) Đồ thị dòng điều khiển (CFG)**
 
@@ -215,13 +209,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→end (Đ), 1→2 (S), 2→3 (Đ), 2→4,5,6 (S), 3→end, 4,5,6→7, 7→8 (Đ), 7→14 (S), 8→9 (Đ), 8→10 (S), 9→end, 10→11 (Đ), 10→14 (S), 11→12 (Đ), 11→13 (S), 12→end, 13→end (Đ), 13→14 (S), 14→end (Đ), 14→15 (S), 15→end (Đ), 15→16 (S), 16→17, 17→18 (Đ), 17→19 (S), 18→20, 19→20, 20→end (Đ), 20→21 (S), 21→22, 22→23 (Đ), 22→24-28 (S), 23→24-28, 24-28→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 22 đỉnh (`1, 2, 3, 4-6, 7, 8, …, 23, 24-28`) + end = **23**; E = **34** (bỏ `start→1`).
-- Cách 1: `V(G) = E − N + 2 = 34 − 23 + 2 = 13`.
-- Cách 2: điểm quyết định {1, 2, 7, 8, 10, 11, 13, 14, 15, 17, 20, 22} = 12 ⇒ `V(G) = 12 + 1 = 13` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 Quyết định 17, 22 phụ thuộc vào 7, 10 nên chỉ có 3 kiểu đường thành công: **A** (không có con), **B** (`dissolve_all`), **C** (`reassign`). 13 đường dưới đây đều thực thi được và độc lập tuyến tính:
 
@@ -239,7 +227,7 @@ Quyết định 17, 22 phụ thuộc vào 7, 10 nên chỉ có 3 kiểu đườn
 12. **P12:** 1, 2, 4-6, 7, 8, 10, 14 → end *(lật 14, trên P2)*
 13. **P13:** 1, 2, 4-6, 7, 8, 10, 11, 13, 14, 15, 16, 17, 19, 20 → end *(lật 20, trên P1)*
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -265,7 +253,7 @@ Quyết định 17, 22 phụ thuộc vào 7, 10 nên chỉ có 3 kiểu đườn
 | 22 | c: `activeChildren.length > 0` | WB_UC1.10_01, WB_UC1.10_02 | WB_UC1.10_03 |
 | 22 | d: `data.childAction === "reassign"` (chỉ xét khi c Đ) | WB_UC1.10_01 | WB_UC1.10_02 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 |---|---|---|---|---|---|
@@ -283,12 +271,12 @@ Quyết định 17, 22 phụ thuộc vào 7, 10 nên chỉ có 3 kiểu đườn
 | **WB_UC1.10_12** | P12 | `id` = "Khoa Môi trường" (có con); body = D + `{ childAction: "dissolve_all" }` (thiếu `reason`) | 400 "Dữ liệu không hợp lệ", `fields.reason` = "Vui lòng chọn lý do giải thể" | Đúng như mong đợi | Đạt |
 | **WB_UC1.10_13** | P13 | `id` = "Khoa Môi trường" (có con); body = D + `{ reason: "KHAC", childAction: "reassign", newParentId: <id Khoa Kỹ thuật tài nguyên nước> }`<br>Tiền đề: Khoa Môi trường có nhân sự giữ "Trưởng khoa" | 400 "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể."; các bộ môn **không** bị chuyển sang đơn vị mới (giao dịch chưa bắt đầu) | Đúng như mong đợi | Đạt |
 | **WB_UC1.10_14** | P8 *(ca bổ sung: 13 Đ vì đích là đơn vị nút)* | `id` = "Khoa Môi trường" (con "Bộ môn Kỹ thuật môi trường"); body = D + `{ reason: "KHAC", childAction: "reassign", newParentId: <id Phòng thí nghiệm Phần mềm> }`<br>Tiền đề: "Phòng thí nghiệm Phần mềm" đang hoạt động, `isLeafConfirmed = true` | 400 "Đơn vị quản lý mới là đơn vị nút, không thể nhận đơn vị trực thuộc"; đơn vị vẫn `active`, bộ môn vẫn thuộc Khoa Môi trường | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: 14 ca đi qua 28/28 câu lệnh ⇒ **C1 = 28/28 = 100%**.
 - C2: 12 điểm quyết định × 2 = 24 nhánh, phủ đủ 24 ⇒ **C2 = 24/24 = 100%**. C3: 4 điều kiện con × 2 = 8 giá trị ⇒ **C3 = 8/8 = 100%**.
 
-**h) Hàm phụ `assertValidTargetUnit()` (dòng 461–476)**
+**g) Hàm phụ `assertValidTargetUnit()` (dòng 461–476)**
 
 ```ts
 function assertValidTargetUnit(units: UnitNode[], sourceId: string, targetId: string, label: string) {
@@ -322,8 +310,8 @@ flowchart TD
     n9 --> E
 ```
 
-Danh sách cạnh (CFG C1/C2): `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→8 (S), 7→end, 8→9 (Đ), 8→end (S), 9→end`. N = 10 (`1, …, 9` + end), E = 13 (bỏ `start→1`) ⇒ `V(G) = 13 − 10 + 2 = 5` = 4 điểm quyết định {2, 4, 6, 8} + 1 ✓.
-CFG cho C3: tách 8 thành `8a: targetId === sourceId` và `8b: descendants.includes(targetId)`; cạnh `8a→9 (Đ), 8a→8b (S), 8b→9 (Đ), 8b→end (S)` ⇒ N = 11, E = 15, V(G) = 6. Sáu đường của CFG C3 (gọi qua `POST /api/org-units/:id/merge` với body Dm):
+Danh sách cạnh (CFG C1/C2): `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→8 (S), 7→end, 8→9 (Đ), 8→end (S), 9→end`.
+CFG cho C3: tách 8 thành `8a: targetId === sourceId` và `8b: descendants.includes(targetId)`; cạnh `8a→9 (Đ), 8a→8b (S), 8b→9 (Đ), 8b→end (S)` Sáu đường của CFG C3 (gọi qua `POST /api/org-units/:id/merge` với body Dm):
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 |---|---|---|---|---|---|
@@ -335,7 +323,7 @@ CFG cho C3: tách 8 thành `8a: targetId === sourceId` và `8b: descendants.incl
 | **WB_AVT_06** | 1, 2, 4, 6, 8a, 8b → end | `sourceId` = "Phòng Thiết bị", `targetId` = "Phòng Hành chính" (đang hoạt động, không phải đơn vị nút, không là con cháu) | Không ném lỗi | Đúng như mong đợi | Đạt |
 C1 = 9/9, C2 = 8/8, C3 = 4/4 (8a Đ/S, 8b Đ/S) ⇒ đều **100%**.
 
-**i) Kiểm thử vòng lặp – hàm phụ `collectDescendantIds()` (dòng 441–455)**
+**h) Kiểm thử vòng lặp – hàm phụ `collectDescendantIds()` (dòng 441–455)**
 
 ```ts
 function collectDescendantIds(units: UnitNode[], rootId: string): string[] {
@@ -369,7 +357,7 @@ flowchart TD
     n9 --> E(((end)))
 ```
 
-Danh sách cạnh: `start→1,2, 1,2→3, 3→4 (Đ), 3→9 (S), 4→5, 5→6 (Đ), 5→3 (S), 6→7,8 (Đ), 6→5 (S), 7,8→5, 9→end`. N = 8, E = 10 ⇒ `V(G) = 10 − 8 + 2 = 4` = 3 + 1 ✓. Đường cơ sở `1,2, 3, 9` **không thực thi được** (hàng đợi khởi tạo `[rootId]` nên vòng `while` luôn chạy ≥ 1 lần, giống `do…while`); số lần lặp `while` luôn bằng 1 + số phần tử được đẩy vào hàng đợi, nên tập đường thực thi được chỉ có hạng 3. Ba đường còn lại được phủ bởi `tcl1`, `tcl2` dưới đây.
+Danh sách cạnh: `start→1,2, 1,2→3, 3→4 (Đ), 3→9 (S), 4→5, 5→6 (Đ), 5→3 (S), 6→7,8 (Đ), 6→5 (S), 7,8→5, 9→end`. Đường `1,2, 3, 9` **không thực thi được** (hàng đợi khởi tạo `[rootId]` nên vòng `while` luôn chạy ≥ 1 lần, giống `do…while`); số lần lặp `while` luôn bằng 1 + số phần tử được đẩy vào hàng đợi, nên tập đường thực thi được chỉ có hạng 3. Ba đường còn lại được phủ bởi `tcl1`, `tcl2` dưới đây.
 
 *C3 cho đỉnh 6* (đánh giá tắt):
 
@@ -397,7 +385,7 @@ Danh sách cạnh: `start→1,2, 1,2→3, 3→4 (Đ), 3→9 (S), 4→5, 5→6 (�
 
 ### KIỂM THỬ HỘP TRẮNG - USE CASE 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử:* `apps/backend/src/modules/org-units/org-unit.service.ts` – hàm `merge()` (dòng 342–431), dùng chung các hàm phụ `getById`, `assertFileExists`, `assertValidTargetUnit` (phân tích ở UC 1.10 mục h), `assertNoManagers`; được gọi bởi `POST /api/org-units/:id/merge`
+*Đơn vị kiểm thử:* `apps/backend/src/modules/org-units/org-unit.service.ts` – hàm `merge()` (dòng 342–431), dùng chung các hàm phụ `getById`, `assertFileExists`, `assertValidTargetUnit` (phân tích ở UC 1.10 mục g), `assertNoManagers`; được gọi bởi `POST /api/org-units/:id/merge`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -466,13 +454,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→end (Đ), 1→2 (S), 2→3 (Đ), 2→4 (S), 3→end, 4→end (Đ), 4→5 (S), 5→end (Đ), 5→6 (S), 6→7, 7→end (Đ), 7→8 (S), 8→end (Đ), 8→9-12 (S), 9-12→13, 13→14,15 (Đ), 13→16-19 (S), 14,15→13, 16-19→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 12 đỉnh (`1, 2, 3, 4, 5, 6, 7, 8, 9-12, 13, 14-15, 16-19`) + end = **13**; E = **19** (bỏ `start→1`).
-- Cách 1: `V(G) = E − N + 2 = 19 − 13 + 2 = 8`.
-- Cách 2: điểm quyết định {1, 2, 4, 5, 7, 8, 13} = 7 ⇒ `V(G) = 7 + 1 = 8` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 1. **P1:** 1, 2, 4, 5, 6, 7, 8, 9-12, 13, 14-15, 13, 16-19 *(gốc: vòng lặp chạy 1 lần)*
 2. **P2:** 1, 2, 4, 5, 6, 7, 8, 9-12, 13, 16-19 *(lật 13 ở lần xét đầu: vòng lặp 0 lần)*
@@ -483,7 +465,7 @@ Danh sách cạnh: `start→1, 1→end (Đ), 1→2 (S), 2→3 (Đ), 2→4 (S), 3
 7. **P7:** 1, 2, 4, 5, 6, 7 → end *(lật 7)*
 8. **P8:** 1, 2, 4, 5, 6, 7, 8 → end *(lật 8)*
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -495,7 +477,7 @@ Danh sách cạnh: `start→1, 1→end (Đ), 1→2 (S), 2→3 (Đ), 2→4 (S), 3
 | 8 | `assertNoManagers([id], ...)` ném lỗi | WB_UC1.12_08 | WB_UC1.12_01 |
 | 13 | còn phần tử `assignment` trong `openAssignments` | WB_UC1.12_01 | WB_UC1.12_01, WB_UC1.12_02 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 Body hợp lệ **Dm** = D + `{ reason: "SAP_NHAP", targetOrgUnitId: <id Phòng Hành chính> }`.
 
@@ -510,12 +492,12 @@ Body hợp lệ **Dm** = D + `{ reason: "SAP_NHAP", targetOrgUnitId: <id Phòng 
 | **WB_UC1.12_07** | P7 | `id` = "Phòng Thiết bị"; body = Dm với `targetOrgUnitId` = id "Phòng Thiết bị" (lần 2: id "Tổ Kỹ thuật thiết bị") | 400 "Đơn vị nhận sáp nhập không được là chính đơn vị này hoặc đơn vị trực thuộc" | Đúng như mong đợi | Đạt |
 | **WB_UC1.12_08** | P8 | `id` = "Phòng Đào tạo"; body = Dm<br>Tiền đề: `CB2026012` giữ "Trưởng phòng" tại Phòng Đào tạo | 400 "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện sáp nhập."; đơn vị vẫn `active` | Đúng như mong đợi | Đạt |
 | **WB_UC1.12_09** | P7 *(ca bổ sung: 7 Đ vì đích là đơn vị nút)* | `id` = "Phòng Thiết bị" (con "Tổ Kỹ thuật thiết bị"); body = Dm với `targetOrgUnitId` = id "Phòng thí nghiệm Phần mềm"<br>Tiền đề: "Phòng thí nghiệm Phần mềm" đang hoạt động, `isLeafConfirmed = true` | 400 "Đơn vị nhận sáp nhập là đơn vị nút, không thể nhận đơn vị trực thuộc"; đơn vị vẫn `active`, tổ vẫn thuộc Phòng Thiết bị | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: 9 ca đi qua 19/19 câu lệnh ⇒ **C1 = 19/19 = 100%**.
 - C2: 7 điểm quyết định × 2 = 14 nhánh, phủ đủ 14 ⇒ **C2 = 14/14 = 100%**.
 
-**h) Kiểm thử vòng lặp (`for` ở câu 13)**
+**g) Kiểm thử vòng lặp (`for` ở câu 13)**
 
 Số lần lặp = số bổ nhiệm `APPOINT` đang mở của đơn vị nguồn. Mã không giới hạn số lần lặp; **giả thiết** dữ liệu mẫu "Phòng Thiết bị" có tối đa **n = 6** bổ nhiệm mở. Nhân sự dùng chức vụ không quản lý ("Chuyên viên", "Kỹ thuật viên", "Nhân viên") để đi qua câu 8. Body = Dm.
 
@@ -625,13 +607,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→6 (S), 5→end, 6→end (Đ), 6→7 (S), 7→end (Đ), 7→8 (S), 8→9 (Đ), 8→10 (S), 9→end, 10→11 (Đ), 10→12 (S), 11→end, 12→13, 13→14 (Đ), 13→15 (S), 14→end, 15→16 (Đ), 15→18 (S), 16→17 (Đ), 16→20 (S), 17→end, 18→19 (Đ), 18→20 (S), 19→end, 20→21 (Đ), 20→22 (S), 21→23, 22→23, 23→24 (Đ), 23→25-27 (S), 24→25-27, 25-27→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 25 đỉnh (`1, 2, …, 24, 25-27`) + end = **26**; E = **37** (bỏ `start→1`).
-- Cách 1: `V(G) = E − N + 2 = 37 − 26 + 2 = 13`.
-- Cách 2: điểm quyết định {2, 4, 6, 7, 8, 10, 13, 15, 16, 18, 20, 23} = 12 ⇒ `V(G) = 12 + 1 = 13` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 Quyết định 23 kiểm tra **cùng điều kiện** với 15 (`data.sourceOrgUnitId`) nên đường thứ 13 (lật riêng 23) **không thực thi được**:
 
@@ -649,7 +625,7 @@ Quyết định 23 kiểm tra **cùng điều kiện** với 15 (`data.sourceOrg
 12. **P12:** 1, 2, 4, 6, 7, 8, 10, 12, 13, 15, 16, 20, 22, 23, 24, 25-27 *(lật 20)*
 13. **P13:** 1, 2, 4, 6, 7, 8, 10, 12, 13, 15, 16, 20, 21, 23, 25-27 *(lật 23) — **không thực thi được***
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -675,7 +651,7 @@ Quyết định 23 kiểm tra **cùng điều kiện** với 15 (`data.sourceOrg
 | 20 | c: `data.positionTitle` (có giá trị) | WB_UC1.38_01, WB_UC1.38_02 | WB_UC1.38_12 |
 | 20 | d: `data.positionTitle !== "Không chức vụ"` (chỉ xét khi c Đ) | WB_UC1.38_01 | WB_UC1.38_02 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 Đơn vị đích mặc định: "Khoa Công nghệ thông tin" (CNTT, đang hoạt động). Ngày hiện tại `2026-10-09`.
 
@@ -695,7 +671,7 @@ Quyết định 23 kiểm tra **cùng điều kiện** với 15 (`data.sourceOrg
 | **WB_UC1.38_12** | P12 | Như WB_UC1.38_01 nhưng **không gửi** `positionTitle` | 200; bổ nhiệm mới `positionTitle = null`; bổ nhiệm cũ được đóng; nhân sự `currentPositionTitle = null`, `working` | Đúng như mong đợi | Đạt |
 | **WB_UC1.38_13** | P13 | — | — | — | **Không thực thi được** (15 Đ và 23 S mâu thuẫn) |
 | **WB_UC1.38_14** | 1, 2, 4, 6, 7, 8, 10, 12, 13, 15, 18, 19 *(ca bổ sung cho C3)* | `orgUnitId` = CNTT; `{ employeeId: <CB2026010>, startedOn: "2026-10-09" }`<br>Tiền đề (sửa CSDL trực tiếp): `CB2026010` `workStatus = "pending"` nhưng vẫn còn bổ nhiệm mở tại Khoa Kinh tế | 400 "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" (a S, b Đ) | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: WB_UC1.38_01…12 đi qua 27/27 câu lệnh ⇒ **C1 = 27/27 = 100%**.
 - C2: 12 điểm quyết định × 2 = 24 nhánh, phủ đủ 24 ⇒ **C2 = 24/24 = 100%**. C3: 4 điều kiện con × 2 = 8 giá trị, cần thêm WB_UC1.38_14 ⇒ **C3 = 8/8 = 100%**.
@@ -770,13 +746,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→6 (S), 5→end, 6→7, 7→8 (Đ), 7→9 (S), 8→end, 9→10 (Đ), 9→11-14 (S), 10→end, 11-14→15, 15→16 (Đ), 15→17 (S), 16→18, 17→18, 18→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 15 đỉnh (`1, …, 10, 11-14, 15, 16, 17, 18`) + end = **16**; E = **20** (bỏ `start→1`).
-- Cách 1: `V(G) = E − N + 2 = 20 − 16 + 2 = 6`.
-- Cách 2: điểm quyết định {2, 4, 7, 9, 15} = 5 ⇒ `V(G) = 5 + 1 = 6` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 1. **P1:** 1, 2, 4, 6, 7, 9, 11-14, 15, 17, 18 *(gốc: bãi nhiệm, không còn bổ nhiệm khác)*
 2. **P2:** 1, 2, 4, 6, 7, 9, 11-14, 15, 16, 18 *(lật 15)*
@@ -785,7 +755,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ)
 5. **P5:** 1, 2, 4, 6, 7, 8 *(lật 7)*
 6. **P6:** 1, 2, 4, 6, 7, 9, 10 *(lật 9)*
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -802,7 +772,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ)
 | 7 | a: `!assignment` | WB_UC1.39_05 | WB_UC1.39_01, WB_UC1.39_07 |
 | 7 | b: `assignment.eventType !== "APPOINT"` (chỉ xét khi a S) | WB_UC1.39_07 | WB_UC1.39_01 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 Ngày hiện tại `2026-10-09`; đơn vị mặc định "Khoa Công nghệ thông tin" (CNTT, đang hoạt động).
 
@@ -815,7 +785,7 @@ Ngày hiện tại `2026-10-09`; đơn vị mặc định "Khoa Công nghệ th�
 | **WB_UC1.39_05** | P5 | `orgUnitId` = CNTT; `assignmentId` = `"00000000-0000-0000-0000-000000000000"` | 404 "Không tìm thấy bổ nhiệm" (a Đ) | Đúng như mong đợi | Đạt |
 | **WB_UC1.39_06** | P6 | `orgUnitId` = CNTT; `assignmentId` = bổ nhiệm `APPOINT` của `CB2026006` đã bãi nhiệm ở WB_UC1.39_01 (`endedOn = "2026-10-09"`) | 400 "Bổ nhiệm này đã kết thúc"; không ghi thêm bản ghi `DISMISS` | Đúng như mong đợi | Đạt |
 | **WB_UC1.39_07** | 1, 2, 4, 6, 7, 8 *(ca bổ sung cho C3)* | `orgUnitId` = CNTT; `assignmentId` = id bản ghi `DISMISS` sinh ra ở WB_UC1.39_01 | 404 "Không tìm thấy bổ nhiệm" (a S, b Đ) | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: WB_UC1.39_01…06 đi qua 18/18 câu lệnh ⇒ **C1 = 18/18 = 100%**.
 - C2: 5 điểm quyết định × 2 = 10 nhánh, phủ đủ 10 ⇒ **C2 = 10/10 = 100%**. C3 (đỉnh 7): 2 điều kiện con × 2 = 4 giá trị, cần thêm WB_UC1.39_07 ⇒ **C3 = 4/4 = 100%**.
@@ -824,13 +794,13 @@ Ngày hiện tại `2026-10-09`; đơn vị mặc định "Khoa Công nghệ th�
 
 **Tổng hợp kiểm thử hộp trắng – Nguyễn Hải Ninh (2351170609)**
 
-| Use Case | Hàm | V(G) | Số ca | C1 | C2 |
-|---|---|---|---|---|---|
-| 1.8 Tạo mới đơn vị tổ chức nhân sự | `create()` (+ `getById`) | 7 | 7 | 15/15 = 100% | 12/12 = 100% |
-| 1.10 Giải thể đơn vị tổ chức nhân sự | `dissolve()`; hàm phụ `assertValidTargetUnit()` (V(G) = 5), `collectDescendantIds()` (V(G) = 4) | 13 | 14 + 6 + 7 vòng lặp = 27 (tcl0 không thực thi được) | 28/28 = 100% | 24/24 = 100% (C3 8/8) |
-| 1.12 Sáp nhập đơn vị tổ chức nhân sự | `merge()` | 8 | 9 + 7 vòng lặp = 16 | 19/19 = 100% | 14/14 = 100% |
-| 1.38 Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự | `appoint()` (+ `getActiveOrgUnit`) | 13 | 14 (1 đường không thực thi được) | 27/27 = 100% | 24/24 = 100% (C3 8/8) |
-| 1.39 Bãi nhiệm nhân sự khỏi đơn vị tổ chức nhân sự | `dismissAssignment()` (+ `getActiveOrgUnit`, `syncEmployeeAssignmentState`) | 6 | 7 | 18/18 = 100% | 10/10 = 100% (C3 4/4) |
-| **Tổng** | | **47** | **71** (69 ca thực thi được, 2 không thực thi được) | | |
+| Use Case | Hàm | Số ca | C1 | C2 |
+|---|---|---|---|---|
+| 1.8 Tạo mới đơn vị tổ chức nhân sự | `create()` (+ `getById`) | 7 | 15/15 = 100% | 12/12 = 100% |
+| 1.10 Giải thể đơn vị tổ chức nhân sự | `dissolve()`; hàm phụ `assertValidTargetUnit()`, `collectDescendantIds()` | 14 + 6 + 7 vòng lặp = 27 (tcl0 không thực thi được) | 28/28 = 100% | 24/24 = 100% (C3 8/8) |
+| 1.12 Sáp nhập đơn vị tổ chức nhân sự | `merge()` | 9 + 7 vòng lặp = 16 | 19/19 = 100% | 14/14 = 100% |
+| 1.38 Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự | `appoint()` (+ `getActiveOrgUnit`) | 14 (1 đường không thực thi được) | 27/27 = 100% | 24/24 = 100% (C3 8/8) |
+| 1.39 Bãi nhiệm nhân sự khỏi đơn vị tổ chức nhân sự | `dismissAssignment()` (+ `getActiveOrgUnit`, `syncEmployeeAssignmentState`) | 7 | 18/18 = 100% | 10/10 = 100% (C3 4/4) |
+| **Tổng** | | **71** (69 ca thực thi được, 2 không thực thi được) | | |
 
 *Kết quả thực thi* (vitest, 09/10/2026): **69/69 ca đạt**.

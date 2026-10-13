@@ -6,7 +6,7 @@ Cần:   pip install pypandoc_binary
        (hoặc đặt biến môi trường MMDC=/đường/dẫn/tới/mmdc)
 
 - Mỗi khối ```mermaid được vẽ thành ảnh PNG (lưu ở hop_trang/media/, đặt tên theo hash nội dung).
-- Bảng ca kiểm thử (mục "f) Bảng ca kiểm thử") đặt ở trang ngang, phần còn lại ở trang dọc.
+- Bảng ca kiểm thử (mục "e) Bảng ca kiểm thử") đặt ở trang ngang, phần còn lại ở trang dọc.
 - Style lấy từ ../my-style.docx, giống build.py.
 """
 import hashlib
@@ -32,8 +32,8 @@ MEMBERS = [
     ('NgoDucNamKhanh', 'Ngô Đức Nam Khánh'),
 ]
 MERMAID = re.compile(r'```mermaid\n(.*?)```', re.S)
-LANDSCAPE_START = re.compile(r'^\*\*f\) Bảng ca kiểm thử')
-PORTRAIT_START = re.compile(r'^(\*\*[g-z]\) |\*\*1\.\d+\. Use Case|### )')
+LANDSCAPE_START = re.compile(r'^\*\*e\) Bảng ca kiểm thử')
+PORTRAIT_START = re.compile(r'^(\*\*[f-z]\) |\*\*1\.\d+\. Use Case|### )')
 MAX_W_IN, MAX_H_IN, DPI = 6.0, 8.0, 192  # mmdc -s 2 → ảnh gấp đôi 96 dpi
 
 

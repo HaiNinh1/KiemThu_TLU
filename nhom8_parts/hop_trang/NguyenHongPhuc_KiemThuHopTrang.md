@@ -4,7 +4,7 @@
 
 **Kiểm thử hộp trắng (White-box testing)**
 
-*Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case: đánh số câu lệnh, vẽ CFG, tính V(G), chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp).
+*Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case: đánh số câu lệnh, vẽ CFG, chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp).
 
 ---
 
@@ -79,13 +79,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5, 5→6 (Đ), 5→7,8 (S), 6→9, 7,8→9, 9→10, 10→11 (Đ), 10→12,13 (S), 11→end, 12,13→14, 14→15,16 (Đ), 14→17-20 (S), 15,16→end, 17-20→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 14 đỉnh (`1, 2, 3, 4, 5, 6, 7-8, 9, 10, 11, 12-13, 14, 15-16, 17-20`) + end = **15**; E = **18** (danh sách cạnh trên, bỏ `start→1`).
-- Cách 1: `V(G) = E − N + 2 = 18 − 15 + 2 = 5`.
-- Cách 2: điểm quyết định {2, 5, 10, 14} = 4 ⇒ `V(G) = P + 1 = 4 + 1 = 5` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 Đường gốc là P1 (đăng nhập thành công bằng username), các đường sau lật lần lượt từng quyết định:
 
@@ -95,7 +89,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5, 5�
 4. **P4:** 1, 2, 4, 5, 6, 9, 10, 11 *(lật 10)*
 5. **P5:** 1, 2, 4, 5, 6, 9, 10, 12-13, 14, 15-16 *(lật 14)*
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -104,7 +98,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5, 5�
 | 10 | `!signInRes.ok` (sai thông tin đăng nhập) | WB_UC1.1_04 | WB_UC1.1_01 |
 | 14 | `user.status === "locked"` | WB_UC1.1_05 | WB_UC1.1_01 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 |---|---|---|---|---|---|
@@ -115,7 +109,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5, 5�
 | **WB_UC1.1_05** | P5 | `{ username: "CB005", password: "Khoa@2026" }`<br>Tiền đề: tài khoản `cb005` có trạng thái `locked`, mật khẩu đúng | 403 "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ Quản trị viên"; mọi phiên của `cb005` bị xóa; không có cookie phiên | Đúng như mong đợi | Đạt |
 | **WB_UC1.1_06** | 1, 2, 4, 5, 7-8, 9, 10, 11 *(ca bổ sung)* | `{ username: "CB999", password: "Admin@2026" }`<br>Tiền đề: không có username/Mã cán bộ `CB999` | Câu 8 giữ nguyên `CB999` (`?? input`) ⇒ 401 "Tên đăng nhập hoặc mật khẩu không đúng" | Đúng như mong đợi | Đạt |
 | **WB_UC1.1_07** | P4 *(ca bổ sung)* | `{ username: "CB005", password: "Sai@2026" }`<br>Tiền đề: `cb005` bị khóa | 401 "Tên đăng nhập hoặc mật khẩu không đúng" (không báo bị khóa) | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: WB_UC1.1_01…05 đi qua 20/20 câu lệnh ⇒ **C1 = 20/20 = 100%**.
 - C2: 4 điểm quyết định × 2 nhánh = 8 nhánh, cả 8 đều được phủ (bảng e) ⇒ **C2 = 8/8 = 100%**.
@@ -180,13 +174,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→5, 4→5, 5→6, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→10-13 (Đ), 9→14 (S), 10-13→end, 14→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 11 đỉnh (`1, 2, 3, 4, 5, 6, 7, 8, 9, 10-13, 14`) + end = **12**; E = **14**.
-- Cách 1: `V(G) = 14 − 12 + 2 = 4`.
-- Cách 2: điểm quyết định {2, 6, 9} = 3 ⇒ `V(G) = 3 + 1 = 4` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 1. **P1:** 1, 2, 3, 5, 6, 8, 9, 14 *(gốc: đổi hợp lệ)*
 2. **P2:** 1, 2, 4, 5, 6, 7 *(lật 2; khi đó 6 bắt buộc Đ)*
@@ -195,7 +183,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→5, 4→5, 5→6
 
 *Đường không thực thi được:* 1, 2, 4, 5, 6 (S)… vì khi 2 Sai thì `currentOk` luôn Sai.
 
-**e) Bảng điểm quyết định (C2) và điều kiện con (C3)**
+**d) Bảng điểm quyết định (C2) và điều kiện con (C3)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -213,7 +201,7 @@ C3 (chỉ tính điều kiện con được đánh giá thật, theo đánh giá
 | 6 (câu 5) | B: `!!credential?.password` | WB_UC1.3_01 | WB_UC1.3_02 |
 | 6 (câu 5) | C: `verifyPassword(...)` | WB_UC1.3_01 | WB_UC1.3_03 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 Tiền đề chung: đăng nhập bằng tài khoản `cb004` (hồ sơ `CB004`), mật khẩu hiện tại `Canbo@2026`.
 
@@ -226,7 +214,7 @@ Tiền đề chung: đăng nhập bằng tài khoản `cb004` (hồ sơ `CB004`)
 | **WB_UC1.3_05** | P4 (dữ liệu 2) | `currentPassword: "Canbo@2026"`, `newPassword: "Abc@1234567890"`, `confirmPassword: "Abc@1234567891"` | 400, `fields.confirmPassword` = "Mật khẩu xác nhận không khớp" | Đúng như mong đợi | Đạt |
 | **WB_UC1.3_06** | P4 (dữ liệu 3) | `currentPassword`, `newPassword`, `confirmPassword` đều = `"Canbo@2026"` | 400, `fields.newPassword` = "Mật khẩu mới không được trùng với mật khẩu hiện tại"; không ghi lịch sử | Đúng như mong đợi | Đạt |
 | **WB_UC1.3_07** | P2 (dữ liệu C3) | Body không có trường `currentPassword`: `{ newPassword: "Abc@1234567890", confirmPassword: "Abc@1234567890" }` | 400 "Mật khẩu hiện tại không đúng" | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: WB_UC1.3_01…04 đi qua 14/14 câu lệnh ⇒ **C1 = 14/14 = 100%**.
 - C2: 3 điểm quyết định × 2 = 6 nhánh, phủ đủ 6 ⇒ **C2 = 6/6 = 100%**.
@@ -328,13 +316,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1,2, 1,2→3, 3→4 (Đ), 3→5 (S), 4→end, 5→6, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→10 (Đ), 9→11 (S), 10→end, 11→12, 12→13 (Đ), 12→14,15 (S), 13→end, 14,15→16, 16→17 (Đ), 16→18-20 (S), 17→end, 18-20→21, 21→22 (Đ), 21→23 (S), 22→end, 23→24, 24→25 (Đ), 24→26-29 (S), 25→end, 26-29→30, 30→31 (Đ), 30→32 (S), 31→33, 32→33, 33→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 26 đỉnh (`1-2, 3…13, 14-15, 16, 17, 18-20, 21, 22, 23, 24, 25, 26-29, 30, 31, 32, 33`) + end = **27**; E = **34** (bỏ `start→1,2`).
-- Cách 1: `V(G) = 34 − 27 + 2 = 9`.
-- Cách 2: điểm quyết định {3, 6, 9, 12, 16, 21, 24, 30} = 8 ⇒ `V(G) = 8 + 1 = 9` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 1. **P1:** 1-2, 3, 5, 6, 8, 9, 11, 12, 14-15, 16, 18-20, 21, 23, 24, 26-29, 30, 31, 33 *(gốc: tạo thành công, gửi được email)*
 2. **P2:** 1-2, 3, 4 *(lật 3)*
@@ -346,7 +328,7 @@ Danh sách cạnh: `start→1,2, 1,2→3, 3→4 (Đ), 3→5 (S), 4→end, 5→6,
 8. **P8:** 1-2, 3, 5, 6, 8, 9, 11, 12, 14-15, 16, 18-20, 21, 23, 24, 26-29, 30, 32, 33 *(lật 30)*
 9. **P9:** 1-2, 3, 5, 6, 8, 9, 11, 12, 14-15, 16, 18-20, 21, 23, 24, 25 *(lật 24)*
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -359,7 +341,7 @@ Danh sách cạnh: `start→1,2, 1,2→3, 3→4 (Đ), 3→5 (S), 4→end, 5→6,
 | 24 | `!createdUser` | WB_UC1.5_10 | WB_UC1.5_01 |
 | 30 | `emailSent` | WB_UC1.5_01 | WB_UC1.5_08 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 Tiền đề chung: đăng nhập `admin` (ADMIN); gọi `POST /api/accounts`.
 
@@ -375,7 +357,7 @@ Tiền đề chung: đăng nhập `admin` (ADMIN); gọi `POST /api/accounts`.
 | **WB_UC1.5_08** | P8 | `email: "mailfail@tlu.edu.vn"`, hồ sơ `CB012`, `roleCode: "TCCB"`<br>Tiền đề: SMTP lỗi | 200; tài khoản vẫn được tạo và liên kết `CB012`; `emailSent = false`; `message` = "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." | Đúng như mong đợi | Đạt |
 | **WB_UC1.5_09** | P2 (dữ liệu 2): 1-2, 3 (Đ), 4 *(ca bổ sung)* | `email: "Admin@Test.local"` (chỉ khác hoa/thường so với `admin@test.local`), hồ sơ `CB013` hợp lệ, `EMPLOYEE` | 400, `fields.email` = "Email đã tồn tại"; `CB013` không được liên kết tài khoản nào | Đúng như mong đợi | Đạt (lỗi đã sửa) |
 | **WB_UC1.5_10** | P9 | `email: "race@tlu.edu.vn"`, hồ sơ `CB014`, `EMPLOYEE`<br>Tiền đề: stub `auth.api.signUpEmail` (`vi.spyOn`) trả về `{ token: null, user: { id: <UUID ngẫu nhiên> } }`, mô phỏng user giả của better-auth khi email bị tạo xen vào giữa câu 2 và câu 20 | 400 "Không thể tạo tài khoản"; không ghi lịch sử `CREATE` cho id giả | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: WB_UC1.5_01…08 và WB_UC1.5_10 đi qua 33/33 câu lệnh ⇒ **C1 = 33/33 = 100%**.
 - C2: 8 điểm quyết định × 2 = 16 nhánh, phủ đủ 16 ⇒ **C2 = 16/16 = 100%**.
@@ -441,13 +423,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→10,11 (S), 7→8 (Đ), 7→9 (S), 8→end, 9→end, 10,11→12, 12→13 (Đ), 12→14,15 (S), 13→14,15, 14,15→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 13 đỉnh (`1…9, 10-11, 12, 13, 14-15`) + end = **14**; E = **18** (bỏ `start→1`).
-- Cách 1: `V(G) = 18 − 14 + 2 = 6`.
-- Cách 2: điểm quyết định {1, 4, 6, 7, 12} = 5 ⇒ `V(G) = 5 + 1 = 6` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 1. **P1:** 1, 3, 4, 6, 10-11, 12, 13, 14-15 *(gốc: khóa tài khoản đang hoạt động)*
 2. **P2:** 1, 2 *(lật 1)*
@@ -456,7 +432,7 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ)
 5. **P5:** 1, 3, 4, 6, 7, 9 *(lật 7)*
 6. **P6:** 1, 3, 4, 6, 10-11, 12, 14-15 *(lật 12)*
 
-**e) Bảng điểm quyết định (C2) và điều kiện con (C3)**
+**d) Bảng điểm quyết định (C2) và điều kiện con (C3)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -475,7 +451,7 @@ C3 cho đỉnh 1:
 
 (WB_UC1.7_01 có A Sai nên B không được đánh giá; thêm WB_UC1.7_07 để có B Sai.)
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 Tiền đề chung: đăng nhập `admin` (ADMIN); gọi `PATCH /api/accounts/:id/status`; tài khoản thử `cb005` (mật khẩu `Khoa@2026`).
 
@@ -488,7 +464,7 @@ Tiền đề chung: đăng nhập `admin` (ADMIN); gọi `PATCH /api/accounts/:i
 | **WB_UC1.7_05** | P5 | `id` = id `cb005`, `status: "active"`<br>Tiền đề: `cb005` đang `active` | 400 "Tài khoản đang hoạt động" | Đúng như mong đợi | Đạt |
 | **WB_UC1.7_06** | P6 | `id` = id `cb005`, `status: "active"`<br>Tiền đề: `cb005` đang `locked` | 200, `data.status = "active"`; không xóa phiên; ghi lịch sử `UNLOCK`; đăng nhập lại được | Đúng như mong đợi | Đạt |
 | **WB_UC1.7_07** | P5 (dữ liệu C3) | `id` = id của chính `admin`, `status: "active"` | Đỉnh 1 Sai (B Sai) ⇒ 400 "Tài khoản đang hoạt động" | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: WB_UC1.7_01…06 đi qua 15/15 câu lệnh ⇒ **C1 = 15/15 = 100%**.
 - C2: 5 điểm quyết định × 2 = 10 nhánh, phủ đủ 10 ⇒ **C2 = 10/10 = 100%**.
@@ -546,20 +522,14 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→6 (S), 5→end, 6→7, 7→8 (Đ), 7→9-11 (S), 8→end, 9-11→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 9 đỉnh (`1, 2, 3, 4, 5, 6, 7, 8, 9-11`) + end = **10**; E = **12**.
-- Cách 1: `V(G) = 12 − 10 + 2 = 4`.
-- Cách 2: điểm quyết định {2, 4, 7} = 3 ⇒ `V(G) = 3 + 1 = 4` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 1. **P1:** 1, 2, 4, 6, 7, 9-11 *(gốc: thêm thành công)*
 2. **P2:** 1, 2, 3 *(lật 2)*
 3. **P3:** 1, 2, 4, 5 *(lật 4)*
 4. **P4:** 1, 2, 4, 6, 7, 8 *(lật 7)*
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -567,7 +537,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ)
 | 4 | `grade.status !== "active"` | WB_UC1.13_03 | WB_UC1.13_01 |
 | 7 | `existing.length > 0` | WB_UC1.13_04 | WB_UC1.13_01 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 Tiền đề chung: đăng nhập `tccb_user` (TCCB); gọi `POST /api/config/salary-grades/:id/steps`. Ngạch `GV` (Giảng viên, `active`) đã có bậc 1 (`2.34`) và bậc 2 (`2.67`); ngạch `GVC` (Giảng viên chính, `active`) có bậc 1–8, chưa có bậc 9.
 
@@ -577,7 +547,7 @@ Tiền đề chung: đăng nhập `tccb_user` (TCCB); gọi `POST /api/config/sa
 | **WB_UC1.13_02** | P2 | `gradeId: "7c1e2a90-4b3d-4f6a-9e21-5d8c0b7a1f34"` (UUID hợp lệ, không có trong CSDL), `{ stepNo: 1, coefficient: "2.34" }` | 404 "Không tìm thấy ngạch lương" | Đúng như mong đợi | Đạt |
 | **WB_UC1.13_03** | P3 | `gradeId` = id ngạch `NCV`, `{ stepNo: 1, coefficient: "2.55" }`<br>Tiền đề: `NCV` đã chuyển sang `inactive` | 400 "Không thể thêm bậc lương cho ngạch đã ngừng sử dụng" | Đúng như mong đợi | Đạt |
 | **WB_UC1.13_04** | P4 | `gradeId` = id `GV`, `{ stepNo: 2, coefficient: "2.70" }` | 400, `fields.stepNo` = "Bậc lương trong cùng ngạch đã tồn tại"; bậc 2 của `GV` vẫn là `2.670` | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1: 4 ca đi qua 11/11 câu lệnh ⇒ **C1 = 11/11 = 100%**.
 - C2: 3 điểm quyết định × 2 = 6 nhánh, phủ đủ 6 ⇒ **C2 = 6/6 = 100%**.
@@ -586,13 +556,13 @@ Tiền đề chung: đăng nhập `tccb_user` (TCCB); gọi `POST /api/config/sa
 
 **Tổng hợp kiểm thử hộp trắng – Nguyễn Hồng Phúc (2351170611)**
 
-| Use Case | Hàm | V(G) | Số ca | C1 | C2 |
-|---|---|---|---|---|---|
-| 1.1 Đăng nhập | `authRouter.post("/login")` (+ `resolveLoginUsername`, `isUserLocked`) | 5 | 7 | 20/20 = 100% | 8/8 = 100% |
-| 1.3 Đổi mật khẩu | `validateChangePassword()` | 4 | 7 | 14/14 = 100% | 6/6 = 100% (C3 10/10) |
-| 1.5 Thêm mới tài khoản người dùng | `create()` | 9 | 10 | 33/33 = 100% | 16/16 = 100% |
-| 1.7 Thay đổi trạng thái cho tài khoản người dùng | `setStatus()` (+ `getById`) | 6 | 7 | 15/15 = 100% | 10/10 = 100% (C3 4/4) |
-| 1.13 Thêm mới danh mục hệ số lương | `createStep()` (+ `getById`) | 4 | 4 | 11/11 = 100% | 6/6 = 100% |
-| **Tổng** | | **28** | **35** | | |
+| Use Case | Hàm | Số ca | C1 | C2 |
+|---|---|---|---|---|
+| 1.1 Đăng nhập | `authRouter.post("/login")` (+ `resolveLoginUsername`, `isUserLocked`) | 7 | 20/20 = 100% | 8/8 = 100% |
+| 1.3 Đổi mật khẩu | `validateChangePassword()` | 7 | 14/14 = 100% | 6/6 = 100% (C3 10/10) |
+| 1.5 Thêm mới tài khoản người dùng | `create()` | 10 | 33/33 = 100% | 16/16 = 100% |
+| 1.7 Thay đổi trạng thái cho tài khoản người dùng | `setStatus()` (+ `getById`) | 7 | 15/15 = 100% | 10/10 = 100% (C3 4/4) |
+| 1.13 Thêm mới danh mục hệ số lương | `createStep()` (+ `getById`) | 4 | 11/11 = 100% | 6/6 = 100% |
+| **Tổng** | | **35** | | |
 
 *Kết quả thực thi* (vitest, 09/10/2026): **35/35 ca đạt**.

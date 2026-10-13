@@ -4,7 +4,7 @@
 
 **Kiểm thử hộp trắng (White-box testing)**
 
-*Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case: đánh số câu lệnh, vẽ CFG, tính V(G), chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp); hàm có vòng lặp được kiểm thử thêm 7 trường hợp số lần lặp.
+*Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case: đánh số câu lệnh, vẽ CFG, chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp); hàm có vòng lặp được kiểm thử thêm 7 trường hợp số lần lặp.
 *Quy ước:* mỗi truy vấn CSDL / `await` là 1 câu lệnh; bước Zod ở route (viết là `zodHopLe(...)`) và toán tử `?:` là 1 điểm quyết định; câu lệnh tuần tự gộp thành một đỉnh; mọi `throw`/`return` nối về một đỉnh kết thúc duy nhất.
 
 ---
@@ -115,13 +115,7 @@ flowchart TD
 
 Danh sách cạnh (30 cạnh, không tính `start→1`): `1→2 (Đ), 1→(3–10) (S), 2→end, (3–10)→11, 11→(12,13) (Đ), 11→14 (S), (12,13)→14, 14→15 (Đ), 14→16 (S), 15→16, 16→17 (Đ), 16→18 (S), 17→18, 18→19 (Đ), 18→20 (S), 19→20, 20→21 (Đ), 20→22 (S), 21→22, 22→23 (Đ), 22→24 (S), 23→24, 24→25 (Đ), 24→26 (S), 25→26, 26→27 (Đ), 26→28 (S), 27→(29–31), 28→(29–31), (29–31)→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 21 đỉnh đánh số/gộp (`1, 2, (3–10), 11, (12,13), 14 … 28, (29–31)`) + `end` = **22**; E = **30**.
-- Cách 1: `V(G) = E − N + 2 = 30 − 22 + 2 = 10`.
-- Cách 2: điểm quyết định = {1, 11, 14, 16, 18, 20, 22, 24, 26} = 9 ⇒ `V(G) = 9 + 1 = 10` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 Baseline P1 = không truyền tham số nào; mỗi đường sau lật một điểm quyết định.
 
@@ -140,7 +134,7 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 
 *Ghi chú:* P10 không thêm cạnh mới nhưng độc lập tuyến tính với P1–P9 (hai điều kiện lọc cùng Đúng).
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -155,7 +149,7 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 | 26 | `conditions.length > 0` | WB_UC1.29_03 | WB_UC1.29_01 |
 | N2 *(hàm phụ)* | `trimmed` khác rỗng | WB_UC1.29_03 | WB_UC1.29_11 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 *Tiền đề chung:* đăng nhập Phòng TCCB; CSDL có 17 hồ sơ, trong đó **A** "Nguyễn Văn An" (Nam, PGS, "Trưởng khoa", HĐ "Còn hiệu lực", Khoa CNTT), **B** "Phạm Thị Dung" (Nữ, "Đang chờ xét", Khoa CNTT), **C** "Nguyễn Thị Hoa" (Nữ, "Đã thôi việc", Khoa Kinh tế).
 
@@ -174,7 +168,7 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 | **WB_UC1.29_11** | P1 | `search=%20%20%20` (3 dấu cách) | 200; giống WB_UC1.29_01 (toàn bộ 17 hồ sơ) | Đúng như mong đợi | Đạt |
 | **WB_UC1.29_12** | P3 | `search=%` (mã hóa `%25`), sau đó `search=_` | Theo đặc tả: không hồ sơ nào chứa ký tự `%` hay `_` ⇒ `total = 0`, giao diện báo "Không tìm thấy hồ sơ phù hợp." | Đúng như mong đợi | Đạt (lỗi đã sửa) |
 
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - **C1** = 31/31 câu lệnh = **100%** (bộ WB_UC1.29_01 → _10).
 - **C2** = 18/18 nhánh = **100%**. Thêm WB_UC1.29_11 thì phủ đủ 2/2 nhánh của hàm phụ `normalizeOptional`.
@@ -232,7 +226,7 @@ export async function create(data: CreateEmployeeInput, actorUserId: string) {
 }
 ```
 
-Hàm phụ (không gộp vào CFG chính, phân tích ở cuối mục g):
+Hàm phụ (không gộp vào CFG chính, phân tích ở cuối mục f):
 
 ```ts
 async function generateStaffCodes(tx, count) {
@@ -303,13 +297,7 @@ flowchart TD
 
 Danh sách cạnh (40 cạnh): `1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5→6 (Đ), 5→7 (S), 6→end, 7→8 (Đ), 7→9 (S), 8→end, 9→13 (Đ), 9→10 (S), 10→11, 11→12 (Đ), 11→13 (S), 12→end, 13→(17,18) (Đ), 13→14 (S), 14→15, 15→16 (Đ), 15→(17,18) (S), 16→end, (17,18)→19, 19→20 (Đ), 19→21 (S), 20→29, 21→22 (Đ), 21→23 (S), 22→29, 23→24, 24→29 (Đ), 24→(25–28) (S), (25–28)→end, 29→30 (Đ), 29→31 (S), 30→end, 31→32 (Đ), 31→33 (S), 32→end, 33→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- N = 28 đỉnh (`1, 2, (3,4), 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, (17,18), 19, 20, 21, 22, 23, 24, (25–28), 29, 30, 31, 32, 33`) + `end` = **29**; E = **40**.
-- Cách 1: `V(G) = 40 − 29 + 2 = 13`.
-- Cách 2: điểm quyết định = {1, 5, 7, 9, 11, 13, 15, 19, 21, 24, 29, 31} = 12 ⇒ `V(G) = 12 + 1 = 13` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 | # | Đường đi | Lật quyết định |
 |---|---|---|
@@ -329,7 +317,7 @@ Danh sách cạnh (40 cạnh): `1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5
 
 *Ghi chú:* đường P11 không thực thi được (vào 29 từ 20/22 thì 29 luôn Đúng, từ 24 thì luôn Sai).
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -346,7 +334,7 @@ Danh sách cạnh (40 cạnh): `1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5
 | 29 | `error instanceof FieldValidationError` | WB_UC1.31_07 | WB_UC1.31_09 |
 | 31 | `isUniqueViolation(error)` (mã `23505`) | WB_UC1.31_09 | WB_UC1.31_12 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 *Body hợp lệ gốc `B`:* `fullName: "Lê Hoàng Long"`, `dob: "1985-05-15"`, `gender: "NAM"`, `nationalId: "001085012399"`, `hometown: "Hà Nội"`, `address: "175 Tây Sơn"`, `email: "long.lh@tlu.edu.vn"`, `phone: "0987650001"`, `educationLevel: "LOP_12_12"`, `academicRank: "THAC_SI"`.
 
@@ -362,10 +350,10 @@ Danh sách cạnh (40 cạnh): `1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5
 | **WB_UC1.31_08** | P8 | Tiền đề: như WB_UC1.31_07.<br>`B` với `nationalId: "001085012400"`, `email: "LONG.LH@TLU.EDU.VN"` (trùng `long.lh@tlu.edu.vn`, khác hoa thường) | 400; `fields.email = "Email đã tồn tại"`; không tạo hồ sơ | Đúng như mong đợi | Đạt (lỗi đã sửa) |
 | **WB_UC1.31_09** | P9 | Giao dịch T1 `INSERT` một hồ sơ CCCD `001085012500` nhưng **chưa commit**; trong lúc đó `POST` `B'` (`nationalId: "001085012500"`, `email: "long.lh3@tlu.edu.vn"`). T1 chỉ commit sau khi yêu cầu đã qua kiểm tra 19 và bị chặn ở lệnh `INSERT` (đợi khóa chỉ mục UNIQUE, kiểm qua `pg_stat_activity`) | `INSERT` vi phạm `employees_national_id_unique` (23505) → `mapUniqueViolation` → 400, `fields.nationalId = "Số CCCD/CMND đã tồn tại"`; CSDL chỉ có 1 hồ sơ CCCD này | Đúng như mong đợi | Đạt |
 | **WB_UC1.31_10** | P10 | `B` với `nationalId: "001085012401"`, `email: "long.lh7@tlu.edu.vn"`, `salaryGradeStepId: "00000000-0000-4000-8000-000000000000"` (bậc lương không tồn tại) | 400; `type = "field"`, `fields = { salaryGradeStepId: "Bậc lương không tồn tại" }`; không tạo hồ sơ | Đúng như mong đợi | Đạt (lỗi đã sửa) |
-| **WB_UC1.31_11** | P11 | – | – | — | **Không thực thi được** (xem giải thích ở d) |
+| **WB_UC1.31_11** | P11 | – | – | — | **Không thực thi được** (xem giải thích ở c) |
 | **WB_UC1.31_12** | P12 | `B` với `nationalId: "001085012402"`, `email: "long.lh8@tlu.edu.vn"`, `portraitFileId: "00000000-0000-4000-8000-000000000000"` (tệp ảnh chân dung không tồn tại) | `INSERT` vi phạm khóa ngoại `23503` (không phải 23505) → `throw error` (33) → `errorHandler` nhận mã PG qua `.cause`: 400 dạng toast `"Dữ liệu tham chiếu không tồn tại"` (không phải 500), không tạo hồ sơ | Đúng như mong đợi | Đạt |
 | **WB_UC1.31_13** | P13 | `B` với `nationalId: "001085012403"`, `email: "long.lh9@tlu.edu.vn"`, `salaryGradeStepId: <id một bậc lương có trong CSDL>` | 200; hồ sơ lưu `salaryGradeStepId` đã chọn, `workStatus = "pending"` | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - **C1** = 33/33 câu lệnh = **100%**.
 - **C2** = 24/24 nhánh = **100%** (12 ca WB_UC1.31_01 → _10, _12, _13).
@@ -499,12 +487,7 @@ flowchart TD
 
 Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→10 (Đ), 9b→11 (S)`; `12→17a, 14→17a, (15,16)→17a, 17a→17b (Đ), 17a→19 (S), 17b→18 (Đ), 17b→19 (S)`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- CFG C1/C2: N = 24 đỉnh (`1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, (15,16), 17, 18, 19, 20, 21, (22–27), 28, (29,30), (31,32)`) + `end` = **25**; E = **33** ⇒ `V(G) = 33 − 25 + 2 = 10`. Điểm quyết định = {1, 4, 6, 9, 11, 13, 17, 19, 28} = 9 ⇒ `9 + 1 = 10` ✓.
-- CFG C3: mỗi lần tách thêm 1 đỉnh và 2 cạnh ⇒ N = 27, E = 37 ⇒ `37 − 27 + 2 = 12` = 11 điều kiện con + 1 ✓.
-
-**d) Tập đường cơ sở** (trên CFG C1/C2)
+**c) Tập đường cơ sở** (trên CFG C1/C2)
 
 | # | Đường đi | Lật quyết định |
 |---|---|---|
@@ -521,7 +504,7 @@ Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→
 
 *Ghi chú:* P10 không thêm cạnh mới nhưng độc lập tuyến tính (đỉnh 15,16 cho `true` và 19 Đúng).
 
-**e) Bảng điểm quyết định (C2) và điều kiện con (C3)**
+**d) Bảng điểm quyết định (C2) và điều kiện con (C3)**
 
 *C2:*
 
@@ -548,7 +531,7 @@ Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→
 
 Ở WB_UC1.33_05, `9a` Đúng nên `9b` không được đánh giá ⇒ cần WB_UC1.33_11 cho `9b` Đúng.
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 *Tiền đề chung:* đăng nhập Phòng TCCB; `POST /api/employees/{id}/terminate`; hồ sơ "Đang công tác" tại Khoa CNTT, không chức vụ; HĐ "Còn hiệu lực" từ 01/01/2025 đến 31/12/2027 (trừ khi ghi khác).
 
@@ -566,7 +549,7 @@ Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→
 | **WB_UC1.33_10** | P10 | Tiền đề: hồ sơ có HĐ "Còn hiệu lực" 01/01/2025–31/12/2026 và HĐ "Chưa có hiệu lực" từ 01/01/2027 ⇒ `contractStatus = "not_effective"`.<br>Lần 1: body không có lý do thanh lý; lần 2: body như WB_UC1.33_01 | Lần 1: đi 15,16 → 17 Đúng → 400 A1. Lần 2: 200; lưu lý do thanh lý; **cả hai** HĐ chuyển "expired" (kể cả HĐ chưa có hiệu lực); nhân sự "terminated" | Đúng như mong đợi | Đạt |
 | **WB_UC1.33_11** | P5 (C3: 9a S, 9b Đ) | Hồ sơ `currentPositionTitle = "Giảng viên"`, có phân công **đang mở** với `positionTitle = "Trưởng bộ môn"`; body hợp lệ | 400; `error = "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."` | Đúng như mong đợi | Đạt |
 | **WB_UC1.33_12** | P7 (28 → Sai) | Hồ sơ "Đang chờ xét", `contractStatus = "none"`, **chưa từng có HĐ**, không có tài khoản; body `terminatedOn: "2026-09-30"`, `reason: "Không nhận việc"` | 200; `contractLiquidationReason = null`; "terminated"; `contractStatus` giữ `"none"` (hậu điều kiện chỉ chuyển "Hết hiệu lực" khi có HĐ) | Đúng như mong đợi | Đạt (lỗi đã sửa) |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - **C1** = 32/32 câu lệnh = **100%**.
 - **C2** = 18/18 nhánh = **100%** (bộ WB_UC1.33_01 → _10).
@@ -708,13 +691,7 @@ flowchart TD
     n2627 --> n28
 ```
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- CFG C1/C2: N = 26 đỉnh + `end` = **27**; E = **35** ⇒ `V(G) = 35 − 27 + 2 = 10`. Điểm quyết định = {2, 6, 9, 13, 14, 18, 22, 23, 29} = 9 ⇒ `9 + 1 = 10` ✓.
-- CFG C3: 22 tách thành 3 đỉnh (+2 đỉnh, +4 cạnh), 23 tách thành 2 đỉnh (+1 đỉnh, +2 cạnh) ⇒ N = 30, E = 41 ⇒ `41 − 30 + 2 = 13` = 12 điều kiện con + 1 ✓.
-- Hàm phụ `terminateEmployee`: 1 điểm quyết định (T5) ⇒ V(G) = 2.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 Ký hiệu `…` = đoạn đầu chung `1, 2, 3, 5, 6, 8`.
 
@@ -733,7 +710,7 @@ Ký hiệu `…` = đoạn đầu chung `1, 2, 3, 5, 6, 8`.
 
 *Ghi chú:* `29 ≡ ¬22` nên đường độc lập thứ 10 (P10) không thực thi được; P1–P9 phủ đủ 35 cạnh.
 
-**e) Bảng điểm quyết định (C2) và điều kiện con (C3)**
+**d) Bảng điểm quyết định (C2) và điều kiện con (C3)**
 
 *C2:*
 
@@ -748,7 +725,7 @@ Ký hiệu `…` = đoạn đầu chung `1, 2, 3, 5, 6, 8`.
 | 22 | `newer \|\| !employee \|\| employee.workStatus === "terminated"` | WB_UC1.34_08 | WB_UC1.34_07 |
 | 23 | `employee && employee.workStatus !== "terminated"` | WB_UC1.34_08 | WB_UC1.34_09 |
 | 29 | `terminated` | WB_UC1.34_07 | WB_UC1.34_08 |
-| T5 *(hàm phụ)* | `linkedUser` | WB_UC1.34_07 | tcl1 (mục h) |
+| T5 *(hàm phụ)* | `linkedUser` | WB_UC1.34_07 | tcl1 (mục g) |
 
 *C3:*
 
@@ -762,7 +739,7 @@ Ký hiệu `…` = đoạn đầu chung `1, 2, 3, 5, 6, 8`.
 
 Hai ô `?` **không thực thi được**: `employee_id` là `NOT NULL` + khóa ngoại `ON DELETE CASCADE` nên HĐ luôn có nhân sự.
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 *Tiền đề chung:* `D = 25/09/2026`, gọi `runContractStatusJob(new Date(2026, 8, 25), { employeeIds: [...] })`; loại HĐ "HĐ 12 tháng" có `renewalGraceDays = 30`. Kết quả viết tắt `{ activated, renewalWait, expired, terminatedEmployees }`.
 
@@ -779,13 +756,13 @@ Hai ô `?` **không thực thi được**: `employee_id` là `NOT NULL` + khóa 
 | **WB_UC1.34_09** | P9 | Hồ sơ đã "terminated" nhưng vẫn còn HĐ "Chờ gia hạn" hết hạn `24/09/2026` (dữ liệu cũ chưa đồng bộ, `contractStatus = "renewal_wait"`) | HĐ → "expired"; hồ sơ không đổi (không tính lại `contractStatus`, không tạo bản ghi thôi việc mới); `{ 0, 0, 1, 0 }` | Đúng như mong đợi | Đạt |
 | **WB_UC1.34_10** | P10 | – | – | — | **Không thực thi được** (`29 ≡ ¬22`) |
 
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - **C1** = 31/31 câu lệnh = **100%** (WB_UC1.34_01 → _09); hàm phụ `terminateEmployee` 9/9 với WB_UC1.34_07.
-- **C2** = 18/18 nhánh = **100%**; thêm T5 Sai (tcl1 ở mục h) thì hàm phụ đạt 2/2.
+- **C2** = 18/18 nhánh = **100%**; thêm T5 Sai (tcl1 ở mục g) thì hàm phụ đạt 2/2.
 - **C3** = 8/10 giá trị điều kiện con = **80%**; 2 giá trị còn thiếu không thực thi được ⇒ **8/8 = 100% số giá trị khả thi**.
 
-**h) Kiểm thử vòng lặp** (vòng 3 – `for (const contract of overdue)`, câu 18)
+**g) Kiểm thử vòng lặp** (vòng 3 – `for (const contract of overdue)`, câu 18)
 
 Số lần lặp = số HĐ "Chờ gia hạn" quá hạn. *Giả thiết:* 5 hồ sơ `N1`–`N5`, mỗi người 1 HĐ "Chờ gia hạn" ⇒ **n = 5**, k = 3. Lặp m lần: m HĐ hết hạn `24/09/2026`, 5 − m HĐ hết hạn `25/09/2026`.
 
@@ -919,12 +896,7 @@ flowchart TD
 
 Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A3,A4)→A5, A5→A6 (Đ), A5→A7 (S), A6→end, A7→end`. CFG C3 thay `A5` bằng `(A3,A4)→A5a, A5a→A6 (Đ), A5a→A5b (S), A5b→A6 (Đ), A5b→A7 (S)`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- `getAggregateById`: N = 19 đỉnh + `end` = **20**; E = **25** ⇒ `V(G) = 25 − 20 + 2 = 7`. Điểm quyết định = {2, 4, 7, 11, 16, 18} = 6 ⇒ `6 + 1 = 7` ✓.
-- `requireEmployeeViewAccess`: N = 6 + `end` = **7**; E = **8** ⇒ `8 − 7 + 2 = 3` = {A2, A5} + 1 ✓. Trên CFG C3: N = 8, E = 10 ⇒ `10 − 8 + 2 = 4` = 3 điều kiện con + 1 ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 | # | Đường đi | Lật quyết định |
 |---|---|---|
@@ -941,7 +913,7 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 
 *Ghi chú:* P4 không thực thi được (khóa ngoại `ON DELETE SET NULL` đảm bảo bậc lương luôn tồn tại).
 
-**e) Bảng điểm quyết định (C2) và điều kiện con (C3)**
+**d) Bảng điểm quyết định (C2) và điều kiện con (C3)**
 
 *C2:*
 
@@ -963,7 +935,7 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 | A5a | `!ownEmployeeId` | WB_UC1.35_12 | WB_UC1.35_10 |
 | A5b | `ownEmployeeId !== employeeId` | WB_UC1.35_11 | WB_UC1.35_10 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 *Tiền đề chung:* hồ sơ **S** "Nguyễn Văn An" (Khoa CNTT, ngạch Giảng viên, Bậc 3, hệ số `3.000`) có 4 bản ghi khen thưởng/kỷ luật: E1 hiện với nhân viên và TCKT; E2 chỉ hiện với TCKT; E3 chỉ hiện với nhân viên; E4 ẩn với cả hai. Tài khoản ADMIN liên kết hồ sơ **S'** có cùng E1–E4.
 
@@ -972,7 +944,7 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 | **WB_UC1.35_01** | P1 | TCCB: `GET /api/employees/{id S}` (`userRole = "TCCB"`) | 200; đủ các khóa `employee`, `salaryGradeStep`, `familyMembers` … `assignments`; `salaryGradeStep.stepName = "Bậc 3"`, `coefficient = "3.000"`; `currentOrgUnitName` = tên Khoa CNTT; `evaluations` có đủ E1–E4 | Đúng như mong đợi | Đạt |
 | **WB_UC1.35_02** | P2 | TCCB: `GET /api/employees/00000000-0000-4000-8000-000000000000` | 404; `error = "Không tìm thấy hồ sơ nhân sự"` | Đúng như mong đợi | Đạt |
 | **WB_UC1.35_03** | P3 | TCCB: xem hồ sơ test có đơn vị, `salaryGradeStepId = null` | 200; `salaryGradeStep = null`, các danh sách con là mảng (có thể rỗng), không báo lỗi | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_04** | P4 | – | – | — | **Không thực thi được** (xem giải thích ở d) |
+| **WB_UC1.35_04** | P4 | – | – | — | **Không thực thi được** (xem giải thích ở c) |
 | **WB_UC1.35_05** | P5 | TCCB: xem hồ sơ test "Đã thôi việc" (`currentOrgUnitId = null`, vẫn có bậc lương, 1 HĐ "Hết hiệu lực") | 200; `currentOrgUnitName = null`; `employee.workStatus = "terminated"`; HĐ "expired" | Đúng như mong đợi | Đạt |
 | **WB_UC1.35_06** | P6 | Tài khoản nhân viên (vai trò EMPLOYEE) liên kết S: `GET /api/employees/me` | 200; `evaluations` chỉ gồm E1, E3 (`visibleToEmployee = true`) | Đúng như mong đợi | Đạt |
 | **WB_UC1.35_07** | P7 | Phòng TCKT: `GET /api/employees/{id S}` | 200; `evaluations` chỉ gồm E1, E2 (`visibleToTckt = true`) | Đúng như mong đợi | Đạt |
@@ -981,7 +953,7 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 | **WB_UC1.35_10** | Q2 | Tài khoản EMPLOYEE liên kết S: `GET /api/employees/{id S}/family-members` | `next()` → 200 (xem hồ sơ của chính mình) | Đúng như mong đợi | Đạt |
 | **WB_UC1.35_11** | Q3 (A5a S, A5b Đ) | Tài khoản EMPLOYEE liên kết S: `GET /api/employees/{id hồ sơ khác}/family-members` | 403; `error = "Không có quyền truy cập"` | Đúng như mong đợi | Đạt |
 | **WB_UC1.35_12** | Q3 (A5a Đ) | Tài khoản ADMIN chưa liên kết, email `…@wb-nomatch.test` không trùng hồ sơ nào: `GET /api/employees/{id S}/family-members` | 403; `error = "Không có quyền truy cập"` | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - `getAggregateById`: **C1** = 20/21 câu lệnh = **95,2%** – câu 8 chỉ nằm trên đường không thực thi được ⇒ **20/20 = 100% số câu lệnh khả thi**. **C2** = 11/12 nhánh = **91,7%** ⇒ **11/11 = 100% số nhánh khả thi** (WB_UC1.35_01 → _07, bỏ _04).
 - `requireEmployeeViewAccess`: **C1** = 7/7 = **100%**, **C2** = 4/4 = **100%**, **C3** = 4/4 = **100%** (WB_UC1.35_09 → _12).
@@ -990,13 +962,13 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 
 **Tổng hợp kiểm thử hộp trắng – Ngô Quang Tùng (2351170631)**
 
-| Use Case | Hàm | V(G) | Số ca | C1 | C2 |
-|---|---|---|---|---|---|
-| 1.29 | `list()` (+ Zod `listQuerySchema`, `normalizeOptional`, `escapeLike`) | 10 | 12 (12 thực thi được) | 31/31 = 100% | 18/18 = 100% |
-| 1.31 | `create()` + `assertOrgUnitExists()` + `assertSalaryGradeStepExists()` (+ Zod `createEmployeeSchema`) | 13 | 13 (12 thực thi được) | 33/33 = 100% | 24/24 = 100% |
-| 1.33 | `terminate()` + `hasActiveContract()` (+ Zod) | 10 (C3: 12) | 12 | 32/32 = 100% | 18/18 = 100%; C3 8/8 = 100% |
-| 1.34 | `runContractStatusJob()` + `terminateEmployee()` | 10 (C3: 13) | 10 (9 thực thi được) + 7 ca vòng lặp | 31/31 = 100% | 18/18 = 100%; C3 8/10 = 80% (100% khả thi) |
-| 1.35 | `getAggregateById()` | 7 | 8 (7 thực thi được) | 20/21 = 95,2% (100% khả thi) | 11/12 = 91,7% (100% khả thi) |
-| 1.35 | `requireEmployeeViewAccess()` | 3 (C3: 4) | 4 | 7/7 = 100% | 4/4 = 100%; C3 4/4 = 100% |
+| Use Case | Hàm | Số ca | C1 | C2 |
+|---|---|---|---|---|
+| 1.29 | `list()` (+ Zod `listQuerySchema`, `normalizeOptional`, `escapeLike`) | 12 (12 thực thi được) | 31/31 = 100% | 18/18 = 100% |
+| 1.31 | `create()` + `assertOrgUnitExists()` + `assertSalaryGradeStepExists()` (+ Zod `createEmployeeSchema`) | 13 (12 thực thi được) | 33/33 = 100% | 24/24 = 100% |
+| 1.33 | `terminate()` + `hasActiveContract()` (+ Zod) | 12 | 32/32 = 100% | 18/18 = 100%; C3 8/8 = 100% |
+| 1.34 | `runContractStatusJob()` + `terminateEmployee()` | 10 (9 thực thi được) + 7 ca vòng lặp | 31/31 = 100% | 18/18 = 100%; C3 8/10 = 80% (100% khả thi) |
+| 1.35 | `getAggregateById()` | 8 (7 thực thi được) | 20/21 = 95,2% (100% khả thi) | 11/12 = 91,7% (100% khả thi) |
+| 1.35 | `requireEmployeeViewAccess()` | 4 | 7/7 = 100% | 4/4 = 100%; C3 4/4 = 100% |
 
 *Kết quả thực thi* (vitest, 09/10/2026): **63/63 ca đạt**.

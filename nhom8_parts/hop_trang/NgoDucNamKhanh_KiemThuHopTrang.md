@@ -4,7 +4,7 @@
 
 **Kiểm thử hộp trắng (White-box testing)**
 
-*Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case (hàm phụ có điểm quyết định được viết thẳng vào): đánh số câu lệnh, vẽ CFG, tính V(G), chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp). Bước Zod ở route là điểm quyết định 1.
+*Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case (hàm phụ có điểm quyết định được viết thẳng vào): đánh số câu lệnh, vẽ CFG, chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp). Bước Zod ở route là điểm quyết định 1.
 
 *Quy ước dữ liệu:* hôm nay = `2026-10-09`; hợp đồng N tháng có Ngày hết hạn = Ngày hiệu lực + N tháng − 1 ngày; lỗi Zod luôn là `400` "Dữ liệu không hợp lệ" kèm `fields`; `UUID-0` = `00000000-0000-0000-0000-000000000000` (không tồn tại).
 
@@ -94,17 +94,12 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→6 (S), 5→end, 6→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- (A): N = 9 (`1, 2, 3, 4, 5, 6, 7, 8–10, end`), E = 11 ⇒ `V(G) = E − N + 2 = 11 − 9 + 2 = 4`. Điểm quyết định {1, 4, 6} ⇒ `V(G) = P + 1 = 3 + 1 = 4` ✓.
-- (B): N = 7 (`1…6, end`), E = 8 ⇒ `V(G) = 8 − 7 + 2 = 3`. Điểm quyết định {2, 4} ⇒ `V(G) = 2 + 1 = 3` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 - (A) P1: `1, 3, 4, 6, 8–10, end` (baseline) · P2: `1, 2, end` (lật 1) · P3: `1, 3, 4, 5, end` (lật 4) · P4: `1, 3, 4, 6, 7, end` (lật 6).
 - (B) P1: `1, 2, 4, 6, end` (baseline) · P2: `1, 2, 3, end` (lật 2) · P3: `1, 2, 4, 5, end` (lật 4).
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 | :--- | :--- | :--- | :--- |
@@ -114,7 +109,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ)
 | (B) 2 | `!type` | WB_UC1.22_06 | WB_UC1.22_05 |
 | (B) 4 | `type.status !== "active"` | WB_UC1.22_07 | WB_UC1.22_05 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -126,7 +121,7 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ)
 | **WB_UC1.22_06** | (B) P2: 1, 2, 3, end | Như ca 05, `contractTypeId = UUID-0` | `404`; `error = "Không tìm thấy loại hợp đồng"`; không tạo hợp đồng. | Đúng như mong đợi | Đạt |
 | **WB_UC1.22_07** | (B) P3: 1, 2, 4, 5, end | Như ca 05, `contractTypeId = L2` ("Ngừng sử dụng") | `400`; `error = "Loại hợp đồng đã ngừng sử dụng"`, `fields.contractTypeId = "Loại hợp đồng đã ngừng sử dụng"`; không tạo hợp đồng. | Đúng như mong đợi | Đạt |
 | **WB_UC1.22_08** | (A) P4: 1, 3, 4, 6, 7, end | Tiền đề: `L3` "Ngừng sử dụng".<br>`PATCH …/{id L3}/status`<br>Body: `{ status: "inactive" }` (trùng trạng thái hiện tại) | `400`; `error = "Loại hợp đồng đã ở trạng thái này"`; không ghi bản ghi `audit_logs` nào. | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - (A): C1 = 10/10 câu lệnh = **100%** (ca 01, 03, 04, 08); C2 = 6/6 nhánh = **100%**.
 - (B): C1 = 6/6 câu lệnh = **100%** (ca 05, 06, 07); C2 = 4/4 nhánh = **100%**.
@@ -288,12 +283,7 @@ flowchart TD
 
 Danh sách cạnh thay đổi: `5→7a (S), 7a→13 (Đ), 7a→7b (S), 7b→13 (Đ), 7b→8a (S), 8a→8b (Đ), 8a→9 (S), 8b→13 (Đ), 8b→9 (S), 10→11a, 11a→13 (Đ), 11a→11b (S), 11b→13 (Đ), 11b→12 (S), 22–23→24a, 24a→25 (Đ), 24a→24b (S), 24b→25 (S), 24b→24c (Đ), 24c→25 (S), 24c→24d (Đ), 24d→25 (S), 24d→26 (Đ)`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- CFG C1/C2: N = 33 (32 đỉnh `1 … 35–36` + end), E = 45 ⇒ `V(G) = 45 − 33 + 2 = 14`. Điểm quyết định {1, 5, 7, 8, 9, 11, 14, 16, 20, 24, 27, 30, 32} = 13 ⇒ `V(G) = 13 + 1 = 14` ✓.
-- CFG C3: tách 7, 8 và 11 (mỗi đỉnh +1 đỉnh, +2 cạnh), tách 24 thành 4 đỉnh (+3 đỉnh, +6 cạnh) ⇒ N = 39, E = 57 ⇒ `V(G) = 57 − 39 + 2 = 20`. Điều kiện con = 13 − 4 + 2 + 2 + 2 + 4 = 19 ⇒ `V(G) = 19 + 1 = 20` ✓.
-
-**d) Tập đường cơ sở** (trên CFG C1/C2, baseline = tạo hợp đồng "Chưa có hiệu lực" cho nhân sự "Chưa hợp đồng", sau đó lật lần lượt từng điểm quyết định)
+**c) Tập đường cơ sở** (trên CFG C1/C2, baseline = tạo hợp đồng "Chưa có hiệu lực" cho nhân sự "Chưa hợp đồng", sau đó lật lần lượt từng điểm quyết định)
 
 | # | Đường đi | Lật quyết định |
 | :--- | :--- | :--- |
@@ -312,7 +302,7 @@ Danh sách cạnh thay đổi: `5→7a (S), 7a→13 (Đ), 7a→7b (S), 7b→13 (
 | P13 | 1, 3–4, 5, 7, 13, 14, 16, 18–19, 20, 22–23, 24, 26, 27, 28, end | 27 → Đ |
 | P14 | 1, 3–4, 5, 7, 13, 14, 16, 18–19, 20, 22–23, 24, 26, 27, 29, 30, 31, end | 30 → Đ |
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 | :--- | :--- | :--- | :--- |
@@ -347,7 +337,7 @@ Danh sách cạnh thay đổi: `5→7a (S), 7a→13 (Đ), 7a→7b (S), 7b→13 (
 
 Giá trị Sai của 24b bị Zod chặn ở đỉnh 1, chỉ phủ được khi gọi trực tiếp `create()` (ca 19).
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -370,7 +360,7 @@ Giá trị Sai của 24b bị Zod chặn ở đỉnh 1, chỉ phủ được khi
 | **WB_UC1.25_17** | P5: 1, 3–4, 5, 7, 8, 13, 14, 16, 18–19, 20, 22–23, 24, 26, 27, 29, 30, 32, 33, 35–36, end | Tiền đề: `CB2026117` "Hết hiệu lực" (`expired`), "Đang công tác" (`working`); có `HĐ-2025-117` (`L1`, `expired`, `2025-10-09` – `2027-10-08`, đã chấm dứt trước hạn `terminatedOn = 2026-09-30`).<br>`contractNo = HĐ-2026-117`, `effectiveFrom = 2026-10-10`, `effectiveTo = 2027-10-09` | `200`; `status = "not_effective"`; `employees.contractStatus` = `"not_effective"`. | Đúng như mong đợi | Đạt |
 | **WB_UC1.25_18** | (C3) 1, 3–4, 5, 7a, 7b, 8a, 8b, 9, 12, end | Tiền đề: `CB2026118` "Hết hiệu lực" (`expired`), "Đã thôi việc" (`terminated`); có `HĐ-2025-118` (`L1`, `expired`, `2025-09-09` – `2026-09-08`).<br>Như ca 01, `contractNo = HĐ-2026-118` | `400`; `error = "Không thể tạo hợp đồng mới"`; không tạo hợp đồng. | Đúng như mong đợi | Đạt |
 | **WB_UC1.25_19** | (C3) 3–4, 5, 7a, 13, 14, 16, 18–19, 20, 22–23, 24a, 24b, 25, end | Tiền đề: `CB2026119` "Chưa hợp đồng".<br>Gọi trực tiếp `create(id CB2026119, { contractTypeId: L1, contractNo: "HĐ-2026-119", signedOn: "2026-10-09", effectiveFrom: "2026-10-19", effectiveTo: "2026-10-14", orgUnitId }, actorUserId)` (bỏ qua middleware Zod) | Ném `BadRequestError` (`statusCode = 400`) `"Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"`; không tạo hợp đồng. | Đúng như mong đợi | Không thực thi được qua API (Zod chặn ở đỉnh 1); kiểm thử bằng gọi trực tiếp service. Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1 = 36/36 câu lệnh = **100%**.
 - C2 = 26/26 nhánh = **100%**.
@@ -521,12 +511,7 @@ flowchart TD
 
 Danh sách cạnh thay đổi: `5→7a (S), 7a→8 (Đ), 7a→7b (S), 7b→8 (Đ), 7b→9 (S), 23–24→25a, 25a→26 (Đ), 25a→25b (S), 25b→26 (S), 25b→25c (Đ), 25c→26 (S), 25c→25d (Đ), 25d→26 (S), 25d→27 (Đ)`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- CFG C1/C2: N = 33 (32 đỉnh `1 … 35–36` + end), E = 45 ⇒ `V(G) = 45 − 33 + 2 = 14`. Điểm quyết định {1, 5, 7, 10, 12, 14, 16, 20, 25, 27, 29, 31, 33} = 13 ⇒ `V(G) = 13 + 1 = 14` ✓.
-- CFG C3: tách 7 (+1 đỉnh, +2 cạnh), tách 25 (+3 đỉnh, +6 cạnh) ⇒ N = 37, E = 53 ⇒ `V(G) = 53 − 37 + 2 = 18`. Điều kiện con = 13 − 2 + 2 + 4 = 17 ⇒ `V(G) = 17 + 1 = 18` ✓.
-
-**d) Tập đường cơ sở** (baseline = sửa thành công có đổi loại hợp đồng, đổi đơn vị và đổi số hợp đồng)
+**c) Tập đường cơ sở** (baseline = sửa thành công có đổi loại hợp đồng, đổi đơn vị và đổi số hợp đồng)
 
 | # | Đường đi | Lật quyết định |
 | :--- | :--- | :--- |
@@ -545,7 +530,7 @@ Danh sách cạnh thay đổi: `5→7a (S), 7a→8 (Đ), 7a→7b (S), 7b→8 (Đ
 | P13 | 1, 3–4, 5, 7, 9, 10, 12, 13, 14, 16, 18–19, 20, 23–24, 25, 27, 28, 29, 30, end | 29 → Đ |
 | P14 | 1, 3–4, 5, 7, 9, 10, 12, 13, 14, 16, 18–19, 20, 23–24, 25, 27, 28, 29, 31, 32, 33, 34, end | 33 → Đ |
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 | :--- | :--- | :--- | :--- |
@@ -574,7 +559,7 @@ Danh sách cạnh thay đổi: `5→7a (S), 7a→8 (Đ), 7a→7b (S), 7b→8 (Đ
 | 25c | `next.effectiveTo >= shortestEnd` | WB_UC1.27_01 | WB_UC1.27_17 |
 | 25d | `next.effectiveTo <= longestEnd` | WB_UC1.27_01 | WB_UC1.27_18 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -596,7 +581,7 @@ Danh sách cạnh thay đổi: `5→7a (S), 7a→8 (Đ), 7a→7b (S), 7b→8 (Đ
 | **WB_UC1.27_16** | (C3) 1, 3–4, 5, 7a, 7b, 9, 10, 12, 22, 23–24, 25a, 25b, 26, end | Hợp đồng gốc.<br>Body: `{ effectiveTo: "2026-10-01" }` (chỉ gửi ngày hết hạn, sớm hơn ngày hiệu lực hiện tại `2026-10-19`) | `400`; `error = "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"`. | Đúng như mong đợi | Đạt |
 | **WB_UC1.27_17** | (C3) 1, 3–4, 5, 7a, 7b, 9, 10, 12, 22, 23–24, 25a, 25b, 25c, 26, end | Hợp đồng gốc.<br>Body: `{ effectiveTo: "2027-09-18" }` (11 tháng) | `400`; `error = "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"`. | Đúng như mong đợi | Đạt |
 | **WB_UC1.27_18** | (C3) 1, 3–4, 5, 7a, 7b, 9, 10, 12, 22, 23–24, 25a, 25b, 25c, 25d, 26, end | Hợp đồng gốc.<br>Body: `{ effectiveTo: "2029-11-18" }` (37 tháng) | `400`; `error = "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"`. | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1 = 36/36 câu lệnh = **100%**.
 - C2 = 26/26 nhánh = **100%**.
@@ -681,12 +666,7 @@ flowchart TD
 
 Danh sách cạnh thay đổi: `6→8a (S), 8a→9–10 (Đ), 8a→8b (S), 8b→9–10 (Đ), 8b→11–15 (S)`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- CFG C1/C2: N = 11 (`1, 2, 3, 4, 5, 6, 7, 8, 9–10, 11–15, end`), E = 14 ⇒ `V(G) = 14 − 11 + 2 = 5`. Điểm quyết định {1, 4, 6, 8} ⇒ `V(G) = 4 + 1 = 5` ✓.
-- CFG C3: N = 12, E = 16 ⇒ `V(G) = 16 − 12 + 2 = 6`. Điều kiện con {1, 4, 6, 8a, 8b} ⇒ `V(G) = 5 + 1 = 6` ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 | # | Đường đi | Lật quyết định |
 | :--- | :--- | :--- |
@@ -696,7 +676,7 @@ Danh sách cạnh thay đổi: `6→8a (S), 8a→9–10 (Đ), 8a→8b (S), 8b→
 | P4 | 1, 3, 4, 6, 7, end | 6 → Đ |
 | P5 | 1, 3, 4, 6, 8, 9–10, end | 8 → Đ |
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 | :--- | :--- | :--- | :--- |
@@ -712,7 +692,7 @@ Danh sách cạnh thay đổi: `6→8a (S), 8a→9–10 (Đ), 8a→8b (S), 8b→
 | 8a | `data.terminatedOn < current.effectiveFrom` | WB_UC1.28_06 | WB_UC1.28_01 |
 | 8b | `data.terminatedOn >= current.effectiveTo` | WB_UC1.28_05, WB_UC1.28_08 | WB_UC1.28_01 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -724,7 +704,7 @@ Danh sách cạnh thay đổi: `6→8a (S), 8a→9–10 (Đ), 8a→8b (S), 8b→
 | **WB_UC1.28_06** | (C3) 1, 3, 4, 6, 8a, 9–10, end | Chấm dứt `HĐ-2025-120`.<br>Body: `terminatedOn = 2025-09-30` (trước ngày hiệu lực `2025-10-01`), `reason = "Chấm dứt theo thỏa thuận"` | `400`; `error = "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"`; hợp đồng không đổi. | Đúng như mong đợi | Đạt |
 | **WB_UC1.28_07** | P1: 1, 3, 4, 6, 8, 11–15, end | Tiền đề: `CB2026121` có 2 hợp đồng `valid`: `HĐ-2025-121` (`L1`, `2025-10-01` – `2027-09-30`) và `HĐ-2026-122` (`L4`, `2026-09-29` – `2027-09-28`).<br>Chấm dứt `HĐ-2025-121`, body: `terminatedOn = 2026-10-09`, `reason = "Chấm dứt theo thỏa thuận"` | `200`; `HĐ-2025-121` → `expired`; `data.noValidContractLeft = false` (không gợi ý UC 1.33); `HĐ-2026-122` vẫn `valid`; `employees.contractStatus` = `"valid"`. | Đúng như mong đợi | Đạt |
 | **WB_UC1.28_08** | P5: 1, 3, 4, 6, 8, 9–10, end<br>(C3: …, 8a, 8b, 9–10, end) | Chấm dứt `HĐ-2025-120`.<br>Body: `terminatedOn = 2027-09-30` (= ngày hết hạn), `reason = "Chấm dứt theo thỏa thuận"` | `400`; `error = "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"`, `fields.terminatedOn` cùng nội dung; hợp đồng vẫn `valid`. | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - C1 = 15/15 câu lệnh = **100%** (ca 01–05).
 - C2 = 8/8 nhánh = **100%** (ca 01–05 = tập đường cơ sở).
@@ -856,13 +836,7 @@ flowchart TD
 
 Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ), 4→6 (S), 5→end, 6→end`.
 
-**c) Độ phức tạp cyclomatic V(G)**
-
-- (A) CFG C1/C2: N = 17 (`1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13–16, 17, 18, 19–20, end`), E = 22 ⇒ `V(G) = 22 − 17 + 2 = 7`. Điểm quyết định {1, 4, 6, 9, 12, 17} ⇒ `V(G) = 6 + 1 = 7` ✓.
-- (A) CFG C3: N = 18, E = 24 ⇒ `V(G) = 24 − 18 + 2 = 8` = 7 điều kiện con + 1 ✓.
-- (B): N = 7, E = 8 ⇒ `V(G) = 8 − 7 + 2 = 3` = 2 + 1 ✓.
-
-**d) Tập đường cơ sở**
+**c) Tập đường cơ sở**
 
 *(A) `create()`* (baseline = ghi nhận khen thưởng thành công):
 
@@ -880,7 +854,7 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ)
 
 *(B) `getByStaffCode()`:* P1: `1, 3, 4, 6, end` · P2: `1, 2, end` · P3: `1, 3, 4, 5, end`.
 
-**e) Bảng điểm quyết định (C2)**
+**d) Bảng điểm quyết định (C2)**
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 | :--- | :--- | :--- | :--- |
@@ -900,7 +874,7 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ)
 | 12a | `!values.decisionNo` | WB_UC1.40_02 | WB_UC1.40_01 |
 | 12b | `!values.decisionOn` | WB_UC1.40_08 (chỉ gọi trực tiếp service) | WB_UC1.40_01 |
 
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
+**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 | TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -915,7 +889,7 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ)
 | **WB_UC1.40_09** | (B) P1: 1, 3, 4, 6, end | `GET /api/employees/by-code/CB2026001` | `200`; `data.id` = id CB2026001, `data.workStatus = "working"`, kèm `fullName`, `currentOrgUnitName`, `currentPositionTitle`. | Đúng như mong đợi | Đạt |
 | **WB_UC1.40_10** | (B) P3: 1, 3, 4, 5, end | `GET /api/employees/by-code/CB9999999` | `404`; `error = "Không tìm thấy nhân sự"`. | Đúng như mong đợi | Đạt |
 | **WB_UC1.40_11** | (B) P2: 1, 2, end | `GET /api/employees/by-code/CB00000000000000000000000000001` (31 ký tự) | `400`; `error = "Dữ liệu không hợp lệ"`, có `fields.staffCode`. | Đúng như mong đợi | Đạt |
-**g) Độ bao phủ**
+**f) Độ bao phủ**
 
 - (A) C1 = 20/20 câu lệnh = **100%** (ca 01–06, tất cả qua API).
 - (A) C2 = 12/12 nhánh = **100%** (ca 01–06, qua API).
@@ -927,13 +901,13 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ)
 
 **Tổng hợp kiểm thử hộp trắng – Ngô Đức Nam Khánh**
 
-| Use Case | Hàm | V(G) | Số ca | C1 | C2 |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| 1.22 | `setStatus()` + `getSelectableContractType()` | 4 + 3 | 8 | 100% | 100% |
-| 1.25 | `create()` (contracts) | 14 (CFG C3: 20) | 19 | 100% | 100% |
-| 1.27 | `update()` (contracts) | 14 (CFG C3: 18) | 18 | 100% | 100% |
-| 1.28 | `terminate()` | 5 (CFG C3: 6) | 8 | 100% | 100% |
-| 1.40 | `create()` (evaluations) + `getByStaffCode()` | 7 (CFG C3: 8) + 3 | 11 | 100% | 100% |
-| **Tổng** | | | **64** | | |
+| Use Case | Hàm | Số ca | C1 | C2 |
+| :--- | :--- | :---: | :---: | :---: |
+| 1.22 | `setStatus()` + `getSelectableContractType()` | 8 | 100% | 100% |
+| 1.25 | `create()` (contracts) | 19 | 100% | 100% |
+| 1.27 | `update()` (contracts) | 18 | 100% | 100% |
+| 1.28 | `terminate()` | 8 | 100% | 100% |
+| 1.40 | `create()` (evaluations) + `getByStaffCode()` | 11 | 100% | 100% |
+| **Tổng** | | **64** | | |
 
 *Kết quả thực thi* (vitest, 09/10/2026): **64/64 ca đạt**. C3 ở UC 1.25 và UC 1.40 đạt 100% khi gọi trực tiếp service.
