@@ -7,7 +7,7 @@ Chạy:  uv run --no-project --with python-docx --with docxcompose python merge_
 - Phần hộp trắng của UC 1.N chèn ngay sau phần hộp đen của UC 1.N; phần phương pháp
   và quy ước hộp trắng chèn trước "II. ĐẶC TẢ CA SỬ DỤNG".
 - Heading: La Mã → H1, phân hệ (… (UC …)) → H2, "1.N. Use Case" → H3,
-  "BẢNG CA KIỂM THỬ HỘP ĐEN…", "KIỂM THỬ HỘP TRẮNG…", "a) … h)" → H4.
+  "BẢNG CA KIỂM THỬ HỘP ĐEN…", "KIỂM THỬ HỘP TRẮNG…" → H4 (mục a), b)… giữ nguyên).
 - Mọi section: A4 dọc; bảng và ảnh co về bề rộng vùng in.
 """
 import copy
@@ -30,7 +30,6 @@ WB_HEAD = re.compile(r'^KIỂM THỬ HỘP TRẮNG - USE CASE 1\.(\d+):')
 BB_HEAD = re.compile(r'^BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1\.(\d+):')
 UC_HEAD = re.compile(r'^1\.\d+\.\s*Use Case')
 MODULE_HEAD = re.compile(r'^\d+(\.\d+)?\.\s.*\(UC')
-SUB_HEAD = re.compile(r'^[a-h]\)\s')
 
 
 def text(el):
@@ -152,7 +151,7 @@ def restyle(body):
             set_style(p, 'Heading2')
         elif UC_HEAD.match(t) and is_bold(p):
             set_style(p, 'Heading3')
-        elif BB_HEAD.match(t) or WB_HEAD.match(t) or (SUB_HEAD.match(t) and is_bold(p)):
+        elif BB_HEAD.match(t) or WB_HEAD.match(t):
             set_style(p, 'Heading4')
 
 
