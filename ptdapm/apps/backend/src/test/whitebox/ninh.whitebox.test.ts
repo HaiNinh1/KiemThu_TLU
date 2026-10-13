@@ -1,9 +1,3 @@
-/**
- * Kiểm thử hộp trắng – Nguyễn Hải Ninh (UC 1.8, 1.10, 1.12, 1.38, 1.39).
- * Mỗi `it` ứng với một dòng trong bảng ca kiểm thử / bảng vòng lặp của
- * nhom8_parts/hop_trang/NguyenHaiNinh_KiemThuHopTrang.md.
- * Dữ liệu test: mã đơn vị bắt đầu bằng "WBN-", tên nhân sự bắt đầu bằng "WBN Emp".
- */
 import { getTodayDateString } from "@hrms/shared";
 import { and, eq, inArray, isNull, like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -83,7 +77,6 @@ async function employee(name: string, overrides: Partial<typeof employees.$infer
   return row!.id;
 }
 
-/** Bổ nhiệm mở tạo thẳng trong CSDL; `syncEmployee` = false để tạo dữ liệu không nhất quán. */
 async function appointDirect(
   employeeId: string,
   orgUnitId: string,
@@ -192,8 +185,6 @@ afterAll(async () => {
   await cleanup();
 });
 
-// ── UC 1.8 ──────────────────────────────────────────────────────────────────
-
 describe("UC 1.8 – create()", () => {
   it("WB_UC1.8_01 – tạo đơn vị con hợp lệ (P1)", async () => {
     const cntt = await unit("Khoa Công nghệ thông tin", { code: "CNTT" });
@@ -290,7 +281,6 @@ describe("UC 1.8 – create()", () => {
   });
 
   it("WB_UC1.8_07 – chưa có cơ sở nào (P7)", async () => {
-    // Bảng campuses rỗng: đổi tên bảng gốc (khóa ngoại đi theo bảng gốc) và tạo bảng rỗng cùng cấu trúc.
     await db.execute(sql`ALTER TABLE campuses RENAME TO campuses_wbn_bak`);
     await db.execute(sql`CREATE TABLE campuses (LIKE campuses_wbn_bak INCLUDING ALL)`);
     try {
@@ -307,8 +297,6 @@ describe("UC 1.8 – create()", () => {
     }
   });
 });
-
-// ── UC 1.10 ─────────────────────────────────────────────────────────────────
 
 describe("UC 1.10 – dissolve()", () => {
   it("WB_UC1.10_01 – phương án B chuyển đơn vị con (P1)", async () => {
@@ -544,8 +532,6 @@ describe("UC 1.10 – dissolve()", () => {
   });
 });
 
-// ── UC 1.10 h) assertValidTargetUnit() – kiểm thử qua POST /merge ──────────
-
 describe("UC 1.10 – assertValidTargetUnit() (gọi qua merge)", () => {
   async function source() {
     const ptb = await unit("Phòng Thiết bị");
@@ -607,13 +593,10 @@ describe("UC 1.10 – assertValidTargetUnit() (gọi qua merge)", () => {
   });
 });
 
-// ── UC 1.10 i) collectDescendantIds() – kiểm thử vòng lặp qua dissolve/merge ─
-
 describe("UC 1.10 – Kiểm thử vòng lặp collectDescendantIds()", () => {
   type Key = "CNTT" | "CNPM" | "HTTT" | "KHMT" | "PTN-PM" | "NHOM-AI";
   const ALL: Key[] = ["CNTT", "CNPM", "HTTT", "KHMT", "PTN-PM", "NHOM-AI"];
 
-  /** Dữ liệu gốc U, có thể đổi cha của một số đơn vị. */
   async function buildU(parentOverride: Partial<Record<Key, Key | null>> = {}) {
     const parentOf: Record<Key, Key | null> = {
       CNTT: null,
@@ -703,8 +686,6 @@ describe("UC 1.10 – Kiểm thử vòng lặp collectDescendantIds()", () => {
     expect(await eventsOf(Object.values(ids), "DISSOLVE")).toHaveLength(6);
   });
 });
-
-// ── UC 1.12 ─────────────────────────────────────────────────────────────────
 
 describe("UC 1.12 – merge()", () => {
   const PTB_NAME = "Phòng Thiết bị";
@@ -889,8 +870,6 @@ describe("UC 1.12 – Kiểm thử vòng lặp (for ở câu 13)", () => {
   it("tcl(n+1) – 7 bổ nhiệm mở", () => runLoop(7));
 });
 
-// ── UC 1.38 ─────────────────────────────────────────────────────────────────
-
 describe("UC 1.38 – appoint()", () => {
   const appointReq = (orgUnitId: string, body: Record<string, unknown>) =>
     api("POST", `/api/org-units/${orgUnitId}/assignments`, body);
@@ -1052,8 +1031,6 @@ describe("UC 1.38 – appoint()", () => {
     );
   });
 });
-
-// ── UC 1.39 ─────────────────────────────────────────────────────────────────
 
 describe("UC 1.39 – dismissAssignment()", () => {
   const endReq = (orgUnitId: string, assignmentId: string) =>

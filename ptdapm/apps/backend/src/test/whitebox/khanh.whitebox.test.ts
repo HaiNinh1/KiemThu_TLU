@@ -1,10 +1,3 @@
-/**
- * Kiểm thử hộp trắng – Ngô Đức Nam Khánh (UC 1.22, 1.25, 1.27, 1.28, 1.40).
- * Mỗi `it` ứng với một dòng trong bảng ca kiểm thử của
- * nhom8_parts/hop_trang/NgoDucNamKhanh_KiemThuHopTrang.md.
- * Ngày trong tài liệu tính theo "hôm nay = 09/10/2026"; ở đây tính theo ngày chạy thật
- * (giữ nguyên khoảng cách tương đối) để test luôn chạy được.
- */
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "../../db";
@@ -36,7 +29,6 @@ const TERMINATED_EMPLOYEE = "Không thể ghi nhận đánh giá cho nhân sự 
 const T = toDateString(new Date());
 const YEAR = T.slice(0, 4);
 const d = (days: number) => addDays(T, days);
-/** Ngày hết hạn của hợp đồng N tháng bắt đầu từ `from`. */
 const endOf = (from: string, months: number) => addDays(addMonths(from, months), -1);
 
 const suffix = String(Date.now()).slice(-8);
@@ -46,11 +38,11 @@ const uniq = () => `${suffix}-${++counter}`;
 let tccb: string;
 let actorUserId: string;
 let campusId: string;
-let ou1: string; // "Khoa Công nghệ thông tin"
-let ou2: string; // "Phòng Tổ chức cán bộ"
-let L1: string; // 12–36 tháng, gia hạn tối đa 1, chờ 30 ngày, active
-let L2: string; // inactive
-let L4: string; // 1–12 tháng, gia hạn tối đa 3, chờ 15 ngày, active
+let ou1: string;
+let ou2: string;
+let L1: string;
+let L2: string;
+let L4: string;
 const typeIds: string[] = [];
 const employeeIds: string[] = [];
 
@@ -214,7 +206,6 @@ afterAll(async () => {
   await db.delete(campuses).where(eq(campuses.id, campusId));
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.22 – Thay đổi trạng thái danh mục loại hợp đồng", () => {
   const statusPath = (id: string) => `/api/config/contract-types/${id}/status`;
   const dropdownIds = async (name: string) => {
@@ -301,7 +292,6 @@ describe("UC 1.22 – Thay đổi trạng thái danh mục loại hợp đồng"
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
   it("WB_UC1.25_01 – nhân sự Chưa hợp đồng, hiệu lực từ ngày mai → not_effective", async () => {
     const emp = await createEmployee("none");
@@ -529,10 +519,8 @@ describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực", () => {
   const from = d(10);
-  /** Hợp đồng gốc "HĐ-2026-130": L1, not_effective, 24 tháng từ hôm nay + 10, đơn vị ou1. */
   async function base() {
     const emp = await createEmployee("not_effective");
     const contract = await insertContract(emp.id, {
@@ -764,10 +752,9 @@ describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu l
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn", () => {
-  const from = addDays(addMonths(T, -12), -8); // "2025-10-01"
-  const to = endOf(from, 24); // "2027-09-30"
+  const from = addDays(addMonths(T, -12), -8);
+  const to = endOf(from, 24);
   const reason = "Chấm dứt theo thỏa thuận";
   async function base() {
     const emp = await createEmployee("valid");
@@ -877,7 +864,6 @@ describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn", ()
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.40 – Ghi nhận đánh giá cho nhân sự", () => {
   let working1: { id: string; staffCode: string };
   let working2: { id: string; staffCode: string };

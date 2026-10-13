@@ -25,18 +25,15 @@ import {
 } from "../../modules/terminations/termination.service";
 import { loginCookies, sendRequest } from "../helpers";
 
-// Kiểm thử hộp trắng – Ngô Quang Tùng (UC 1.29, 1.31, 1.33, 1.34, 1.35).
-// Mỗi `it` ứng với một dòng trong bảng ca kiểm thử của báo cáo NgoQuangTung_KiemThuHopTrang.md.
-
 const suffix = `${Date.now()}`.slice(-8);
 let seq = 0;
 const createdEmployeeIds: string[] = [];
 const createdUserIds: string[] = [];
 let campusId: string;
-let unit1Id: string; // "Khoa CNTT" của bộ test
+let unit1Id: string;
 let unit2Id: string;
 let unit1Name: string;
-let contractTypeId: string; // "HĐ 12 tháng", renewalGraceDays = 30
+let contractTypeId: string;
 let employeeRoleId: string;
 let adminRoleId: string;
 let tccbCookies: string;
@@ -91,7 +88,6 @@ async function addContract(
   return row!;
 }
 
-/** Tài khoản liên kết (không mật khẩu) + 1 phiên đăng nhập, như terminations.test.ts. */
 async function addLinkedAccount(employeeId: string) {
   seq += 1;
   const [user] = await db
@@ -113,7 +109,6 @@ async function addLinkedAccount(employeeId: string) {
   return user!;
 }
 
-/** Tài khoản đăng nhập được (qua better-auth), tùy chọn liên kết hồ sơ; trả về cookie. */
 async function createLoginUser(roleId: string, employeeId: string | null) {
   seq += 1;
   const username = `wbt_login_${suffix}_${seq}`;
@@ -204,7 +199,6 @@ afterAll(async () => {
     await db.delete(authUsers).where(inArray(authUsers.id, createdUserIds));
   }
   if (createdEmployeeIds.length > 0) {
-    // Hợp đồng, phân công, thôi việc, khen thưởng… bị xóa theo (ON DELETE CASCADE).
     await db.delete(employees).where(inArray(employees.id, createdEmployeeIds));
   }
   await db.delete(contractTypes).where(eq(contractTypes.id, contractTypeId));
@@ -212,11 +206,10 @@ afterAll(async () => {
   await db.delete(campuses).where(eq(campuses.id, campusId));
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự (list)", () => {
-  let an: typeof employees.$inferSelect; // Nguyễn Văn An – Nam, PGS, Trưởng khoa, HĐ valid, Khoa CNTT
-  let dung: typeof employees.$inferSelect; // Phạm Thị Dung – Nữ, pending, Khoa CNTT
-  let hoa: typeof employees.$inferSelect; // Nguyễn Thị Hoa – Nữ, terminated, Khoa Kinh tế
+  let an: typeof employees.$inferSelect;
+  let dung: typeof employees.$inferSelect;
+  let hoa: typeof employees.$inferSelect;
 
   const list = (query: string) =>
     sendRequest("GET", `/api/employees${query}`, { cookies: tccbCookies });
@@ -347,7 +340,6 @@ describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự (list)", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.31 – Thêm mới hồ sơ nhân sự (create)", () => {
   const B = {
     fullName: "Lê Hoàng Long",
@@ -403,7 +395,6 @@ describe("UC 1.31 – Thêm mới hồ sơ nhân sự (create)", () => {
   }
 
   beforeAll(async () => {
-    // CSDL riêng của bộ test: dọn dữ liệu sót lại từ lần chạy trước (nếu có).
     await db.delete(employees).where(inArray(employees.nationalId, fixedNationalIds));
   });
 
@@ -519,7 +510,6 @@ describe("UC 1.31 – Thêm mới hồ sơ nhân sự (create)", () => {
     const nationalId = "001085012500";
     let pending: Promise<{ status: number; body: { fields?: Record<string, string> } }> | undefined;
     await db.transaction(async (tx) => {
-      // Giao dịch "kia" đã INSERT nhưng chưa commit ⇒ kiểm tra ở đỉnh 15 không thấy.
       await tx.insert(employees).values({
         staffCode: `WBTX${suffix}`,
         fullName: "Giao dịch song song",
@@ -531,7 +521,6 @@ describe("UC 1.31 – Thêm mới hồ sơ nhân sự (create)", () => {
         phone: "0987650004",
       });
       pending = post({ ...B, nationalId, email: "long.lh3@tlu.edu.vn" }).then((r) => r);
-      // Chờ tới khi yêu cầu HTTP bị chặn ở lệnh INSERT (đợi khóa chỉ mục UNIQUE).
       for (let i = 0; i < 100; i++) {
         const [row] = await db.execute<{ n: number }>(
           sql`select count(*)::int as n from pg_stat_activity
@@ -589,7 +578,6 @@ describe("UC 1.31 – Thêm mới hồ sơ nhân sự (create)", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.33 – Đánh dấu thôi việc nhân sự (terminate)", () => {
   const terminate = (employeeId: string, body: unknown) =>
     sendRequest("POST", `/api/employees/${employeeId}/terminate`, { cookies: tccbCookies, body });
@@ -810,7 +798,6 @@ describe("UC 1.33 – Đánh dấu thôi việc nhân sự (terminate)", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.34 – Thôi việc nhân sự tự động (runContractStatusJob)", () => {
   const D = "2026-09-25";
   const TODAY = new Date(2026, 8, 25, 12, 0, 0);
@@ -843,8 +830,6 @@ describe("UC 1.34 – Thôi việc nhân sự tự động (runContractStatusJob
   });
 
   it("WB_UC1.34_02 – không truyền options (như bộ hẹn giờ)", async () => {
-    // Ngày quá khứ 01/01/2000: không HĐ nào tới hạn kích hoạt/chờ gia hạn/quá hạn ⇒ idempotent,
-    // không làm thay đổi dữ liệu seed.
     const snapshot = async () =>
       db
         .select({ id: employmentContracts.id, status: employmentContracts.status })
@@ -966,7 +951,6 @@ describe("UC 1.34 – Thôi việc nhân sự tự động (runContractStatusJob
   });
 
   describe("Kiểm thử vòng lặp – vòng 3 (n = 5)", () => {
-    /** 5 nhân sự, mỗi người 1 HĐ chờ gia hạn; m HĐ đầu quá hạn (D − 1), còn lại hết hạn đúng ngày D. */
     async function setup(m: number) {
       const ids: string[] = [];
       for (let i = 0; i < 5; i++) {
@@ -999,7 +983,6 @@ describe("UC 1.34 – Thôi việc nhân sự tự động (runContractStatusJob
         );
         expect(contractStatuses).toEqual(ids.map((_, i) => (i < m ? "expired" : "renewal_wait")));
         if (m === 1) {
-          // T5 Sai: không có tài khoản ⇒ không có AUTO_LOCK
           const locks = await db
             .select()
             .from(auditLogs)
@@ -1028,10 +1011,9 @@ describe("UC 1.34 – Thôi việc nhân sự tự động (runContractStatusJob
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
 describe("UC 1.35 – Xem chi tiết hồ sơ nhân sự (getAggregateById, requireEmployeeViewAccess)", () => {
-  let subject: typeof employees.$inferSelect; // "CB2025101" của báo cáo
-  let adminSubject: typeof employees.$inferSelect; // hồ sơ liên kết tài khoản ADMIN (cùng E1–E4)
+  let subject: typeof employees.$inferSelect;
+  let adminSubject: typeof employees.$inferSelect;
   let other: typeof employees.$inferSelect;
   let step: { id: string; stepNo: number; coefficient: string; gradeName: string };
   const evalNameById: Record<string, string> = {};
@@ -1043,7 +1025,6 @@ describe("UC 1.35 – Xem chi tiết hồ sơ nhân sự (getAggregateById, requ
     return res.body.data.evaluations.map((e) => evalNameById[e.id]).sort();
   };
 
-  /** E1 hiện với cả hai; E2 ẩn với nhân viên; E3 ẩn với TCKT; E4 ẩn với cả hai. */
   async function insertEvaluations(employeeId: string) {
     const flags = {
       E1: [true, true],

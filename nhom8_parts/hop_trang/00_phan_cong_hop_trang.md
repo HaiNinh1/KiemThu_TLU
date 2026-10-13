@@ -14,7 +14,7 @@ Mỗi thành viên phụ trách thiết kế ca kiểm thử hộp trắng cho *
 
 - **Đồ thị dòng điều khiển (CFG):** mỗi câu lệnh của hàm được đánh số theo thứ tự xuất hiện; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi lệnh `return` / `throw` nối về **một** đỉnh kết thúc duy nhất. Mỗi lệnh truy vấn CSDL (`await db…`) được tính là một câu lệnh; bước kiểm tra dữ liệu bằng Zod schema được tính là một điểm quyết định.
 - **Độ đo:** **C1** – bao phủ câu lệnh; **C2** – bao phủ điểm quyết định (cả nhánh Đúng và Sai); **C3** – bao phủ điều kiện con, chỉ áp dụng cho điểm quyết định có điều kiện phức hợp (`||`, `&&`), CFG cho C3 tách điều kiện con theo đánh giá tắt.
-- **Độ phức tạp cyclomatic V(G)** *(nội dung ngoài slide)*: tính bằng `V(G) = E − N + 2` và `V(G) = P + 1` (P = số điểm quyết định nhị phân), hai cách phải cho cùng kết quả; số đường cơ sở = V(G).
+- **Độ phức tạp cyclomatic V(G):** tính bằng `V(G) = E − N + 2` và `V(G) = P + 1`; số đường cơ sở = V(G).
 - **Kiểm thử vòng lặp:** với hàm có vòng lặp, sinh thêm 7 trường hợp số lần lặp `0, 1, 2, k, n−1, n, n+1`.
-- **Quy ước bảng:** bảng điểm quyết định `| Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |`; bảng ca kiểm thử `| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |`, mã ca `WB_UC1.N_xx`. Cột *Đầu ra thực tế* để trống, điền khi thực thi. Cột *Ghi chú* nêu ca kiểm thử tự động (vitest) tương ứng nếu có.
+- **Quy ước bảng:** mã ca `WB_UC1.N_xx`; cột *Ghi chú* ghi kết quả (Đạt) hoặc lý do đường không thực thi được.
 - **Lược bỏ:** các kiểm tra phòng vệ sau `INSERT/UPDATE … returning()` (ví dụ `if (!created) throw …`) không thể xảy ra trong điều kiện bình thường nên không đưa vào CFG.

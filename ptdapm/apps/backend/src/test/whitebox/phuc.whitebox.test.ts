@@ -1,9 +1,4 @@
 import { randomUUID } from "node:crypto";
-/**
- * Kiểm thử hộp trắng – Nguyễn Hồng Phúc (UC 1.1, 1.3, 1.5, 1.7, 1.13).
- * Mỗi `it` là một dòng của bảng ca kiểm thử trong NguyenHongPhuc_KiemThuHopTrang.md.
- * Dữ liệu tiền đề (hồ sơ, tài khoản) được tạo trong file này và xóa lại ở afterAll.
- */
 import {
   CURRENT_PASSWORD_WRONG_MESSAGE,
   LOGIN_INVALID_MESSAGE,
@@ -28,7 +23,6 @@ import {
 } from "../../modules/accounts/accounts.service";
 import { extractCookies, getSetCookies, loginCookies, sendRequest, signIn } from "../helpers";
 
-// SMTP is not configured in tests: the mock lets each case choose whether sending succeeds.
 const emailMock = vi.hoisted(() => ({ fail: false }));
 vi.mock("../../common/utils/email", () => ({
   sendNewAccountEmail: vi.fn(async () => {
@@ -63,7 +57,6 @@ async function insertEmployee(staffCode: string) {
   return id;
 }
 
-/** Creates an account the same way the seed does (better-auth sign-up), optionally linked to an employee. */
 async function insertUser(username: string, password: string, employeeId?: string) {
   const [role] = await db
     .select({ id: authRoles.id })
@@ -109,7 +102,6 @@ async function auditCount(entityId: string, action: string) {
   return rows.length;
 }
 
-// Shared fixtures: `cb004` (UC 1.3) and `cb005` (UC 1.1, UC 1.7), each linked to a profile of the same code.
 const CB004_PASSWORD = "Canbo@2026";
 const CB005_PASSWORD = "Khoa@2026";
 let cb004Id: string;
@@ -138,7 +130,6 @@ afterAll(async () => {
   }
 });
 
-// ---------------------------------------------------------------------------
 describe("UC 1.1 – Đăng nhập (POST /auth/login)", () => {
   beforeEach(async () => {
     await setUserStatus(cb005Id, "active");
@@ -166,7 +157,6 @@ describe("UC 1.1 – Đăng nhập (POST /auth/login)", () => {
   });
 
   it("WB_UC1.1_03 – P3: đăng nhập bằng Mã cán bộ khác username", async () => {
-    // CB002 is the staff code of tccb_user's profile; no account has username cb002.
     const tccbId = await userIdOf("tccb_user");
     const [orig] = await db
       .select({ employeeId: authUsers.employeeId })
@@ -194,7 +184,7 @@ describe("UC 1.1 – Đăng nhập (POST /auth/login)", () => {
   });
 
   it("WB_UC1.1_05 – P5: tài khoản bị khóa, mật khẩu đúng", async () => {
-    await loginCookies("cb005", CB005_PASSWORD); // leaves one session
+    await loginCookies("cb005", CB005_PASSWORD);
     expect(await sessionCount(cb005Id)).toBeGreaterThan(0);
     await setUserStatus(cb005Id, "locked");
     const res = await signIn("CB005", CB005_PASSWORD);
@@ -218,7 +208,6 @@ describe("UC 1.1 – Đăng nhập (POST /auth/login)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 describe("UC 1.3 – Đổi mật khẩu (validateChangePassword)", () => {
   let cookies: string;
   const NEW = "Abc@1234567890";
@@ -242,7 +231,6 @@ describe("UC 1.3 – Đổi mật khẩu (validateChangePassword)", () => {
       expect(res.body.message).toBe("Đổi mật khẩu thành công");
       expect(await auditCount(cb004Id, "CHANGE_PASSWORD")).toBe(1);
     } finally {
-      // Restore the fixture password for the next cases.
       await db
         .update(account)
         .set({ password: await hashPassword(CB004_PASSWORD) })
@@ -279,7 +267,6 @@ describe("UC 1.3 – Đổi mật khẩu (validateChangePassword)", () => {
     });
     expect(res.status).toBe(400);
     expect(res.body.fields.newPassword).toBe(PASSWORD_RULE_MESSAGE);
-    // Đã sửa: dấu cách / chữ có dấu không còn được tính là ký tự đặc biệt.
     const accented = await post("/auth/change-password", {
       currentPassword: CB004_PASSWORD,
       newPassword: "Matkhau mới1",
@@ -318,7 +305,6 @@ describe("UC 1.3 – Đổi mật khẩu (validateChangePassword)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 describe("UC 1.5 – Thêm mới tài khoản người dùng (create)", () => {
   let adminCookies: string;
 
@@ -406,7 +392,7 @@ describe("UC 1.5 – Thêm mới tài khoản người dùng (create)", () => {
 
   it("WB_UC1.5_06 – P6: Mã cán bộ đã là username của tài khoản khác", async () => {
     const employeeId = await insertEmployee("CB011");
-    await insertUser("cb011", "Old@2026x"); // old account, not linked to any profile
+    await insertUser("cb011", "Old@2026x");
     const res = await createAccount({
       email: `p6.${suffix}@tlu.edu.vn`,
       employeeId,
@@ -467,7 +453,6 @@ describe("UC 1.5 – Thêm mới tài khoản người dùng (create)", () => {
   });
 
   it("WB_UC1.5_10 – P9: signUpEmail trả về user không có trong CSDL", async () => {
-    // Stub better-auth: simulates its fake-user answer when the email appears between check 2 and signUp.
     const fakeId = randomUUID();
     const spy = vi
       .spyOn(auth.api, "signUpEmail")
@@ -488,7 +473,6 @@ describe("UC 1.5 – Thêm mới tài khoản người dùng (create)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 describe("UC 1.7 – Thay đổi trạng thái tài khoản (setStatus)", () => {
   let adminCookies: string;
 
@@ -552,7 +536,7 @@ describe("UC 1.7 – Thay đổi trạng thái tài khoản (setStatus)", () => 
   it("WB_UC1.7_06 – P6: mở khóa tài khoản đang bị khóa", async () => {
     await setUserStatus(cb005Id, "active");
     await loginCookies("cb005", CB005_PASSWORD);
-    await setUserStatus(cb005Id, "locked"); // session row stays, so we can see it is not deleted
+    await setUserStatus(cb005Id, "locked");
     const sessionsBefore = await sessionCount(cb005Id);
     expect(sessionsBefore).toBeGreaterThan(0);
     const unlockBefore = await auditCount(cb005Id, "UNLOCK");
@@ -571,7 +555,6 @@ describe("UC 1.7 – Thay đổi trạng thái tài khoản (setStatus)", () => 
   });
 });
 
-// ---------------------------------------------------------------------------
 describe("UC 1.13 – Thêm mới danh mục hệ số lương (createStep)", () => {
   let tccbCookies: string;
   const createdStepIds: string[] = [];
