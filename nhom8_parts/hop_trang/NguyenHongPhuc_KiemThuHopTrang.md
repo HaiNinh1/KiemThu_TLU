@@ -55,6 +55,10 @@ authRouter.post("/login", async (req, res) => {
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
@@ -154,6 +158,10 @@ export async function validateChangePassword(userId: string, body: unknown) {
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
@@ -276,6 +284,10 @@ export async function create(data: CreateAccountInput, actorUserId: string) {
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n12["1,2"]
     n12 --> n3{3}
@@ -399,6 +411,10 @@ export async function setStatus(id: string, status: string, actorUserId: string)
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ: tự khóa mình"| n2[2]
@@ -504,6 +520,10 @@ export async function createStep(gradeId: string, data: CreateSalaryGradeStepInp
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}

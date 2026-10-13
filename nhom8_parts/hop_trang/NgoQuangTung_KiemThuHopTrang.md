@@ -79,6 +79,10 @@ function escapeLike(value: string): string {
 Cả 9 điểm quyết định đều là điều kiện đơn nên không cần CFG riêng cho C3.
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ: query sai"| n2[2]
@@ -251,6 +255,10 @@ function mapUniqueViolation(error) {
 Đỉnh 24 là **điểm quyết định ngầm**: `INSERT` có thể ném ngoại lệ và chuyển sang khối `catch` (đỉnh 29); các `throw` ở 20, 22 cũng đi tới 29. `return` ở câu 9, 13 chỉ thoát khỏi hàm phụ được viết thẳng vào, nên nhánh Đ của 9 đi tiếp tới 13, nhánh Đ của 13 đi tiếp tới 17.
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ"| n2[2]
@@ -426,6 +434,10 @@ Hằng thông báo: `ALREADY_TERMINATED_MESSAGE = "Nhân sự này đã được
 *CFG cho C1, C2* (điều kiện phức hợp 9 và 17 là một đỉnh):
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ"| n2[2]
@@ -468,6 +480,10 @@ Danh sách cạnh (33 cạnh): `1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ
 *CFG cho C3* – tách điều kiện con theo đánh giá tắt; phần còn lại giữ nguyên như đồ thị trên. Đánh số mới: `9a` = `isManagerPosition(emp.currentPositionTitle)`, `9b` = `openAssignments.some(a => isManagerPosition(a.positionTitle))`, `17a` = `liquidatesContract`, `17b` = `!data.contractLiquidationReason`.
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     n8[8] --> n9a{9a}
     n9a -->|"Đ"| n10[10]
@@ -630,6 +646,10 @@ async function terminateEmployee(tx, employeeId, terminatedOn) {
 *CFG cho C1, C2* (vòng `for…of` biểu diễn bằng đỉnh quyết định "còn phần tử?"; `continue` ở 14 quay về 13):
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
@@ -674,6 +694,10 @@ Danh sách cạnh (35 cạnh): `1→2, 2→3 (Đ), 2→4 (S), 3→5, 4→5, 5→
 *CFG cho C3* – tách 22 thành `22a` = `newer`, `22b` = `!employee`, `22c` = `employee.workStatus === "terminated"` (nối theo `||`), và 23 thành `23a` = `employee`, `23b` = `employee.workStatus !== "terminated"` (nối theo `&&`); phần còn lại giữ nguyên:
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     n1921["19–21"] --> n22a{22a}
     n22a -->|"Đ"| n23a{23a}
@@ -837,6 +861,10 @@ export async function requireEmployeeViewAccess(req, _res, next) {
 *`getAggregateById` – CFG cho C1, C2*:
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
@@ -871,6 +899,10 @@ Danh sách cạnh (25 cạnh): `1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→(5,6)
 *`requireEmployeeViewAccess` – CFG cho C1, C2* và *CFG cho C3* (tách `A5a` = `!ownEmployeeId`, `A5b` = `ownEmployeeId !== employeeId`):
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> a1[A1]
     a1 --> a2{A2}
@@ -884,6 +916,10 @@ flowchart TD
 ```
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     a34["A3,A4"] --> a5a{A5a}
     a5a -->|"Đ"| a6[A6]
