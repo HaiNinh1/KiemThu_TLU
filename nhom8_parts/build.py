@@ -26,12 +26,8 @@ MEMBERS = [
 ]
 
 UC_HEAD = re.compile(r'^(?:\*\*|### )1\.(\d+)\. Use Case')
-# Trang dọc: tiêu đề UC/phân hệ, đầu phần hộp trắng, mục f) trở đi của hộp trắng.
-SPEC_HEAD = re.compile(r'^(?:(?:\*\*|### )1\.\d+\. |### KIỂM THỬ HỘP TRẮNG|\*\*[f-z]\) )')
-# Trang ngang: bảng ca kiểm thử hộp đen và hộp trắng.
-TEST_HEAD = re.compile(r'^(?:### BẢNG CA KIỂM THỬ|\*\*e\) Bảng ca kiểm thử)')
-WB_HEAD = re.compile(r'^### KIỂM THỬ HỘP TRẮNG - USE CASE 1\.(\d+):')
-WB_FILES = [f'hop_trang/{m[0]}_KiemThuHopTrang.md' for m in MEMBERS]
+SPEC_HEAD = re.compile(r'^(?:\*\*|### )1\.\d+\. ')  # tiêu đề UC hoặc tiêu đề phân hệ
+TEST_HEAD = re.compile(r'^### BẢNG CA KIỂM THỬ')
 PORTRAIT = ('<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" '
             'w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>')
 LANDSCAPE = ('<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" '
@@ -83,40 +79,7 @@ def uc_blocks():
     return [(n, who, '\n'.join(lines)) for n, who, lines in blocks]
 
 
-def wb_parts():
-    """Trả về (phần mở đầu của từng thành viên, {số UC: markdown kiểm thử hộp trắng của UC})."""
-    heads, sections = [], {}
-    for name in WB_FILES:
-        cur = None
-        for line in read(name).split('\n'):
-            m = WB_HEAD.match(line)
-            if m:
-                cur = sections.setdefault(int(m.group(1)), [])
-            (heads if cur is None else cur).append(line)
-        heads.append(PAGE_BREAK)
-    strip = lambda lines: '\n'.join(lines).strip().removesuffix('---').strip()
-    return '\n'.join(heads), {n: strip(lines) for n, lines in sections.items()}
-
-
-def with_white_box(md, wb):
-    """Chèn phần hộp trắng của mỗi UC ngay sau phần hộp đen của UC đó."""
-    out, cur = [], None
-    for line in md.split('\n') + [None]:
-        m = UC_HEAD.match(line) if line is not None else True
-        if m and cur in wb:
-            out += ['', wb.pop(cur), '']
-        if line is None:
-            break
-        if m:
-            cur = int(m.group(1))
-        out.append(line)
-    return '\n'.join(out)
-
-
-def build(md, out_name, lua, mmdc=None):
-    if mmdc:
-        from build_hop_trang import render_mermaid
-        md = render_mermaid(md, mmdc)
+def build(md, out_name, lua):
     md, ends_landscape = add_section_breaks(md)
     out = os.path.join(OUT, out_name)
     pypandoc.convert_text(md, 'docx', format='markdown', outputfile=out,
@@ -149,13 +112,8 @@ def main():
         f.write(LUA_BR)
         lua = f.name
     try:
-        from build_hop_trang import find_mmdc
-        wb_heads, wb = wb_parts()
-        group = (read(PARTS[0]) + PAGE_BREAK + '\n\n'.join(read(p) for p in PARTS[1:])
-                 + PAGE_BREAK + read('hop_trang/00_phan_cong_hop_trang.md') + PAGE_BREAK + wb_heads
-                 + with_white_box('\n\n'.join(read(p) for p in UC_FILES), wb))
-        assert not wb, f'UC hộp trắng không có phần hộp đen: {sorted(wb)}'
-        build(group, 'Nhom8_BaoCao_KiemThu.docx', lua, find_mmdc())
+        group = read(PARTS[0]) + PAGE_BREAK + '\n\n'.join(read(p) for p in PARTS[1:] + UC_FILES)
+        build(group, 'Nhom8_BaoCao_DacTa_KiemThuHopDen.docx', lua)
 
         blocks = uc_blocks()
         for file_name, full_name, msv, module in MEMBERS:
