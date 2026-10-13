@@ -32,7 +32,9 @@ PORTRAIT = ('<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="144
             'w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>')
 LANDSCAPE = ('<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" '
              'w:bottom="1134" w:left="1134" w:header="720" w:footer="720" w:gutter="0"/>')
-LUA_BR = 'function RawInline(el) if el.format == "html" and el.text:match("^<br%s*/?>$") then return pandoc.LineBreak() end end\n'
+LUA_BR = ('function RawInline(el) if el.format == "html" and el.text:match("^<br%s*/?>$") then return pandoc.LineBreak() end end\n'
+          # pandoc giữ dấu \ của \| (cần để không vỡ bảng) bên trong code span
+          'function Code(el) el.text = el.text:gsub("\\\\|", "|") return el end\n')
 PAGE_BREAK = '\n```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```\n'
 
 
