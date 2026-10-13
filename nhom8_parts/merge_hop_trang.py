@@ -1,6 +1,6 @@
 """Ghép phần kiểm thử hộp trắng vào báo cáo nhóm (docx → docx).
 
-Chạy:  uv run --no-project --with python-docx --with docxcompose python merge_hop_trang.py
+Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow python merge_hop_trang.py
 
 - Nguồn hộp trắng: build/Nhom8_BaoCao_KiemThuHopTrang.docx (build_hop_trang.py).
 - Báo cáo đích:   build/Nhom8_65KTPM_KiemThu_copy.docx (ghi đè tại chỗ).
@@ -8,7 +8,7 @@ Chạy:  uv run --no-project --with python-docx --with docxcompose python merge_
   và quy ước hộp trắng chèn trước "II. ĐẶC TẢ CA SỬ DỤNG".
 - Heading: La Mã → H1, phân hệ (… (UC …)) → H2, "1.N. Use Case" → H3,
   "BẢNG CA KIỂM THỬ HỘP ĐEN…", "KIỂM THỬ HỘP TRẮNG…" → H4 (mục a), b)… giữ nguyên).
-- Mọi section: A4 dọc; bảng và ảnh co về bề rộng vùng in.
+- Mọi section: A4 dọc; ảnh co về bề rộng vùng in; cột bảng chia theo nội dung, không tách từ.
 """
 import copy
 import os
@@ -167,28 +167,171 @@ def a4_portrait(root):
                 mar.set(qn(f'w:{k}'), str(MARGIN))
 
 
+FONT_DIR = '/mnt/c/Windows/Fonts'                # font thật để đo chữ
+PT = 13                                        # cỡ chữ Normal
+FONTS = {(False, False): ('times.ttf', PT), (True, False): ('timesbd.ttf', PT),     # (đậm, mã nguồn)
+         (False, True): ('consola.ttf', 11), (True, True): ('consolab.ttf', 11)}  # VerbatimChar: Consolas 11
+CELL_PAD = 2 * 108 + 60                        # lề trái/phải mặc định của ô + dư an toàn (twip)
+TBLPR_ORDER = ['tblStyle', 'tblpPr', 'tblOverlap', 'bidiVisual', 'tblStyleRowBandSize', 'tblStyleColBandSize',
+               'tblW', 'jc', 'tblCellSpacing', 'tblInd', 'tblBorders', 'shd', 'tblLayout', 'tblCellMar',
+               'tblLook', 'tblCaption', 'tblDescription']
+_fonts, _chars = {}, {}
+
+
+def char_w(ch, bold, mono):
+    """Bề rộng một ký tự (twip)."""
+    key = (ch, bold, mono)
+    if key not in _chars:
+        from PIL import ImageFont
+        name, pt = FONTS[bold, mono]
+        if name not in _fonts:
+            _fonts[name] = ImageFont.truetype(os.path.join(FONT_DIR, name), 1000)
+        _chars[key] = 0 if ch == ZWSP else _fonts[name].getlength(ch) / 1000 * pt * 20
+    return _chars[key]
+
+
+def is_mono(r):
+    rs = r.find(qn('w:rPr') + '/' + qn('w:rStyle'))
+    return rs is not None and rs.get(qn('w:val')) == 'VerbatimChar'
+
+
+ZWSP = '\u200b'
+BREAK_AFTER = re.compile(r'([./?&=(,_])')     # chỗ được ngắt trong chuỗi mã/URL dài
+WORD_CAP = TEXT_W * 0.35                       # từ dài hơn mức này (chỉ có ở mã nguồn) để Word tự ngắt
+
+
+def soft_breaks(tc, bold):
+    """Chèn zero-width space vào token mã nguồn quá dài để Word ngắt ở '.', '/', '_'… thay vì giữa chữ."""
+    for r in tc.iter(qn('w:r')):
+        mono = is_mono(r)
+        for t in r.iterchildren(qn('w:t')):
+            if t.text:
+                t.text = ' '.join(
+                    BREAK_AFTER.sub('\\1' + ZWSP, w) if sum(char_w(c, bold, mono) for c in w) > WORD_CAP else w
+                    for w in t.text.replace(ZWSP, '').split(' '))
+
+
+def cell_need(tc, bold):
+    """(bề rộng từ dài nhất, bề rộng dòng dài nhất, tổng bề rộng chữ) của một ô, từ/dòng đã cộng lề ô."""
+    words, lines = [0], [0]
+    for p in tc.iter(qn('w:p')):
+        line = word = 0
+        for r in p.iter(qn('w:r')):
+            mono = is_mono(r)
+            for el in r:
+                chars = el.text or '' if el.tag == qn('w:t') else ' ' if el.tag in (
+                    qn('w:br'), qn('w:cr'), qn('w:tab')) else ''
+                for c in chars:
+                    w = char_w(c, bold, mono)
+                    line += w
+                    if c.isspace() or c == ZWSP:  # Word ngắt ở khoảng trắng, zero-width space, sau '-'
+                        words.append(min(word, WORD_CAP))
+                        word = 0
+                    else:
+                        word += w
+                        if c == '-':
+                            words.append(min(word, WORD_CAP))
+                            word = 0
+        words.append(min(word, WORD_CAP))
+        lines.append(line)
+    return max(words) + CELL_PAD, max(lines) + CELL_PAD, sum(lines)
+
+
+RPR_AFTER_SZ = {'szCs', 'highlight', 'u', 'effect', 'bdr', 'shd', 'fitText', 'vertAlign', 'rtl', 'cs', 'em',
+                'lang', 'eastAsianLayout', 'specVanish', 'oMath'}
+
+
+def set_sz(r, pt):
+    rpr = r.find(qn('w:rPr'))
+    if rpr is None:
+        rpr = r.makeelement(qn('w:rPr'), {})
+        r.insert(0, rpr)
+    for tag in ('sz', 'szCs'):
+        el = rpr.find(qn('w:' + tag))
+        if el is None:  # chèn đúng thứ tự schema của rPr
+            el = rpr.makeelement(qn('w:' + tag), {})
+            later = RPR_AFTER_SZ - ({'szCs'} if tag == 'szCs' else set())
+            nxt = next((c for c in rpr if c.tag.split('}')[1] in later), None)
+            rpr.insert(rpr.index(nxt) if nxt is not None else len(rpr), el)
+        el.set(qn('w:val'), str(int(pt * 2)))
+
+
 def fit_tables(root):
+    """Cột theo nội dung: mỗi cột ≥ từ dài nhất (không tách từ), phần dư chia theo độ dài nội dung."""
     for tbl in root.iter(qn('w:tbl')):
         grid = tbl.find(qn('w:tblGrid'))
         cols = [] if grid is None else grid.findall(qn('w:gridCol'))
-        total = sum(int(c.get(qn('w:w'), 0)) for c in cols)
-        avail = TEXT_W if tbl.getparent().tag == qn('w:body') else None
-        if not total or avail is None:
+        if not cols or tbl.getparent().tag != qn('w:body'):
             continue
-        if len({c.get(qn('w:w')) for c in cols}) == 1:  # cột chia đều (pandoc) → Word tự co theo nội dung
-            layout = tbl.find(qn('w:tblPr') + '/' + qn('w:tblLayout'))
-            if layout is not None:
-                layout.set(qn('w:type'), 'autofit')
-        k = avail / total
-        for c in cols:
-            c.set(qn('w:w'), str(int(int(c.get(qn('w:w'))) * k)))
-        for tcw in tbl.iter(qn('w:tcW')):
-            if tcw.get(qn('w:type')) == 'dxa':
-                tcw.set(qn('w:w'), str(int(int(tcw.get(qn('w:w'))) * k)))
-        tw = tbl.find(qn('w:tblPr') + '/' + qn('w:tblW'))
-        if tw is not None:
-            tw.set(qn('w:type'), 'pct')
-            tw.set(qn('w:w'), '5000')
+        n = len(cols)
+        lo, hi, ink = [CELL_PAD] * n, [CELL_PAD] * n, [0] * n
+        for ri, tr in enumerate(tbl.iterchildren(qn('w:tr'))):
+            ci = 0
+            for tc in tr.iterchildren(qn('w:tc')):
+                span = tc.find(qn('w:tcPr') + '/' + qn('w:gridSpan'))
+                span = int(span.get(qn('w:val'))) if span is not None else 1
+                if span == 1 and ci < n:
+                    soft_breaks(tc, ri == 0)
+                    w, l, a = cell_need(tc, ri == 0)
+                    lo[ci], hi[ci], ink[ci] = max(lo[ci], w), max(hi[ci], l), ink[ci] + a
+                ci += span
+        if sum(lo) > TEXT_W:  # không đủ chỗ cho mọi từ → giảm cỡ chữ riêng bảng này
+            k = (TEXT_W - n * CELL_PAD) / (sum(lo) - n * CELL_PAD)
+            pt = max(int(PT * k * 2) / 2, 10)
+            for r in tbl.iter(qn('w:r')):
+                set_sz(r, pt)
+            lo = [(x - CELL_PAD) * pt / PT + CELL_PAD for x in lo]
+            hi = [(x - CELL_PAD) * pt / PT + CELL_PAD for x in hi]
+        if sum(lo) >= TEXT_W:  # vẫn không đủ (cỡ 10pt) → co đều
+            width = [x * TEXT_W / sum(lo) for x in lo]
+        elif sum(hi) <= TEXT_W:  # vừa một dòng → giãn theo tỉ lệ nội dung
+            width = [x * TEXT_W / sum(hi) for x in hi]
+        else:  # phần dư chia theo lượng chữ của cột (cân chiều cao hàng), cột nào đủ một dòng thì dừng
+            width, free = lo[:], set(range(n))
+            while free:
+                extra = TEXT_W - sum(width)
+                wt = {i: ink[i] or 1 for i in free}
+                full = {i for i in free if width[i] + extra * wt[i] / sum(wt.values()) >= hi[i]}
+                if not full:
+                    for i in free:
+                        width[i] += extra * wt[i] / sum(wt.values())
+                    break
+                for i in full:
+                    width[i] = hi[i]
+                free -= full
+        width = [int(x) for x in width]
+        for c, w in zip(cols, width):
+            c.set(qn('w:w'), str(w))
+        for tr in tbl.iterchildren(qn('w:tr')):
+            ci = 0
+            for tc in tr.iterchildren(qn('w:tc')):
+                tcpr = tc.find(qn('w:tcPr'))
+                if tcpr is None:
+                    tcpr = tc.makeelement(qn('w:tcPr'), {})
+                    tc.insert(0, tcpr)
+                span = tcpr.find(qn('w:gridSpan'))
+                span = int(span.get(qn('w:val'))) if span is not None else 1
+                tcw = tcpr.find(qn('w:tcW'))
+                if tcw is None:
+                    tcw = tcpr.makeelement(qn('w:tcW'), {})
+                    tcpr.insert(0, tcw)
+                tcw.set(qn('w:type'), 'dxa')
+                tcw.set(qn('w:w'), str(sum(width[ci:ci + span])))
+                ci += span
+        tblpr = tbl.find(qn('w:tblPr'))
+        for tag, val in (('tblW', str(sum(width))), ('tblLayout', None)):
+            el = tblpr.find(qn('w:' + tag))
+            if el is None:  # chèn đúng thứ tự schema của tblPr
+                el = tblpr.makeelement(qn('w:' + tag), {})
+                after = TBLPR_ORDER[TBLPR_ORDER.index(tag) + 1:]
+                nxt = next((c for c in tblpr if c.tag.split('}')[1] in after), None)
+                tblpr.insert(tblpr.index(nxt) if nxt is not None else len(tblpr), el)
+            el.attrib.clear()
+            if val:
+                el.set(qn('w:type'), 'dxa')
+                el.set(qn('w:w'), val)
+            else:  # cố định để Word giữ đúng bề rộng đã tính
+                el.set(qn('w:type'), 'fixed')
 
 
 def fit_images(root):
