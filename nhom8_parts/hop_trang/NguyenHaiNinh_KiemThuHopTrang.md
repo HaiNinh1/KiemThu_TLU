@@ -51,6 +51,10 @@ export async function create(data: CreateOrgUnitInput, createdByUserId?: string)
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ: có parentId"| n2{2}
@@ -169,6 +173,10 @@ export async function dissolve(id: string, body: unknown, userId?: string) {
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ: không tìm thấy (404)"| E(((end)))
@@ -293,6 +301,10 @@ function assertValidTargetUnit(units: UnitNode[], sourceId: string, targetId: st
 ```
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
@@ -343,6 +355,10 @@ function collectDescendantIds(units: UnitNode[], rootId: string): string[] {
 ```
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n12["1,2"]
     n12 --> n3{3}
@@ -429,6 +445,10 @@ export async function merge(id: string, body: unknown, userId?: string) {
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ: không tìm thấy (404)"| E(((end)))
@@ -564,6 +584,10 @@ export async function appoint(orgUnitId: string, data: CreateAssignmentInput, us
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
@@ -720,6 +744,10 @@ export async function dismissAssignment(orgUnitId: string, assignmentId: string,
 **b) Đồ thị dòng điều khiển (CFG)**
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}

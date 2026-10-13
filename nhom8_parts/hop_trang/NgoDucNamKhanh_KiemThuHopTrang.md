@@ -60,6 +60,10 @@ Cả hai đơn vị chỉ có điều kiện đơn ⇒ CFG cho C1, C2 (và C3) l
 *(A) `setStatus()`*
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ"| n2[2]
@@ -80,6 +84,10 @@ Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ)
 *(B) `getSelectableContractType()`*
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
@@ -197,6 +205,10 @@ Thông báo: `CANNOT_CREATE_MESSAGE = "Không thể tạo hợp đồng mới"`,
 *CFG cho C1, C2* (điều kiện phức hợp 7, 8, 11, 24 là một đỉnh):
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ"| n2[2]
@@ -251,6 +263,10 @@ Danh sách cạnh (45 cạnh, không tính `start→1`): `1→2 (Đ), 1→3–4 
 *CFG cho C3* — tách điều kiện con theo đánh giá tắt: `7a: contractStatus === "none"`, `7b: contractStatus === "renewal_wait"`; `8a: contractStatus === "expired"`, `8b: workStatus !== "terminated"`; `11a: !current`, `11b: daysBetween(today, current.effectiveTo) <= current.renewalGraceDays`; `24a: overlaps`, `24b: effectiveTo >= effectiveFrom`, `24c: effectiveTo >= shortestEnd`, `24d: effectiveTo <= longestEnd`.
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     n5{5} -->|"S"| n7a{7a}
     n7a -->|"Đ"| n13[13]
@@ -436,6 +452,10 @@ Thông báo: `EDIT_NOT_EFFECTIVE_ONLY_MESSAGE = "Chỉ được chỉnh sửa h�
 *CFG cho C1, C2:*
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ"| n2[2]
@@ -490,6 +510,10 @@ Danh sách cạnh (45 cạnh, không tính `start→1`): `1→2 (Đ), 1→3–4 
 *CFG cho C3* — tách đỉnh 7 → `7a: current.status !== "not_effective"`, `7b: current.effectiveFrom <= today` (dạng `A || B`); đỉnh 25 → `25a: overlaps`, `25b: next.effectiveTo >= next.effectiveFrom`, `25c: next.effectiveTo >= shortestEnd`, `25d: next.effectiveTo <= longestEnd` (dạng `A || !(B && C && D)`). Các đỉnh khác giữ nguyên.
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     n5{5} -->|"S"| n7a{7a}
     n7a -->|"Đ"| n8[8]
@@ -631,6 +655,10 @@ return db.transaction(async (tx) => {
 *CFG cho C1, C2:*
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ"| n2[2]
@@ -654,6 +682,10 @@ Danh sách cạnh (14 cạnh, không tính `start→1`): `1→2 (Đ), 1→3 (S),
 *CFG cho C3* — tách đỉnh 8 (`A || B`) thành `8a: terminatedOn < effectiveFrom`, `8b: terminatedOn >= effectiveTo`:
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     n6{6} -->|"S"| n8a{8a}
     n8a -->|"Đ"| n910["9–10"]
@@ -776,6 +808,10 @@ return employee;                                                              //
 *(A) `create()` – CFG cho C1, C2:*
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ"| n2[2]
@@ -807,6 +843,10 @@ Danh sách cạnh (22 cạnh, không tính `start→1`): `1→2 (Đ), 1→3 (S),
 *(A) `create()` – CFG cho C3:* tách đỉnh 12 (`A || B`) thành `12a: !values.decisionNo`, `12b: !values.decisionOn`:
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     n10[10] --> n12a{12a}
     n11[11] --> n12a
@@ -822,6 +862,10 @@ Danh sách cạnh thay đổi: `10→12a, 11→12a, 12a→19–20 (Đ), 12a→12
 *(B) `getByStaffCode()`:*
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ"| n2[2]
