@@ -391,9 +391,11 @@ def fit_code(root):
             continue
         min_cpl = int(TEXT_W / (CONSOLAS_EM * CODE_PT[1] * 20))
         for ts in code_lines(p):  # dòng không vừa cả ở cỡ nhỏ nhất → tự ngắt thay vì để Word gãy
-            if len(''.join(t.text or '' for _, t in ts)) > min_cpl:
-                label = ts[-1][1].text.strip() if ts and (ts[-1][1].text or '').strip().startswith('//') else ''
-                split_long_line(ts[:-1] if label else ts, min_cpl, len(label) + 2 if label else 0)
+            ts = [x for x in ts if x[1].text]
+            label = ts[-1][1].text.strip() if ts and ts[-1][1].text.strip().startswith('//') else ''
+            code = ts[:-1] if label else ts
+            if len(''.join(t.text for _, t in code).rstrip()) + (len(label) + 2 if label else 0) > min_cpl:
+                split_long_line(code, min_cpl, len(label) + 2 if label else 0)
         lines = code_lines(p)
         rows = []  # (đoạn mã, phần tử comment hoặc None)
         for ts in lines:
