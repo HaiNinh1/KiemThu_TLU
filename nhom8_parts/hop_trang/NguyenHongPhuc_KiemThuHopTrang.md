@@ -397,7 +397,7 @@ export async function setStatus(id: string, status: string, actorUserId: string)
   if (!existing)                                                              // 4
     throw new NotFoundError("Không tìm thấy tài khoản");                      // 5
   if (existing.status === status) {                                           // 6
-    if (status === "locked")                                                    // 7
+    if (status === "locked")                                                  // 7
       throw new BadRequestError("Tài khoản đã bị khóa");                      // 8
     else
       throw new BadRequestError("Tài khoản đang hoạt động");                  // 9
@@ -513,12 +513,12 @@ export async function createStep(gradeId: string, data: CreateSalaryGradeStepInp
     .where(and(eq(salaryGradeSteps.salaryGradeId, gradeId), eq(salaryGradeSteps.stepNo, data.stepNo))).limit(1); // 6
   if (existing.length > 0)                                                    // 7
     throw new FieldValidationError({ stepNo: STEP_DUPLICATE_MESSAGE }, STEP_DUPLICATE_MESSAGE); // 8
-  return db.transaction(async (tx) => {                                       // 9
+  return db.transaction(async (tx) => {
     const [created] = await tx.insert(salaryGradeSteps)
-      .values({ ...data, salaryGradeId: gradeId }).returning();               // 10
+      .values({ ...data, salaryGradeId: gradeId }).returning();               // 9
     await tx.insert(auditLogs).values({ actorUserId, action: "CREATE",
-      entityType: "salary_grade_step", entityId: created.id, newValues: created }); // 11
-    return created;                                                           // 12
+      entityType: "salary_grade_step", entityId: created.id, newValues: created }); // 10
+    return created;                                                           // 11
   });
 }
 ```
@@ -537,24 +537,24 @@ flowchart TD
     n4 -->|S| n6[6]
     n6 --> n7{7}
     n7 -->|"Đ: trùng bậc"| n8[8]
-    n7 -->|S| n912["9-12"]
+    n7 -->|S| n911["9-11"]
     n3 -->|"404"| E(((end)))
     n5 -->|"400 ngạch ngừng SD"| E
     n8 -->|"400 bậc trùng"| E
-    n912 --> E
+    n911 --> E
 ```
 
-Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→6 (S), 5→end, 6→7, 7→8 (Đ), 7→9-12 (S), 8→end, 9-12→end`.
+Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→6 (S), 5→end, 6→7, 7→8 (Đ), 7→9-11 (S), 8→end, 9-11→end`.
 
 **c) Độ phức tạp cyclomatic V(G)**
 
-- N = 9 đỉnh (`1, 2, 3, 4, 5, 6, 7, 8, 9-12`) + end = **10**; E = **12**.
+- N = 9 đỉnh (`1, 2, 3, 4, 5, 6, 7, 8, 9-11`) + end = **10**; E = **12**.
 - Cách 1: `V(G) = 12 − 10 + 2 = 4`.
 - Cách 2: điểm quyết định {2, 4, 7} = 3 ⇒ `V(G) = 3 + 1 = 4` ✓.
 
 **d) Tập đường cơ sở**
 
-1. **P1:** 1, 2, 4, 6, 7, 9-12 *(gốc: thêm thành công)*
+1. **P1:** 1, 2, 4, 6, 7, 9-11 *(gốc: thêm thành công)*
 2. **P2:** 1, 2, 3 *(lật 2)*
 3. **P3:** 1, 2, 4, 5 *(lật 4)*
 4. **P4:** 1, 2, 4, 6, 7, 8 *(lật 7)*
@@ -579,7 +579,7 @@ Tiền đề chung: đăng nhập `tccb_user` (TCCB); gọi `POST /api/config/sa
 | **WB_UC1.13_04** | P4 | `gradeId` = id `GV`, `{ stepNo: 2, coefficient: "2.70" }` | 400, `fields.stepNo` = "Bậc lương trong cùng ngạch đã tồn tại"; bậc 2 của `GV` vẫn là `2.670` | Đúng như mong đợi | Đạt |
 **g) Độ bao phủ**
 
-- C1: 4 ca đi qua 12/12 câu lệnh ⇒ **C1 = 12/12 = 100%**.
+- C1: 4 ca đi qua 11/11 câu lệnh ⇒ **C1 = 11/11 = 100%**.
 - C2: 3 điểm quyết định × 2 = 6 nhánh, phủ đủ 6 ⇒ **C2 = 6/6 = 100%**.
 
 ---
@@ -592,7 +592,7 @@ Tiền đề chung: đăng nhập `tccb_user` (TCCB); gọi `POST /api/config/sa
 | 1.3 Đổi mật khẩu | `validateChangePassword()` | 4 | 7 | 14/14 = 100% | 6/6 = 100% (C3 10/10) |
 | 1.5 Thêm mới tài khoản người dùng | `create()` | 9 | 10 | 33/33 = 100% | 16/16 = 100% |
 | 1.7 Thay đổi trạng thái cho tài khoản người dùng | `setStatus()` (+ `getById`) | 6 | 7 | 15/15 = 100% | 10/10 = 100% (C3 4/4) |
-| 1.13 Thêm mới danh mục hệ số lương | `createStep()` (+ `getById`) | 4 | 4 | 12/12 = 100% | 6/6 = 100% |
+| 1.13 Thêm mới danh mục hệ số lương | `createStep()` (+ `getById`) | 4 | 4 | 11/11 = 100% | 6/6 = 100% |
 | **Tổng** | | **28** | **35** | | |
 
 *Kết quả thực thi* (vitest, 09/10/2026): **35/35 ca đạt**.

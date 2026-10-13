@@ -23,19 +23,19 @@
 *(A) `setStatus()` – route `PATCH /api/config/contract-types/:id/status`*
 
 ```ts
-if (!zodHopLe(req.params, req.body))                                        // 1
-    throw new ZodError(...);                                                // 2
+if (!zodHopLe(req.params, req.body))                                          // 1
+    throw new ZodError(...);                                                  // 2
 const [item] = await db.select().from(contractTypes).where(eq(contractTypes.id, id)); // 3
-if (!item)                                                                  // 4
-    throw new NotFoundError("Không tìm thấy loại hợp đồng");                // 5
-if (item.status === status)                                                 // 6
-    throw new BadRequestError("Loại hợp đồng đã ở trạng thái này");         // 7
+if (!item)                                                                    // 4
+    throw new NotFoundError("Không tìm thấy loại hợp đồng");                  // 5
+if (item.status === status)                                                   // 6
+    throw new BadRequestError("Loại hợp đồng đã ở trạng thái này");           // 7
 return db.transaction(async (tx) => {
     const [updated] = await tx.update(contractTypes)
         .set({ status, updatedAt: new Date() }).where(eq(contractTypes.id, id)).returning(); // 8
     await writeAudit(tx, actorUserId, "UPDATE_STATUS", id,
-        { status: item.status }, { status: updated.status });               // 9
-    return updated;                                                         // 10
+        { status: item.status }, { status: updated.status });                 // 9
+    return updated;                                                           // 10
 });
 ```
 
@@ -43,14 +43,14 @@ return db.transaction(async (tx) => {
 
 ```ts
 const [type] = await db.select().from(contractTypes)
-    .where(eq(contractTypes.id, contractTypeId)).limit(1);                  // 1
-if (!type)                                                                  // 2
-    throw new NotFoundError("Không tìm thấy loại hợp đồng");                // 3
-if (type.status !== "active")                                               // 4
+    .where(eq(contractTypes.id, contractTypeId)).limit(1);                    // 1
+if (!type)                                                                    // 2
+    throw new NotFoundError("Không tìm thấy loại hợp đồng");                  // 3
+if (type.status !== "active")                                                 // 4
     throw new FieldValidationError(
         { contractTypeId: "Loại hợp đồng đã ngừng sử dụng" },
-        "Loại hợp đồng đã ngừng sử dụng");                                  // 5
-return type;                                                                // 6
+        "Loại hợp đồng đã ngừng sử dụng");                                    // 5
+return type;                                                                  // 6
 ```
 
 **b) Đồ thị dòng điều khiển (CFG)**
@@ -142,57 +142,57 @@ Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ)
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
-if (!zodHopLe(req.params, req.body))                                        // 1
-    throw new ZodError(...);                                                     // 2
-const today = toDateString(new Date());                                     // 3
+if (!zodHopLe(req.params, req.body))                                          // 1
+    throw new ZodError(...);                                                  // 2
+const today = toDateString(new Date());                                       // 3
 const [employee] = await db.select({ id, staffCode, fullName, contractStatus, workStatus })
-    .from(employees).where(eq(employees.id, employeeId)).limit(1);          // 4
-if (!employee)                                                              // 5
-    throw new BadRequestError(CANNOT_CREATE_MESSAGE);                       // 6
+    .from(employees).where(eq(employees.id, employeeId)).limit(1);            // 4
+if (!employee)                                                                // 5
+    throw new BadRequestError(CANNOT_CREATE_MESSAGE);                         // 6
 if (employee.contractStatus === "none" || employee.contractStatus === "renewal_wait") // 7
-    return employee;
+    return employee;                                                          // → 13
 if (employee.contractStatus === "expired" && employee.workStatus !== "terminated")    // 8
-    return employee;
-if (employee.contractStatus === "valid") {                                  // 9
+    return employee;                                                          // → 13
+if (employee.contractStatus === "valid") {                                    // 9
     const [current] = await db.select({ effectiveTo, renewalGraceDays })
         .from(employmentContracts).innerJoin(contractTypes, ...)
         .where(employeeId, status = "valid").orderBy(desc(effectiveTo)).limit(1); // 10
     if (!current || daysBetween(today, current.effectiveTo) <= current.renewalGraceDays) // 11
-        return employee;
+        return employee;                                                      // → 13
 }
-throw new BadRequestError(CANNOT_CREATE_MESSAGE);                           // 12
+throw new BadRequestError(CANNOT_CREATE_MESSAGE);                             // 12
 const [type] = await db.select().from(contractTypes)
-    .where(eq(contractTypes.id, data.contractTypeId)).limit(1);             // 13
-if (!type)                                                                  // 14
-    throw new NotFoundError("Không tìm thấy loại hợp đồng");                // 15
-if (type.status !== "active")                                               // 16
+    .where(eq(contractTypes.id, data.contractTypeId)).limit(1);               // 13
+if (!type)                                                                    // 14
+    throw new NotFoundError("Không tìm thấy loại hợp đồng");                  // 15
+if (type.status !== "active")                                                 // 16
     throw new FieldValidationError({ contractTypeId: "Loại hợp đồng đã ngừng sử dụng" },
-        "Loại hợp đồng đã ngừng sử dụng");                                  // 17
+        "Loại hợp đồng đã ngừng sử dụng");                                    // 17
 const [row] = await db.select({ total: count() }).from(employmentContracts)
-    .where(and(eq(employeeId), eq(contractTypeId, type.id)));               // 18
-const signed = row?.total ?? 0;                                             // 19
-if (signed >= 1 + type.maxRenewals)                                         // 20
-    throw new BadRequestError(CHOOSE_OTHER_TYPE_MESSAGE);                   // 21
-const others = await listOtherContracts(employeeId);                        // 22
+    .where(and(eq(employeeId), eq(contractTypeId, type.id)));                 // 18
+const signed = row?.total ?? 0;                                               // 19
+if (signed >= 1 + type.maxRenewals)                                           // 20
+    throw new BadRequestError(CHOOSE_OTHER_TYPE_MESSAGE);                     // 21
+const others = await listOtherContracts(employeeId);                          // 22
 const overlaps = others.some((c) => data.effectiveFrom <= contractEndDate(c)); // 23
 if (overlaps ||
     !isDurationWithin(data.effectiveFrom, data.effectiveTo, type.minMonths, type.maxMonths)) // 24
-    throw new BadRequestError(CONTRACT_PERIOD_INVALID_MESSAGE);             // 25
+    throw new BadRequestError(CONTRACT_PERIOD_INVALID_MESSAGE);               // 25
 const [unit] = await db.select({ id }).from(orgUnits)
-    .where(eq(orgUnits.id, data.orgUnitId)).limit(1);                       // 26
-if (!unit)                                                                  // 27
-    throw new NotFoundError("Không tìm thấy đơn vị");                       // 28
+    .where(eq(orgUnits.id, data.orgUnitId)).limit(1);                         // 26
+if (!unit)                                                                    // 27
+    throw new NotFoundError("Không tìm thấy đơn vị");                         // 28
 const [existing] = await db.select({ id }).from(employmentContracts)
-    .where(eq(contractNo, data.contractNo)).limit(1);                       // 29
-if (existing)                                                               // 30
-    throw new ConflictError("Số hợp đồng đã tồn tại");                      // 31
-if (data.effectiveFrom > today)                                             // 32
-    status = "not_effective";                                               // 33
+    .where(eq(contractNo, data.contractNo)).limit(1);                         // 29
+if (existing)                                                                 // 30
+    throw new ConflictError("Số hợp đồng đã tồn tại");                        // 31
+if (data.effectiveFrom > today)                                               // 32
+    status = "not_effective";                                                 // 33
 else
-    status = "valid";                                                       // 34
+    status = "valid";                                                         // 34
 const created = await db.transaction(insert employmentContracts
-    + writeAudit("CREATE") + recomputeEmployeeContractStatus);              // 35
-return created;                                                             // 36
+    + writeAudit("CREATE") + recomputeEmployeeContractStatus);                // 35
+return created;                                                               // 36
 ```
 
 Thông báo: `CANNOT_CREATE_MESSAGE = "Không thể tạo hợp đồng mới"`, `CHOOSE_OTHER_TYPE_MESSAGE = "Vui lòng chọn loại hợp đồng khác."`, `CONTRACT_PERIOD_INVALID_MESSAGE = "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"`.
@@ -387,56 +387,56 @@ Giá trị Sai của 24b bị Zod chặn ở đỉnh 1, chỉ phủ được khi
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
-if (!zodHopLe(req.params, req.body))                                        // 1
-    throw new ZodError(...);                                                     // 2
-const today = toDateString(new Date());                                     // 3
+if (!zodHopLe(req.params, req.body))                                          // 1
+    throw new ZodError(...);                                                  // 2
+const today = toDateString(new Date());                                       // 3
 const [current] = await db.select().from(employmentContracts)
-    .where(and(eq(id), eq(employeeId)));                                     // 4
-if (!current)                                                               // 5
-    throw new NotFoundError("Không tìm thấy hợp đồng");                     // 6
-if (current.status !== "not_effective" || current.effectiveFrom <= today)  // 7
-    throw new BadRequestError(EDIT_NOT_EFFECTIVE_ONLY_MESSAGE);             // 8
-const next = { ...current, ...data };                                       // 9
-if (next.effectiveFrom <= today)                                            // 10
+    .where(and(eq(id), eq(employeeId)));                                      // 4
+if (!current)                                                                 // 5
+    throw new NotFoundError("Không tìm thấy hợp đồng");                       // 6
+if (current.status !== "not_effective" || current.effectiveFrom <= today)     // 7
+    throw new BadRequestError(EDIT_NOT_EFFECTIVE_ONLY_MESSAGE);               // 8
+const next = { ...current, ...data };                                         // 9
+if (next.effectiveFrom <= today)                                              // 10
     throw new FieldValidationError({ effectiveFrom: EFFECTIVE_AFTER_TODAY_MESSAGE },
-        EFFECTIVE_AFTER_TODAY_MESSAGE);                                     // 11
-if (next.contractTypeId !== current.contractTypeId) {                       // 12
+        EFFECTIVE_AFTER_TODAY_MESSAGE);                                       // 11
+if (next.contractTypeId !== current.contractTypeId) {                         // 12
     const [type] = await db.select().from(contractTypes)
-        .where(eq(contractTypes.id, next.contractTypeId)).limit(1);         // 13
-    if (!type)                                                              // 14
-        throw new NotFoundError("Không tìm thấy loại hợp đồng");            // 15
-    if (type.status !== "active")                                           // 16
+        .where(eq(contractTypes.id, next.contractTypeId)).limit(1);           // 13
+    if (!type)                                                                // 14
+        throw new NotFoundError("Không tìm thấy loại hợp đồng");              // 15
+    if (type.status !== "active")                                             // 16
         throw new FieldValidationError({ contractTypeId: "Loại hợp đồng đã ngừng sử dụng" },
-            "Loại hợp đồng đã ngừng sử dụng");                              // 17
+            "Loại hợp đồng đã ngừng sử dụng");                                // 17
     const [row] = await db.select({ total: count() }).from(employmentContracts)
-        .where(employeeId, contractTypeId = type.id, id <> id);             // 18
-    const signed = row?.total ?? 0;                                         // 19
-    if (signed >= 1 + type.maxRenewals)                                     // 20
-        throw new BadRequestError(CHOOSE_OTHER_TYPE_MESSAGE);               // 21
+        .where(employeeId, contractTypeId = type.id, id <> id);               // 18
+    const signed = row?.total ?? 0;                                           // 19
+    if (signed >= 1 + type.maxRenewals)                                       // 20
+        throw new BadRequestError(CHOOSE_OTHER_TYPE_MESSAGE);                 // 21
 } else {
-    type = await getContractType(next.contractTypeId);                      // 22
+    type = await getContractType(next.contractTypeId);                        // 22
 }
-const others = await listOtherContracts(employeeId, id);                    // 23
+const others = await listOtherContracts(employeeId, id);                      // 23
 const overlaps = others.some((c) =>
     next.effectiveFrom <= contractEndDate(c) && c.effectiveFrom <= next.effectiveTo); // 24
 if (overlaps ||
     !isDurationWithin(next.effectiveFrom, next.effectiveTo, type.minMonths, type.maxMonths)) // 25
-    throw new BadRequestError(CONTRACT_PERIOD_INVALID_MESSAGE);             // 26
-if (data.orgUnitId) {                                                       // 27
+    throw new BadRequestError(CONTRACT_PERIOD_INVALID_MESSAGE);               // 26
+if (data.orgUnitId) {                                                         // 27
     const [unit] = await db.select({ id }).from(orgUnits)
-        .where(eq(orgUnits.id, data.orgUnitId)).limit(1);                   // 28
-    if (!unit)                                                              // 29
-        throw new NotFoundError("Không tìm thấy đơn vị");                   // 30
+        .where(eq(orgUnits.id, data.orgUnitId)).limit(1);                     // 28
+    if (!unit)                                                                // 29
+        throw new NotFoundError("Không tìm thấy đơn vị");                     // 30
 }
-if (data.contractNo) {                                                      // 31
+if (data.contractNo) {                                                        // 31
     const [existing] = await db.select({ id }).from(employmentContracts)
-        .where(contractNo = data.contractNo, id <> id).limit(1);            // 32
-    if (existing)                                                           // 33
-        throw new ConflictError("Số hợp đồng đã tồn tại");                  // 34
+        .where(contractNo = data.contractNo, id <> id).limit(1);              // 32
+    if (existing)                                                             // 33
+        throw new ConflictError("Số hợp đồng đã tồn tại");                    // 34
 }
 const updated = await db.transaction(update employmentContracts
-    + writeAudit("UPDATE") + recomputeEmployeeContractStatus);              // 35
-return updated;                                                             // 36
+    + writeAudit("UPDATE") + recomputeEmployeeContractStatus);                // 35
+return updated;                                                               // 36
 ```
 
 Thông báo: `EDIT_NOT_EFFECTIVE_ONLY_MESSAGE = "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."`, `EFFECTIVE_AFTER_TODAY_MESSAGE = "Ngày hiệu lực phải sau ngày hiện tại"`, `CHOOSE_OTHER_TYPE_MESSAGE = "Vui lòng chọn loại hợp đồng khác."`.
@@ -613,29 +613,29 @@ Danh sách cạnh thay đổi: `5→7a (S), 7a→8 (Đ), 7a→7b (S), 7b→8 (Đ
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
-if (!zodHopLe(req.params, req.body))                                        // 1
-    throw new ZodError(...);                                                     // 2
+if (!zodHopLe(req.params, req.body))                                          // 1
+    throw new ZodError(...);                                                  // 2
 const [current] = await db.select().from(employmentContracts)
-    .where(and(eq(id), eq(employeeId)));                                     // 3
-if (!current)                                                               // 4
-    throw new NotFoundError("Không tìm thấy hợp đồng");                     // 5
-if (current.status !== "valid")                                             // 6
-    throw new BadRequestError(TERMINATE_VALID_ONLY_MESSAGE);                // 7
+    .where(and(eq(id), eq(employeeId)));                                      // 3
+if (!current)                                                                 // 4
+    throw new NotFoundError("Không tìm thấy hợp đồng");                       // 5
+if (current.status !== "valid")                                               // 6
+    throw new BadRequestError(TERMINATE_VALID_ONLY_MESSAGE);                  // 7
 if (data.terminatedOn < current.effectiveFrom || data.terminatedOn >= current.effectiveTo) { // 8
     const message = "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"; // 9
-    throw new FieldValidationError({ terminatedOn: message }, message);     // 10
+    throw new FieldValidationError({ terminatedOn: message }, message);       // 10
 }
 return db.transaction(async (tx) => {
     const [contract] = await tx.update(employmentContracts)
         .set({ status: "expired", terminatedOn: data.terminatedOn,
                terminationReason: data.reason, updatedAt: new Date() })
-        .where(eq(employmentContracts.id, id)).returning();                 // 11
+        .where(eq(employmentContracts.id, id)).returning();                   // 11
     await writeAudit(tx, actorUserId, "TERMINATE", id, { status: current.status },
         { status: contract.status, terminatedOn: data.terminatedOn, reason: data.reason }); // 12
-    await recomputeEmployeeContractStatus(tx, employeeId);                  // 13
+    await recomputeEmployeeContractStatus(tx, employeeId);                    // 13
     const [remaining] = await tx.select({ total: count() }).from(employmentContracts)
         .where(and(eq(employeeId), inArray(status, ["valid", "renewal_wait"]))); // 14
-    return { contract, noValidContractLeft: (remaining?.total ?? 0) === 0 }; // 15
+    return { contract, noValidContractLeft: (remaining?.total ?? 0) === 0 };  // 15
 });
 ```
 
@@ -743,36 +743,36 @@ Danh sách cạnh thay đổi: `6→8a (S), 8a→9–10 (Đ), 8a→8b (S), 8b→
 *(A) `create()`*
 
 ```ts
-if (!zodHopLe(req.params, req.body))                                        // 1
-    throw new ZodError(...);                                                     // 2
+if (!zodHopLe(req.params, req.body))                                          // 1
+    throw new ZodError(...);                                                  // 2
 const [employee] = await db.select({ id, workStatus }).from(employees)
-    .where(eq(employees.id, employeeId));                                   // 3
-if (!employee)                                                              // 4
-    throw new NotFoundError("Không tìm thấy nhân sự");                      // 5
-if (employee.workStatus === "terminated")                                   // 6
-    throw new BadRequestError(TERMINATED_EMPLOYEE_MESSAGE);                 // 7
-const isReward = data.evalType === "REWARD";                                // 8
-if (isReward)                                                               // 9
+    .where(eq(employees.id, employeeId));                                     // 3
+if (!employee)                                                                // 4
+    throw new NotFoundError("Không tìm thấy nhân sự");                        // 5
+if (employee.workStatus === "terminated")                                     // 6
+    throw new BadRequestError(TERMINATED_EMPLOYEE_MESSAGE);                   // 7
+const isReward = data.evalType === "REWARD";                                  // 8
+if (isReward)                                                                 // 9
     values = { evalType, decisionOn: data.decisionOn || null,
                rewardType, rewardName, decisionNo: data.decisionNo ?? null, content, rewardAmount,
                disciplineType: null, disciplineName: null, reason: null, actionForm: null, ... }; // 10
 else
     values = { evalType, decisionOn: data.decisionOn || null,
                rewardType: null, rewardName: null, decisionNo: null, content: null, rewardAmount: null,
-               disciplineType, disciplineName, reason, actionForm, ... };   // 11
-if (!values.decisionNo || !values.decisionOn)                               // 12
-    return;
-const year = decisionOn.slice(0, 4);                                        // 13
-const startOfYear = `${year}-01-01`;                                        // 14
-const endOfYear = `${year}-12-31`;                                          // 15
+               disciplineType, disciplineName, reason, actionForm, ... };     // 11
+if (!values.decisionNo || !values.decisionOn)                                 // 12
+    return;                                                                   // → 19
+const year = decisionOn.slice(0, 4);                                          // 13
+const startOfYear = `${year}-01-01`;                                          // 14
+const endOfYear = `${year}-12-31`;                                            // 15
 const [existing] = await db.select({ id }).from(employeeEvaluations)
     .where(employeeId = employeeId, decisionNo = decisionNo,
-           decisionOn BETWEEN startOfYear AND endOfYear).limit(1);          // 16
-if (existing)                                                               // 17
+           decisionOn BETWEEN startOfYear AND endOfYear).limit(1);            // 16
+if (existing)                                                                 // 17
     throw new BadRequestError(`Số quyết định "${decisionNo}" đã tồn tại trong năm ${year}. Vui lòng sử dụng số quyết định khác.`); // 18
 const [created] = await db.transaction(insert employeeEvaluations
-    + insert auditLogs("CREATE"));                                          // 19
-return created;                                                             // 20
+    + insert auditLogs("CREATE"));                                            // 19
+return created;                                                               // 20
 ```
 
 `TERMINATED_EMPLOYEE_MESSAGE = "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."`. Các toán tử `isReward ? … : …` luôn chọn cùng nhánh nên gộp thành điểm quyết định 9.
@@ -780,15 +780,15 @@ return created;                                                             // 2
 *(B) `getByStaffCode()`*
 
 ```ts
-if (!zodHopLe(req.params))                                                  // 1
-    throw new ZodError(...);                                                // 2
+if (!zodHopLe(req.params))                                                    // 1
+    throw new ZodError(...);                                                  // 2
 const [employee] = await db.select({ id, staffCode, fullName, workStatus,
         currentOrgUnitName, currentPositionTitle })
     .from(employees).leftJoin(orgUnits, ...)
-    .where(eq(employees.staffCode, staffCode.trim())).limit(1);             // 3
-if (!employee)                                                              // 4
-    throw new NotFoundError("Không tìm thấy nhân sự");                      // 5
-return employee;                                                            // 6
+    .where(eq(employees.staffCode, staffCode.trim())).limit(1);               // 3
+if (!employee)                                                                // 4
+    throw new NotFoundError("Không tìm thấy nhân sự");                        // 5
+return employee;                                                              // 6
 ```
 
 **b) Đồ thị dòng điều khiển (CFG)**

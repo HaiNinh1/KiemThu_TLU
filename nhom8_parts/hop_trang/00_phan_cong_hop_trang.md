@@ -12,7 +12,7 @@ Mỗi thành viên phụ trách thiết kế ca kiểm thử hộp trắng cho *
 
 **Phương pháp chung**
 
-- **Đồ thị dòng điều khiển (CFG):** mỗi câu lệnh của hàm được đánh số theo thứ tự xuất hiện; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi lệnh `return` / `throw` nối về **một** đỉnh kết thúc duy nhất. Mỗi lệnh truy vấn CSDL (`await db…`) được tính là một câu lệnh; bước kiểm tra dữ liệu bằng Zod schema được tính là một điểm quyết định.
+- **Đồ thị dòng điều khiển (CFG):** mỗi câu lệnh của hàm được đánh số theo thứ tự xuất hiện; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi lệnh `return` / `throw` nối về **một** đỉnh kết thúc duy nhất. Mỗi lệnh truy vấn CSDL (`await db…`) được tính là một câu lệnh; bước kiểm tra dữ liệu bằng Zod schema được tính là một điểm quyết định, viết `if (!zodHopLe(...))` (Đ = dữ liệu không hợp lệ). Lệnh bọc `db.transaction(async (tx) => { … })` không đánh số; các câu lệnh bên trong được đánh số bình thường.
 - **Độ đo:** **C1** – bao phủ câu lệnh; **C2** – bao phủ điểm quyết định (cả nhánh Đúng và Sai); **C3** – bao phủ điều kiện con, chỉ áp dụng cho điểm quyết định có điều kiện phức hợp (`||`, `&&`), CFG cho C3 tách điều kiện con theo đánh giá tắt.
 - **Độ phức tạp cyclomatic V(G):** tính bằng `V(G) = E − N + 2` và `V(G) = P + 1`; số đường cơ sở = V(G).
 - **Kiểm thử vòng lặp:** với hàm có vòng lặp, sinh thêm 7 trường hợp số lần lặp `0, 1, 2, k, n−1, n, n+1`.

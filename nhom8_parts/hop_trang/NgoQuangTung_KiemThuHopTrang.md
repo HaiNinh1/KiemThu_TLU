@@ -5,7 +5,7 @@
 **Kiểm thử hộp trắng (White-box testing)**
 
 *Phương pháp:* kiểm thử dòng điều khiển trên hàm xử lý backend của từng use case: đánh số câu lệnh, vẽ CFG, tính V(G), chọn đường cơ sở, thiết kế ca kiểm thử đạt C1, C2 (C3 với điều kiện phức hợp); hàm có vòng lặp được kiểm thử thêm 7 trường hợp số lần lặp.
-*Quy ước:* mỗi truy vấn CSDL / `await` là 1 câu lệnh; bước Zod ở route và toán tử `?:` là 1 điểm quyết định; câu lệnh tuần tự gộp thành một đỉnh; mọi `throw`/`return` nối về một đỉnh kết thúc duy nhất.
+*Quy ước:* mỗi truy vấn CSDL / `await` là 1 câu lệnh; bước Zod ở route (viết là `zodHopLe(...)`) và toán tử `?:` là 1 điểm quyết định; câu lệnh tuần tự gộp thành một đỉnh; mọi `throw`/`return` nối về một đỉnh kết thúc duy nhất.
 
 ---
 
@@ -16,50 +16,57 @@
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
-validate({ query: listQuerySchema })
+if (!zodHopLe(req.query))                                                     // 1
+  throw new ZodError(...);                                                    // 2
 
 export async function list(page, pageSize, search?, orgUnitId?, workStatus?,
                            contractStatus?, gender?, academicRank?, positionTitle?) {
-  const normalizedSearch = normalizeOptional(search);
-  const conditions: SQL[] = [];                                               // 4
-  if (normalizedSearch) {                                                     // 5
-    const pattern = `%${escapeLike(normalizedSearch)}%`;                      // 6
+  const normalizedSearch = normalizeOptional(search);                         // 3
+  const normalizedOrgUnitId = normalizeOptional(orgUnitId);                   // 4
+  const normalizedWorkStatus = normalizeOptional(workStatus);                 // 5
+  const normalizedContractStatus = normalizeOptional(contractStatus);         // 6
+  const normalizedGender = normalizeOptional(gender);                         // 7
+  const normalizedAcademicRank = normalizeOptional(academicRank);             // 8
+  const normalizedPositionTitle = normalizeOptional(positionTitle);           // 9
+  const conditions: SQL[] = [];                                               // 10
+  if (normalizedSearch) {                                                     // 11
+    const pattern = `%${escapeLike(normalizedSearch)}%`;                      // 12
     conditions.push(or(
       ilike(employees.fullName,   pattern),
       ilike(employees.staffCode,  pattern),
       ilike(employees.email,      pattern),
       ilike(employees.phone,      pattern),
       ilike(employees.nationalId, pattern),
-    ) as SQL);                                                                // 7
+    ) as SQL);                                                                // 13
   }
-  if (normalizedOrgUnitId)                                                    // 8
-    conditions.push(eq(employees.currentOrgUnitId, normalizedOrgUnitId));     // 9
-  if (normalizedWorkStatus)                                                   // 10
-    conditions.push(eq(employees.workStatus, normalizedWorkStatus));          // 11
-  if (normalizedContractStatus)                                               // 12
-    conditions.push(eq(employees.contractStatus, normalizedContractStatus));  // 13
-  if (normalizedGender)                                                       // 14
-    conditions.push(eq(employees.gender, normalizedGender));                  // 15
-  if (normalizedAcademicRank)                                                 // 16
-    conditions.push(eq(employees.academicRank, normalizedAcademicRank));      // 17
-  if (normalizedPositionTitle)                                                // 18
+  if (normalizedOrgUnitId)                                                    // 14
+    conditions.push(eq(employees.currentOrgUnitId, normalizedOrgUnitId));     // 15
+  if (normalizedWorkStatus)                                                   // 16
+    conditions.push(eq(employees.workStatus, normalizedWorkStatus));          // 17
+  if (normalizedContractStatus)                                               // 18
+    conditions.push(eq(employees.contractStatus, normalizedContractStatus));  // 19
+  if (normalizedGender)                                                       // 20
+    conditions.push(eq(employees.gender, normalizedGender));                  // 21
+  if (normalizedAcademicRank)                                                 // 22
+    conditions.push(eq(employees.academicRank, normalizedAcademicRank));      // 23
+  if (normalizedPositionTitle)                                                // 24
     conditions.push(ilike(employees.currentPositionTitle,
-                          `%${escapeLike(normalizedPositionTitle)}%`));       // 19
-  const where = conditions.length > 0                                         // 20
-    ? and(...conditions)                                                      // 21
-    : undefined;                                                              // 22
-  const itemsQuery = db.select({
-    .leftJoin(orgUnits, eq(employees.currentOrgUnitId, orgUnits.id)).where(where); // 23
+                          `%${escapeLike(normalizedPositionTitle)}%`));       // 25
+  const where = conditions.length > 0                                         // 26
+    ? and(...conditions)                                                      // 27
+    : undefined;                                                              // 28
+  const itemsQuery = db.select({ ... }).from(employees)
+    .leftJoin(orgUnits, eq(employees.currentOrgUnitId, orgUnits.id)).where(where); // 29
   const [items, total] = await Promise.all([
     itemsQuery.limit(pageSize).offset((page - 1) * pageSize).orderBy(employees.createdAt),
     countRows(employees, where),
-  ]);                                                                         // 24
-  return buildPaginatedResponse(items, total, page, pageSize);                // 25
+  ]);                                                                         // 30
+  return buildPaginatedResponse(items, total, page, pageSize);                // 31
 }
 
 function normalizeOptional(value?: string | null): string | undefined {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
+  const trimmed = value?.trim();                                              // N1
+  return trimmed ? trimmed : undefined;                                       // N2
 }
 
 function escapeLike(value: string): string {
@@ -74,22 +81,13 @@ Cả 9 điểm quyết định đều là điều kiện đơn nên không cần
 ```mermaid
 flowchart TD
     S((start)) --> n1{1}
-    n1 -->|"S: query sai"| n2[2]
-    n1 -->|"Đ"| n34["3,4"]
+    n1 -->|"Đ: query sai"| n2[2]
+    n1 -->|"S"| n310["3–10"]
     n2 -->|"400 Dữ liệu không hợp lệ"| E(((end)))
-    n34 --> n5{5}
-    n5 -->|"Đ"| n67["6,7"]
-    n5 -->|"S"| n8{8}
-    n67 --> n8
-    n8 -->|"Đ"| n9[9]
-    n8 -->|"S"| n10{10}
-    n9 --> n10
-    n10 -->|"Đ"| n11[11]
-    n10 -->|"S"| n12{12}
-    n11 --> n12
-    n12 -->|"Đ"| n13[13]
-    n12 -->|"S"| n14{14}
-    n13 --> n14
+    n310 --> n11{11}
+    n11 -->|"Đ"| n1213["12,13"]
+    n11 -->|"S"| n14{14}
+    n1213 --> n14
     n14 -->|"Đ"| n15[15]
     n14 -->|"S"| n16{16}
     n15 --> n16
@@ -100,19 +98,28 @@ flowchart TD
     n18 -->|"S"| n20{20}
     n19 --> n20
     n20 -->|"Đ"| n21[21]
-    n20 -->|"S"| n22[22]
-    n21 --> n2325["23–25"]
-    n22 --> n2325
-    n2325 --> E
+    n20 -->|"S"| n22{22}
+    n21 --> n22
+    n22 -->|"Đ"| n23[23]
+    n22 -->|"S"| n24{24}
+    n23 --> n24
+    n24 -->|"Đ"| n25[25]
+    n24 -->|"S"| n26{26}
+    n25 --> n26
+    n26 -->|"Đ"| n27[27]
+    n26 -->|"S"| n28[28]
+    n27 --> n2931["29–31"]
+    n28 --> n2931
+    n2931 --> E
 ```
 
-Danh sách cạnh (30 cạnh, không tính `start→1`): `1→2 (S), 1→(3,4) (Đ), 2→end, (3,4)→5, 5→(6,7) (Đ), 5→8 (S), (6,7)→8, 8→9 (Đ), 8→10 (S), 9→10, 10→11 (Đ), 10→12 (S), 11→12, 12→13 (Đ), 12→14 (S), 13→14, 14→15 (Đ), 14→16 (S), 15→16, 16→17 (Đ), 16→18 (S), 17→18, 18→19 (Đ), 18→20 (S), 19→20, 20→21 (Đ), 20→22 (S), 21→(23–25), 22→(23–25), (23–25)→end`.
+Danh sách cạnh (30 cạnh, không tính `start→1`): `1→2 (Đ), 1→(3–10) (S), 2→end, (3–10)→11, 11→(12,13) (Đ), 11→14 (S), (12,13)→14, 14→15 (Đ), 14→16 (S), 15→16, 16→17 (Đ), 16→18 (S), 17→18, 18→19 (Đ), 18→20 (S), 19→20, 20→21 (Đ), 20→22 (S), 21→22, 22→23 (Đ), 22→24 (S), 23→24, 24→25 (Đ), 24→26 (S), 25→26, 26→27 (Đ), 26→28 (S), 27→(29–31), 28→(29–31), (29–31)→end`.
 
 **c) Độ phức tạp cyclomatic V(G)**
 
-- N = 21 đỉnh đánh số/gộp (`1, 2, (3,4), 5, (6,7), 8 … 22, (23–25)`) + `end` = **22**; E = **30**.
+- N = 21 đỉnh đánh số/gộp (`1, 2, (3–10), 11, (12,13), 14 … 28, (29–31)`) + `end` = **22**; E = **30**.
 - Cách 1: `V(G) = E − N + 2 = 30 − 22 + 2 = 10`.
-- Cách 2: điểm quyết định = {1, 5, 8, 10, 12, 14, 16, 18, 20} = 9 ⇒ `V(G) = 9 + 1 = 10` ✓.
+- Cách 2: điểm quyết định = {1, 11, 14, 16, 18, 20, 22, 24, 26} = 9 ⇒ `V(G) = 9 + 1 = 10` ✓.
 
 **d) Tập đường cơ sở**
 
@@ -120,16 +127,16 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 
 | # | Đường đi | Lật quyết định |
 |---|---|---|
-| P1 | 1, (3,4), 5, 8, 10, 12, 14, 16, 18, 20, 22, (23–25), end | baseline: mọi điều kiện lọc Sai |
-| P2 | 1, 2, end | 1 → Sai |
-| P3 | 1, (3,4), 5, (6,7), 8, 10, 12, 14, 16, 18, 20, 21, (23–25), end | 5 → Đúng (kéo theo 20 → Đúng) |
-| P4 | 1, (3,4), 5, 8, 9, 10, 12, 14, 16, 18, 20, 21, (23–25), end | 8 → Đúng |
-| P5 | 1, (3,4), 5, 8, 10, 11, 12, 14, 16, 18, 20, 21, (23–25), end | 10 → Đúng |
-| P6 | 1, (3,4), 5, 8, 10, 12, 13, 14, 16, 18, 20, 21, (23–25), end | 12 → Đúng |
-| P7 | 1, (3,4), 5, 8, 10, 12, 14, 15, 16, 18, 20, 21, (23–25), end | 14 → Đúng |
-| P8 | 1, (3,4), 5, 8, 10, 12, 14, 16, 17, 18, 20, 21, (23–25), end | 16 → Đúng |
-| P9 | 1, (3,4), 5, 8, 10, 12, 14, 16, 18, 19, 20, 21, (23–25), end | 18 → Đúng |
-| P10 | 1, (3,4), 5, (6,7), 8, 9, 10, 12, 14, 16, 18, 20, 21, (23–25), end | 5 và 8 cùng Đúng |
+| P1 | 1, (3–10), 11, 14, 16, 18, 20, 22, 24, 26, 28, (29–31), end | baseline: mọi điều kiện lọc Sai |
+| P2 | 1, 2, end | 1 → Đúng |
+| P3 | 1, (3–10), 11, (12,13), 14, 16, 18, 20, 22, 24, 26, 27, (29–31), end | 11 → Đúng (kéo theo 26 → Đúng) |
+| P4 | 1, (3–10), 11, 14, 15, 16, 18, 20, 22, 24, 26, 27, (29–31), end | 14 → Đúng |
+| P5 | 1, (3–10), 11, 14, 16, 17, 18, 20, 22, 24, 26, 27, (29–31), end | 16 → Đúng |
+| P6 | 1, (3–10), 11, 14, 16, 18, 19, 20, 22, 24, 26, 27, (29–31), end | 18 → Đúng |
+| P7 | 1, (3–10), 11, 14, 16, 18, 20, 21, 22, 24, 26, 27, (29–31), end | 20 → Đúng |
+| P8 | 1, (3–10), 11, 14, 16, 18, 20, 22, 23, 24, 26, 27, (29–31), end | 22 → Đúng |
+| P9 | 1, (3–10), 11, 14, 16, 18, 20, 22, 24, 25, 26, 27, (29–31), end | 24 → Đúng |
+| P10 | 1, (3–10), 11, (12,13), 14, 15, 16, 18, 20, 22, 24, 26, 27, (29–31), end | 11 và 14 cùng Đúng |
 
 *Ghi chú:* P10 không thêm cạnh mới nhưng độc lập tuyến tính với P1–P9 (hai điều kiện lọc cùng Đúng).
 
@@ -137,15 +144,15 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
-| 1 | Zod `listQuerySchema.parse(req.query)` thành công | WB_UC1.29_01 | WB_UC1.29_02 |
-| 5 | `normalizedSearch` (khác rỗng sau `trim`) | WB_UC1.29_03 | WB_UC1.29_01 |
-| 8 | `normalizedOrgUnitId` | WB_UC1.29_04 | WB_UC1.29_01 |
-| 10 | `normalizedWorkStatus` | WB_UC1.29_05 | WB_UC1.29_01 |
-| 12 | `normalizedContractStatus` | WB_UC1.29_06 | WB_UC1.29_01 |
-| 14 | `normalizedGender` | WB_UC1.29_07 | WB_UC1.29_01 |
-| 16 | `normalizedAcademicRank` | WB_UC1.29_08 | WB_UC1.29_01 |
-| 18 | `normalizedPositionTitle` | WB_UC1.29_09 | WB_UC1.29_01 |
-| 20 | `conditions.length > 0` | WB_UC1.29_03 | WB_UC1.29_01 |
+| 1 | `!zodHopLe(req.query)` (query không hợp lệ) | WB_UC1.29_02 | WB_UC1.29_01 |
+| 11 | `normalizedSearch` (khác rỗng sau `trim`) | WB_UC1.29_03 | WB_UC1.29_01 |
+| 14 | `normalizedOrgUnitId` | WB_UC1.29_04 | WB_UC1.29_01 |
+| 16 | `normalizedWorkStatus` | WB_UC1.29_05 | WB_UC1.29_01 |
+| 18 | `normalizedContractStatus` | WB_UC1.29_06 | WB_UC1.29_01 |
+| 20 | `normalizedGender` | WB_UC1.29_07 | WB_UC1.29_01 |
+| 22 | `normalizedAcademicRank` | WB_UC1.29_08 | WB_UC1.29_01 |
+| 24 | `normalizedPositionTitle` | WB_UC1.29_09 | WB_UC1.29_01 |
+| 26 | `conditions.length > 0` | WB_UC1.29_03 | WB_UC1.29_01 |
 | N2 *(hàm phụ)* | `trimmed` khác rỗng | WB_UC1.29_03 | WB_UC1.29_11 |
 
 **f) Bảng ca kiểm thử (đường đi và dữ liệu)**
@@ -169,7 +176,7 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 
 **g) Độ bao phủ**
 
-- **C1** = 25/25 câu lệnh = **100%** (bộ WB_UC1.29_01 → _10).
+- **C1** = 31/31 câu lệnh = **100%** (bộ WB_UC1.29_01 → _10).
 - **C2** = 18/18 nhánh = **100%**. Thêm WB_UC1.29_11 thì phủ đủ 2/2 nhánh của hàm phụ `normalizeOptional`.
 
 ---
@@ -181,7 +188,8 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
-validate({ body: createEmployeeSchema })
+if (!zodHopLe(req.body))                                                      // 1
+  throw new ZodError(...);                                                    // 2
 
 export async function create(data: CreateEmployeeInput, actorUserId: string) {
   const nationalId = normalizeOptional(data.nationalId);                       // 3
@@ -190,12 +198,12 @@ export async function create(data: CreateEmployeeInput, actorUserId: string) {
     throw new FieldValidationError({ nationalId: "Số CCCD/CMND không hợp lệ" }); // 6
   if (!email)                                                                  // 7
     throw new FieldValidationError({ email: "Email không hợp lệ" });           // 8
-  if (!orgUnitId) return;
+  if (!orgUnitId) return;                                                      // 9
   const [unit] = await db.select({ id }).from(orgUnits)
     .where(eq(orgUnits.id, orgUnitId)).limit(1);                               // 10
   if (!unit)                                                                   // 11
     throw new FieldValidationError({ currentOrgUnitId: "Đơn vị không tồn tại" }); // 12
-  if (!salaryGradeStepId) return;
+  if (!salaryGradeStepId) return;                                              // 13
   const [step] = await db.select({ id }).from(salaryGradeSteps)
     .where(eq(salaryGradeSteps.id, salaryGradeStepId)).limit(1);               // 14
   if (!step)                                                                   // 15
@@ -208,7 +216,7 @@ export async function create(data: CreateEmployeeInput, actorUserId: string) {
       if (await txHasConflict(sql`lower(${employees.email}) = lower(${email})`)) // 21
         throw new FieldValidationError({ email: "Email đã tồn tại" });         // 22
       const [staffCode] = await generateStaffCodes(tx, 1);                     // 23
-      const rows = await tx.insert(employees).values({ ...payload, staffCode }).returning();
+      const rows = await tx.insert(employees).values({ ...payload, staffCode }).returning(); // 24
       const row = rows[0];                                                     // 25
       await tx.insert(auditLogs).values({ action: "CREATE", entityType: "employee", entityId: row.id, … }); // 26
       return rows;                                                             // 27
@@ -217,7 +225,7 @@ export async function create(data: CreateEmployeeInput, actorUserId: string) {
   } catch (error) {
     if (error instanceof FieldValidationError)                                 // 29
       throw error;                                                             // 30
-    if (isUniqueViolation(error))                                                             // 31
+    if (isUniqueViolation(error))                                             // 31
       throw mapUniqueViolation(error);                                         // 32
     throw error;                                                               // 33
   }
@@ -228,31 +236,31 @@ Hàm phụ (không gộp vào CFG chính, phân tích ở cuối mục g):
 
 ```ts
 async function generateStaffCodes(tx, count) {
-  const prefix = `CB${new Date().getFullYear()}`;
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('employees.staff_code'))`);
+  const prefix = `CB${new Date().getFullYear()}`;                                    // G1
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('employees.staff_code'))`); // G2
   const [row] = await tx.select({ maxNo: max(cast(substring(staff_code …) as integer)) })
-    .from(employees).where(sql`staff_code ~ ^CB{YYYY}[0-9]{3,}$`);
-  const start = Number(row?.maxNo ?? 0) + 1;
-  return Array.from({ length: count }, (_, i) => `${prefix}${String(start + i).padStart(3, "0")}`);
+    .from(employees).where(sql`staff_code ~ ^CB{YYYY}[0-9]{3,}$`);                   // G3
+  const start = Number(row?.maxNo ?? 0) + 1;                                         // G4
+  return Array.from({ length: count }, (_, i) => `${prefix}${String(start + i).padStart(3, "0")}`); // G5
 }
 function mapUniqueViolation(error) {
-  const detail = pgErrorOf(error).detail ?? "";
-  if (detail.includes("national_id")) return new FieldValidationError({ nationalId: "Số CCCD/CMND đã tồn tại" });
-  if (detail.includes("email"))       return new FieldValidationError({ email: "Email đã tồn tại" });
-  if (detail.includes("staff_code"))  return new FieldValidationError({ staffCode: "Mã cán bộ đã tồn tại" });
-  return new FieldValidationError({}, "Dữ liệu đã tồn tại");
+  const detail = pgErrorOf(error).detail ?? "";                                       // M1
+  if (detail.includes("national_id")) return new FieldValidationError({ nationalId: "Số CCCD/CMND đã tồn tại" }); // M2, M3
+  if (detail.includes("email"))       return new FieldValidationError({ email: "Email đã tồn tại" });             // M4, M5
+  if (detail.includes("staff_code"))  return new FieldValidationError({ staffCode: "Mã cán bộ đã tồn tại" });     // M6, M7
+  return new FieldValidationError({}, "Dữ liệu đã tồn tại");                          // M8
 }
 ```
 
 **b) Đồ thị dòng điều khiển (CFG)**
 
-Đỉnh 24 là **điểm quyết định ngầm**: `INSERT` có thể ném ngoại lệ và chuyển sang khối `catch` (đỉnh 29); các `throw` ở 20, 22 cũng đi tới 29.
+Đỉnh 24 là **điểm quyết định ngầm**: `INSERT` có thể ném ngoại lệ và chuyển sang khối `catch` (đỉnh 29); các `throw` ở 20, 22 cũng đi tới 29. `return` ở câu 9, 13 chỉ thoát khỏi hàm phụ được viết thẳng vào, nên nhánh Đ của 9 đi tiếp tới 13, nhánh Đ của 13 đi tiếp tới 17.
 
 ```mermaid
 flowchart TD
     S((start)) --> n1{1}
-    n1 -->|"S"| n2[2]
-    n1 -->|"Đ"| n34["3,4"]
+    n1 -->|"Đ"| n2[2]
+    n1 -->|"S"| n34["3,4"]
     n2 -->|"400 Zod"| E(((end)))
     n34 --> n5{5}
     n5 -->|"Đ"| n6[6]
@@ -293,7 +301,7 @@ flowchart TD
     n33 -->|"lỗi khác → errorHandler"| E
 ```
 
-Danh sách cạnh (40 cạnh): `1→2 (S), 1→(3,4) (Đ), 2→end, (3,4)→5, 5→6 (Đ), 5→7 (S), 6→end, 7→8 (Đ), 7→9 (S), 8→end, 9→13 (Đ), 9→10 (S), 10→11, 11→12 (Đ), 11→13 (S), 12→end, 13→(17,18) (Đ), 13→14 (S), 14→15, 15→16 (Đ), 15→(17,18) (S), 16→end, (17,18)→19, 19→20 (Đ), 19→21 (S), 20→29, 21→22 (Đ), 21→23 (S), 22→29, 23→24, 24→29 (Đ), 24→(25–28) (S), (25–28)→end, 29→30 (Đ), 29→31 (S), 30→end, 31→32 (Đ), 31→33 (S), 32→end, 33→end`.
+Danh sách cạnh (40 cạnh): `1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5→6 (Đ), 5→7 (S), 6→end, 7→8 (Đ), 7→9 (S), 8→end, 9→13 (Đ), 9→10 (S), 10→11, 11→12 (Đ), 11→13 (S), 12→end, 13→(17,18) (Đ), 13→14 (S), 14→15, 15→16 (Đ), 15→(17,18) (S), 16→end, (17,18)→19, 19→20 (Đ), 19→21 (S), 20→29, 21→22 (Đ), 21→23 (S), 22→29, 23→24, 24→29 (Đ), 24→(25–28) (S), (25–28)→end, 29→30 (Đ), 29→31 (S), 30→end, 31→32 (Đ), 31→33 (S), 32→end, 33→end`.
 
 **c) Độ phức tạp cyclomatic V(G)**
 
@@ -306,7 +314,7 @@ Danh sách cạnh (40 cạnh): `1→2 (S), 1→(3,4) (Đ), 2→end, (3,4)→5, 5
 | # | Đường đi | Lật quyết định |
 |---|---|---|
 | P1 | 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, (25–28), end | baseline: tạo thành công, không chọn đơn vị, không chọn bậc lương |
-| P2 | 1, 2, end | 1 → Sai |
+| P2 | 1, 2, end | 1 → Đúng |
 | P3 | 1, (3,4), 5, 6, end | 5 → Đúng |
 | P4 | 1, (3,4), 5, 7, 8, end | 7 → Đúng |
 | P5 | 1, (3,4), 5, 7, 9, 10, 11, 13, (17,18), 19, 21, 23, 24, (25–28), end | 9 → Sai (có chọn đơn vị, đơn vị tồn tại) |
@@ -325,7 +333,7 @@ Danh sách cạnh (40 cạnh): `1→2 (S), 1→(3,4) (Đ), 2→end, (3,4)→5, 5
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
-| 1 | Zod `createEmployeeSchema.parse(req.body)` thành công | WB_UC1.31_01 | WB_UC1.31_02 |
+| 1 | `!zodHopLe(req.body)` (body không hợp lệ) | WB_UC1.31_02 | WB_UC1.31_01 |
 | 5 | `!nationalId` | WB_UC1.31_03 | WB_UC1.31_01 |
 | 7 | `!email` | WB_UC1.31_04 | WB_UC1.31_01 |
 | 9 | `!orgUnitId` (không chọn đơn vị) | WB_UC1.31_01 | WB_UC1.31_05 |
@@ -371,19 +379,20 @@ Danh sách cạnh (40 cạnh): `1→2 (S), 1→(3,4) (Đ), 2→end, (3,4)→5, 5
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
-validate({ params: employeeIdParamSchema, body: createTerminationSchema })
+if (!zodHopLe(req.params, req.body))                                          // 1
+  throw new ZodError(...);                                                    // 2
 
 export async function terminate(employeeId, data, userId) {
   const [emp] = await db.select({ id, workStatus, contractStatus, currentPositionTitle })
     .from(employees).where(eq(employees.id, employeeId)).limit(1);             // 3
   if (!emp)                                                                    // 4
-    throw new NotFoundError(EMPLOYEE_NOT_FOUND_MESSAGE);
-  if (emp.workStatus === "terminated")
+    throw new NotFoundError(EMPLOYEE_NOT_FOUND_MESSAGE);                       // 5
+  if (emp.workStatus === "terminated")                                         // 6
     throw new BadRequestError(ALREADY_TERMINATED_MESSAGE);                     // 7
   const openAssignments = await db.select({ id, positionTitle }).from(employeeAssignments)
     .where(and(eq(employeeId), isNull(endedOn)));                              // 8
   if (isManagerPosition(emp.currentPositionTitle) ||
-      openAssignments.some((a) => isManagerPosition(a.positionTitle)))
+      openAssignments.some((a) => isManagerPosition(a.positionTitle)))         // 9
     throw new BadRequestError(MANAGER_POSITION_MESSAGE);                       // 10
   if (contractStatus === "valid")                                              // 11
     liquidatesContract = true;                                                 // 12
@@ -394,7 +403,7 @@ export async function terminate(employeeId, data, userId) {
       .where(and(eq(employeeId), eq(status, "valid"))).limit(1);               // 15
     liquidatesContract = !!validContract;                                      // 16
   }
-  if (liquidatesContract && !data.contractLiquidationReason)
+  if (liquidatesContract && !data.contractLiquidationReason)                   // 17
     throw new FieldValidationError(
       { contractLiquidationReason: "Lý do thanh lý hợp đồng trước hạn không được để trống" },
       ACTIVE_CONTRACT_WARNING);                                                // 18
@@ -407,7 +416,7 @@ export async function terminate(employeeId, data, userId) {
       currentOrgUnitId: null, currentPositionTitle: null, terminatedOn, terminationReason }); // 23
     await tx.update(employmentContracts).set({ status: "expired", … })
       .where(status not in ('expired','terminated'));                          // 24
-    await recomputeEmployeeContractStatus(tx, employeeId);                                                  // 25
+    await recomputeEmployeeContractStatus(tx, employeeId);                    // 25
     await tx.update(employeeAssignments).set({ endedOn, eventType: "DISMISS" })
       .where(endedOn is null);                                                 // 26
     const [linkedUser] = await tx.select({ id }).from(authUsers)
@@ -417,7 +426,7 @@ export async function terminate(employeeId, data, userId) {
       await tx.delete(sessionTable).where(eq(sessionTable.userId, linkedUser.id)); // 30
     }
     await tx.insert(auditLogs).values({ action: "TERMINATE", … });             // 31
-    return termination!;                                                                      // 32
+    return termination!;                                                      // 32
   });
 }
 ```
@@ -431,8 +440,8 @@ Hằng thông báo: `ALREADY_TERMINATED_MESSAGE = "Nhân sự này đã được
 ```mermaid
 flowchart TD
     S((start)) --> n1{1}
-    n1 -->|"S"| n2[2]
-    n1 -->|"Đ"| n3[3]
+    n1 -->|"Đ"| n2[2]
+    n1 -->|"S"| n3[3]
     n2 -->|"400 Zod"| E(((end)))
     n3 --> n4{4}
     n4 -->|"Đ"| n5[5]
@@ -466,7 +475,7 @@ flowchart TD
     n3132 --> E
 ```
 
-Danh sách cạnh (33 cạnh): `1→2 (S), 1→3 (Đ), 2→end, 3→4, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→10 (Đ), 9→11 (S), 10→end, 11→12 (Đ), 11→13 (S), 12→17, 13→14 (Đ), 13→(15,16) (S), 14→17, (15,16)→17, 17→18 (Đ), 17→19 (S), 18→end, 19→20 (Đ), 19→21 (S), 20→(22–27), 21→(22–27), (22–27)→28, 28→(29,30) (Đ), 28→(31,32) (S), (29,30)→(31,32), (31,32)→end`.
+Danh sách cạnh (33 cạnh): `1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→10 (Đ), 9→11 (S), 10→end, 11→12 (Đ), 11→13 (S), 12→17, 13→14 (Đ), 13→(15,16) (S), 14→17, (15,16)→17, 17→18 (Đ), 17→19 (S), 18→end, 19→20 (Đ), 19→21 (S), 20→(22–27), 21→(22–27), (22–27)→28, 28→(29,30) (Đ), 28→(31,32) (S), (29,30)→(31,32), (31,32)→end`.
 
 *CFG cho C3* – tách điều kiện con theo đánh giá tắt; phần còn lại giữ nguyên như đồ thị trên. Đánh số mới: `9a` = `isManagerPosition(emp.currentPositionTitle)`, `9b` = `openAssignments.some(a => isManagerPosition(a.positionTitle))`, `17a` = `liquidatesContract`, `17b` = `!data.contractLiquidationReason`.
 
@@ -500,7 +509,7 @@ Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→
 | # | Đường đi | Lật quyết định |
 |---|---|---|
 | P1 | 1, 3, 4, 6, 8, 9, 11, 12, 17, 19, 20, (22–27), 28, (29,30), (31,32), end | baseline: HĐ "Còn hiệu lực", có lý do thanh lý, có tài khoản liên kết |
-| P2 | 1, 2, end | 1 → Sai |
+| P2 | 1, 2, end | 1 → Đúng |
 | P3 | 1, 3, 4, 5, end | 4 → Đúng |
 | P4 | 1, 3, 4, 6, 7, end | 6 → Đúng |
 | P5 | 1, 3, 4, 6, 8, 9, 10, end | 9 → Đúng |
@@ -518,7 +527,7 @@ Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
-| 1 | Zod (`employeeIdParamSchema`, `createTerminationSchema`) thành công | WB_UC1.33_01 | WB_UC1.33_02 |
+| 1 | `!zodHopLe(req.params, req.body)` (dữ liệu không hợp lệ) | WB_UC1.33_02 | WB_UC1.33_01 |
 | 4 | `!emp` | WB_UC1.33_03 | WB_UC1.33_01 |
 | 6 | `emp.workStatus === "terminated"` | WB_UC1.33_04 | WB_UC1.33_01 |
 | 9 | `isManagerPosition(title) \|\| openAssignments.some(...)` | WB_UC1.33_05 | WB_UC1.33_01 |
@@ -582,13 +591,13 @@ export async function runContractStatusJob(today = new Date(), options = {}) {
     return result;                                                              // 7
   const toActivate = await db.select(...).where(and(status = "not_effective", effectiveFrom <= todayStr, scope)); // 8
   for (const contract of toActivate) {                                          // 9
-    await db.transaction(async (tx) => {                                                                  // 10
+    await db.transaction(async (tx) => { ... });                              // 10
     result.activated++;                                                         // 11
   }
   const validContracts = await db.select(...).innerJoin(contractTypes, …).where(and(status = "valid", scope)); // 12
   for (const contract of validContracts) {                                      // 13
     if (daysBetween(todayStr, contract.effectiveTo) > contract.renewalGraceDays) continue; // 14
-    await db.transaction(async (tx) => {                                            // 15
+    await db.transaction(async (tx) => { ... });                              // 15
     result.renewalWait++;                                                       // 16
   }
   const overdue = await db.select(...).where(and(status = "renewal_wait", effectiveTo < todayStr, scope)); // 17
@@ -600,8 +609,8 @@ export async function runContractStatusJob(today = new Date(), options = {}) {
       await tx.update(employmentContracts).set({ status: "expired" }).where(id = contract.id); // 20
       const [employee] = await tx.select({ workStatus }).from(employees)
         .where(eq(employees.id, contract.employeeId)).limit(1);                // 21
-      if (newer || !employee || employee.workStatus === "terminated") {
-        if (employee && employee.workStatus !== "terminated") {
+      if (newer || !employee || employee.workStatus === "terminated") {         // 22
+        if (employee && employee.workStatus !== "terminated") {                 // 23
           await recomputeEmployeeContractStatus(tx, contract.employeeId);       // 24
         }
         return false;                                                           // 25
@@ -617,17 +626,17 @@ export async function runContractStatusJob(today = new Date(), options = {}) {
 }
 
 async function terminateEmployee(tx, employeeId, terminatedOn) {
-  await tx.insert(employeeTerminations).values({ reason: AUTO_TERMINATION_REASON, isAuto: true, … });
+  await tx.insert(employeeTerminations).values({ reason: AUTO_TERMINATION_REASON, isAuto: true, … }); // T1
   await tx.update(employees).set({ workStatus: "terminated", contractStatus: "expired",
-    currentOrgUnitId: null, currentPositionTitle: null, … });
-  await tx.update(employeeAssignments).set({ endedOn: terminatedOn, eventType: "DISMISS" });
-  const [linkedUser] = await tx.select({ id }).from(authUsers).where(eq(authUsers.employeeId, employeeId)).limit(1);
-  if (linkedUser) {
-    await tx.update(authUsers).set({ status: "locked" });
-    await tx.delete(sessionTable).where(eq(sessionTable.userId, linkedUser.id));
-    await tx.insert(auditLogs).values({ action: "AUTO_LOCK", … });
+    currentOrgUnitId: null, currentPositionTitle: null, … });                  // T2
+  await tx.update(employeeAssignments).set({ endedOn: terminatedOn, eventType: "DISMISS" }); // T3
+  const [linkedUser] = await tx.select({ id }).from(authUsers).where(eq(authUsers.employeeId, employeeId)).limit(1); // T4
+  if (linkedUser) {                                                             // T5
+    await tx.update(authUsers).set({ status: "locked" });                       // T6
+    await tx.delete(sessionTable).where(eq(sessionTable.userId, linkedUser.id)); // T7
+    await tx.insert(auditLogs).values({ action: "AUTO_LOCK", … });             // T8
   }
-  await tx.insert(auditLogs).values({ action: "AUTO_TERMINATE", … });
+  await tx.insert(auditLogs).values({ action: "AUTO_TERMINATE", … });          // T9
 }
 ```
 
@@ -802,47 +811,47 @@ Số lần lặp = số HĐ "Chờ gia hạn" quá hạn. *Giả thiết:* 5 h�
 export async function getAggregateById(id: string, userRole?: string) {
   const [employee] = await db.select().from(employees).where(eq(employees.id, id)); // 1
   if (!employee)                                                                    // 2
-    throw new NotFoundError(EMPLOYEE_NOT_FOUND_MESSAGE);                                        // 3
+    throw new NotFoundError(EMPLOYEE_NOT_FOUND_MESSAGE);                      // 3
   const salaryGradeStep = employee.salaryGradeStepId                                // 4
     ? await db.select({ … }).from(salaryGradeSteps).innerJoin(salaryGrades, …)
         .where(eq(salaryGradeSteps.id, employee.salaryGradeStepId))                // 5
         .then((rows) => {
-          const row = rows[0];
-          if (!row) {                                                               // 6
-            return null;                                                            // 7
+          const row = rows[0];                                                      // 6
+          if (!row) {                                                               // 7
+            return null;                                                            // 8
           }
           return { id, salaryGradeId, gradeId, gradeName,
-                   stepName: `Bậc ${row.stepNo}`, coefficient };                   // 8
+                   stepName: `Bậc ${row.stepNo}`, coefficient };                   // 9
         })
-    : null;                                                                         // 9
+    : null;                                                                         // 10
   const [familyMembers, bankAccounts, previousJobs, partyMemberships, allowancesRaw, degrees,
          certifications, foreignWorkPermits, contracts, evaluationsRaw, assignments, currentOrgUnit]
-    = await Promise.all([
-        employee.currentOrgUnitId                                                   // 10
+    = await Promise.all([ ...,
+        employee.currentOrgUnitId                                                   // 11
           ? db.select({ unitName }).from(orgUnits).where(eq(orgUnits.id, employee.currentOrgUnitId))
-              .then((rows) => rows[0] ?? null)                                      // 11
-          : Promise.resolve(null),                                                  // 12
-      ]);                                                                           // 13
-  const allowances = allowancesRaw;                                                 // 14
-  if (userRole === "EMPLOYEE")                                                      // 15
-    evaluations = evaluationsRaw.filter((e) => e.visibleToEmployee);                // 16
-  else if (userRole === "TCKT")                                                     // 17
-    evaluations = evaluationsRaw.filter((e) => e.visibleToTckt);                    // 18
+              .then((rows) => rows[0] ?? null)                                      // 12
+          : Promise.resolve(null),                                                  // 13
+      ]);                                                                           // 14
+  const allowances = allowancesRaw;                                                 // 15
+  if (userRole === "EMPLOYEE")                                                      // 16
+    evaluations = evaluationsRaw.filter((e) => e.visibleToEmployee);                // 17
+  else if (userRole === "TCKT")                                                     // 18
+    evaluations = evaluationsRaw.filter((e) => e.visibleToTckt);                    // 19
   else
-    evaluations = evaluationsRaw;                                                   // 19
+    evaluations = evaluationsRaw;                                                   // 20
   return { employee, currentOrgUnitName: currentOrgUnit?.unitName ?? null, salaryGradeStep,
-           familyMembers, …, allowances, contracts, evaluations, assignments };     // 20
+           familyMembers, …, allowances, contracts, evaluations, assignments };     // 21
 }
 
 export async function requireEmployeeViewAccess(req, _res, next) {
-  const { user } = req;
-  if (!EMPLOYEE_PROFILE_VIEW_ROLES.includes(user.role)) {
-    const employeeId = req.params.employeeId;
-    const ownEmployeeId = await resolveOwnEmployeeId(user);
-    if (!ownEmployeeId || ownEmployeeId !== employeeId)
-      throw new ForbiddenError();
+  const { user } = req;                                                             // A1
+  if (!EMPLOYEE_PROFILE_VIEW_ROLES.includes(user.role)) {                     // A2
+    const employeeId = req.params.employeeId;                                       // A3
+    const ownEmployeeId = await resolveOwnEmployeeId(user);                   // A4
+    if (!ownEmployeeId || ownEmployeeId !== employeeId)                             // A5
+      throw new ForbiddenError();                                             // A6
   }
-  next();
+  next();                                                                           // A7
 }
 ```
 
@@ -857,30 +866,30 @@ flowchart TD
     n2 -->|"Đ"| n3[3]
     n2 -->|"S"| n4{4}
     n3 -->|"404"| E(((end)))
-    n4 -->|"Đ"| n5[5]
-    n4 -->|"S"| n9[9]
-    n5 --> n6{6}
-    n6 -->|"Đ"| n7[7]
-    n6 -->|"S"| n8[8]
-    n7 --> n10{10}
-    n8 --> n10
-    n9 --> n10
-    n10 -->|"Đ"| n11[11]
-    n10 -->|"S"| n12[12]
-    n11 --> n1314["13,14"]
-    n12 --> n1314
-    n1314 --> n15{15}
-    n15 -->|"Đ"| n16[16]
-    n15 -->|"S"| n17{17}
-    n16 --> n20[20]
-    n17 -->|"Đ"| n18[18]
-    n17 -->|"S"| n19[19]
-    n18 --> n20
-    n19 --> n20
-    n20 --> E
+    n4 -->|"Đ"| n56["5,6"]
+    n4 -->|"S"| n10[10]
+    n56 --> n7{7}
+    n7 -->|"Đ"| n8[8]
+    n7 -->|"S"| n9[9]
+    n8 --> n11{11}
+    n9 --> n11
+    n10 --> n11
+    n11 -->|"Đ"| n12[12]
+    n11 -->|"S"| n13[13]
+    n12 --> n1415["14,15"]
+    n13 --> n1415
+    n1415 --> n16{16}
+    n16 -->|"Đ"| n17[17]
+    n16 -->|"S"| n18{18}
+    n17 --> n21[21]
+    n18 -->|"Đ"| n19[19]
+    n18 -->|"S"| n20[20]
+    n19 --> n21
+    n20 --> n21
+    n21 --> E
 ```
 
-Danh sách cạnh (25 cạnh): `1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5 (Đ), 4→9 (S), 5→6, 6→7 (Đ), 6→8 (S), 7→10, 8→10, 9→10, 10→11 (Đ), 10→12 (S), 11→(13,14), 12→(13,14), (13,14)→15, 15→16 (Đ), 15→17 (S), 16→20, 17→18 (Đ), 17→19 (S), 18→20, 19→20, 20→end`.
+Danh sách cạnh (25 cạnh): `1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→(5,6) (Đ), 4→10 (S), (5,6)→7, 7→8 (Đ), 7→9 (S), 8→11, 9→11, 10→11, 11→12 (Đ), 11→13 (S), 12→(14,15), 13→(14,15), (14,15)→16, 16→17 (Đ), 16→18 (S), 17→21, 18→19 (Đ), 18→20 (S), 19→21, 20→21, 21→end`.
 
 *`requireEmployeeViewAccess` – CFG cho C1, C2* và *CFG cho C3* (tách `A5a` = `!ownEmployeeId`, `A5b` = `ownEmployeeId !== employeeId`):
 
@@ -912,20 +921,20 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 
 **c) Độ phức tạp cyclomatic V(G)**
 
-- `getAggregateById`: N = 19 đỉnh + `end` = **20**; E = **25** ⇒ `V(G) = 25 − 20 + 2 = 7`. Điểm quyết định = {2, 4, 6, 10, 15, 17} = 6 ⇒ `6 + 1 = 7` ✓.
+- `getAggregateById`: N = 19 đỉnh + `end` = **20**; E = **25** ⇒ `V(G) = 25 − 20 + 2 = 7`. Điểm quyết định = {2, 4, 7, 11, 16, 18} = 6 ⇒ `6 + 1 = 7` ✓.
 - `requireEmployeeViewAccess`: N = 6 + `end` = **7**; E = **8** ⇒ `8 − 7 + 2 = 3` = {A2, A5} + 1 ✓. Trên CFG C3: N = 8, E = 10 ⇒ `10 − 8 + 2 = 4` = 3 điều kiện con + 1 ✓.
 
 **d) Tập đường cơ sở**
 
 | # | Đường đi | Lật quyết định |
 |---|---|---|
-| P1 | 1, 2, 4, 5, 6, 8, 10, 11, (13,14), 15, 17, 19, 20, end | baseline: TCCB, hồ sơ có bậc lương và đơn vị |
+| P1 | 1, 2, 4, (5,6), 7, 9, 11, 12, (14,15), 16, 18, 20, 21, end | baseline: TCCB, hồ sơ có bậc lương và đơn vị |
 | P2 | 1, 2, 3, end | 2 → Đúng |
-| P3 | 1, 2, 4, 9, 10, 11, (13,14), 15, 17, 19, 20, end | 4 → Sai |
-| P4 | 1, 2, 4, 5, 6, 7, 10, 11, (13,14), 15, 17, 19, 20, end | 6 → Đúng – **không thực thi được** |
-| P5 | 1, 2, 4, 5, 6, 8, 10, 12, (13,14), 15, 17, 19, 20, end | 10 → Sai |
-| P6 | 1, 2, 4, 5, 6, 8, 10, 11, (13,14), 15, 16, 20, end | 15 → Đúng |
-| P7 | 1, 2, 4, 5, 6, 8, 10, 11, (13,14), 15, 17, 18, 20, end | 17 → Đúng |
+| P3 | 1, 2, 4, 10, 11, 12, (14,15), 16, 18, 20, 21, end | 4 → Sai |
+| P4 | 1, 2, 4, (5,6), 7, 8, 11, 12, (14,15), 16, 18, 20, 21, end | 7 → Đúng – **không thực thi được** |
+| P5 | 1, 2, 4, (5,6), 7, 9, 11, 13, (14,15), 16, 18, 20, 21, end | 11 → Sai |
+| P6 | 1, 2, 4, (5,6), 7, 9, 11, 12, (14,15), 16, 17, 21, end | 16 → Đúng |
+| P7 | 1, 2, 4, (5,6), 7, 9, 11, 12, (14,15), 16, 18, 19, 21, end | 18 → Đúng |
 | Q1 | A1, A2, A7, end | `requireEmployeeViewAccess` baseline: TCCB/TCKT |
 | Q2 | A1, A2, (A3,A4), A5, A7, end | A2 → Đúng, A5 Sai |
 | Q3 | A1, A2, (A3,A4), A5, A6, end | A5 → Đúng |
@@ -940,10 +949,10 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 |---|---|---|---|
 | 2 | `!employee` | WB_UC1.35_02 | WB_UC1.35_01 |
 | 4 | `employee.salaryGradeStepId` | WB_UC1.35_01 | WB_UC1.35_03 |
-| 6 | `!row` | **không thực thi được** | WB_UC1.35_01 |
-| 10 | `employee.currentOrgUnitId` | WB_UC1.35_01 | WB_UC1.35_05 |
-| 15 | `userRole === "EMPLOYEE"` | WB_UC1.35_06 | WB_UC1.35_01 |
-| 17 | `userRole === "TCKT"` | WB_UC1.35_07 | WB_UC1.35_01 |
+| 7 | `!row` | **không thực thi được** | WB_UC1.35_01 |
+| 11 | `employee.currentOrgUnitId` | WB_UC1.35_01 | WB_UC1.35_05 |
+| 16 | `userRole === "EMPLOYEE"` | WB_UC1.35_06 | WB_UC1.35_01 |
+| 18 | `userRole === "TCKT"` | WB_UC1.35_07 | WB_UC1.35_01 |
 | A2 | `!EMPLOYEE_PROFILE_VIEW_ROLES.includes(user.role)` | WB_UC1.35_10 | WB_UC1.35_09 |
 | A5 | `!ownEmployeeId \|\| ownEmployeeId !== employeeId` | WB_UC1.35_11 | WB_UC1.35_10 |
 
@@ -974,7 +983,7 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 | **WB_UC1.35_12** | Q3 (A5a Đ) | Tài khoản ADMIN chưa liên kết, email `…@wb-nomatch.test` không trùng hồ sơ nào: `GET /api/employees/{id S}/family-members` | 403; `error = "Không có quyền truy cập"` | Đúng như mong đợi | Đạt |
 **g) Độ bao phủ**
 
-- `getAggregateById`: **C1** = 19/20 câu lệnh = **95%** – câu 7 chỉ nằm trên đường không thực thi được ⇒ **19/19 = 100% số câu lệnh khả thi**. **C2** = 11/12 nhánh = **91,7%** ⇒ **11/11 = 100% số nhánh khả thi** (WB_UC1.35_01 → _07, bỏ _04).
+- `getAggregateById`: **C1** = 20/21 câu lệnh = **95,2%** – câu 8 chỉ nằm trên đường không thực thi được ⇒ **20/20 = 100% số câu lệnh khả thi**. **C2** = 11/12 nhánh = **91,7%** ⇒ **11/11 = 100% số nhánh khả thi** (WB_UC1.35_01 → _07, bỏ _04).
 - `requireEmployeeViewAccess`: **C1** = 7/7 = **100%**, **C2** = 4/4 = **100%**, **C3** = 4/4 = **100%** (WB_UC1.35_09 → _12).
 
 ---
@@ -983,11 +992,11 @@ Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A
 
 | Use Case | Hàm | V(G) | Số ca | C1 | C2 |
 |---|---|---|---|---|---|
-| 1.29 | `list()` (+ Zod `listQuerySchema`, `normalizeOptional`, `escapeLike`) | 10 | 12 (12 thực thi được) | 25/25 = 100% | 18/18 = 100% |
+| 1.29 | `list()` (+ Zod `listQuerySchema`, `normalizeOptional`, `escapeLike`) | 10 | 12 (12 thực thi được) | 31/31 = 100% | 18/18 = 100% |
 | 1.31 | `create()` + `assertOrgUnitExists()` + `assertSalaryGradeStepExists()` (+ Zod `createEmployeeSchema`) | 13 | 13 (12 thực thi được) | 33/33 = 100% | 24/24 = 100% |
 | 1.33 | `terminate()` + `hasActiveContract()` (+ Zod) | 10 (C3: 12) | 12 | 32/32 = 100% | 18/18 = 100%; C3 8/8 = 100% |
 | 1.34 | `runContractStatusJob()` + `terminateEmployee()` | 10 (C3: 13) | 10 (9 thực thi được) + 7 ca vòng lặp | 31/31 = 100% | 18/18 = 100%; C3 8/10 = 80% (100% khả thi) |
-| 1.35 | `getAggregateById()` | 7 | 8 (7 thực thi được) | 19/20 = 95% (100% khả thi) | 11/12 = 91,7% (100% khả thi) |
+| 1.35 | `getAggregateById()` | 7 | 8 (7 thực thi được) | 20/21 = 95,2% (100% khả thi) | 11/12 = 91,7% (100% khả thi) |
 | 1.35 | `requireEmployeeViewAccess()` | 3 (C3: 4) | 4 | 7/7 = 100% | 4/4 = 100%; C3 4/4 = 100% |
 
 *Kết quả thực thi* (vitest, 09/10/2026): **63/63 ca đạt**.
