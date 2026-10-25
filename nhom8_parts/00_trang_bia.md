@@ -1,4 +1,6 @@
-﻿**KHOA CÔNG NGHỆ THÔNG TIN**
+﻿**TRƯỜNG ĐẠI HỌC THỦY LỢI**
+
+**KHOA CÔNG NGHỆ THÔNG TIN**
 
 ![](media/image1.png){width="1.917361111111111in" height="1.293672353455818in"}
 
@@ -8,7 +10,7 @@
 
 ***Đề tài:***
 
-> **Phân tích yêu cầu Website Quản lý Nhân sự Trường Đại học Thủy Lợi**
+> **Kiểm thử chức năng Website Quản lý Nhân sự Trường Đại học Thủy Lợi**
 
 **Nhóm sinh viên thực hiện:** Nhóm 8
 
@@ -18,7 +20,7 @@
 >
 > Nguyễn Hải Ninh - 2351170609
 >
-> Ngô Đức Nam Khánh -- 2351060452
+> Ngô Đức Nam Khánh - 2351060452
 
 **Giảng viên phụ trách môn học:** Nguyễn Thị Phương Dung
 

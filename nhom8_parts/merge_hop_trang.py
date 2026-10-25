@@ -3,7 +3,10 @@
 Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow python merge_hop_trang.py
 
 - Nguồn hộp trắng: build/Nhom8_BaoCao_KiemThuHopTrang.docx (build_hop_trang.py).
-- Báo cáo đích:   build/Nhom8_65KTPM_KiemThu_copy.docx (ghi đè tại chỗ).
+- Nền hộp đen:    build/Nhom8_BaoCao_DacTa_KiemThuHopDen.docx (build.py).
+- Báo cáo đích:   build/Nhom8_65KTPM_KiemThu_copy.docx (tạo lại mỗi lần chạy).
+  Thứ tự build: python build.py → python build_hop_trang.py → merge_hop_trang.py.
+- Bìa và mục lục lấy từ trang_bia_muc_luc.docx (sửa bìa/mục lục thì sửa file đó trong Word).
 - Phần hộp trắng của UC 1.N chèn ngay sau phần hộp đen của UC 1.N; phần phương pháp
   và quy ước hộp trắng chèn trước "II. ĐẶC TẢ CA SỬ DỤNG".
 - Heading: La Mã → H1, phân hệ (… (UC …)) → H2, "1.N. Use Case" → H3,
@@ -21,6 +24,8 @@ from docxcompose.composer import Composer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'build', 'Nhom8_BaoCao_KiemThuHopTrang.docx')
+BASE = os.path.join(HERE, 'build', 'Nhom8_BaoCao_DacTa_KiemThuHopDen.docx')
+COVER = os.path.join(HERE, 'trang_bia_muc_luc.docx')  # bìa + mục lục chỉnh tay trong Word
 DST = os.path.join(HERE, 'build', 'Nhom8_65KTPM_KiemThu_copy.docx')
 
 A4_W, A4_H, MARGIN = 11906, 16838, 1440
@@ -448,7 +453,13 @@ def main():
     src_body = Document(SRC).element.body
     ranges, intro = wb_ranges(src_body)
 
-    dst = Document(DST)
+    dst = Document(BASE)  # luôn ghép lại từ bản hộp đen mới build, không ghép chồng lên DST
+    # Bỏ bìa sinh từ 00_trang_bia.md (mọi thứ trước Heading1 đầu tiên); chèn lại bìa + mục lục từ COVER.
+    for el in list(dst.element.body):
+        if is_p(el) and style(el) == 'Heading1':
+            break
+        if el.tag != qn('w:sectPr'):
+            dst.element.body.remove(el)
     points = insert_points(dst.element.body)
     missing = set(ranges) ^ set(points)
     assert not missing, f'UC không khớp giữa hai báo cáo: {sorted(missing)}'
@@ -464,6 +475,13 @@ def main():
     for idx, docs in sorted(jobs, key=lambda j: -j[0]):
         for d in reversed(docs):
             composer.insert(idx, d)
+    cover = Document(COVER)
+    # Hình khối trang trí của Word có <v:imagedata> rỗng (không r:id) làm docxcompose lỗi; bỏ đi.
+    vml = '{urn:schemas-microsoft-com:vml}imagedata'
+    for img in list(cover.element.body.iter(vml)):
+        if img.get(qn('r:id')) is None:
+            img.getparent().remove(img)
+    composer.insert(0, cover)
 
     root = composer.doc.element
     restyle(root.body)

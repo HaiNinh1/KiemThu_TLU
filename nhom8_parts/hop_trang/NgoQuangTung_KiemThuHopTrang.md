@@ -74,9 +74,80 @@ function escapeLike(value: string): string {
 }
 ```
 
-**b) Đồ thị dòng điều khiển (CFG)**
+**b) Phân tích mã nguồn và lựa chọn phương pháp**
 
-Cả 9 điểm quyết định đều là điều kiện đơn nên không cần CFG riêng cho C3.
+| Đặc điểm trong mã nguồn | Vị trí | Phương pháp / độ đo áp dụng |
+| :--- | :--- | :--- |
+| 31 câu lệnh, có một lệnh `throw` (câu 2) và một lệnh `return` (câu 31); các câu 3–10 tuần tự | Câu 1–31 | **C1**: mỗi câu lệnh chạy ít nhất một lần |
+| Chín điểm quyết định nhị phân: bước Zod, bảy `if` lọc và toán tử `?:` | Câu 1, 11, 14, 16, 18, 20, 22, 24, 26 | **C2**: phủ cả hai nhánh của mỗi điểm; thêm **đường cơ sở** vì V(G) = 10 |
+| Điểm 26 phụ thuộc các điểm 11–24: `conditions.length > 0` Đúng khi và chỉ khi có ít nhất một bộ lọc Đúng | Câu 26 | Ghi nhận **đường không thực thi được** khi chọn đường cơ sở |
+| Không có điều kiện phức hợp `&&` / `\|\|`; mỗi `if` chỉ kiểm một biến. `or(ilike(...) ×5)` ở câu 13 là biểu thức SQL do CSDL đánh giá, không phải điều kiện rẽ nhánh trong mã TS | Câu 11–26; câu 13 | **C3** trùng **C2** (CFG C3 trùng CFG C2) |
+| Hàm phụ `normalizeOptional()` có `?.` (N1) và `?:` (N2); `escapeLike()` chỉ có một lệnh `replace` | N1, N2 | Không gộp vào CFG chính; nhánh N2 Đ/S được thử bằng WB_UC1.29_03, _11; `escapeLike()` được thử bằng WB_UC1.29_12 |
+| Không có vòng lặp (`and(...conditions)`, `Promise.all` là lời gọi thư viện) | – | Không cần kiểm thử vòng lặp |
+
+**c) Độ đo C1 – bao phủ câu lệnh**
+
+*CFG cho C1:* mỗi đỉnh là một câu lệnh hoặc khối câu lệnh tuần tự (3–10; 12, 13; 29–31). Thành phần cần phủ là **31 câu lệnh**.
+
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TD
+    S((start)) --> n1{1}
+    n1 -->|Đ| n2[2]
+    n1 -->|S| n310["3–10"]
+    n2 --> E(((end)))
+    n310 --> n11{11}
+    n11 -->|Đ| n1213["12,13"]
+    n11 -->|S| n14{14}
+    n1213 --> n14
+    n14 -->|Đ| n15[15]
+    n14 -->|S| n16{16}
+    n15 --> n16
+    n16 -->|Đ| n17[17]
+    n16 -->|S| n18{18}
+    n17 --> n18
+    n18 -->|Đ| n19[19]
+    n18 -->|S| n20{20}
+    n19 --> n20
+    n20 -->|Đ| n21[21]
+    n20 -->|S| n22{22}
+    n21 --> n22
+    n22 -->|Đ| n23[23]
+    n22 -->|S| n24{24}
+    n23 --> n24
+    n24 -->|Đ| n25[25]
+    n24 -->|S| n26{26}
+    n25 --> n26
+    n26 -->|Đ| n27[27]
+    n26 -->|S| n28[28]
+    n27 --> n2931["29–31"]
+    n28 --> n2931
+    n2931 --> E
+```
+
+Danh sách cạnh (31 cạnh): `start→1, 1→2 (Đ), 1→(3–10) (S), 2→end, (3–10)→11, 11→(12,13) (Đ), 11→14 (S), (12,13)→14, 14→15 (Đ), 14→16 (S), 15→16, 16→17 (Đ), 16→18 (S), 17→18, 18→19 (Đ), 18→20 (S), 19→20, 20→21 (Đ), 20→22 (S), 21→22, 22→23 (Đ), 22→24 (S), 23→24, 24→25 (Đ), 24→26 (S), 25→26, 26→27 (Đ), 26→28 (S), 27→(29–31), 28→(29–31), (29–31)→end`.
+
+*Chọn đường đi:* bắt đầu bằng đường dài nhất trong các ca đã có (P10), sau đó chỉ thêm đường đi qua câu lệnh **chưa được phủ**.
+
+| Ca kiểm thử | Đường đi | Câu lệnh được phủ thêm | Lũy kế |
+| :--- | :--- | :--- | :---: |
+| WB_UC1.29_10 | P10: 1, (3–10), 11, (12,13), 14, 15, 16, 18, 20, 22, 24, 26, 27, (29–31) | 1, 3–10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 27, 29, 30, 31 | 24/31 |
+| WB_UC1.29_01 | P1: 1, (3–10), 11, 14, 16, 18, 20, 22, 24, 26, 28, (29–31) | 28 | 25/31 |
+| WB_UC1.29_02 | P2: 1, 2 | 2 | 26/31 |
+| WB_UC1.29_05 | P5: …, 16, 17, 18, …, 26, 27, (29–31) | 17 | 27/31 |
+| WB_UC1.29_06 | P6: …, 18, 19, 20, …, 26, 27, (29–31) | 19 | 28/31 |
+| WB_UC1.29_07 | P7: …, 20, 21, 22, …, 26, 27, (29–31) | 21 | 29/31 |
+| WB_UC1.29_08 | P8: …, 22, 23, 24, 26, 27, (29–31) | 23 | 30/31 |
+| WB_UC1.29_09 | P9: …, 24, 25, 26, 27, (29–31) | 25 | 31/31 |
+
+⇒ Bộ ca tối thiểu cho C1: **{WB_UC1.29_01, 02, 05, 06, 07, 08, 09, 10}**, **C1 = 31/31 = 100%**. Mỗi câu 17, 19, 21, 23, 25 chỉ nằm trên nhánh Đúng của một bộ lọc riêng, còn câu 28 chỉ chạy khi không có bộ lọc nào, nên mỗi ca trong bộ đều phủ một câu lệnh mà ca khác không phủ.
+
+**d) Độ đo C2 – bao phủ điểm quyết định**
+
+*CFG cho C2:* cùng cấu trúc với CFG cho C1, nhưng thành phần cần phủ là **18 nhánh** Đ/S của 9 điểm quyết định, nên mọi cạnh ra từ đỉnh quyết định đều ghi điều kiện.
 
 ```mermaid
 ---
@@ -86,59 +157,38 @@ config:
 flowchart TD
     S((start)) --> n1{1}
     n1 -->|"Đ: query sai"| n2[2]
-    n1 -->|"S"| n310["3–10"]
+    n1 -->|"S: query hợp lệ"| n310["3–10"]
     n2 -->|"400 Dữ liệu không hợp lệ"| E(((end)))
     n310 --> n11{11}
-    n11 -->|"Đ"| n1213["12,13"]
-    n11 -->|"S"| n14{14}
+    n11 -->|"Đ: có search"| n1213["12,13"]
+    n11 -->|"S: không có search"| n14{14}
     n1213 --> n14
-    n14 -->|"Đ"| n15[15]
-    n14 -->|"S"| n16{16}
+    n14 -->|"Đ: có orgUnitId"| n15[15]
+    n14 -->|"S: không có orgUnitId"| n16{16}
     n15 --> n16
-    n16 -->|"Đ"| n17[17]
-    n16 -->|"S"| n18{18}
+    n16 -->|"Đ: có workStatus"| n17[17]
+    n16 -->|"S: không có workStatus"| n18{18}
     n17 --> n18
-    n18 -->|"Đ"| n19[19]
-    n18 -->|"S"| n20{20}
+    n18 -->|"Đ: có contractStatus"| n19[19]
+    n18 -->|"S: không có contractStatus"| n20{20}
     n19 --> n20
-    n20 -->|"Đ"| n21[21]
-    n20 -->|"S"| n22{22}
+    n20 -->|"Đ: có gender"| n21[21]
+    n20 -->|"S: không có gender"| n22{22}
     n21 --> n22
-    n22 -->|"Đ"| n23[23]
-    n22 -->|"S"| n24{24}
+    n22 -->|"Đ: có academicRank"| n23[23]
+    n22 -->|"S: không có academicRank"| n24{24}
     n23 --> n24
-    n24 -->|"Đ"| n25[25]
-    n24 -->|"S"| n26{26}
+    n24 -->|"Đ: có positionTitle"| n25[25]
+    n24 -->|"S: không có positionTitle"| n26{26}
     n25 --> n26
-    n26 -->|"Đ"| n27[27]
-    n26 -->|"S"| n28[28]
+    n26 -->|"Đ: conditions.length > 0"| n27[27]
+    n26 -->|"S: conditions rỗng"| n28[28]
     n27 --> n2931["29–31"]
     n28 --> n2931
-    n2931 --> E
+    n2931 -->|"200 danh sách phân trang"| E
 ```
 
-Danh sách cạnh (30 cạnh, không tính `start→1`): `1→2 (Đ), 1→(3–10) (S), 2→end, (3–10)→11, 11→(12,13) (Đ), 11→14 (S), (12,13)→14, 14→15 (Đ), 14→16 (S), 15→16, 16→17 (Đ), 16→18 (S), 17→18, 18→19 (Đ), 18→20 (S), 19→20, 20→21 (Đ), 20→22 (S), 21→22, 22→23 (Đ), 22→24 (S), 23→24, 24→25 (Đ), 24→26 (S), 25→26, 26→27 (Đ), 26→28 (S), 27→(29–31), 28→(29–31), (29–31)→end`.
-
-**c) Tập đường cơ sở**
-
-Baseline P1 = không truyền tham số nào; mỗi đường sau lật một điểm quyết định.
-
-| # | Đường đi | Lật quyết định |
-|---|---|---|
-| P1 | 1, (3–10), 11, 14, 16, 18, 20, 22, 24, 26, 28, (29–31), end | baseline: mọi điều kiện lọc Sai |
-| P2 | 1, 2, end | 1 → Đúng |
-| P3 | 1, (3–10), 11, (12,13), 14, 16, 18, 20, 22, 24, 26, 27, (29–31), end | 11 → Đúng (kéo theo 26 → Đúng) |
-| P4 | 1, (3–10), 11, 14, 15, 16, 18, 20, 22, 24, 26, 27, (29–31), end | 14 → Đúng |
-| P5 | 1, (3–10), 11, 14, 16, 17, 18, 20, 22, 24, 26, 27, (29–31), end | 16 → Đúng |
-| P6 | 1, (3–10), 11, 14, 16, 18, 19, 20, 22, 24, 26, 27, (29–31), end | 18 → Đúng |
-| P7 | 1, (3–10), 11, 14, 16, 18, 20, 21, 22, 24, 26, 27, (29–31), end | 20 → Đúng |
-| P8 | 1, (3–10), 11, 14, 16, 18, 20, 22, 23, 24, 26, 27, (29–31), end | 22 → Đúng |
-| P9 | 1, (3–10), 11, 14, 16, 18, 20, 22, 24, 25, 26, 27, (29–31), end | 24 → Đúng |
-| P10 | 1, (3–10), 11, (12,13), 14, 15, 16, 18, 20, 22, 24, 26, 27, (29–31), end | 11 và 14 cùng Đúng |
-
-*Ghi chú:* P10 không thêm cạnh mới nhưng độc lập tuyến tính với P1–P9 (hai điều kiện lọc cùng Đúng).
-
-**d) Bảng điểm quyết định (C2)**
+*Bảng điểm quyết định:*
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -151,9 +201,49 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 | 22 | `normalizedAcademicRank` | WB_UC1.29_08 | WB_UC1.29_01 |
 | 24 | `normalizedPositionTitle` | WB_UC1.29_09 | WB_UC1.29_01 |
 | 26 | `conditions.length > 0` | WB_UC1.29_03 | WB_UC1.29_01 |
-| N2 *(hàm phụ)* | `trimmed` khác rỗng | WB_UC1.29_03 | WB_UC1.29_11 |
+| N2 *(hàm phụ, không tính vào 18 nhánh)* | `trimmed` khác rỗng | WB_UC1.29_03 | WB_UC1.29_11 |
 
-**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
+*Tập đường cơ sở* (V(G) = E − N + 2 = 31 − 23 + 2 = 10 = 9 điểm quyết định + 1). Đường gốc P1 = không truyền tham số nào; mỗi đường sau lật một điểm quyết định:
+
+1. **P1:** 1, (3–10), 11, 14, 16, 18, 20, 22, 24, 26, 28, (29–31) *(gốc: mọi điều kiện lọc Sai)*
+2. **P2:** 1, 2 *(lật 1)*
+3. **P3:** 1, (3–10), 11, (12,13), 14, 16, 18, 20, 22, 24, 26, 27, (29–31) *(lật 11; kéo theo 26 Đúng)*
+4. **P4:** 1, (3–10), 11, 14, 15, 16, 18, 20, 22, 24, 26, 27, (29–31) *(lật 14)*
+5. **P5:** 1, (3–10), 11, 14, 16, 17, 18, 20, 22, 24, 26, 27, (29–31) *(lật 16)*
+6. **P6:** 1, (3–10), 11, 14, 16, 18, 19, 20, 22, 24, 26, 27, (29–31) *(lật 18)*
+7. **P7:** 1, (3–10), 11, 14, 16, 18, 20, 21, 22, 24, 26, 27, (29–31) *(lật 20)*
+8. **P8:** 1, (3–10), 11, 14, 16, 18, 20, 22, 23, 24, 26, 27, (29–31) *(lật 22)*
+9. **P9:** 1, (3–10), 11, 14, 16, 18, 20, 22, 24, 25, 26, 27, (29–31) *(lật 24)*
+10. **P10:** 1, (3–10), 11, (12,13), 14, 15, 16, 18, 20, 22, 24, 26, 27, (29–31) *(11 và 14 cùng Đúng)*
+
+P10 không thêm cạnh mới nhưng độc lập tuyến tính với P1–P9 (hai bộ lọc cùng Đúng); 10 đường có hạng 10 trên ma trận cạnh.
+
+*Đường không thực thi được:* mọi đường có ít nhất một bộ lọc Đúng nhưng đi 26 → 28, và đường mọi bộ lọc Sai nhưng đi 26 → 27 (câu 26 chỉ kiểm số phần tử của `conditions`). Vì vậy P3–P9 lật một bộ lọc thì đồng thời đổi cả 26.
+
+| Ca kiểm thử | Đường đi | Nhánh được phủ thêm | Lũy kế |
+| :--- | :--- | :--- | :---: |
+| WB_UC1.29_01 | P1 | 1S, 11S, 14S, 16S, 18S, 20S, 22S, 24S, 26S | 9/18 |
+| WB_UC1.29_02 | P2 | 1Đ | 10/18 |
+| WB_UC1.29_10 | P10 | 11Đ, 14Đ, 26Đ | 13/18 |
+| WB_UC1.29_05 | P5 | 16Đ | 14/18 |
+| WB_UC1.29_06 | P6 | 18Đ | 15/18 |
+| WB_UC1.29_07 | P7 | 20Đ | 16/18 |
+| WB_UC1.29_08 | P8 | 22Đ | 17/18 |
+| WB_UC1.29_09 | P9 | 24Đ | 18/18 |
+| WB_UC1.29_03 | P3 | – (đường cơ sở, lật riêng 11) | 18/18 |
+| WB_UC1.29_04 | P4 | – (đường cơ sở, lật riêng 14) | 18/18 |
+
+⇒ Bộ ca tối thiểu cho C2: **{WB_UC1.29_01, 02, 05, 06, 07, 08, 09, 10}**, **C2 = 18/18 = 100%**; thêm WB_UC1.29_03, 04 để đủ 10 đường cơ sở. Thêm WB_UC1.29_11 thì phủ đủ 2/2 nhánh của hàm phụ `normalizeOptional` (N2 Sai do chuỗi chỉ có dấu cách; tham số vắng mặt ở WB_UC1.29_01 cũng cho N2 Sai qua `value?.trim()` = `undefined`).
+
+**e) Độ đo C3 – bao phủ điều kiện con**
+
+*CFG cho C3:* hàm không có điều kiện phức hợp (`&&`, `||`): cả 9 điểm quyết định đều chỉ gồm **một** điều kiện, nên không có đỉnh nào cần tách và **CFG cho C3 trùng CFG cho C2** (mục d), V(G) = 31 − 23 + 2 = 10.
+
+Mỗi điều kiện con chính là điều kiện của điểm quyết định, nên bảng điều kiện con trùng bảng điểm quyết định ở mục d: **9 điều kiện × 2 = 18 giá trị**. Câu 13 (`or(ilike(...) ×5)`) chỉ dựng biểu thức SQL, các phép `ilike` do CSDL đánh giá chứ không rẽ nhánh trong mã TS, nên không tính là điều kiện con.
+
+⇒ C3 không phát sinh yêu cầu riêng: bộ ca tối thiểu cho C3 trùng C2, **{WB_UC1.29_01, 02, 05, 06, 07, 08, 09, 10}**, **C3 = C2 = 18/18 = 100%**.
+
+**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 *Tiền đề chung:* đăng nhập Phòng TCCB; CSDL có 17 hồ sơ, trong đó **A** "Nguyễn Văn An" (Nam, PGS, "Trưởng khoa", HĐ "Còn hiệu lực", Khoa CNTT), **B** "Phạm Thị Dung" (Nữ, "Đang chờ xét", Khoa CNTT), **C** "Nguyễn Thị Hoa" (Nữ, "Đã thôi việc", Khoa Kinh tế).
 
@@ -172,10 +262,15 @@ Baseline P1 = không truyền tham số nào; mỗi đường sau lật một đ
 | **WB_UC1.29_11** | P1 | `search=%20%20%20` (3 dấu cách) | 200; giống WB_UC1.29_01 (toàn bộ 17 hồ sơ) | Đúng như mong đợi | Đạt |
 | **WB_UC1.29_12** | P3 | `search=%` (mã hóa `%25`), sau đó `search=_` | Theo đặc tả: không hồ sơ nào chứa ký tự `%` hay `_` ⇒ `total = 0`, giao diện báo "Không tìm thấy hồ sơ phù hợp." | Đúng như mong đợi | Đạt (lỗi đã sửa) |
 
-**f) Độ bao phủ**
+**g) Độ bao phủ**
 
-- **C1** = 31/31 câu lệnh = **100%** (bộ WB_UC1.29_01 → _10).
-- **C2** = 18/18 nhánh = **100%**. Thêm WB_UC1.29_11 thì phủ đủ 2/2 nhánh của hàm phụ `normalizeOptional`.
+| Độ đo | CFG sử dụng | Thành phần cần phủ | Bộ ca tối thiểu | Kết quả |
+| :--- | :--- | :--- | :--- | :---: |
+| C1 | CFG C1 (mục c) | 31 câu lệnh | WB_UC1.29_01, 02, 05, 06, 07, 08, 09, 10 | 31/31 = **100%** |
+| C2 | CFG C2 (mục d) | 9 điểm quyết định × 2 = 18 nhánh | WB_UC1.29_01, 02, 05–10 (+03, 04 cho đủ 10 đường cơ sở) | 18/18 = **100%** |
+| C3 | CFG C3 trùng CFG C2 (mục e) | Không có điều kiện phức hợp; 9 điều kiện đơn × 2 = 18 giá trị (trùng C2) | Như C2 | 18/18 = **100%** |
+
+Hàm phụ `normalizeOptional`: N2 phủ 2/2 nhánh (WB_UC1.29_03, _11); `escapeLike` được thử bằng WB_UC1.29_12.
 
 ---
 
@@ -250,9 +345,22 @@ function mapUniqueViolation(error) {
 }
 ```
 
-**b) Đồ thị dòng điều khiển (CFG)**
+**b) Phân tích mã nguồn và lựa chọn phương pháp**
 
-Đỉnh 24 là **điểm quyết định ngầm**: `INSERT` có thể ném ngoại lệ và chuyển sang khối `catch` (đỉnh 29); các `throw` ở 20, 22 cũng đi tới 29. `return` ở câu 9, 13 chỉ thoát khỏi hàm phụ được viết thẳng vào, nên nhánh Đ của 9 đi tiếp tới 13, nhánh Đ của 13 đi tiếp tới 17.
+| Đặc điểm trong mã nguồn | Vị trí | Phương pháp / độ đo áp dụng |
+| :--- | :--- | :--- |
+| 33 câu lệnh, có tám lệnh `throw` (câu 2, 6, 8, 12, 16, 30, 32, 33) và lệnh `return` ở câu 28 | Câu 1–33 | **C1**: mỗi câu lệnh chạy ít nhất một lần |
+| 11 điểm quyết định tường minh và 1 điểm quyết định ngầm ở câu 24 (`INSERT` ném lỗi CSDL thì chuyển sang khối `catch`) | Câu 1, 5, 7, 9, 11, 13, 15, 19, 21, 24, 29, 31 | **C2**: phủ cả hai nhánh của mỗi điểm; thêm **đường cơ sở** vì V(G) = 13 |
+| Khối `try/catch`: các `throw` ở 20, 22 và lỗi ở 24 cùng đi tới 29; giá trị của 29 do nơi ném lỗi quyết định | Câu 20, 22, 24 → 29 | Ghi nhận **đường không thực thi được** (P11) |
+| `return` ở câu 9, 13 chỉ thoát khỏi hàm phụ được viết thẳng vào (`assertOrgUnitExists`, `assertSalaryGradeStepExists`) | Câu 9, 13 | Nhánh Đ của 9 đi tiếp tới 13, nhánh Đ của 13 đi tiếp tới 17 |
+| Câu 5, 7 chỉ đạt nhánh Đúng khi gọi trực tiếp `create()` (Zod ở câu 1 đã chặn CCCD/email rỗng) | Câu 5, 7 | Ca WB_UC1.31_03, 04 gọi trực tiếp hàm |
+| Không có điều kiện phức hợp `&&` / `\|\|`; `txHasConflict(...)`, `instanceof`, `isUniqueViolation(...)` đều là một điều kiện | Câu 19, 21, 29, 31 | **C3** trùng **C2** (CFG C3 trùng CFG C2) |
+| Hàm phụ `generateStaffCodes()` (có `??` ở G4) và `mapUniqueViolation()` (chuỗi `if` M2, M4, M6) | G1–G5, M1–M8 | Không gộp vào CFG chính; phân tích ở cuối mục f |
+| Không có vòng lặp trong `create()`; `Array.from({ length: count })` ở G5 luôn chạy với `count = 1` do `create()` truyền cố định | G5 | Không áp dụng kiểm thử vòng lặp (số lần lặp không thay đổi được từ `create()`) |
+
+**c) Độ đo C1 – bao phủ câu lệnh**
+
+*CFG cho C1:* mỗi đỉnh là một câu lệnh hoặc khối câu lệnh tuần tự (3, 4; 17, 18; 25–28). Thành phần cần phủ là **33 câu lệnh**.
 
 ```mermaid
 ---
@@ -261,71 +369,121 @@ config:
 ---
 flowchart TD
     S((start)) --> n1{1}
-    n1 -->|"Đ"| n2[2]
-    n1 -->|"S"| n34["3,4"]
+    n1 -->|Đ| n2[2]
+    n1 -->|S| n34["3,4"]
+    n2 --> E(((end)))
+    n34 --> n5{5}
+    n5 -->|Đ| n6[6]
+    n5 -->|S| n7{7}
+    n6 --> E
+    n7 -->|Đ| n8[8]
+    n7 -->|S| n9{9}
+    n8 --> E
+    n9 -->|Đ| n13{13}
+    n9 -->|S| n10[10]
+    n10 --> n11{11}
+    n11 -->|Đ| n12[12]
+    n11 -->|S| n13
+    n12 --> E
+    n13 -->|Đ| n1718["17,18"]
+    n13 -->|S| n14[14]
+    n14 --> n15{15}
+    n15 -->|Đ| n16[16]
+    n15 -->|S| n1718
+    n16 --> E
+    n1718 --> n19{19}
+    n19 -->|Đ| n20[20]
+    n19 -->|S| n21{21}
+    n20 --> n29{29}
+    n21 -->|Đ| n22[22]
+    n21 -->|S| n23[23]
+    n22 --> n29
+    n23 --> n24{24}
+    n24 -->|Đ| n29
+    n24 -->|S| n2528["25–28"]
+    n2528 --> E
+    n29 -->|Đ| n30[30]
+    n29 -->|S| n31{31}
+    n30 --> E
+    n31 -->|Đ| n32[32]
+    n31 -->|S| n33[33]
+    n32 --> E
+    n33 --> E
+```
+
+Danh sách cạnh (41 cạnh): `start→1, 1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5→6 (Đ), 5→7 (S), 6→end, 7→8 (Đ), 7→9 (S), 8→end, 9→13 (Đ), 9→10 (S), 10→11, 11→12 (Đ), 11→13 (S), 12→end, 13→(17,18) (Đ), 13→14 (S), 14→15, 15→16 (Đ), 15→(17,18) (S), 16→end, (17,18)→19, 19→20 (Đ), 19→21 (S), 20→29, 21→22 (Đ), 21→23 (S), 22→29, 23→24, 24→29 (Đ), 24→(25–28) (S), (25–28)→end, 29→30 (Đ), 29→31 (S), 30→end, 31→32 (Đ), 31→33 (S), 32→end, 33→end`.
+
+*Chọn đường đi:* bắt đầu bằng đường tạo thành công P1 (đi qua nhiều câu lệnh nhất), sau đó chỉ thêm đường đi qua câu lệnh **chưa được phủ**.
+
+| Ca kiểm thử | Đường đi | Câu lệnh được phủ thêm | Lũy kế |
+| :--- | :--- | :--- | :---: |
+| WB_UC1.31_01 | P1: 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, (25–28) | 1, 3, 4, 5, 7, 9, 13, 17, 18, 19, 21, 23, 24, 25, 26, 27, 28 | 17/33 |
+| WB_UC1.31_02 | P2: 1, 2 | 2 | 18/33 |
+| WB_UC1.31_03 | P3: 1, (3,4), 5, 6 | 6 | 19/33 |
+| WB_UC1.31_04 | P4: 1, (3,4), 5, 7, 8 | 8 | 20/33 |
+| WB_UC1.31_06 | P6: 1, (3,4), 5, 7, 9, 10, 11, 12 | 10, 11, 12 | 23/33 |
+| WB_UC1.31_10 | P10: 1, (3,4), 5, 7, 9, 13, 14, 15, 16 | 14, 15, 16 | 26/33 |
+| WB_UC1.31_07 | P7: 1, (3,4), 5, 7, 9, 13, (17,18), 19, 20, 29, 30 | 20, 29, 30 | 29/33 |
+| WB_UC1.31_08 | P8: 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 22, 29, 30 | 22 | 30/33 |
+| WB_UC1.31_09 | P9: 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, 29, 31, 32 | 31, 32 | 32/33 |
+| WB_UC1.31_12 | P12: 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, 29, 31, 33 | 33 | 33/33 |
+
+⇒ Bộ ca tối thiểu cho C1: **{WB_UC1.31_01, 02, 03, 04, 06, 07, 08, 09, 10, 12}**, **C1 = 33/33 = 100%**. Mỗi ca phủ riêng ít nhất một câu lệnh mà ca khác không phủ (lần lượt 25–28; 2; 6; 8; 12; 16; 20; 22; 32; 33) nên không bỏ được ca nào; WB_UC1.31_01 có thể thay bằng WB_UC1.31_05 hoặc _13.
+
+**d) Độ đo C2 – bao phủ điểm quyết định**
+
+*CFG cho C2:* cùng cấu trúc với CFG cho C1, nhưng thành phần cần phủ là **24 nhánh** Đ/S của 12 điểm quyết định (kể cả điểm ngầm 24), nên mọi cạnh ra từ đỉnh quyết định đều ghi điều kiện.
+
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TD
+    S((start)) --> n1{1}
+    n1 -->|"Đ: body sai"| n2[2]
+    n1 -->|"S: body hợp lệ"| n34["3,4"]
     n2 -->|"400 Zod"| E(((end)))
     n34 --> n5{5}
-    n5 -->|"Đ"| n6[6]
-    n5 -->|"S"| n7{7}
+    n5 -->|"Đ: !nationalId"| n6[6]
+    n5 -->|"S: có nationalId"| n7{7}
     n6 -->|"CCCD/CMND không hợp lệ"| E
-    n7 -->|"Đ"| n8[8]
-    n7 -->|"S"| n9{9}
+    n7 -->|"Đ: !email"| n8[8]
+    n7 -->|"S: có email"| n9{9}
     n8 -->|"Email không hợp lệ"| E
     n9 -->|"Đ: không chọn đơn vị"| n13{13}
-    n9 -->|"S"| n10[10]
+    n9 -->|"S: có chọn đơn vị"| n10[10]
     n10 --> n11{11}
-    n11 -->|"Đ"| n12[12]
-    n11 -->|"S"| n13
+    n11 -->|"Đ: !unit"| n12[12]
+    n11 -->|"S: đơn vị tồn tại"| n13
     n12 -->|"400 Đơn vị không tồn tại"| E
     n13 -->|"Đ: không chọn bậc lương"| n1718["17,18"]
-    n13 -->|"S"| n14[14]
+    n13 -->|"S: có chọn bậc lương"| n14[14]
     n14 --> n15{15}
-    n15 -->|"Đ"| n16[16]
-    n15 -->|"S"| n1718
+    n15 -->|"Đ: !step"| n16[16]
+    n15 -->|"S: bậc lương tồn tại"| n1718
     n16 -->|"400 Bậc lương không tồn tại"| E
     n1718 --> n19{19}
-    n19 -->|"Đ"| n20[20]
-    n19 -->|"S"| n21{21}
+    n19 -->|"Đ: trùng CCCD"| n20[20]
+    n19 -->|"S: CCCD chưa có"| n21{21}
     n20 -->|"throw CCCD đã tồn tại"| n29{29}
-    n21 -->|"Đ"| n22[22]
-    n21 -->|"S"| n23[23]
+    n21 -->|"Đ: trùng email"| n22[22]
+    n21 -->|"S: email chưa có"| n23[23]
     n22 -->|"throw Email đã tồn tại"| n29
     n23 --> n24{24}
-    n24 -->|"Đ: lỗi CSDL"| n29
-    n24 -->|"S"| n2528["25–28"]
-    n2528 --> E
-    n29 -->|"Đ"| n30[30]
-    n29 -->|"S"| n31{31}
+    n24 -->|"Đ: INSERT lỗi CSDL"| n29
+    n24 -->|"S: INSERT thành công"| n2528["25–28"]
+    n2528 -->|"200 hồ sơ mới"| E
+    n29 -->|"Đ: FieldValidationError"| n30[30]
+    n29 -->|"S: lỗi khác"| n31{31}
     n30 -->|"400 field"| E
-    n31 -->|"Đ"| n32[32]
-    n31 -->|"S"| n33[33]
+    n31 -->|"Đ: mã 23505"| n32[32]
+    n31 -->|"S: mã khác 23505"| n33[33]
     n32 -->|"400 mapUniqueViolation"| E
     n33 -->|"lỗi khác → errorHandler"| E
 ```
 
-Danh sách cạnh (40 cạnh): `1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5→6 (Đ), 5→7 (S), 6→end, 7→8 (Đ), 7→9 (S), 8→end, 9→13 (Đ), 9→10 (S), 10→11, 11→12 (Đ), 11→13 (S), 12→end, 13→(17,18) (Đ), 13→14 (S), 14→15, 15→16 (Đ), 15→(17,18) (S), 16→end, (17,18)→19, 19→20 (Đ), 19→21 (S), 20→29, 21→22 (Đ), 21→23 (S), 22→29, 23→24, 24→29 (Đ), 24→(25–28) (S), (25–28)→end, 29→30 (Đ), 29→31 (S), 30→end, 31→32 (Đ), 31→33 (S), 32→end, 33→end`.
-
-**c) Tập đường cơ sở**
-
-| # | Đường đi | Lật quyết định |
-|---|---|---|
-| P1 | 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, (25–28), end | baseline: tạo thành công, không chọn đơn vị, không chọn bậc lương |
-| P2 | 1, 2, end | 1 → Đúng |
-| P3 | 1, (3,4), 5, 6, end | 5 → Đúng |
-| P4 | 1, (3,4), 5, 7, 8, end | 7 → Đúng |
-| P5 | 1, (3,4), 5, 7, 9, 10, 11, 13, (17,18), 19, 21, 23, 24, (25–28), end | 9 → Sai (có chọn đơn vị, đơn vị tồn tại) |
-| P6 | 1, (3,4), 5, 7, 9, 10, 11, 12, end | 11 → Đúng (đơn vị không tồn tại) |
-| P7 | 1, (3,4), 5, 7, 9, 13, (17,18), 19, 20, 29, 30, end | 19 → Đúng |
-| P8 | 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 22, 29, 30, end | 21 → Đúng |
-| P9 | 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, 29, 31, 32, end | 24 → Đúng (lỗi 23505) |
-| P10 | 1, (3,4), 5, 7, 9, 13, 14, 15, 16, end | 13 → Sai, 15 → Đúng (bậc lương không tồn tại) |
-| P11 | 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, 29, 30, end | 24 Đúng và 29 Đúng – **không thực thi được** |
-| P12 | 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, 29, 31, 33, end | 31 → Sai (lỗi CSDL khác 23505) |
-| P13 | 1, (3,4), 5, 7, 9, 13, 14, 15, (17,18), 19, 21, 23, 24, (25–28), end | 13 → Sai (có chọn bậc lương, bậc lương tồn tại) |
-
-*Ghi chú:* đường P11 không thực thi được (vào 29 từ 20/22 thì 29 luôn Đúng, từ 24 thì luôn Sai).
-
-**d) Bảng điểm quyết định (C2)**
+*Bảng điểm quyết định:*
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -342,7 +500,50 @@ Danh sách cạnh (40 cạnh): `1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5
 | 29 | `error instanceof FieldValidationError` | WB_UC1.31_07 | WB_UC1.31_09 |
 | 31 | `isUniqueViolation(error)` (mã `23505`) | WB_UC1.31_09 | WB_UC1.31_12 |
 
-**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
+*Tập đường cơ sở* (V(G) = E − N + 2 = 41 − 30 + 2 = 13 = 12 điểm quyết định + 1):
+
+1. **P1:** 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, (25–28) *(gốc: tạo thành công, không chọn đơn vị, không chọn bậc lương)*
+2. **P2:** 1, 2 *(lật 1)*
+3. **P3:** 1, (3,4), 5, 6 *(lật 5)*
+4. **P4:** 1, (3,4), 5, 7, 8 *(lật 7)*
+5. **P5:** 1, (3,4), 5, 7, 9, 10, 11, 13, (17,18), 19, 21, 23, 24, (25–28) *(lật 9: có chọn đơn vị, đơn vị tồn tại)*
+6. **P6:** 1, (3,4), 5, 7, 9, 10, 11, 12 *(lật 11: đơn vị không tồn tại)*
+7. **P7:** 1, (3,4), 5, 7, 9, 13, (17,18), 19, 20, 29, 30 *(lật 19)*
+8. **P8:** 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 22, 29, 30 *(lật 21)*
+9. **P9:** 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, 29, 31, 32 *(lật 24: lỗi 23505)*
+10. **P10:** 1, (3,4), 5, 7, 9, 13, 14, 15, 16 *(lật 13 và 15: bậc lương không tồn tại)*
+11. **P11:** 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, 29, 30 *(lật 29 trên P9)* – **không thực thi được**
+12. **P12:** 1, (3,4), 5, 7, 9, 13, (17,18), 19, 21, 23, 24, 29, 31, 33 *(lật 31: lỗi CSDL khác 23505)*
+13. **P13:** 1, (3,4), 5, 7, 9, 13, 14, 15, (17,18), 19, 21, 23, 24, (25–28) *(lật 13: có chọn bậc lương, bậc lương tồn tại)*
+
+*Đường không thực thi được:* vào 29 từ 20 hoặc 22 thì lỗi luôn là `FieldValidationError` (29 Đúng); vào 29 từ 24 thì lỗi luôn là lỗi CSDL (29 Sai). Do đó mọi đường dạng …20, 29, 31… / …22, 29, 31… / …24, 29, 30… đều không thực thi được, trong đó có P11. Mọi đường thực thi được đều đi cạnh 24→29 đúng bằng số lần đi cạnh 29→31, nên chúng chỉ sinh được 12 đường độc lập tuyến tính: không có đường khả thi nào thay được P11, tập đường cơ sở thực thi được gồm **12/13 đường**.
+
+| Ca kiểm thử | Đường đi | Nhánh được phủ thêm | Lũy kế |
+| :--- | :--- | :--- | :---: |
+| WB_UC1.31_05 | P5 | 1S, 5S, 7S, 9S, 11S, 13Đ, 19S, 21S, 24S | 9/24 |
+| WB_UC1.31_02 | P2 | 1Đ | 10/24 |
+| WB_UC1.31_03 | P3 | 5Đ | 11/24 |
+| WB_UC1.31_04 | P4 | 7Đ | 12/24 |
+| WB_UC1.31_06 | P6 | 11Đ | 13/24 |
+| WB_UC1.31_13 | P13 | 9Đ, 13S, 15S | 16/24 |
+| WB_UC1.31_10 | P10 | 15Đ | 17/24 |
+| WB_UC1.31_07 | P7 | 19Đ, 29Đ | 19/24 |
+| WB_UC1.31_08 | P8 | 21Đ | 20/24 |
+| WB_UC1.31_09 | P9 | 24Đ, 29S, 31Đ | 23/24 |
+| WB_UC1.31_12 | P12 | 31S | 24/24 |
+| WB_UC1.31_01 | P1 | – (đường cơ sở gốc) | 24/24 |
+
+⇒ Bộ ca tối thiểu cho C2: **{WB_UC1.31_02, 03, 04, 05, 06, 07, 08, 09, 10, 12, 13}** (11 ca), **C2 = 24/24 = 100%**; thêm WB_UC1.31_01 để đủ 12 đường cơ sở thực thi được (P11 không thực thi được).
+
+**e) Độ đo C3 – bao phủ điều kiện con**
+
+*CFG cho C3:* hàm `create()` không có điều kiện phức hợp (`&&`, `||`): mỗi điểm quyết định chỉ gồm **một** điều kiện (kể cả điểm ngầm 24), nên không có đỉnh nào cần tách và **CFG cho C3 trùng CFG cho C2** (mục d), V(G) = 41 − 30 + 2 = 13.
+
+Mỗi điều kiện con chính là điều kiện của điểm quyết định, nên bảng điều kiện con trùng bảng điểm quyết định ở mục d: **12 điều kiện × 2 = 24 giá trị**. Toán tử `??` chỉ xuất hiện trong hàm phụ (G4, M1), được phân tích ở cuối mục f.
+
+⇒ C3 không phát sinh yêu cầu riêng: bộ ca tối thiểu cho C3 trùng C2, **{WB_UC1.31_02–10, 12, 13}**, **C3 = C2 = 24/24 = 100%**.
+
+**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 *Body hợp lệ gốc `B`:* `fullName: "Lê Hoàng Long"`, `dob: "1985-05-15"`, `gender: "NAM"`, `nationalId: "001085012399"`, `hometown: "Hà Nội"`, `address: "175 Tây Sơn"`, `email: "long.lh@tlu.edu.vn"`, `phone: "0987650001"`, `educationLevel: "LOP_12_12"`, `academicRank: "THAC_SI"`.
 
@@ -358,13 +559,22 @@ Danh sách cạnh (40 cạnh): `1→2 (Đ), 1→(3,4) (S), 2→end, (3,4)→5, 5
 | **WB_UC1.31_08** | P8 | Tiền đề: như WB_UC1.31_07.<br>`B` với `nationalId: "001085012400"`, `email: "LONG.LH@TLU.EDU.VN"` (trùng `long.lh@tlu.edu.vn`, khác hoa thường) | 400; `fields.email = "Email đã tồn tại"`; không tạo hồ sơ | Đúng như mong đợi | Đạt (lỗi đã sửa) |
 | **WB_UC1.31_09** | P9 | Giao dịch T1 `INSERT` một hồ sơ CCCD `001085012500` nhưng **chưa commit**; trong lúc đó `POST` `B'` (`nationalId: "001085012500"`, `email: "long.lh3@tlu.edu.vn"`). T1 chỉ commit sau khi yêu cầu đã qua kiểm tra 19 và bị chặn ở lệnh `INSERT` (đợi khóa chỉ mục UNIQUE, kiểm qua `pg_stat_activity`) | `INSERT` vi phạm `employees_national_id_unique` (23505) → `mapUniqueViolation` → 400, `fields.nationalId = "Số CCCD/CMND đã tồn tại"`; CSDL chỉ có 1 hồ sơ CCCD này | Đúng như mong đợi | Đạt |
 | **WB_UC1.31_10** | P10 | `B` với `nationalId: "001085012401"`, `email: "long.lh7@tlu.edu.vn"`, `salaryGradeStepId: "00000000-0000-4000-8000-000000000000"` (bậc lương không tồn tại) | 400; `type = "field"`, `fields = { salaryGradeStepId: "Bậc lương không tồn tại" }`; không tạo hồ sơ | Đúng như mong đợi | Đạt (lỗi đã sửa) |
-| **WB_UC1.31_11** | P11 | – | – | — | **Không thực thi được** (xem giải thích ở c) |
+| **WB_UC1.31_11** | P11 | – | – | — | **Không thực thi được** (xem giải thích ở mục d) |
 | **WB_UC1.31_12** | P12 | `B` với `nationalId: "001085012402"`, `email: "long.lh8@tlu.edu.vn"`, `portraitFileId: "00000000-0000-4000-8000-000000000000"` (tệp ảnh chân dung không tồn tại) | `INSERT` vi phạm khóa ngoại `23503` (không phải 23505) → `throw error` (33) → `errorHandler` nhận mã PG qua `.cause`: 400 dạng toast `"Dữ liệu tham chiếu không tồn tại"` (không phải 500), không tạo hồ sơ | Đúng như mong đợi | Đạt |
 | **WB_UC1.31_13** | P13 | `B` với `nationalId: "001085012403"`, `email: "long.lh9@tlu.edu.vn"`, `salaryGradeStepId: <id một bậc lương có trong CSDL>` | 200; hồ sơ lưu `salaryGradeStepId` đã chọn, `workStatus = "pending"` | Đúng như mong đợi | Đạt |
-**f) Độ bao phủ**
 
-- **C1** = 33/33 câu lệnh = **100%**.
-- **C2** = 24/24 nhánh = **100%** (12 ca WB_UC1.31_01 → _10, _12, _13).
+*Phân tích hàm phụ (không gộp vào CFG chính):*
+
+- `generateStaffCodes()` (G1–G5): năm câu lệnh tuần tự, được phủ bởi mọi ca đi qua câu 23 (WB_UC1.31_01, 05, 09, 12, 13). Toán tử `??` ở G4 (`row?.maxNo ?? 0`) nhận cả hai giá trị: `maxNo = null` (năm 2026 chưa có mã nào) ở WB_UC1.31_01 ⇒ `CB2026001`; `maxNo` khác `null` ở các ca tạo thành công chạy sau đó (WB_UC1.31_05, 13). `Array.from` ở G5 luôn lặp đúng 1 lần (`count = 1`).
+- `mapUniqueViolation()` (M1–M8): chỉ nhánh M2 Đúng (`detail` chứa `national_id`) đạt được qua `create()`, phủ bởi WB_UC1.31_09. Các nhánh M2 Sai → M4, M6, M8 không xảy ra qua `create()`: cột `email` của bảng `employees` không có ràng buộc UNIQUE, còn `staff_code` được sinh dưới khóa `pg_advisory_xact_lock` nên không trùng.
+
+**g) Độ bao phủ**
+
+| Độ đo | CFG sử dụng | Thành phần cần phủ | Bộ ca tối thiểu | Kết quả |
+| :--- | :--- | :--- | :--- | :---: |
+| C1 | CFG C1 (mục c) | 33 câu lệnh | WB_UC1.31_01, 02, 03, 04, 06, 07, 08, 09, 10, 12 | 33/33 = **100%** |
+| C2 | CFG C2 (mục d) | 12 điểm quyết định × 2 = 24 nhánh | WB_UC1.31_02–10, 12, 13 (+01 cho đường cơ sở P1; P11 không thực thi được) | 24/24 = **100%** |
+| C3 | CFG C3 trùng CFG C2 (mục e) | Không có điều kiện phức hợp; 12 điều kiện đơn × 2 = 24 giá trị (trùng C2) | Như C2 | 24/24 = **100%** |
 
 ---
 
@@ -429,9 +639,21 @@ export async function terminate(employeeId, data, userId) {
 
 Hằng thông báo: `ALREADY_TERMINATED_MESSAGE = "Nhân sự này đã được đánh dấu thôi việc trước đó."`, `MANAGER_POSITION_MESSAGE = "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."`, `ACTIVE_CONTRACT_WARNING = "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn."`.
 
-**b) Đồ thị dòng điều khiển (CFG)**
+**b) Phân tích mã nguồn và lựa chọn phương pháp**
 
-*CFG cho C1, C2* (điều kiện phức hợp 9 và 17 là một đỉnh):
+| Đặc điểm trong mã nguồn | Vị trí | Phương pháp / độ đo áp dụng |
+| :--- | :--- | :--- |
+| 32 câu lệnh, có năm lệnh `throw` (câu 2, 5, 7, 10, 18) và lệnh `return` ở câu 32 | Câu 1–32 | **C1**: mỗi câu lệnh chạy ít nhất một lần |
+| Chín điểm quyết định: bước Zod, bảy `if` và toán tử `?:` ở câu 19 | Câu 1, 4, 6, 9, 11, 13, 17, 19, 28 | **C2**: phủ cả hai nhánh của mỗi điểm; thêm **đường cơ sở** vì V(G) = 10 |
+| Điều kiện phức hợp: câu 9 nối bằng `\|\|` (2 điều kiện con), câu 17 nối bằng `&&` (2 điều kiện con) | Câu 9, 17 | **C3**: vẽ CFG riêng, tách mỗi điều kiện con thành một đỉnh theo đánh giá tắt |
+| `liquidatesContract` được gán ở 12, 14 hoặc 16 và dùng lại ở 17, 19 ⇒ nhánh của 17, 19 phụ thuộc nhánh của 11, 13 | Câu 11–19 | Ghi nhận **đường không thực thi được** khi chọn đường cơ sở |
+| `??` trong biểu thức giá trị: câu 20 (`data.contractLiquidationReason ?? null`), câu 31 (`linkedUser?.id ?? null`) | Câu 20, 31 | Không tính là điểm quyết định (quy ước chỉ tính `if`, `?:`). Ở câu 20, vế phải `null` không bao giờ được chọn vì đi tới 20 thì 17 Sai và `liquidatesContract` Đúng, tức lý do thanh lý khác rỗng; câu 31 phụ thuộc hoàn toàn vào 28 |
+| Hàm phụ `hasActiveContract()` được viết thẳng vào câu 11–16 | Câu 11–16 | Tính như câu lệnh của hàm chính |
+| Không có vòng lặp do hàm tự viết; `openAssignments.some(...)` là duyệt ẩn trong thư viện (dừng ở phần tử Đúng đầu tiên), `isManagerPosition` là hàm dùng chung | Câu 9 | Không dựng CFG vòng lặp; dữ liệu thử có phân công đang mở không chức vụ (WB_UC1.33_07, `some` cho Sai) và có phân công quản lý đang mở (WB_UC1.33_11, `some` cho Đúng) |
+
+**c) Độ đo C1 – bao phủ câu lệnh**
+
+*CFG cho C1:* mỗi đỉnh là một câu lệnh hoặc khối câu lệnh tuần tự (15, 16; 22–27; 29, 30; 31, 32); điều kiện phức hợp ở câu 9 và 17 giữ nguyên là **một** đỉnh. Thành phần cần phủ là **32 câu lệnh**.
 
 ```mermaid
 ---
@@ -440,44 +662,61 @@ config:
 ---
 flowchart TD
     S((start)) --> n1{1}
-    n1 -->|"Đ"| n2[2]
-    n1 -->|"S"| n3[3]
-    n2 -->|"400 Zod"| E(((end)))
+    n1 -->|Đ| n2[2]
+    n1 -->|S| n3[3]
+    n2 --> E(((end)))
     n3 --> n4{4}
-    n4 -->|"Đ"| n5[5]
-    n4 -->|"S"| n6{6}
-    n5 -->|"404"| E
-    n6 -->|"Đ"| n7[7]
-    n6 -->|"S"| n8[8]
-    n7 -->|"400 E1"| E
+    n4 -->|Đ| n5[5]
+    n4 -->|S| n6{6}
+    n5 --> E
+    n6 -->|Đ| n7[7]
+    n6 -->|S| n8[8]
+    n7 --> E
     n8 --> n9{9}
-    n9 -->|"Đ"| n10[10]
-    n9 -->|"S"| n11{11}
-    n10 -->|"400 E2"| E
-    n11 -->|"Đ"| n12[12]
-    n11 -->|"S"| n13{13}
+    n9 -->|Đ| n10[10]
+    n9 -->|S| n11{11}
+    n10 --> E
+    n11 -->|Đ| n12[12]
+    n11 -->|S| n13{13}
     n12 --> n17{17}
-    n13 -->|"Đ"| n14[14]
-    n13 -->|"S"| n1516["15,16"]
+    n13 -->|Đ| n14[14]
+    n13 -->|S| n1516["15,16"]
     n14 --> n17
     n1516 --> n17
-    n17 -->|"Đ"| n18[18]
-    n17 -->|"S"| n19{19}
-    n18 -->|"400 A1"| E
-    n19 -->|"Đ"| n20[20]
-    n19 -->|"S"| n21[21]
+    n17 -->|Đ| n18[18]
+    n17 -->|S| n19{19}
+    n18 --> E
+    n19 -->|Đ| n20[20]
+    n19 -->|S| n21[21]
     n20 --> n2227["22–27"]
     n21 --> n2227
     n2227 --> n28{28}
-    n28 -->|"Đ"| n2930["29,30"]
-    n28 -->|"S"| n3132["31,32"]
+    n28 -->|Đ| n2930["29,30"]
+    n28 -->|S| n3132["31,32"]
     n2930 --> n3132
     n3132 --> E
 ```
 
-Danh sách cạnh (33 cạnh): `1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→10 (Đ), 9→11 (S), 10→end, 11→12 (Đ), 11→13 (S), 12→17, 13→14 (Đ), 13→(15,16) (S), 14→17, (15,16)→17, 17→18 (Đ), 17→19 (S), 18→end, 19→20 (Đ), 19→21 (S), 20→(22–27), 21→(22–27), (22–27)→28, 28→(29,30) (Đ), 28→(31,32) (S), (29,30)→(31,32), (31,32)→end`.
+Danh sách cạnh (34 cạnh): `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→10 (Đ), 9→11 (S), 10→end, 11→12 (Đ), 11→13 (S), 12→17, 13→14 (Đ), 13→(15,16) (S), 14→17, (15,16)→17, 17→18 (Đ), 17→19 (S), 18→end, 19→20 (Đ), 19→21 (S), 20→(22–27), 21→(22–27), (22–27)→28, 28→(29,30) (Đ), 28→(31,32) (S), (29,30)→(31,32), (31,32)→end`.
 
-*CFG cho C3* – tách điều kiện con theo đánh giá tắt; phần còn lại giữ nguyên như đồ thị trên. Đánh số mới: `9a` = `isManagerPosition(emp.currentPositionTitle)`, `9b` = `openAssignments.some(a => isManagerPosition(a.positionTitle))`, `17a` = `liquidatesContract`, `17b` = `!data.contractLiquidationReason`.
+*Chọn đường đi:* bắt đầu bằng đường dài nhất (P1), sau đó chỉ thêm đường đi qua câu lệnh **chưa được phủ**.
+
+| Ca kiểm thử | Đường đi | Câu lệnh được phủ thêm | Lũy kế |
+| :--- | :--- | :--- | :---: |
+| WB_UC1.33_01 | P1: 1, 3, 4, 6, 8, 9, 11, 12, 17, 19, 20, (22–27), 28, (29,30), (31,32) | 1, 3, 4, 6, 8, 9, 11, 12, 17, 19, 20, 22–27, 28, 29, 30, 31, 32 | 22/32 |
+| WB_UC1.33_02 | P2: 1, 2 | 2 | 23/32 |
+| WB_UC1.33_03 | P3: 1, 3, 4, 5 | 5 | 24/32 |
+| WB_UC1.33_04 | P4: 1, 3, 4, 6, 7 | 7 | 25/32 |
+| WB_UC1.33_05 | P5: 1, 3, 4, 6, 8, 9, 10 | 10 | 26/32 |
+| WB_UC1.33_06 | P6: 1, 3, 4, 6, 8, 9, 11, 13, 14, 17, 19, 21, (22–27), 28, (31,32) | 13, 14, 21 | 29/32 |
+| WB_UC1.33_07 | P7: 1, 3, 4, 6, 8, 9, 11, 13, (15,16), 17, 19, 21, (22–27), 28, (29,30), (31,32) | 15, 16 | 31/32 |
+| WB_UC1.33_08 | P8: 1, 3, 4, 6, 8, 9, 11, 12, 17, 18 | 18 | 32/32 |
+
+⇒ Bộ ca tối thiểu cho C1: **{WB_UC1.33_01, 02, 03, 04, 05, 06, 07, 08}**, **C1 = 32/32 = 100%**.
+
+**d) Độ đo C2 – bao phủ điểm quyết định**
+
+*CFG cho C2:* cùng cấu trúc với CFG cho C1 (điều kiện phức hợp 9 và 17 vẫn là một đỉnh), nhưng thành phần cần phủ là **18 nhánh** Đ/S của 9 điểm quyết định, nên mọi cạnh ra từ đỉnh quyết định đều ghi điều kiện.
 
 ```mermaid
 ---
@@ -485,44 +724,43 @@ config:
   layout: elk
 ---
 flowchart TD
-    n8[8] --> n9a{9a}
-    n9a -->|"Đ"| n10[10]
-    n9a -->|"S"| n9b{9b}
-    n9b -->|"Đ"| n10
-    n9b -->|"S"| n11{11}
-    n10 -->|"400 E2"| E(((end)))
-    n12[12] --> n17a{17a}
-    n14[14] --> n17a
-    n1516["15,16"] --> n17a
-    n17a -->|"Đ"| n17b{17b}
-    n17a -->|"S"| n19{19}
-    n17b -->|"Đ"| n18[18]
-    n17b -->|"S"| n19
+    S((start)) --> n1{1}
+    n1 -->|"Đ: dữ liệu sai"| n2[2]
+    n1 -->|"S: dữ liệu hợp lệ"| n3[3]
+    n2 -->|"400 Zod"| E(((end)))
+    n3 --> n4{4}
+    n4 -->|"Đ: !emp"| n5[5]
+    n4 -->|"S: có hồ sơ"| n6{6}
+    n5 -->|"404"| E
+    n6 -->|"Đ: đã thôi việc"| n7[7]
+    n6 -->|"S: chưa thôi việc"| n8[8]
+    n7 -->|"400 E1"| E
+    n8 --> n9{9}
+    n9 -->|"Đ: giữ chức vụ quản lý"| n10[10]
+    n9 -->|"S: không giữ chức vụ quản lý"| n11{11}
+    n10 -->|"400 E2"| E
+    n11 -->|"Đ: contractStatus = valid"| n12[12]
+    n11 -->|"S: khác valid"| n13{13}
+    n12 --> n17{17}
+    n13 -->|"Đ: contractStatus = renewal_wait"| n14[14]
+    n13 -->|"S: trạng thái khác"| n1516["15,16"]
+    n14 --> n17
+    n1516 --> n17
+    n17 -->|"Đ: thanh lý HĐ, thiếu lý do"| n18[18]
+    n17 -->|"S: không thanh lý hoặc có lý do"| n19{19}
     n18 -->|"400 A1"| E
+    n19 -->|"Đ: liquidatesContract"| n20[20]
+    n19 -->|"S: không thanh lý"| n21[21]
+    n20 --> n2227["22–27"]
+    n21 --> n2227
+    n2227 --> n28{28}
+    n28 -->|"Đ: có tài khoản liên kết"| n2930["29,30"]
+    n28 -->|"S: không có tài khoản"| n3132["31,32"]
+    n2930 --> n3132
+    n3132 -->|"200 bản ghi thôi việc"| E
 ```
 
-Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→10 (Đ), 9b→11 (S)`; `12→17a, 14→17a, (15,16)→17a, 17a→17b (Đ), 17a→19 (S), 17b→18 (Đ), 17b→19 (S)`.
-
-**c) Tập đường cơ sở** (trên CFG C1/C2)
-
-| # | Đường đi | Lật quyết định |
-|---|---|---|
-| P1 | 1, 3, 4, 6, 8, 9, 11, 12, 17, 19, 20, (22–27), 28, (29,30), (31,32), end | baseline: HĐ "Còn hiệu lực", có lý do thanh lý, có tài khoản liên kết |
-| P2 | 1, 2, end | 1 → Đúng |
-| P3 | 1, 3, 4, 5, end | 4 → Đúng |
-| P4 | 1, 3, 4, 6, 7, end | 6 → Đúng |
-| P5 | 1, 3, 4, 6, 8, 9, 10, end | 9 → Đúng |
-| P6 | 1, 3, 4, 6, 8, 9, 11, 13, 14, 17, 19, 21, (22–27), 28, (31,32), end | 11 → Sai, 13 → Đúng (kéo theo 19 → Sai); không có tài khoản |
-| P7 | 1, 3, 4, 6, 8, 9, 11, 13, (15,16), 17, 19, 21, (22–27), 28, (29,30), (31,32), end | 13 → Sai, truy vấn không thấy HĐ "valid" |
-| P8 | 1, 3, 4, 6, 8, 9, 11, 12, 17, 18, end | 17 → Đúng |
-| P9 | 1, 3, 4, 6, 8, 9, 11, 12, 17, 19, 20, (22–27), 28, (31,32), end | 28 → Sai |
-| P10 | 1, 3, 4, 6, 8, 9, 11, 13, (15,16), 17, 19, 20, (22–27), 28, (29,30), (31,32), end | 13 → Sai, truy vấn **thấy** HĐ "valid" |
-
-*Ghi chú:* P10 không thêm cạnh mới nhưng độc lập tuyến tính (đỉnh 15,16 cho `true` và 19 Đúng).
-
-**d) Bảng điểm quyết định (C2) và điều kiện con (C3)**
-
-*C2:*
+*Bảng điểm quyết định:*
 
 | Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
 |---|---|---|---|
@@ -536,18 +774,117 @@ Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→
 | 19 | `liquidatesContract` (toán tử `?:`) | WB_UC1.33_01 | WB_UC1.33_06 |
 | 28 | `linkedUser` | WB_UC1.33_01 | WB_UC1.33_06 |
 
-*C3* (chỉ tính điều kiện con **thực sự được đánh giá**):
+*Tập đường cơ sở* (V(G) = E − N + 2 = 34 − 26 + 2 = 10 = 9 điểm quyết định + 1):
 
-| Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
+1. **P1:** 1, 3, 4, 6, 8, 9, 11, 12, 17, 19, 20, (22–27), 28, (29,30), (31,32) *(gốc: HĐ "Còn hiệu lực", có lý do thanh lý, có tài khoản liên kết)*
+2. **P2:** 1, 2 *(lật 1)*
+3. **P3:** 1, 3, 4, 5 *(lật 4)*
+4. **P4:** 1, 3, 4, 6, 7 *(lật 6)*
+5. **P5:** 1, 3, 4, 6, 8, 9, 10 *(lật 9)*
+6. **P6:** 1, 3, 4, 6, 8, 9, 11, 13, 14, 17, 19, 21, (22–27), 28, (31,32) *(lật 11, 13 Đúng; kéo theo 19 Sai; không có tài khoản)*
+7. **P7:** 1, 3, 4, 6, 8, 9, 11, 13, (15,16), 17, 19, 21, (22–27), 28, (29,30), (31,32) *(lật 13: truy vấn không thấy HĐ "valid")*
+8. **P8:** 1, 3, 4, 6, 8, 9, 11, 12, 17, 18 *(lật 17)*
+9. **P9:** 1, 3, 4, 6, 8, 9, 11, 12, 17, 19, 20, (22–27), 28, (31,32) *(lật 28)*
+10. **P10:** 1, 3, 4, 6, 8, 9, 11, 13, (15,16), 17, 19, 20, (22–27), 28, (29,30), (31,32) *(lật 13: truy vấn **thấy** HĐ "valid")*
+
+P10 không thêm cạnh mới nhưng độc lập tuyến tính với P1–P9 (đỉnh 15,16 cho `true` và 19 Đúng); 10 đường có hạng 10 trên ma trận cạnh.
+
+*Đường không thực thi được:* đi qua 12 (`liquidatesContract = true`) thì 19 bắt buộc Đúng, nên mọi đường …12, 17, 19, 21… không thực thi được; đi qua 14 (`liquidatesContract = false`) thì 17 và 19 bắt buộc Sai, nên mọi đường …14, 17, 18… và …14, 17, 19, 20… không thực thi được.
+
+| Ca kiểm thử | Đường đi | Nhánh được phủ thêm | Lũy kế |
+| :--- | :--- | :--- | :---: |
+| WB_UC1.33_01 | P1 | 1S, 4S, 6S, 9S, 11Đ, 17S, 19Đ, 28Đ | 8/18 |
+| WB_UC1.33_02 | P2 | 1Đ | 9/18 |
+| WB_UC1.33_03 | P3 | 4Đ | 10/18 |
+| WB_UC1.33_04 | P4 | 6Đ | 11/18 |
+| WB_UC1.33_05 | P5 | 9Đ | 12/18 |
+| WB_UC1.33_06 | P6 | 11S, 13Đ, 19S, 28S | 16/18 |
+| WB_UC1.33_07 | P7 | 13S | 17/18 |
+| WB_UC1.33_08 | P8 | 17Đ | 18/18 |
+| WB_UC1.33_09 | P9 | – (đường cơ sở, lật riêng 28) | 18/18 |
+| WB_UC1.33_10 | P10 | – (đường cơ sở, 15,16 cho `true`) | 18/18 |
+
+⇒ Bộ ca tối thiểu cho C2: **{WB_UC1.33_01, 02, 03, 04, 05, 06, 07, 08}**, **C2 = 18/18 = 100%**; thêm WB_UC1.33_09, 10 để đủ 10 đường cơ sở.
+
+**e) Độ đo C3 – bao phủ điều kiện con**
+
+*CFG cho C3:* tách điều kiện phức hợp thành các đỉnh điều kiện con, nối theo đánh giá tắt (với `||`, điều kiện con Đúng thì nhảy thẳng sang nhánh Đúng; với `&&`, điều kiện con Sai thì nhảy thẳng sang nhánh Sai, không đánh giá điều kiện con sau).
+
+- Câu 9 → **9a** `isManagerPosition(emp.currentPositionTitle)`, **9b** `openAssignments.some(a => isManagerPosition(a.positionTitle))`. 9a Đúng ⇒ đi thẳng tới 10.
+- Câu 17 → **17a** `liquidatesContract`, **17b** `!data.contractLiquidationReason`. 17a Sai ⇒ đi thẳng tới 19.
+- Các điểm quyết định còn lại là điều kiện đơn, giữ nguyên.
+
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TD
+    S((start)) --> n1{1}
+    n1 -->|Đ| n2[2]
+    n1 -->|S| n3[3]
+    n2 --> E(((end)))
+    n3 --> n4{4}
+    n4 -->|Đ| n5[5]
+    n4 -->|S| n6{6}
+    n5 --> E
+    n6 -->|Đ| n7[7]
+    n6 -->|S| n8[8]
+    n7 --> E
+    n8 --> n9a{"9a"}
+    n9a -->|Đ| n10[10]
+    n9a -->|S| n9b{"9b"}
+    n9b -->|Đ| n10
+    n9b -->|S| n11{11}
+    n10 --> E
+    n11 -->|Đ| n12[12]
+    n11 -->|S| n13{13}
+    n12 --> n17a{"17a"}
+    n13 -->|Đ| n14[14]
+    n13 -->|S| n1516["15,16"]
+    n14 --> n17a
+    n1516 --> n17a
+    n17a -->|Đ| n17b{"17b"}
+    n17a -->|S| n19{19}
+    n17b -->|Đ| n18[18]
+    n17b -->|S| n19
+    n18 --> E
+    n19 -->|Đ| n20[20]
+    n19 -->|S| n21[21]
+    n20 --> n2227["22–27"]
+    n21 --> n2227
+    n2227 --> n28{28}
+    n28 -->|Đ| n2930["29,30"]
+    n28 -->|S| n3132["31,32"]
+    n2930 --> n3132
+    n3132 --> E
+```
+
+Danh sách cạnh (38 cạnh): `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→8 (S), 7→end, 8→9a, 9a→10 (Đ), 9a→9b (S), 9b→10 (Đ), 9b→11 (S), 10→end, 11→12 (Đ), 11→13 (S), 12→17a, 13→14 (Đ), 13→(15,16) (S), 14→17a, (15,16)→17a, 17a→17b (Đ), 17a→19 (S), 17b→18 (Đ), 17b→19 (S), 18→end, 19→20 (Đ), 19→21 (S), 20→(22–27), 21→(22–27), (22–27)→28, 28→(29,30) (Đ), 28→(31,32) (S), (29,30)→(31,32), (31,32)→end`.
+V(G) trên CFG C3 = E − N + 2 = 38 − 28 + 2 = 12 = 11 đỉnh điều kiện + 1.
+
+*Bảng điều kiện con* (chỉ tính điều kiện con **thực sự được đánh giá**):
+
+| Điểm quyết định | Điều kiện con | Đúng | Sai |
 |---|---|---|---|
-| 9a | `isManagerPosition(emp.currentPositionTitle)` | WB_UC1.33_05 | WB_UC1.33_01 |
-| 9b | `openAssignments.some(a => isManagerPosition(a.positionTitle))` | WB_UC1.33_11 | WB_UC1.33_01 |
-| 17a | `liquidatesContract` | WB_UC1.33_01 | WB_UC1.33_06 |
-| 17b | `!data.contractLiquidationReason` | WB_UC1.33_08 | WB_UC1.33_01 |
+| 9 | 9a – `isManagerPosition(emp.currentPositionTitle)` | WB_UC1.33_05 | WB_UC1.33_01 |
+| 9 | 9b – `openAssignments.some(a => isManagerPosition(a.positionTitle))` | WB_UC1.33_11 | WB_UC1.33_01 |
+| 17 | 17a – `liquidatesContract` | WB_UC1.33_01 | WB_UC1.33_06 |
+| 17 | 17b – `!data.contractLiquidationReason` | WB_UC1.33_08 | WB_UC1.33_01 |
 
-Ở WB_UC1.33_05, `9a` Đúng nên `9b` không được đánh giá ⇒ cần WB_UC1.33_11 cho `9b` Đúng.
+Ở WB_UC1.33_05, 9a Đúng nên 9b không được đánh giá ⇒ cần WB_UC1.33_11 cho 9b Đúng. Ở WB_UC1.33_06, 17a Sai nên 17b không được đánh giá.
 
-**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
+| Ca kiểm thử | Đường đi trên CFG C3 | Giá trị điều kiện con | Lũy kế |
+| :--- | :--- | :--- | :---: |
+| WB_UC1.33_01 | 1, 3, 4, 6, 8, 9a, 9b, 11, 12, 17a, 17b, 19, 20, (22–27), 28, (29,30), (31,32) | 9a=S, 9b=S, 17a=Đ, 17b=S | 4/8 |
+| WB_UC1.33_05 | 1, 3, 4, 6, 8, 9a, 10 | 9a=Đ | 5/8 |
+| WB_UC1.33_11 | 1, 3, 4, 6, 8, 9a, 9b, 10 | 9a=S, 9b=Đ | 6/8 |
+| WB_UC1.33_06 | 1, 3, 4, 6, 8, 9a, 9b, 11, 13, 14, 17a, 19, 21, (22–27), 28, (31,32) | 9a=S, 9b=S, 17a=S | 7/8 |
+| WB_UC1.33_08 | 1, 3, 4, 6, 8, 9a, 9b, 11, 12, 17a, 17b, 18 | 9a=S, 9b=S, 17a=Đ, 17b=Đ | 8/8 |
+
+⇒ Bộ ca tối thiểu cho C3: **{WB_UC1.33_01, 05, 06, 08, 11}**, **C3 = 8/8 = 100%**. WB_UC1.33_11 chỉ cần cho C3: C1 và C2 không đòi hỏi 9b Đúng vì nhánh 9 Đúng đã được WB_UC1.33_05 phủ qua 9a.
+
+**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
 
 *Tiền đề chung:* đăng nhập Phòng TCCB; `POST /api/employees/{id}/terminate`; hồ sơ "Đang công tác" tại Khoa CNTT, không chức vụ; HĐ "Còn hiệu lực" từ 01/01/2025 đến 31/12/2027 (trừ khi ghi khác).
 
@@ -565,446 +902,23 @@ Cạnh thay đổi so với CFG C1/C2: `8→9a, 9a→10 (Đ), 9a→9b (S), 9b→
 | **WB_UC1.33_10** | P10 | Tiền đề: hồ sơ có HĐ "Còn hiệu lực" 01/01/2025–31/12/2026 và HĐ "Chưa có hiệu lực" từ 01/01/2027 ⇒ `contractStatus = "not_effective"`.<br>Lần 1: body không có lý do thanh lý; lần 2: body như WB_UC1.33_01 | Lần 1: đi 15,16 → 17 Đúng → 400 A1. Lần 2: 200; lưu lý do thanh lý; **cả hai** HĐ chuyển "expired" (kể cả HĐ chưa có hiệu lực); nhân sự "terminated" | Đúng như mong đợi | Đạt |
 | **WB_UC1.33_11** | P5 (C3: 9a S, 9b Đ) | Hồ sơ `currentPositionTitle = "Giảng viên"`, có phân công **đang mở** với `positionTitle = "Trưởng bộ môn"`; body hợp lệ | 400; `error = "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."` | Đúng như mong đợi | Đạt |
 | **WB_UC1.33_12** | P7 (28 → Sai) | Hồ sơ "Đang chờ xét", `contractStatus = "none"`, **chưa từng có HĐ**, không có tài khoản; body `terminatedOn: "2026-09-30"`, `reason: "Không nhận việc"` | 200; `contractLiquidationReason = null`; "terminated"; `contractStatus` giữ `"none"` (hậu điều kiện chỉ chuyển "Hết hiệu lực" khi có HĐ) | Đúng như mong đợi | Đạt (lỗi đã sửa) |
-**f) Độ bao phủ**
 
-- **C1** = 32/32 câu lệnh = **100%**.
-- **C2** = 18/18 nhánh = **100%** (bộ WB_UC1.33_01 → _10).
-- **C3** = 8/8 giá trị điều kiện con = **100%**.
+**g) Độ bao phủ**
 
----
-
-### KIỂM THỬ HỘP TRẮNG - USE CASE 1.34: THÔI VIỆC NHÂN SỰ TỰ ĐỘNG
-
-*Đơn vị kiểm thử:* `jobs/contract-status.job.ts` – hàm `runContractStatusJob()` (dòng 36–155) và hàm phụ `terminateEmployee()` (dòng 157–212).
-
-**a) Mã nguồn và đánh số câu lệnh**
-
-```ts
-export async function runContractStatusJob(today = new Date(), options = {}) {
-  const todayStr = toDateString(today);                                         // 1
-  const scope = options.employeeIds                                             // 2
-    ? inArray(employmentContracts.employeeId, options.employeeIds)              // 3
-    : undefined;                                                                // 4
-  const result = { activated: 0, renewalWait: 0, expired: 0, terminatedEmployees: 0 }; // 5
-  if (options.employeeIds?.length === 0)                                        // 6
-    return result;                                                              // 7
-  const toActivate = await db.select(...).where(and(status = "not_effective", effectiveFrom <= todayStr, scope)); // 8
-  for (const contract of toActivate) {                                          // 9
-    await db.transaction(async (tx) => { ... });                              // 10
-    result.activated++;                                                         // 11
-  }
-  const validContracts = await db.select(...).innerJoin(contractTypes, …).where(and(status = "valid", scope)); // 12
-  for (const contract of validContracts) {                                      // 13
-    if (daysBetween(todayStr, contract.effectiveTo) > contract.renewalGraceDays) continue; // 14
-    await db.transaction(async (tx) => { ... });                              // 15
-    result.renewalWait++;                                                       // 16
-  }
-  const overdue = await db.select(...).where(and(status = "renewal_wait", effectiveTo < todayStr, scope)); // 17
-  for (const contract of overdue) {                                             // 18
-    const [newer] = await db.select({ id }).from(employmentContracts)
-      .where(and(same employee, id <> contract.id, status <> "expired",
-                 effectiveFrom > contract.effectiveFrom)).limit(1);             // 19
-    const terminated = await db.transaction(async (tx) => {
-      await tx.update(employmentContracts).set({ status: "expired" }).where(id = contract.id); // 20
-      const [employee] = await tx.select({ workStatus }).from(employees)
-        .where(eq(employees.id, contract.employeeId)).limit(1);                // 21
-      if (newer || !employee || employee.workStatus === "terminated") {         // 22
-        if (employee && employee.workStatus !== "terminated") {                 // 23
-          await recomputeEmployeeContractStatus(tx, contract.employeeId);       // 24
-        }
-        return false;                                                           // 25
-      }
-      await terminateEmployee(tx, contract.employeeId, todayStr);               // 26
-      return true;                                                              // 27
-    });
-    result.expired++;                                                           // 28
-    if (terminated)                                                             // 29
-      result.terminatedEmployees++;                                             // 30
-  }
-  return result;                                                                // 31
-}
-
-async function terminateEmployee(tx, employeeId, terminatedOn) {
-  await tx.insert(employeeTerminations).values({ reason: AUTO_TERMINATION_REASON, isAuto: true, … }); // T1
-  await tx.update(employees).set({ workStatus: "terminated", contractStatus: "expired",
-    currentOrgUnitId: null, currentPositionTitle: null, … });                  // T2
-  await tx.update(employeeAssignments).set({ endedOn: terminatedOn, eventType: "DISMISS" }); // T3
-  const [linkedUser] = await tx.select({ id }).from(authUsers).where(eq(authUsers.employeeId, employeeId)).limit(1); // T4
-  if (linkedUser) {                                                             // T5
-    await tx.update(authUsers).set({ status: "locked" });                       // T6
-    await tx.delete(sessionTable).where(eq(sessionTable.userId, linkedUser.id)); // T7
-    await tx.insert(auditLogs).values({ action: "AUTO_LOCK", … });             // T8
-  }
-  await tx.insert(auditLogs).values({ action: "AUTO_TERMINATE", … });          // T9
-}
-```
-
-`AUTO_TERMINATION_REASON = "Hết hạn hợp đồng, không gia hạn"` (dòng 14).
-
-**b) Đồ thị dòng điều khiển (CFG)**
-
-*CFG cho C1, C2* (vòng `for…of` biểu diễn bằng đỉnh quyết định "còn phần tử?"; `continue` ở 14 quay về 13):
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> n1[1]
-    n1 --> n2{2}
-    n2 -->|"Đ"| n3[3]
-    n2 -->|"S"| n4[4]
-    n3 --> n5[5]
-    n4 --> n5
-    n5 --> n6{6}
-    n6 -->|"Đ"| n7[7]
-    n6 -->|"S"| n8[8]
-    n7 -->|"return kết quả rỗng"| E(((end)))
-    n8 --> n9{9}
-    n9 -->|"Đ: còn HĐ"| n1011["10,11"]
-    n9 -->|"S"| n12[12]
-    n1011 --> n9
-    n12 --> n13{13}
-    n13 -->|"Đ: còn HĐ"| n14{14}
-    n13 -->|"S"| n17[17]
-    n14 -->|"Đ: continue"| n13
-    n14 -->|"S"| n1516["15,16"]
-    n1516 --> n13
-    n17 --> n18{18}
-    n18 -->|"Đ: còn HĐ"| n1921["19–21"]
-    n18 -->|"S"| n31[31]
-    n1921 --> n22{22}
-    n22 -->|"Đ"| n23{23}
-    n22 -->|"S"| n2627["26,27"]
-    n23 -->|"Đ"| n24[24]
-    n23 -->|"S"| n25[25]
-    n24 --> n25
-    n25 --> n28[28]
-    n2627 --> n28
-    n28 --> n29{29}
-    n29 -->|"Đ"| n30[30]
-    n29 -->|"S"| n18
-    n30 --> n18
-    n31 --> E
-```
-
-Danh sách cạnh (35 cạnh): `1→2, 2→3 (Đ), 2→4 (S), 3→5, 4→5, 5→6, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→(10,11) (Đ), 9→12 (S), (10,11)→9, 12→13, 13→14 (Đ), 13→17 (S), 14→13 (Đ), 14→(15,16) (S), (15,16)→13, 17→18, 18→(19–21) (Đ), 18→31 (S), (19–21)→22, 22→23 (Đ), 22→(26,27) (S), 23→24 (Đ), 23→25 (S), 24→25, 25→28, (26,27)→28, 28→29, 29→30 (Đ), 29→18 (S), 30→18, 31→end`.
-
-*CFG cho C3* – tách 22 thành `22a` = `newer`, `22b` = `!employee`, `22c` = `employee.workStatus === "terminated"` (nối theo `||`), và 23 thành `23a` = `employee`, `23b` = `employee.workStatus !== "terminated"` (nối theo `&&`); phần còn lại giữ nguyên:
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    n1921["19–21"] --> n22a{22a}
-    n22a -->|"Đ"| n23a{23a}
-    n22a -->|"S"| n22b{22b}
-    n22b -->|"Đ"| n23a
-    n22b -->|"S"| n22c{22c}
-    n22c -->|"Đ"| n23a
-    n22c -->|"S"| n2627["26,27"]
-    n23a -->|"Đ"| n23b{23b}
-    n23a -->|"S"| n25[25]
-    n23b -->|"Đ"| n24[24]
-    n23b -->|"S"| n25
-    n24 --> n25
-    n25 --> n28[28]
-    n2627 --> n28
-```
-
-**c) Tập đường cơ sở**
-
-Ký hiệu `…` = đoạn đầu chung `1, 2, 3, 5, 6, 8`.
-
-| # | Đường đi | Lật quyết định |
-|---|---|---|
-| P1 | 1, 2, 3, 5, 6, 8, 9, 12, 13, 17, 18, 31, end | baseline: có `employeeIds`, cả 3 vòng lặp 0 lần |
-| P2 | 1, 2, 4, 5, 6, 8, 9, 12, 13, 17, 18, 31, end | 2 → Sai (chạy toàn bộ CSDL) |
-| P3 | 1, 2, 3, 5, 6, 7, end | 6 → Đúng |
-| P4 | …, 9, (10,11), 9, 12, 13, 14, 13, 17, 18, 31, end | 9 → Đúng (HĐ vừa kích hoạt lại vào vòng 2 và `continue`) |
-| P5 | …, 9, 12, 13, 14, 13, 17, 18, 31, end | 13 → Đúng, 14 → Đúng |
-| P6 | …, 9, 12, 13, 14, (15,16), 13, 17, 18, 31, end | 14 → Sai |
-| P7 | …, 9, 12, 13, 17, 18, (19–21), 22, (26,27), 28, 29, 30, 18, 31, end | 18 → Đúng, 22 → Sai, 29 → Đúng |
-| P8 | …, 9, 12, 13, 17, 18, (19–21), 22, 23, 24, 25, 28, 29, 18, 31, end | 22 → Đúng, 23 → Đúng |
-| P9 | …, 9, 12, 13, 17, 18, (19–21), 22, 23, 25, 28, 29, 18, 31, end | 23 → Sai |
-| P10 | …, 18, (19–21), 22, (26,27), 28, 29, 18, 31, end | 22 Sai nhưng 29 Sai – **không thực thi được** |
-
-*Ghi chú:* `29 ≡ ¬22` nên đường độc lập thứ 10 (P10) không thực thi được; P1–P9 phủ đủ 35 cạnh.
-
-**d) Bảng điểm quyết định (C2) và điều kiện con (C3)**
-
-*C2:*
-
-| Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
-|---|---|---|---|
-| 2 | `options.employeeIds` (toán tử `?:`) | WB_UC1.34_01 | WB_UC1.34_02 |
-| 6 | `options.employeeIds?.length === 0` | WB_UC1.34_03 | WB_UC1.34_01 |
-| 9 | Vòng 1 còn HĐ | WB_UC1.34_04 | WB_UC1.34_01 |
-| 13 | Vòng 2 còn HĐ | WB_UC1.34_05 | WB_UC1.34_01 |
-| 14 | `daysBetween(todayStr, effectiveTo) > renewalGraceDays` | WB_UC1.34_05 | WB_UC1.34_06 |
-| 18 | Vòng 3 còn HĐ | WB_UC1.34_07 | WB_UC1.34_01 |
-| 22 | `newer \|\| !employee \|\| employee.workStatus === "terminated"` | WB_UC1.34_08 | WB_UC1.34_07 |
-| 23 | `employee && employee.workStatus !== "terminated"` | WB_UC1.34_08 | WB_UC1.34_09 |
-| 29 | `terminated` | WB_UC1.34_07 | WB_UC1.34_08 |
-| T5 *(hàm phụ)* | `linkedUser` | WB_UC1.34_07 | tcl1 (mục g) |
-
-*C3:*
-
-| Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
-|---|---|---|---|
-| 22a | `newer` | WB_UC1.34_08 | WB_UC1.34_07 |
-| 22b | `!employee` | ? | WB_UC1.34_07 |
-| 22c | `employee.workStatus === "terminated"` | WB_UC1.34_09 | WB_UC1.34_07 |
-| 23a | `employee` | WB_UC1.34_08 | ? |
-| 23b | `employee.workStatus !== "terminated"` | WB_UC1.34_08 | WB_UC1.34_09 |
-
-Hai ô `?` **không thực thi được**: `employee_id` là `NOT NULL` + khóa ngoại `ON DELETE CASCADE` nên HĐ luôn có nhân sự.
-
-**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
-
-*Tiền đề chung:* `D = 25/09/2026`, gọi `runContractStatusJob(new Date(2026, 8, 25), { employeeIds: [...] })`; loại HĐ "HĐ 12 tháng" có `renewalGraceDays = 30`. Kết quả viết tắt `{ activated, renewalWait, expired, terminatedEmployees }`.
-
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
-|---|---|---|---|---|---|
-| **WB_UC1.34_01** | P1 | `employeeIds = [X]`; hồ sơ X "Đã thôi việc" ngày 20/08/2026, chỉ có 1 HĐ "Hết hiệu lực" (hết hạn 15/08/2026) | `{ activated: 0, renewalWait: 0, expired: 0, terminatedEmployees: 0 }`; HĐ và hồ sơ không đổi (`updatedAt` giữ nguyên) | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_02** | P2 | `runContractStatusJob(new Date(2000, 0, 1))` (không có `options`, như bộ hẹn giờ gọi). Chọn ngày quá khứ để không HĐ nào tới hạn kích hoạt, chờ gia hạn hay quá hạn ⇒ chạy trên toàn CSDL mà không thay đổi dữ liệu seed | `{ 0, 0, 0, 0 }`; trạng thái mọi HĐ trong CSDL không đổi | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_03** | P3 | `employeeIds = []` | Trả ngay `{ 0, 0, 0, 0 }`, không truy vấn CSDL | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_04** | P4 | Hồ sơ có HĐ "Chưa có hiệu lực", hiệu lực `25/09/2026` (h = 0), hết hạn `24/09/2027` | HĐ và `contractStatus` của hồ sơ → "valid"; `activated = 1`, `renewalWait = 0` (vòng 2 xét lại HĐ này: còn 364 ngày > 30 → `continue`) | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_05** | P5 | Hồ sơ có HĐ "Còn hiệu lực" hết hạn `26/10/2026` (r = 31) | HĐ giữ "valid"; kết quả toàn 0 | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_06** | P6 | Như WB_UC1.34_05, hết hạn `25/10/2026` (r = 30) | HĐ và `contractStatus` → "renewal_wait"; `workStatus` vẫn "working"; `renewalWait = 1` | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_07** | P7 | Hồ sơ có HĐ "Chờ gia hạn" hết hạn `24/09/2026`, không có HĐ mới; có tài khoản liên kết đang đăng nhập, 1 phân công đang mở | HĐ → "expired"; hồ sơ "terminated", `contractStatus = "expired"`, `currentOrgUnitId = null`, `terminatedOn = "2026-09-25"`; bản ghi thôi việc `isAuto = true`, lý do "Hết hạn hợp đồng, không gia hạn"; phân công có `endedOn`; tài khoản "locked", hết phiên; audit `AUTO_LOCK`, `AUTO_TERMINATE`; kết quả `{ 0, 0, 1, 1 }` | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_08** | P8 | Như WB_UC1.34_07 (không tài khoản), thêm HĐ "Chưa có hiệu lực" từ `01/10/2026` | HĐ cũ → "expired"; HĐ mới giữ "not_effective"; hồ sơ vẫn "working", vẫn thuộc Khoa CNTT, `contractStatus = "not_effective"` (được tính lại); không có bản ghi thôi việc; `{ 0, 0, 1, 0 }` | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_09** | P9 | Hồ sơ đã "terminated" nhưng vẫn còn HĐ "Chờ gia hạn" hết hạn `24/09/2026` (dữ liệu cũ chưa đồng bộ, `contractStatus = "renewal_wait"`) | HĐ → "expired"; hồ sơ không đổi (không tính lại `contractStatus`, không tạo bản ghi thôi việc mới); `{ 0, 0, 1, 0 }` | Đúng như mong đợi | Đạt |
-| **WB_UC1.34_10** | P10 | – | – | — | **Không thực thi được** (`29 ≡ ¬22`) |
-
-**f) Độ bao phủ**
-
-- **C1** = 31/31 câu lệnh = **100%** (WB_UC1.34_01 → _09); hàm phụ `terminateEmployee` 9/9 với WB_UC1.34_07.
-- **C2** = 18/18 nhánh = **100%**; thêm T5 Sai (tcl1 ở mục g) thì hàm phụ đạt 2/2.
-- **C3** = 8/10 giá trị điều kiện con = **80%**; 2 giá trị còn thiếu không thực thi được ⇒ **8/8 = 100% số giá trị khả thi**.
-
-**g) Kiểm thử vòng lặp** (vòng 3 – `for (const contract of overdue)`, câu 18)
-
-Số lần lặp = số HĐ "Chờ gia hạn" quá hạn. *Giả thiết:* 5 hồ sơ `N1`–`N5`, mỗi người 1 HĐ "Chờ gia hạn" ⇒ **n = 5**, k = 3. Lặp m lần: m HĐ hết hạn `24/09/2026`, 5 − m HĐ hết hạn `25/09/2026`.
-
-| ID | Số lần lặp | Inputs | EO | RO | Note |
-|---|---|---|---|---|---|
-| tcl0 | 0 | 5 HĐ đều hết hạn `25/09/2026` | `{ 0, 0, 0, 0 }`; cả 5 HĐ giữ "renewal_wait" | Đúng như mong đợi | Đạt |
-| tcl1 | 1 | `N1` hết hạn `24/09/2026`, 4 HĐ còn lại `25/09/2026` | `expired = 1`, `terminatedEmployees = 1`; chỉ N1 "terminated" | Đúng như mong đợi | Đạt |
-| tcl2 | 2 | `N1`, `N2` quá hạn | `expired = 2`, `terminatedEmployees = 2` | Đúng như mong đợi | Đạt |
-| tclk (k = 3) | 3 | `N1`–`N3` quá hạn | `expired = 3`, `terminatedEmployees = 3`; `N4`, `N5` không đổi | Đúng như mong đợi | Đạt |
-| tcl(n−1) | 4 | `N1`–`N4` quá hạn | `expired = 4`, `terminatedEmployees = 4` | Đúng như mong đợi | Đạt |
-| tcln | 5 | Cả 5 HĐ quá hạn | `expired = 5`, `terminatedEmployees = 5`; cả 5 "terminated", gỡ khỏi đơn vị | Đúng như mong đợi | Đạt |
-| tcl(n+1) | 6 | Như tcln, thêm hồ sơ `N6` (ngoài `employeeIds`) có HĐ quá hạn | Vẫn `expired = 5`; N6 **không** bị xử lý | `{ 0, 0, 5, 5 }`; N6 vẫn "working", HĐ vẫn "renewal_wait" | Không thể lặp 6 lần (vòng lặp chỉ duyệt các hàng truy vấn 17 trả về); ca kiểm tra điều kiện `scope`. Đạt |
-
----
-
-### KIỂM THỬ HỘP TRẮNG - USE CASE 1.35: XEM CHI TIẾT THÔNG TIN HỒ SƠ NHÂN SỰ
-
-*Đơn vị kiểm thử:* `employees/employee.service.ts` – hàm `getAggregateById()` (dòng 568–686), gộp `getById()` và `filterEvaluationsByRole()`; `employees/employee-access.ts` – middleware `requireEmployeeViewAccess()` (dòng 40–48).
-
-**a) Mã nguồn và đánh số câu lệnh**
-
-```ts
-export async function getAggregateById(id: string, userRole?: string) {
-  const [employee] = await db.select().from(employees).where(eq(employees.id, id)); // 1
-  if (!employee)                                                                    // 2
-    throw new NotFoundError(EMPLOYEE_NOT_FOUND_MESSAGE);                      // 3
-  const salaryGradeStep = employee.salaryGradeStepId                                // 4
-    ? await db.select({ … }).from(salaryGradeSteps).innerJoin(salaryGrades, …)
-        .where(eq(salaryGradeSteps.id, employee.salaryGradeStepId))                // 5
-        .then((rows) => {
-          const row = rows[0];                                                      // 6
-          if (!row) {                                                               // 7
-            return null;                                                            // 8
-          }
-          return { id, salaryGradeId, gradeId, gradeName,
-                   stepName: `Bậc ${row.stepNo}`, coefficient };                   // 9
-        })
-    : null;                                                                         // 10
-  const [familyMembers, bankAccounts, previousJobs, partyMemberships, allowancesRaw, degrees,
-         certifications, foreignWorkPermits, contracts, evaluationsRaw, assignments, currentOrgUnit]
-    = await Promise.all([ ...,
-        employee.currentOrgUnitId                                                   // 11
-          ? db.select({ unitName }).from(orgUnits).where(eq(orgUnits.id, employee.currentOrgUnitId))
-              .then((rows) => rows[0] ?? null)                                      // 12
-          : Promise.resolve(null),                                                  // 13
-      ]);                                                                           // 14
-  const allowances = allowancesRaw;                                                 // 15
-  if (userRole === "EMPLOYEE")                                                      // 16
-    evaluations = evaluationsRaw.filter((e) => e.visibleToEmployee);                // 17
-  else if (userRole === "TCKT")                                                     // 18
-    evaluations = evaluationsRaw.filter((e) => e.visibleToTckt);                    // 19
-  else
-    evaluations = evaluationsRaw;                                                   // 20
-  return { employee, currentOrgUnitName: currentOrgUnit?.unitName ?? null, salaryGradeStep,
-           familyMembers, …, allowances, contracts, evaluations, assignments };     // 21
-}
-
-export async function requireEmployeeViewAccess(req, _res, next) {
-  const { user } = req;                                                             // A1
-  if (!EMPLOYEE_PROFILE_VIEW_ROLES.includes(user.role)) {                     // A2
-    const employeeId = req.params.employeeId;                                       // A3
-    const ownEmployeeId = await resolveOwnEmployeeId(user);                   // A4
-    if (!ownEmployeeId || ownEmployeeId !== employeeId)                             // A5
-      throw new ForbiddenError();                                             // A6
-  }
-  next();                                                                           // A7
-}
-```
-
-**b) Đồ thị dòng điều khiển (CFG)**
-
-*`getAggregateById` – CFG cho C1, C2*:
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> n1[1]
-    n1 --> n2{2}
-    n2 -->|"Đ"| n3[3]
-    n2 -->|"S"| n4{4}
-    n3 -->|"404"| E(((end)))
-    n4 -->|"Đ"| n56["5,6"]
-    n4 -->|"S"| n10[10]
-    n56 --> n7{7}
-    n7 -->|"Đ"| n8[8]
-    n7 -->|"S"| n9[9]
-    n8 --> n11{11}
-    n9 --> n11
-    n10 --> n11
-    n11 -->|"Đ"| n12[12]
-    n11 -->|"S"| n13[13]
-    n12 --> n1415["14,15"]
-    n13 --> n1415
-    n1415 --> n16{16}
-    n16 -->|"Đ"| n17[17]
-    n16 -->|"S"| n18{18}
-    n17 --> n21[21]
-    n18 -->|"Đ"| n19[19]
-    n18 -->|"S"| n20[20]
-    n19 --> n21
-    n20 --> n21
-    n21 --> E
-```
-
-Danh sách cạnh (25 cạnh): `1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→(5,6) (Đ), 4→10 (S), (5,6)→7, 7→8 (Đ), 7→9 (S), 8→11, 9→11, 10→11, 11→12 (Đ), 11→13 (S), 12→(14,15), 13→(14,15), (14,15)→16, 16→17 (Đ), 16→18 (S), 17→21, 18→19 (Đ), 18→20 (S), 19→21, 20→21, 21→end`.
-
-*`requireEmployeeViewAccess` – CFG cho C1, C2* và *CFG cho C3* (tách `A5a` = `!ownEmployeeId`, `A5b` = `ownEmployeeId !== employeeId`):
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> a1[A1]
-    a1 --> a2{A2}
-    a2 -->|"Đ: không phải TCCB/TCKT"| a34["A3,A4"]
-    a2 -->|"S"| a7[A7]
-    a34 --> a5{A5}
-    a5 -->|"Đ"| a6[A6]
-    a5 -->|"S"| a7
-    a6 -->|"403"| E(((end)))
-    a7 --> E
-```
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    a34["A3,A4"] --> a5a{A5a}
-    a5a -->|"Đ"| a6[A6]
-    a5a -->|"S"| a5b{A5b}
-    a5b -->|"Đ"| a6
-    a5b -->|"S"| a7[A7]
-    a6 -->|"403"| E(((end)))
-    a7 --> E
-```
-
-Danh sách cạnh C1/C2 (8 cạnh): `A1→A2, A2→(A3,A4) (Đ), A2→A7 (S), (A3,A4)→A5, A5→A6 (Đ), A5→A7 (S), A6→end, A7→end`. CFG C3 thay `A5` bằng `(A3,A4)→A5a, A5a→A6 (Đ), A5a→A5b (S), A5b→A6 (Đ), A5b→A7 (S)`.
-
-**c) Tập đường cơ sở**
-
-| # | Đường đi | Lật quyết định |
-|---|---|---|
-| P1 | 1, 2, 4, (5,6), 7, 9, 11, 12, (14,15), 16, 18, 20, 21, end | baseline: TCCB, hồ sơ có bậc lương và đơn vị |
-| P2 | 1, 2, 3, end | 2 → Đúng |
-| P3 | 1, 2, 4, 10, 11, 12, (14,15), 16, 18, 20, 21, end | 4 → Sai |
-| P4 | 1, 2, 4, (5,6), 7, 8, 11, 12, (14,15), 16, 18, 20, 21, end | 7 → Đúng – **không thực thi được** |
-| P5 | 1, 2, 4, (5,6), 7, 9, 11, 13, (14,15), 16, 18, 20, 21, end | 11 → Sai |
-| P6 | 1, 2, 4, (5,6), 7, 9, 11, 12, (14,15), 16, 17, 21, end | 16 → Đúng |
-| P7 | 1, 2, 4, (5,6), 7, 9, 11, 12, (14,15), 16, 18, 19, 21, end | 18 → Đúng |
-| Q1 | A1, A2, A7, end | `requireEmployeeViewAccess` baseline: TCCB/TCKT |
-| Q2 | A1, A2, (A3,A4), A5, A7, end | A2 → Đúng, A5 Sai |
-| Q3 | A1, A2, (A3,A4), A5, A6, end | A5 → Đúng |
-
-*Ghi chú:* P4 không thực thi được (khóa ngoại `ON DELETE SET NULL` đảm bảo bậc lương luôn tồn tại).
-
-**d) Bảng điểm quyết định (C2) và điều kiện con (C3)**
-
-*C2:*
-
-| Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
-|---|---|---|---|
-| 2 | `!employee` | WB_UC1.35_02 | WB_UC1.35_01 |
-| 4 | `employee.salaryGradeStepId` | WB_UC1.35_01 | WB_UC1.35_03 |
-| 7 | `!row` | **không thực thi được** | WB_UC1.35_01 |
-| 11 | `employee.currentOrgUnitId` | WB_UC1.35_01 | WB_UC1.35_05 |
-| 16 | `userRole === "EMPLOYEE"` | WB_UC1.35_06 | WB_UC1.35_01 |
-| 18 | `userRole === "TCKT"` | WB_UC1.35_07 | WB_UC1.35_01 |
-| A2 | `!EMPLOYEE_PROFILE_VIEW_ROLES.includes(user.role)` | WB_UC1.35_10 | WB_UC1.35_09 |
-| A5 | `!ownEmployeeId \|\| ownEmployeeId !== employeeId` | WB_UC1.35_11 | WB_UC1.35_10 |
-
-*C3* (cho A5):
-
-| Điểm quyết định | Điều kiện tương ứng | Đúng | Sai |
-|---|---|---|---|
-| A5a | `!ownEmployeeId` | WB_UC1.35_12 | WB_UC1.35_10 |
-| A5b | `ownEmployeeId !== employeeId` | WB_UC1.35_11 | WB_UC1.35_10 |
-
-**e) Bảng ca kiểm thử (đường đi và dữ liệu)**
-
-*Tiền đề chung:* hồ sơ **S** "Nguyễn Văn An" (Khoa CNTT, ngạch Giảng viên, Bậc 3, hệ số `3.000`) có 4 bản ghi khen thưởng/kỷ luật: E1 hiện với nhân viên và TCKT; E2 chỉ hiện với TCKT; E3 chỉ hiện với nhân viên; E4 ẩn với cả hai. Tài khoản ADMIN liên kết hồ sơ **S'** có cùng E1–E4.
-
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
-|---|---|---|---|---|---|
-| **WB_UC1.35_01** | P1 | TCCB: `GET /api/employees/{id S}` (`userRole = "TCCB"`) | 200; đủ các khóa `employee`, `salaryGradeStep`, `familyMembers` … `assignments`; `salaryGradeStep.stepName = "Bậc 3"`, `coefficient = "3.000"`; `currentOrgUnitName` = tên Khoa CNTT; `evaluations` có đủ E1–E4 | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_02** | P2 | TCCB: `GET /api/employees/00000000-0000-4000-8000-000000000000` | 404; `error = "Không tìm thấy hồ sơ nhân sự"` | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_03** | P3 | TCCB: xem hồ sơ test có đơn vị, `salaryGradeStepId = null` | 200; `salaryGradeStep = null`, các danh sách con là mảng (có thể rỗng), không báo lỗi | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_04** | P4 | – | – | — | **Không thực thi được** (xem giải thích ở c) |
-| **WB_UC1.35_05** | P5 | TCCB: xem hồ sơ test "Đã thôi việc" (`currentOrgUnitId = null`, vẫn có bậc lương, 1 HĐ "Hết hiệu lực") | 200; `currentOrgUnitName = null`; `employee.workStatus = "terminated"`; HĐ "expired" | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_06** | P6 | Tài khoản nhân viên (vai trò EMPLOYEE) liên kết S: `GET /api/employees/me` | 200; `evaluations` chỉ gồm E1, E3 (`visibleToEmployee = true`) | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_07** | P7 | Phòng TCKT: `GET /api/employees/{id S}` | 200; `evaluations` chỉ gồm E1, E2 (`visibleToTckt = true`) | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_08** | P6 | Tài khoản vai trò ADMIN có `employeeId` liên kết hồ sơ S' (cùng bộ E1–E4): `GET /api/employees/me` | Theo đặc tả: chỉ thấy các mục được phép hiển thị cho chính nhân sự (E1, E3) | Đúng như mong đợi | Đạt (lỗi đã sửa) |
-| **WB_UC1.35_09** | Q1 | TCCB: `GET /api/employees/{id S}/family-members` | `next()` → 200, danh sách thành viên gia đình | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_10** | Q2 | Tài khoản EMPLOYEE liên kết S: `GET /api/employees/{id S}/family-members` | `next()` → 200 (xem hồ sơ của chính mình) | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_11** | Q3 (A5a S, A5b Đ) | Tài khoản EMPLOYEE liên kết S: `GET /api/employees/{id hồ sơ khác}/family-members` | 403; `error = "Không có quyền truy cập"` | Đúng như mong đợi | Đạt |
-| **WB_UC1.35_12** | Q3 (A5a Đ) | Tài khoản ADMIN chưa liên kết, email `…@wb-nomatch.test` không trùng hồ sơ nào: `GET /api/employees/{id S}/family-members` | 403; `error = "Không có quyền truy cập"` | Đúng như mong đợi | Đạt |
-**f) Độ bao phủ**
-
-- `getAggregateById`: **C1** = 20/21 câu lệnh = **95,2%** – câu 8 chỉ nằm trên đường không thực thi được ⇒ **20/20 = 100% số câu lệnh khả thi**. **C2** = 11/12 nhánh = **91,7%** ⇒ **11/11 = 100% số nhánh khả thi** (WB_UC1.35_01 → _07, bỏ _04).
-- `requireEmployeeViewAccess`: **C1** = 7/7 = **100%**, **C2** = 4/4 = **100%**, **C3** = 4/4 = **100%** (WB_UC1.35_09 → _12).
+| Độ đo | CFG sử dụng | Thành phần cần phủ | Bộ ca tối thiểu | Kết quả |
+| :--- | :--- | :--- | :--- | :---: |
+| C1 | CFG C1 (mục c) | 32 câu lệnh | WB_UC1.33_01–08 | 32/32 = **100%** |
+| C2 | CFG C2 (mục d) | 9 điểm quyết định × 2 = 18 nhánh | WB_UC1.33_01–08 (+09, 10 cho đủ 10 đường cơ sở) | 18/18 = **100%** |
+| C3 | CFG C3 (mục e) | 4 điều kiện con × 2 = 8 giá trị | WB_UC1.33_01, 05, 06, 08, 11 | 8/8 = **100%** |
 
 ---
 
 **Tổng hợp kiểm thử hộp trắng – Ngô Quang Tùng (2351170631)**
 
-| Use Case | Hàm | Số ca | C1 | C2 |
-|---|---|---|---|---|
-| 1.29 | `list()` (+ Zod `listQuerySchema`, `normalizeOptional`, `escapeLike`) | 12 (12 thực thi được) | 31/31 = 100% | 18/18 = 100% |
-| 1.31 | `create()` + `assertOrgUnitExists()` + `assertSalaryGradeStepExists()` (+ Zod `createEmployeeSchema`) | 13 (12 thực thi được) | 33/33 = 100% | 24/24 = 100% |
-| 1.33 | `terminate()` + `hasActiveContract()` (+ Zod) | 12 | 32/32 = 100% | 18/18 = 100%; C3 8/8 = 100% |
-| 1.34 | `runContractStatusJob()` + `terminateEmployee()` | 10 (9 thực thi được) + 7 ca vòng lặp | 31/31 = 100% | 18/18 = 100%; C3 8/10 = 80% (100% khả thi) |
-| 1.35 | `getAggregateById()` | 8 (7 thực thi được) | 20/21 = 95,2% (100% khả thi) | 11/12 = 91,7% (100% khả thi) |
-| 1.35 | `requireEmployeeViewAccess()` | 4 | 7/7 = 100% | 4/4 = 100%; C3 4/4 = 100% |
+| Use Case | Hàm | Số ca | C1 | C2 | C3 |
+|---|---|---|---|---|---|
+| 1.29 | `list()` (+ Zod `listQuerySchema`, `normalizeOptional`, `escapeLike`) | 12 (12 thực thi được) | 31/31 = 100% | 18/18 = 100% | trùng C2 (không có điều kiện phức hợp) |
+| 1.31 | `create()` + `assertOrgUnitExists()` + `assertSalaryGradeStepExists()` (+ Zod `createEmployeeSchema`) | 13 (12 thực thi được) | 33/33 = 100% | 24/24 = 100% | trùng C2 (không có điều kiện phức hợp) |
+| 1.33 | `terminate()` + `hasActiveContract()` (+ Zod) | 12 | 32/32 = 100% | 18/18 = 100% | 8/8 = 100% |
 
-*Kết quả thực thi* (vitest, 09/10/2026): **63/63 ca đạt**.
+*Kết quả thực thi* (vitest, 09/10/2026): **36/36 ca đạt**.

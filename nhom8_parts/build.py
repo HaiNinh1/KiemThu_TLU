@@ -16,8 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'build')
 REF = os.path.join(HERE, '..', 'my-style.docx')
 PARTS = ['00_trang_bia.md', '01_gioi_thieu_de_tai.md', '02_bang_phan_cong.md']
-UC_FILES = ['03_quan_ly_nguoi_dung_UC1_1_to_1_12.md', '04_quan_ly_danh_muc_UC1_13_to_1_24.md',
-            '05_quan_ly_hop_dong_ho_so_UC1_25_to_1_37.md', '06_quan_ly_dieu_chuyen_danh_gia_UC1_38_to_1_50.md']
+UC_FILES = ['03_quan_ly_nguoi_dung_UC1_1_to_1_12.md', '05_quan_ly_hop_dong_ho_so_UC1_25_to_1_37.md']
 MEMBERS = [
     ('NguyenHongPhuc', 'Nguyễn Hồng Phúc', '2351170611', 'Xác thực, Phân quyền & Cấu hình Lương'),
     ('NgoQuangTung', 'Ngô Quang Tùng', '2351170631', 'Hồ sơ Nhân sự & Thôi việc'),
