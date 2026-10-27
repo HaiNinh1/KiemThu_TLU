@@ -2,15 +2,18 @@
 
 Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow python merge_hop_trang.py
 
-- Nguồn hộp trắng: build/Nhom8_BaoCao_KiemThuHopTrang.docx (build_hop_trang.py).
-- Nền hộp đen:    build/Nhom8_BaoCao_DacTa_KiemThuHopDen.docx (build.py).
-- Báo cáo đích:   build/Nhom8_65KTPM_KiemThu_copy.docx (tạo lại mỗi lần chạy).
-  Thứ tự build: python build.py → python build_hop_trang.py → merge_hop_trang.py.
+- Nguồn hộp trắng: build/2_HopTrang/Nhom8_BaoCao_KiemThuHopTrang.docx (build_hop_trang.py).
+- Nền hộp đen:    build/1_HopDen/Nhom8_BaoCao_DacTa_KiemThuHopDen.docx (build.py).
+- Báo cáo đích:   build/4_BaoCaoHoanChinh/Nhom8_65KTPM_KiemThu_copy.docx (tạo lại mỗi lần chạy).
+  Thứ tự build: python build.py → python build_hop_trang.py → python build_don_vi.py → merge_hop_trang.py.
 - Bìa và mục lục lấy từ trang_bia_muc_luc.docx (sửa bìa/mục lục thì sửa file đó trong Word).
 - Phần hộp trắng của UC 1.N chèn ngay sau phần hộp đen của UC 1.N; phần phương pháp
   và quy ước hộp trắng chèn trước "II. ĐẶC TẢ CA SỬ DỤNG".
+- Nguồn kiểm thử đơn vị: build/3_KiemThuDonVi/Nhom8_BaoCao_KiemThuDonVi.docx (build_don_vi.py). Phần kiểm thử đơn vị của
+  UC 1.N chèn ngay sau phần hộp trắng của UC 1.N (phần tổng hợp của thành viên đi theo UC cuối của người đó);
+  lý thuyết, hướng dẫn công cụ và phần dùng chung của thành viên chèn sau phần phương pháp hộp trắng.
 - Heading: La Mã → H1, phân hệ (… (UC …)) → H2, "1.N. Use Case" → H3,
-  "BẢNG CA KIỂM THỬ HỘP ĐEN…", "KIỂM THỬ HỘP TRẮNG…" → H4 (mục a), b)… giữ nguyên).
+  "BẢNG CA KIỂM THỬ HỘP ĐEN…", "KIỂM THỬ HỘP TRẮNG…", "KIỂM THỬ ĐƠN VỊ…" → H4 (mục a), b)… giữ nguyên).
 - Mọi section: A4 dọc; ảnh co về bề rộng vùng in; cột bảng chia theo nội dung, không tách từ;
   comment đánh số trong khối mã nằm cùng dòng với lệnh.
 """
@@ -23,16 +26,19 @@ from docx.oxml.ns import qn
 from docxcompose.composer import Composer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, 'build', 'Nhom8_BaoCao_KiemThuHopTrang.docx')
-BASE = os.path.join(HERE, 'build', 'Nhom8_BaoCao_DacTa_KiemThuHopDen.docx')
+SRC = os.path.join(HERE, 'build', '2_HopTrang', 'Nhom8_BaoCao_KiemThuHopTrang.docx')
+BASE = os.path.join(HERE, 'build', '1_HopDen', 'Nhom8_BaoCao_DacTa_KiemThuHopDen.docx')
 COVER = os.path.join(HERE, 'trang_bia_muc_luc.docx')  # bìa + mục lục chỉnh tay trong Word
-DST = os.path.join(HERE, 'build', 'Nhom8_65KTPM_KiemThu_copy.docx')
+UT_SRC = os.path.join(HERE, 'build', '3_KiemThuDonVi', 'Nhom8_BaoCao_KiemThuDonVi.docx')
+DST = os.path.join(HERE, 'build', '4_BaoCaoHoanChinh', 'Nhom8_65KTPM_KiemThu_copy.docx')
 
 A4_W, A4_H, MARGIN = 11906, 16838, 1440
 TEXT_W = A4_W - 2 * MARGIN                    # twip
 TEXT_W_EMU, TEXT_H_EMU = TEXT_W * 635, (A4_H - 2 * MARGIN) * 635
 
 WB_HEAD = re.compile(r'^KIỂM THỬ HỘP TRẮNG - USE CASE 1\.(\d+):')
+UT_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - ')
+UT_UC_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - USE CASE 1\.(\d+):')
 BB_HEAD = re.compile(r'^BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1\.(\d+):')
 UC_HEAD = re.compile(r'^1\.\d+\.\s*Use Case')
 MODULE_HEAD = re.compile(r'^\d+(\.\d+)?\.\s.*\(UC')
@@ -60,23 +66,24 @@ def is_p(el):
     return el.tag == qn('w:p')
 
 
-def wb_ranges(body):
-    """{số UC: (đầu, cuối)} và (đầu, cuối) của phần mở đầu (phương pháp + quy ước thành viên)."""
+def wb_ranges(body, head=WB_HEAD):
+    """{số UC: (đầu, cuối)} và (đầu, cuối) của phần mở đầu (phương pháp + quy ước thành viên).
+    Phần sau UC cuối của mỗi thành viên (tổng hợp) thuộc khối của UC đó."""
     kids = list(body)
-    heads = [i for i, el in enumerate(kids) if is_p(el) and WB_HEAD.match(text(el))]
+    heads = [i for i, el in enumerate(kids) if is_p(el) and head.match(text(el))]
     stops = set(heads) | {i for i, el in enumerate(kids) if not is_p(el) and el.tag == qn('w:sectPr')}
     stops |= {i for i, el in enumerate(kids) if is_p(el) and is_page_break(el)}
     ranges = {}
     for h in heads:
         end = min(i for i in stops if i > h)
-        ranges[int(WB_HEAD.match(text(kids[h])).group(1))] = (h, end)
+        ranges[int(head.match(text(kids[h])).group(1))] = (h, end)
     intro = next(i for i, el in enumerate(kids) if is_p(el) and style(el) == 'Heading1')
     return ranges, (intro, heads[-1])
 
 
-def part_doc(start, end, drop_heads=False):
-    """Bản sao của SRC chỉ giữ phần thân [start, end) (bỏ ngắt section và, nếu cần, các khối UC)."""
-    doc = Document(SRC)
+def part_doc(start, end, drop_heads=False, src=SRC, head=WB_HEAD):
+    """Bản sao của src chỉ giữ phần thân [start, end) (bỏ ngắt section và, nếu cần, các khối UC)."""
+    doc = Document(src)
     body = doc.element.body
     kids = list(body)
     keep = set(range(start, end))
@@ -84,7 +91,7 @@ def part_doc(start, end, drop_heads=False):
         inside = False
         for i in range(start, end):
             el = kids[i]
-            if is_p(el) and WB_HEAD.match(text(el)):
+            if is_p(el) and head.match(text(el)):
                 inside = True
             elif is_p(el) and is_page_break(el):
                 inside = False
@@ -157,7 +164,7 @@ def restyle(body):
             set_style(p, 'Heading2')
         elif UC_HEAD.match(t) and is_bold(p):
             set_style(p, 'Heading3')
-        elif BB_HEAD.match(t) or WB_HEAD.match(t):
+        elif BB_HEAD.match(t) or WB_HEAD.match(t) or UT_HEAD.match(t):
             set_style(p, 'Heading4')
 
 
@@ -173,7 +180,7 @@ def a4_portrait(root):
                 mar.set(qn(f'w:{k}'), str(MARGIN))
 
 
-FONT_DIR = '/mnt/c/Windows/Fonts'                # font thật để đo chữ
+FONT_DIR = next(d for d in ('/mnt/c/Windows/Fonts', 'C:/Windows/Fonts') if os.path.isdir(d))  # font thật để đo chữ (WSL / Windows)
 PT = 13                                        # cỡ chữ Normal
 FONTS = {(False, False): ('times.ttf', PT), (True, False): ('timesbd.ttf', PT),     # (đậm, mã nguồn)
          (False, True): ('consola.ttf', 11), (True, True): ('consolab.ttf', 11)}  # VerbatimChar: Consolas 11
@@ -422,12 +429,11 @@ def fit_code(root):
             pt -= 0.5
         cpl = int(TEXT_W / (CONSOLAS_EM * pt * 20))
         labeled = [(c, l) for c, l in rows if l is not None]
-        if not labeled:
-            continue
-        col = min(max(len(c) for c, _ in labeled) + 2, cpl - max(len(l.text.strip()) for _, l in labeled))
-        for c, l in labeled:
-            l.text = ' ' * max(col - len(c), 2) + l.text.strip()
-            l.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
+        if labeled:
+            col = min(max(len(c) for c, _ in labeled) + 2, cpl - max(len(l.text.strip()) for _, l in labeled))
+            for c, l in labeled:
+                l.text = ' ' * max(col - len(c), 2) + l.text.strip()
+                l.set('{http://www.w3.org/XML/1998/namespace}space', 'preserve')
         if pt < CODE_PT[0]:
             for r in p.iter(qn('w:r')):
                 set_sz(r, pt)
@@ -450,8 +456,9 @@ def fit_images(root):
 
 
 def main():
-    src_body = Document(SRC).element.body
-    ranges, intro = wb_ranges(src_body)
+    ranges, intro = wb_ranges(Document(SRC).element.body)
+    ut_ranges, ut_intro = wb_ranges(Document(UT_SRC).element.body, UT_UC_HEAD)
+    assert set(ut_ranges) <= set(ranges), f'UC kiểm thử đơn vị không có hộp trắng: {sorted(set(ut_ranges) - set(ranges))}'
 
     dst = Document(BASE)  # luôn ghép lại từ bản hộp đen mới build, không ghép chồng lên DST
     # Bỏ bìa sinh từ 00_trang_bia.md (mọi thứ trước Heading1 đầu tiên); chèn lại bìa + mục lục từ COVER.
@@ -470,8 +477,13 @@ def main():
 
     composer = Composer(dst)
     # Chèn từ cuối lên đầu để chỉ số phía trước không đổi.
-    jobs = [(points[n], [part_doc(*ranges[n]), page_break_doc()]) for n in ranges]
-    jobs.append((part2, [part_doc(*intro, drop_heads=True), page_break_doc()]))
+    def ut_part(*rng, **kw):
+        return part_doc(*rng, src=UT_SRC, head=UT_UC_HEAD, **kw)
+
+    jobs = [(points[n], [part_doc(*ranges[n]), page_break_doc()]
+             + ([ut_part(*ut_ranges[n]), page_break_doc()] if n in ut_ranges else [])) for n in ranges]
+    jobs.append((part2, [part_doc(*intro, drop_heads=True), page_break_doc(),
+                         ut_part(*ut_intro, drop_heads=True), page_break_doc()]))
     for idx, docs in sorted(jobs, key=lambda j: -j[0]):
         for d in reversed(docs):
             composer.insert(idx, d)
@@ -494,6 +506,7 @@ def main():
     if settings.find(qn('w:updateFields')) is None:  # Word cập nhật mục lục khi mở
         uf = settings.makeelement(qn('w:updateFields'), {qn('w:val'): 'true'})
         settings.append(uf)
+    os.makedirs(os.path.dirname(DST), exist_ok=True)
     composer.save(DST)
     print('merged', len(ranges), 'UC →', os.path.relpath(DST, HERE))
 

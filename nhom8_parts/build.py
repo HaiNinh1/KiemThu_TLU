@@ -13,7 +13,7 @@ import zipfile
 import pypandoc
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, 'build')
+OUT = os.path.join(HERE, 'build', '1_HopDen')
 REF = os.path.join(HERE, '..', 'my-style.docx')
 PARTS = ['00_trang_bia.md', '01_gioi_thieu_de_tai.md', '02_bang_phan_cong.md']
 UC_FILES = ['03_quan_ly_nguoi_dung_UC1_1_to_1_12.md', '05_quan_ly_hop_dong_ho_so_UC1_25_to_1_37.md']

@@ -24,7 +24,7 @@ from build import LANDSCAPE, LUA_BR, PAGE_BREAK, PORTRAIT, REF, read, section_en
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'hop_trang')
 MEDIA = os.path.join(SRC, 'media')
-OUT = os.path.join(HERE, 'build')
+OUT = os.path.join(HERE, 'build', '2_HopTrang')
 MEMBERS = [
     ('NguyenHongPhuc', 'Nguyễn Hồng Phúc'),
     ('NguyenHaiNinh', 'Nguyễn Hải Ninh'),
