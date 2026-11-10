@@ -122,6 +122,39 @@ def page_break_doc():
     return doc
 
 
+OWNER_LINE = re.compile(r'^Phụ trách:\s*(.+)$')
+
+
+def owner_headings(body):
+    """Bỏ dòng "Phụ trách: …" dưới từng bảng hộp đen; thay bằng một heading "Tên (MSSV)"
+    đặt trước UC đầu tiên của mỗi thành viên (giống bản chỉnh tay của nhóm)."""
+    uc_head, last_owner = None, None
+    for el in list(body):
+        if not is_p(el):
+            continue
+        t = text(el)
+        if UC_HEAD.match(t):
+            uc_head = el
+            continue
+        m = OWNER_LINE.match(t)
+        if not m:
+            continue
+        body.remove(el)
+        owner = m.group(1).strip()
+        if owner == last_owner or uc_head is None:
+            continue
+        last_owner = owner
+        h = copy.deepcopy(uc_head)
+        runs = h.findall(qn('w:r'))
+        for r in runs[1:]:
+            h.remove(r)
+        for t_el in runs[0].findall(qn('w:t'))[1:]:
+            runs[0].remove(t_el)
+        runs[0].find(qn('w:t')).text = owner
+        set_style(h, 'Heading3')
+        uc_head.addprevious(h)
+
+
 def insert_points(body):
     """{số UC: chỉ số chèn} — ngay trước phần tử mở đầu UC/phân hệ/H1 kế tiếp sau bảng hộp đen."""
     kids = list(body)
@@ -496,6 +529,7 @@ def main():
     composer.insert(0, cover)
 
     root = composer.doc.element
+    owner_headings(root.body)  # sau khi ghép, để heading thành viên đứng ngay trước UC đầu tiên
     restyle(root.body)
     a4_portrait(root)
     fit_tables(root)

@@ -16,3 +16,22 @@ python build_hop_trang.py    # → 2_HopTrang/
 python build_don_vi.py       # → 3_KiemThuDonVi/
 python merge_hop_trang.py    # → 4_BaoCaoHoanChinh/
 ```
+
+## Làm việc nhóm – tránh xung đột file Word
+
+File `.docx` trong `build/` **do script sinh ra**, git không trộn được hai bản sửa khác nhau. Vì vậy:
+
+1. **Không sửa tay** file trong `1_HopDen/`, `2_HopTrang/`, `3_KiemThuDonVi/`, `4_BaoCaoHoanChinh/`.
+   - Sửa nội dung → sửa file `.md` tương ứng (`03_…md`, `05_…md`, `hop_trang/`, `don_vi/`).
+   - Sửa bìa / mục lục → sửa `trang_bia_muc_luc.docx` trong Word.
+   - Sửa bố cục báo cáo hoàn chỉnh (heading, thứ tự phần, cỡ bảng…) → sửa `merge_hop_trang.py`.
+   - Muốn giữ một bản chỉnh tay → lưu vào `backup/` (không script nào ghi đè).
+2. Trước khi làm: `git pull`. Sau khi sửa nguồn: chạy lại 4 lệnh build ở trên rồi commit cả nguồn lẫn `.docx`.
+3. Nếu `git pull` báo xung đột ở file `.docx` trong `build/`: lấy bản bất kỳ
+   (`git checkout --theirs <file>`), chạy lại 4 lệnh build, `git add` rồi commit — bản build mới đã gồm
+   thay đổi nguồn của cả hai bên.
+
+Ví dụ: heading “Tên thành viên (MSSV)” trước UC đầu tiên của mỗi người (thay cho dòng “Phụ trách: …”
+dưới từng bảng hộp đen) được sinh bởi hàm `owner_headings()` trong `merge_hop_trang.py`.
+
+Trên Windows nếu lỗi `UnicodeEncodeError` khi in, chạy với `PYTHONIOENCODING=utf-8`.
