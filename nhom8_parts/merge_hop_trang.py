@@ -33,8 +33,17 @@ UT_SRC = os.path.join(HERE, 'build', '3_KiemThuDonVi', 'Nhom8_BaoCao_KiemThuDonV
 DST = os.path.join(HERE, 'build', '4_BaoCaoHoanChinh', 'Nhom8_65KTPM_KiemThu_copy.docx')
 
 A4_W, A4_H, MARGIN = 11906, 16838, 1440
-TEXT_W = A4_W - 2 * MARGIN                    # twip
+MARGIN_RIGHT = 851                             # lề phải 1,5 cm (trái/trên/dưới 2,54 cm) để bảng rộng hơn
+TEXT_W = A4_W - MARGIN - MARGIN_RIGHT          # twip
 TEXT_W_EMU, TEXT_H_EMU = TEXT_W * 635, (A4_H - 2 * MARGIN) * 635
+
+# Bảng ca kiểm thử: tỉ lệ cột cố định (theo lượng chữ thường gặp của từng cột) để mọi bảng cùng loại
+# trông giống nhau; cột nào có từ dài hơn phần được chia thì giữ đủ từ đó, phần còn lại chia lại theo tỉ lệ.
+# (chữ đầu của 2 ô tiêu đề đầu, tỉ lệ cột, cỡ chữ tối đa)
+TABLE_PRESETS = [
+    (('Mã Test Case', 'Tên ca kiểm thử'), [10, 15, 13, 19, 22, 21], 11),  # hộp đen
+    (('Mã ca', 'Ca hộp trắng'), [9, 12, 22, 21, 27, 9], None),            # hộp trắng / đơn vị
+]
 
 WB_HEAD = re.compile(r'^KIỂM THỬ HỘP TRẮNG - USE CASE 1\.(\d+):')
 UT_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - ')
@@ -209,8 +218,9 @@ def a4_portrait(root):
             sz.set(qn('w:w'), str(A4_W))
             sz.set(qn('w:h'), str(A4_H))
         if mar is not None:
-            for k in ('top', 'right', 'bottom', 'left'):
+            for k in ('top', 'bottom', 'left'):
                 mar.set(qn(f'w:{k}'), str(MARGIN))
+            mar.set(qn('w:right'), str(MARGIN_RIGHT))
 
 
 FONT_DIR = next(d for d in ('/mnt/c/Windows/Fonts', 'C:/Windows/Fonts') if os.path.isdir(d))  # font thật để đo chữ (WSL / Windows)
@@ -257,18 +267,20 @@ def soft_breaks(tc, bold):
                     for w in t.text.replace(ZWSP, '').split(' '))
 
 
-def cell_need(tc, bold):
-    """(bề rộng từ dài nhất, bề rộng dòng dài nhất, tổng bề rộng chữ) của một ô, từ/dòng đã cộng lề ô."""
+def cell_need(tc, bold, pt=PT):
+    """(bề rộng từ dài nhất, bề rộng dòng dài nhất, tổng bề rộng chữ) của một ô, từ/dòng đã cộng lề ô.
+    `pt`: cỡ chữ thường của ô (chữ mã nguồn giữ cỡ riêng)."""
     words, lines = [0], [0]
     for p in tc.iter(qn('w:p')):
         line = word = 0
         for r in p.iter(qn('w:r')):
             mono = is_mono(r)
+            k = 1 if mono else pt / PT
             for el in r:
                 chars = el.text or '' if el.tag == qn('w:t') else ' ' if el.tag in (
                     qn('w:br'), qn('w:cr'), qn('w:tab')) else ''
                 for c in chars:
-                    w = char_w(c, bold, mono)
+                    w = char_w(c, bold, mono) * k
                     line += w
                     if c.isspace() or c == ZWSP:  # Word ngắt ở khoảng trắng, zero-width space, sau '-'
                         words.append(min(word, WORD_CAP))
@@ -302,6 +314,16 @@ def set_sz(r, pt):
         el.set(qn('w:val'), str(int(pt * 2)))
 
 
+def table_preset(tbl, n):
+    """(tỉ lệ cột, cỡ chữ tối đa) nếu bảng là bảng ca kiểm thử đã biết, ngược lại None."""
+    tr = tbl.find(qn('w:tr'))
+    head = [''.join(t.text or '' for t in tc.iter(qn('w:t'))).strip() for tc in tr.iterchildren(qn('w:tc'))]
+    for prefixes, ratio, pt in TABLE_PRESETS:
+        if len(ratio) == n == len(head) and all(h.startswith(p) for h, p in zip(head, prefixes)):
+            return ratio, pt
+    return None
+
+
 def fit_tables(root):
     """Cột theo nội dung: mỗi cột ≥ từ dài nhất (không tách từ), phần dư chia theo độ dài nội dung."""
     for tbl in root.iter(qn('w:tbl')):
@@ -311,6 +333,8 @@ def fit_tables(root):
             continue
         n = len(cols)
         lo, hi, ink = [CELL_PAD] * n, [CELL_PAD] * n, [0] * n
+        preset = table_preset(tbl, n)
+        tpt = preset[1] if preset and preset[1] and preset[1] < PT else PT  # cỡ chữ thường của bảng
         for ri, tr in enumerate(tbl.iterchildren(qn('w:tr'))):
             ci = 0
             for tc in tr.iterchildren(qn('w:tc')):
@@ -318,18 +342,35 @@ def fit_tables(root):
                 span = int(span.get(qn('w:val'))) if span is not None else 1
                 if span == 1 and ci < n:
                     soft_breaks(tc, ri == 0)
-                    w, l, a = cell_need(tc, ri == 0)
+                    w, l, a = cell_need(tc, ri == 0, tpt)
                     lo[ci], hi[ci], ink[ci] = max(lo[ci], w), max(hi[ci], l), ink[ci] + a
                 ci += span
+        if tpt != PT:  # bảng ca kiểm thử nhiều cột: chữ thường nhỏ hơn thân bài, chữ mã nguồn giữ cỡ riêng
+            for r in tbl.iter(qn('w:r')):
+                if not is_mono(r):
+                    set_sz(r, tpt)
         if sum(lo) > TEXT_W:  # không đủ chỗ cho mọi từ → giảm cỡ chữ riêng bảng này
             k = (TEXT_W - n * CELL_PAD) / (sum(lo) - n * CELL_PAD)
-            pt = max(int(PT * k * 2) / 2, 10)
+            pt = max(int(tpt * k * 2) / 2, 10)
             for r in tbl.iter(qn('w:r')):
                 set_sz(r, pt)
-            lo = [(x - CELL_PAD) * pt / PT + CELL_PAD for x in lo]
-            hi = [(x - CELL_PAD) * pt / PT + CELL_PAD for x in hi]
+            lo = [(x - CELL_PAD) * pt / tpt + CELL_PAD for x in lo]
+            hi = [(x - CELL_PAD) * pt / tpt + CELL_PAD for x in hi]
         if sum(lo) >= TEXT_W:  # vẫn không đủ (cỡ 10pt) → co đều
             width = [x * TEXT_W / sum(lo) for x in lo]
+        elif preset:  # bảng ca kiểm thử: chia theo tỉ lệ cố định, cột nào hụt so với từ dài nhất thì giữ đủ từ đó
+            ratio, width, free = preset[0], [0] * n, set(range(n))
+            while free:
+                rest = TEXT_W - sum(width[i] for i in range(n) if i not in free)
+                share = {i: rest * ratio[i] / sum(ratio[j] for j in free) for i in free}
+                short = {i for i in free if share[i] < lo[i]}
+                if not short:
+                    for i in free:
+                        width[i] = share[i]
+                    break
+                for i in short:
+                    width[i] = lo[i]
+                free -= short
         elif sum(hi) <= TEXT_W:  # vừa một dòng → giãn theo tỉ lệ nội dung
             width = [x * TEXT_W / sum(hi) for x in hi]
         else:  # phần dư chia theo lượng chữ của cột (cân chiều cao hàng), cột nào đủ một dòng thì dừng
