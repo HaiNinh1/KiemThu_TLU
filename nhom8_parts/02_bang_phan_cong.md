@@ -28,4 +28,16 @@ Kỹ thuật được chọn theo **mức chi tiết của đặc tả**: mỗi 
 - Ràng buộc **một phía** (chỉ có `x ≥ a` hoặc ngày sau một mốc) chỉ cho biên ở phía đó; phía còn lại là biên mở, phải giả định giới hạn và ghi rõ trong bảng ràng buộc.
 - Số ca theo số biến có biên n: biên thường **4n + 1**, biên mạnh **6n** (thêm `min-`, `max+`), biên tổ hợp **5ⁿ**, tổ hợp mạnh **7ⁿ**. Khi thử biên của một biến, các biến còn lại giữ giá trị hợp lệ.
 
+**Từ ràng buộc đến số ca kiểm thử**
+
+Mỗi bảng ca kiểm thử hộp đen có mục *Từ ràng buộc đến số ca kiểm thử* tính số ca theo 3 bước:
+
+1. **Mỗi ràng buộc sinh bao nhiêu lần thử:** phân vùng tương đương – mỗi lớp là một giá trị đầu vào cần thử; giá trị biên – 4n + 1 (thường) hoặc 6n (mạnh) giá trị; bảng quyết định – mỗi luật một lần thử; chuyển trạng thái – mỗi chuyển hợp lệ và mỗi sự kiện không hợp lệ một lần thử. Mỗi lần thử ghi rõ **đầu vào** và **đầu ra mong đợi**.
+2. **Gộp và loại trùng:** các lớp **hợp lệ** ghép chung vào ít lần nhập nhất; mỗi lớp **không hợp lệ** thử riêng một lần để biết lỗi do đâu; giá trị biên trùng với lớp tương đương đã có (ví dụ độ dài 0 = để trống) không tính thêm.
+3. **Gộp lần thử thành ca kiểm thử:** các lần thử cùng **bước thực hiện** và cùng **loại đầu ra** gộp thành một ca; mỗi lần thử là một dòng "Lần k" trong cột dữ liệu.
+
+**Đặc tả chi tiết chức năng**
+
+Ngoài bảng đặc tả Use Case, mỗi chức năng có mục *Đặc tả chi tiết chức năng* gồm: mục đích nghiệp vụ, phạm vi, thứ tự xử lý; bảng **các trường dữ liệu đầu vào** (kiểu, bắt buộc, miền giá trị / định dạng, mặc định, ví dụ, quy tắc áp dụng); bảng **ràng buộc giữa các trường**; bảng **đầu ra** theo từng tình huống (thông báo trên giao diện và dữ liệu thay đổi trong hệ thống).
+
 # II. ĐẶC TẢ CA SỬ DỤNG

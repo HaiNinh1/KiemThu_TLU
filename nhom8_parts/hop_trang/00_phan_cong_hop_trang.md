@@ -15,6 +15,7 @@ Mỗi thành viên phụ trách thiết kế ca kiểm thử hộp trắng cho *
 - **Đồ thị dòng điều khiển (CFG):** đánh số từng câu lệnh của hàm; các câu lệnh tuần tự liền nhau gộp thành một đỉnh; mọi lệnh `return` / `throw` nối về **một** đỉnh `end`. Số đỉnh N tính cả `start` và `end`.
 - **Độ phức tạp:** V(G) = E − N + 2 = số điểm quyết định + 1 = số đường cơ sở.
 - **Độ đo:** **C1** – mỗi câu lệnh chạy ít nhất một lần; **C2** – mỗi điểm quyết định đi cả nhánh Đúng và Sai; **C3** – mỗi điều kiện con của điều kiện phức hợp (`&&`, `||`) nhận cả Đúng và Sai. CFG cho C3 tách điều kiện con theo đánh giá tắt.
+- **Cách sinh ca kiểm thử cho từng độ đo:** (1) chọn đường đi phủ thêm phần **chưa phủ** của độ đo (câu lệnh với C1, nhánh Đ/S với C2, giá trị Đ/S của điều kiện con với C3); (2) viết **điều kiện đường đi** – giá trị mà mỗi điểm quyết định / điều kiện con trên đường phải nhận; (3) giải điều kiện đó ra **đầu vào** cụ thể (tham số của hàm và dữ liệu có sẵn trong CSDL); (4) chạy tay theo mã để có **đầu ra mong đợi** (giá trị `return` hoặc thông báo `throw`). Mỗi độ đo có một bảng *Cách sinh ca kiểm thử* ghi đủ 4 bước này cho từng ca.
 - **Kiểm thử vòng lặp:** với hàm có vòng lặp, sinh thêm 7 trường hợp số lần lặp `0, 1, 2, k, n−1, n, n+1`.
 - **Quy ước bảng:** mã ca `WB_UC1.N_xx`; cột *Ghi chú* ghi kết quả (Đạt / Không đạt).
 

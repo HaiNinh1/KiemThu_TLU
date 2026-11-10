@@ -82,7 +82,40 @@ async function createContract(employeeId, data) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm hai phần: tham số `employeeId`, `data` (`contractTypeId`, `contractNo`, `effectiveFrom`, `effectiveTo`) và **giá trị do CSDL trả về** ở câu 1 (`db.findEmployee`), câu 4 (`db.findActiveContractType`), câu 9 (`db.findContractByNo`). Ba lời gọi này được thay bằng **stub** (dựng bởi `givenContractData`), nhờ đó test điều khiển được hàm đi vào nhánh mong muốn. *Đầu ra của đơn vị* là giá trị `return` ở câu 13 hoặc lỗi `throw` ở câu 3, 6, 8, 11; ngoài ra còn kiểm tra **tác dụng phụ** – câu 12 `db.insertContract` có được gọi hay không (có gọi nghĩa là đã ghi hợp đồng vào CSDL).
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 2 `!employee` (2a) | Đ | `employeeId` = `UUID-0` → stub `findEmployee` → `undefined` | Câu 3: lỗi "Không thể tạo hợp đồng mới"; `insertContract` không được gọi | UT_02 |
+| Câu 2 `employee.contractStatus === "valid"` (2b) | Đ | Stub `findEmployee` → nhân sự `contractStatus: "valid"` (CB2026105) | Như câu 3 ở trên | UT_03 |
+| | S | Stub `findEmployee` → nhân sự `contractStatus: "none"` | (đi tiếp câu 4) | UT_01, 04, 05, 06 |
+| Câu 5 `if (!type)` | Đ | `contractTypeId` = `L2` → stub `findActiveContractType` → `null` | Câu 6: lỗi "Loại hợp đồng đã ngừng sử dụng"; `insertContract` không được gọi | UT_04 |
+| | S | `contractTypeId` = `L1` → stub trả về `L1` | (đi tiếp câu 7) | UT_01, 05, 06 |
+| Câu 7 `data.effectiveTo <= data.effectiveFrom` | Đ | `effectiveTo` = `2026-01-01` ≤ `effectiveFrom` = `2026-10-10` | Câu 8: lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"; `insertContract` không được gọi | UT_05 |
+| | S | `effectiveTo` = `2027-10-09` > `effectiveFrom` | (đi tiếp câu 9) | UT_01, 06 |
+| Câu 10 `if (existing)` | Đ | Stub `findContractByNo("HĐ-2026-101")` → hợp đồng đã có | Câu 11: lỗi "Số hợp đồng đã tồn tại"; `insertContract` không được gọi | UT_06 |
+| | S | Stub `findContractByNo` → `null` | Câu 12, 13: `insertContract` được gọi với `("CB2026101", data)`; trả về hợp đồng mới | UT_01 |
+| Đặc tả BR4 (câu 7 chưa kiểm) | Thời hạn ngoài 12–36 tháng của L1 | `effectiveFrom` = `2026-10-10`, `effectiveTo` = `2026-11-09` (1 tháng) | Theo đặc tả: lỗi như câu 8 | UT_07 |
+
+Sáu ca UT_UC1.25_01–06 trùng với 6 ca hộp trắng WB_UC1.25_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ca UT_UC1.25_07 được thiết kế theo đặc tả UC 1.25 (BR4), không có trong bộ ca hộp trắng: mã chỉ so sánh hai ngày nên ca này dùng để kiểm tra phần yêu cầu mà mã còn thiếu.
+
+**c) Bảng ca kiểm thử**
+
+Hợp đồng mẫu `HOP_DONG_MOI`: loại L1, số `HĐ-2026-101`, hiệu lực `2026-10-10` – `2027-10-09` (12 tháng).
+
+| Mã ca | Ca hộp trắng | Đầu vào (tham số) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.25_01 | WB_UC1.25_01 (P1) | `employeeId` = `CB2026101`; `data` = `HOP_DONG_MOI` | `findEmployee` → `contractStatus: "none"`; `findActiveContractType` → `L1`; `findContractByNo` → `null`; `insertContract` → `{ employeeId, ...data }` | Trả về hợp đồng `contractNo` = `HĐ-2026-101`; `insertContract` được gọi với `("CB2026101", HOP_DONG_MOI)` | Đạt |
+| UT_UC1.25_02 | WB_UC1.25_02 (P2, 2a Đ) | `employeeId` = `UUID-0`; `data` = `HOP_DONG_MOI` với `contractNo` = `HĐ-2026-104` | `findEmployee` → `undefined` | Lỗi "Không thể tạo hợp đồng mới"; `insertContract` không được gọi | Đạt |
+| UT_UC1.25_03 | WB_UC1.25_03 (P2, 2b Đ) | `employeeId` = `CB2026105`; `data` = L1, `HĐ-2026-105`, `2026-11-09` – `2027-11-08` | `findEmployee` → `contractStatus: "valid"` | Lỗi "Không thể tạo hợp đồng mới"; `insertContract` không được gọi | Đạt |
+| UT_UC1.25_04 | WB_UC1.25_04 (P3) | `employeeId` = `CB2026114`; `HOP_DONG_MOI` với `contractTypeId` = `L2`, `contractNo` = `HĐ-2026-110` | `findEmployee` → `contractStatus: "none"`; `findActiveContractType("L2")` → `null` | Lỗi "Loại hợp đồng đã ngừng sử dụng"; `insertContract` không được gọi | Đạt |
+| UT_UC1.25_05 | WB_UC1.25_05 (P4) | `employeeId` = `CB2026115`; `HOP_DONG_MOI` với `contractNo` = `HĐ-2026-103`, `effectiveTo` = `2026-01-01` | `findEmployee` → `contractStatus: "none"`; `findActiveContractType` → `L1` | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"; `insertContract` không được gọi | Đạt |
+| UT_UC1.25_06 | WB_UC1.25_06 (P5) | `employeeId` = `CB2026113`; `data` = `HOP_DONG_MOI` | `findEmployee` → `contractStatus: "none"`; `findActiveContractType` → `L1`; `findContractByNo("HĐ-2026-101")` → hợp đồng đã có (`soHdDaCo`) | Lỗi "Số hợp đồng đã tồn tại"; `insertContract` không được gọi | Đạt |
+| UT_UC1.25_07 | Đặc tả UC 1.25, BR4 | `employeeId` = `CB2026101`; `HOP_DONG_MOI` với `effectiveTo` = `2026-11-09` (1 tháng < 12 tháng tối thiểu) | Như UT_UC1.25_01 | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | **Không đạt** – `promise resolved "{ employeeId: 'CB2026101', …(4) }" instead of rejecting` |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("createContract – UC 1.25 Thêm mới hợp đồng lao động", () => {
@@ -145,21 +178,23 @@ describe("createContract – UC 1.25 Thêm mới hợp đồng lao động", () 
 });
 ```
 
-Ca UT_UC1.25_07 được thiết kế theo đặc tả UC 1.25 (BR4), không có trong bộ ca hộp trắng.
+**e) Giải thích mã kiểm thử**
 
-**c) Ca kiểm thử và kết quả chạy**
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
 
-Hợp đồng mẫu `HOP_DONG_MOI`: loại L1, số `HĐ-2026-101`, hiệu lực `2026-10-10` – `2027-10-09` (12 tháng).
+- **Arrange** (chuẩn bị) ← cột *Giá trị stub* và *Đầu vào*: `givenContractData()` dựng toàn bộ stub dùng chung (nhân sự trong `NV`, loại `L1`, hôm nay…); riêng UT_UC1.25_06 gọi `givenContractData({ soHdDaCo: [SO_HD_DA_CO] })` để `findContractByNo` báo số `HĐ-2026-101` đã tồn tại. Tham số `data` lấy từ `HOP_DONG_MOI`, chỉ ghi đè trường cần đổi bằng `{ ...HOP_DONG_MOI, <trường>: <giá trị> }` – đúng như cột *Đầu vào* chỉ ghi phần khác ca 01.
+- **Act** (thực hiện) ← tên đơn vị: gọi `createContract(employeeId, data)`.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: giá trị trả về kiểm tra bằng `expect(hd.contractNo).toBe(...)`; lỗi kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; việc có / không ghi CSDL kiểm tra bằng `toHaveBeenCalledWith(...)` / `not.toHaveBeenCalled()` trên `db.insertContract`.
 
-| Mã ca | Ca hộp trắng / nguồn | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.25_01 | WB_UC1.25_01 (P1) | CB2026101 (chưa hợp đồng), `HOP_DONG_MOI` | Trả về hợp đồng `HĐ-2026-101`; `insertContract` được gọi đúng dữ liệu | Đạt |
-| UT_UC1.25_02 | WB_UC1.25_02 (P2, 2a Đ) | Nhân sự `UUID-0` (không tồn tại) | Lỗi "Không thể tạo hợp đồng mới"; không ghi CSDL | Đạt |
-| UT_UC1.25_03 | WB_UC1.25_03 (P2, 2b Đ) | CB2026105 (HĐ còn hiệu lực) | Lỗi "Không thể tạo hợp đồng mới" | Đạt |
-| UT_UC1.25_04 | WB_UC1.25_04 (P3) | Loại `L2` (ngừng sử dụng) | Lỗi "Loại hợp đồng đã ngừng sử dụng" | Đạt |
-| UT_UC1.25_05 | WB_UC1.25_05 (P4) | Ngày hết hạn `2026-01-01` trước ngày hiệu lực | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | Đạt |
-| UT_UC1.25_06 | WB_UC1.25_06 (P5) | Số `HĐ-2026-101` đã tồn tại | Lỗi "Số hợp đồng đã tồn tại" | Đạt |
-| UT_UC1.25_07 | Đặc tả UC 1.25, BR4 | Loại L1, hiệu lực `2026-10-10` – `2026-11-09` (1 tháng < 12 tháng tối thiểu) | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | **Không đạt** – `promise resolved "{ employeeId: 'CB2026101', …(4) }" instead of rejecting` |
+| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.25_01 | `givenContractData()`: CB2026101 `none` → câu 2 Sai; `L1` → câu 5 Sai; ngày hợp lệ → câu 7 Sai; `findContractByNo` → `null` → câu 10 Sai | `createContract("CB2026101", HOP_DONG_MOI)` | `hd.contractNo` là `HĐ-2026-101`; `insertContract` được gọi với `("CB2026101", HOP_DONG_MOI)` (câu 12 đã chạy) |
+| UT_UC1.25_02 | `UUID-0` không có trong `NV` → `findEmployee` trả `undefined` → 2a Đúng | `createContract("UUID-0", { ...HOP_DONG_MOI, contractNo: "HĐ-2026-104" })` | `rejects.toThrow` đúng thông báo câu 3; `insertContract` không được gọi |
+| UT_UC1.25_03 | CB2026105 có `contractStatus: "valid"` → 2a Sai, 2b Đúng | `createContract("CB2026105", { … "HĐ-2026-105" … })` | Như UT_UC1.25_02 |
+| UT_UC1.25_04 | `contractTypeId: "L2"` → `findActiveContractType` trả `null` → câu 5 Đúng | `createContract("CB2026114", { ...HOP_DONG_MOI, contractTypeId: "L2", … })` | `rejects.toThrow` đúng thông báo câu 6; `insertContract` không được gọi |
+| UT_UC1.25_05 | `effectiveTo: "2026-01-01"` ≤ `effectiveFrom` → câu 7 Đúng | `createContract("CB2026115", { ...HOP_DONG_MOI, …, effectiveTo: "2026-01-01" })` | `rejects.toThrow` đúng thông báo câu 8; `insertContract` không được gọi |
+| UT_UC1.25_06 | `givenContractData({ soHdDaCo: [SO_HD_DA_CO] })` → `findContractByNo` trả hợp đồng → câu 10 Đúng | `createContract("CB2026113", HOP_DONG_MOI)` | `rejects.toThrow` đúng thông báo câu 11; `insertContract` không được gọi |
+| UT_UC1.25_07 | Như ca 01 nhưng `effectiveTo: "2026-11-09"` (1 tháng) | `createContract("CB2026101", { ...HOP_DONG_MOI, effectiveTo: "2026-11-09" })` | `rejects.toThrow` thông báo câu 8 (theo BR4); tham số thứ hai của `expect` là thông điệp giải thích khi test không đạt |
 
 ---
 
@@ -187,7 +222,36 @@ async function updateContract(contractId, data) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm hai phần: tham số `contractId`, `data` (`contractNo`, `effectiveFrom`, `effectiveTo`) và **giá trị do CSDL trả về** ở câu 1 (`db.today()` – ngày hôm nay), câu 2 (`db.findContract`), câu 9 (`db.findOtherContractByNo`). Các lời gọi này được thay bằng **stub**; đặc biệt `db.today()` được cố định là `2026-10-09` để các phép so sánh ngày ở câu 5, 7 cho kết quả lặp lại được. *Đầu ra của đơn vị* là giá trị `return` ở câu 13 hoặc lỗi `throw` ở câu 4, 6, 8, 11; tác dụng phụ cần kiểm tra là câu 12 `db.updateContract` có được gọi hay không.
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 3 `if (!contract)` | Đ | `contractId` = `UUID-0` → stub `findContract` → `undefined` | Câu 4: lỗi "Không tìm thấy hợp đồng"; `updateContract` không được gọi | UT_02 |
+| | S | Stub `findContract` → hợp đồng có trong `HD` | (đi tiếp câu 5) | UT_01, 03–06 |
+| Câu 5 `contract.status !== "not_effective"` (5a) | Đ | Stub `findContract` → `HĐ-2025-131` (`valid`) | Câu 6: lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; `updateContract` không được gọi | UT_03 |
+| Câu 5 `contract.effectiveFrom <= today` (5b) | Đ | Stub `findContract` → `HĐ-2026-134` (`not_effective`, `effectiveFrom` = `2026-10-09`); `today` → `2026-10-09` | Như câu 6 ở trên | UT_04 |
+| | S | Stub `findContract` → `HĐ-2026-130` (`not_effective`, `effectiveFrom` = `2026-10-19` > hôm nay) | (đi tiếp câu 7) | UT_01, 05, 06 |
+| Câu 7 `data.effectiveFrom <= today` | Đ | `data.effectiveFrom` = `2026-10-09` (= `today`) | Câu 8: lỗi "Ngày hiệu lực phải sau ngày hiện tại"; `updateContract` không được gọi | UT_05 |
+| | S | `data.effectiveFrom` = `2026-10-20` | (đi tiếp câu 9) | UT_01, 06 |
+| Câu 10 `if (duplicate)` | Đ | `data.contractNo` = `HĐ-2026-101` → stub `findOtherContractByNo` → hợp đồng khác | Câu 11: lỗi "Số hợp đồng đã tồn tại"; `updateContract` không được gọi | UT_06 |
+| | S | `data.contractNo` = `HĐ-2026-130A` → stub → `null` | Câu 12, 13: `updateContract` được gọi với `("HĐ-2026-130", data)`; trả về hợp đồng đã sửa | UT_01 |
+
+Sáu ca trên trùng với 6 ca hộp trắng WB_UC1.27_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính.
+
+**c) Bảng ca kiểm thử**
+
+| Mã ca | Ca hộp trắng | Đầu vào (tham số) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.27_01 | WB_UC1.27_01 (P1) | `contractId` = `HĐ-2026-130`; `data` = `{ contractNo: "HĐ-2026-130A", effectiveFrom: "2026-10-20", effectiveTo: "2028-10-19" }` | `today` → `2026-10-09`; `findContract` → `HĐ-2026-130` (`not_effective`, từ `2026-10-19`); `findOtherContractByNo` → `null`; `updateContract` → hợp đồng cũ ghép `data` | Trả về hợp đồng có các trường của `data`, `status` vẫn `not_effective`; `updateContract` được gọi với `("HĐ-2026-130", data)` | Đạt |
+| UT_UC1.27_02 | WB_UC1.27_02 (P2) | `contractId` = `UUID-0`; `contractNo` = `HĐ-2026-130A`, `effectiveFrom` = `2026-10-20` | `findContract` → `undefined` | Lỗi "Không tìm thấy hợp đồng"; `updateContract` không được gọi | Đạt |
+| UT_UC1.27_03 | WB_UC1.27_03 (P3, 5a Đ) | `contractId` = `HĐ-2025-131`; `contractNo` = `HĐ-2025-131`, `effectiveFrom` = `2026-10-20` | `findContract` → `HĐ-2025-131` (`valid`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; `updateContract` không được gọi | Đạt |
+| UT_UC1.27_04 | WB_UC1.27_04 (P3, 5b Đ) | `contractId` = `HĐ-2026-134`; `contractNo` = `HĐ-2026-134`, `effectiveFrom` = `2026-10-20` | `today` → `2026-10-09`; `findContract` → `HĐ-2026-134` (`not_effective`, từ `2026-10-09`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; `updateContract` không được gọi | Đạt |
+| UT_UC1.27_05 | WB_UC1.27_05 (P4) | `contractId` = `HĐ-2026-130`; `contractNo` = `HĐ-2026-130`, `effectiveFrom` = `HOM_NAY` (`2026-10-09`) | `today` → `2026-10-09`; `findContract` → `HĐ-2026-130` | Lỗi "Ngày hiệu lực phải sau ngày hiện tại"; `updateContract` không được gọi | Đạt |
+| UT_UC1.27_06 | WB_UC1.27_06 (P5) | `contractId` = `HĐ-2026-130`; `contractNo` = `SO_HD_DA_CO` (`HĐ-2026-101`), `effectiveFrom` = `2026-10-20` | `findContract` → `HĐ-2026-130`; `findOtherContractByNo("HĐ-2026-101")` → hợp đồng khác | Lỗi "Số hợp đồng đã tồn tại"; `updateContract` không được gọi | Đạt |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("updateContract – UC 1.27 Chỉnh sửa hợp đồng chưa có hiệu lực", () => {
@@ -243,16 +307,22 @@ describe("updateContract – UC 1.27 Chỉnh sửa hợp đồng chưa có hiệ
 });
 ```
 
-**c) Ca kiểm thử và kết quả chạy**
+**e) Giải thích mã kiểm thử**
 
-| Mã ca | Ca hộp trắng | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.27_01 | WB_UC1.27_01 (P1) | `HĐ-2026-130` (`not_effective`, từ `2026-10-19`); số mới `HĐ-2026-130A`, hiệu lực `2026-10-20` | Trả về hợp đồng đã sửa, vẫn `not_effective`; `updateContract` được gọi đúng dữ liệu | Đạt |
-| UT_UC1.27_02 | WB_UC1.27_02 (P2) | `UUID-0` (không tồn tại) | Lỗi "Không tìm thấy hợp đồng" | Đạt |
-| UT_UC1.27_03 | WB_UC1.27_03 (P3, 5a Đ) | `HĐ-2025-131` (`valid`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đạt |
-| UT_UC1.27_04 | WB_UC1.27_04 (P3, 5b Đ) | `HĐ-2026-134` (`not_effective` nhưng hiệu lực từ hôm nay) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đạt |
-| UT_UC1.27_05 | WB_UC1.27_05 (P4) | Ngày hiệu lực mới = hôm nay `2026-10-09` | Lỗi "Ngày hiệu lực phải sau ngày hiện tại" | Đạt |
-| UT_UC1.27_06 | WB_UC1.27_06 (P5) | Số mới `HĐ-2026-101` trùng hợp đồng khác | Lỗi "Số hợp đồng đã tồn tại"; không ghi CSDL | Đạt |
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
+
+- **Arrange** (chuẩn bị) ← cột *Giá trị stub* và *Đầu vào*: `givenContractData()` cố định `db.today()` = `HOM_NAY`, cho `findContract` tra trong `HD`, cho `findOtherContractByNo` chỉ báo trùng với `SO_HD_DA_CO`; tham số `contractId` chọn hợp đồng mẫu có trạng thái / ngày hiệu lực đúng như cột *Giá trị stub*, `data` ghi đúng như cột *Đầu vào*.
+- **Act** (thực hiện) ← tên đơn vị: gọi `updateContract(contractId, data)`.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: hợp đồng trả về kiểm tra bằng `toMatchObject({ ...data, status: "not_effective" })`; lỗi kiểm tra bằng `rejects.toThrow("<thông báo>")`; có / không ghi CSDL kiểm tra bằng `toHaveBeenCalledWith(...)` / `not.toHaveBeenCalled()` trên `db.updateContract`.
+
+| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.27_01 | `HĐ-2026-130` `not_effective`, từ `2026-10-19` > hôm nay → câu 3, 5 Sai; `data.effectiveFrom` = `2026-10-20` → câu 7 Sai; số `HĐ-2026-130A` không trùng → câu 10 Sai | `updateContract("HĐ-2026-130", data)` | `hd` khớp `{ ...data, status: "not_effective" }`; `updateContract` được gọi với `("HĐ-2026-130", data)` (câu 12 đã chạy) |
+| UT_UC1.27_02 | `UUID-0` không có trong `HD` → `findContract` trả `undefined` → câu 3 Đúng | `updateContract("UUID-0", { … })` | `rejects.toThrow` đúng thông báo câu 4; `updateContract` không được gọi |
+| UT_UC1.27_03 | `HĐ-2025-131` `valid` → 5a Đúng | `updateContract("HĐ-2025-131", { … })` | `rejects.toThrow` đúng thông báo câu 6; `updateContract` không được gọi |
+| UT_UC1.27_04 | `HĐ-2026-134` `not_effective` → 5a Sai; `effectiveFrom` = `2026-10-09` ≤ `HOM_NAY` → 5b Đúng | `updateContract("HĐ-2026-134", { … })` | Như UT_UC1.27_03 |
+| UT_UC1.27_05 | `HĐ-2026-130` → câu 5 Sai; `data.effectiveFrom: HOM_NAY` → câu 7 Đúng | `updateContract("HĐ-2026-130", { contractNo: "HĐ-2026-130", effectiveFrom: HOM_NAY })` | `rejects.toThrow` đúng thông báo câu 8; `updateContract` không được gọi |
+| UT_UC1.27_06 | `data.contractNo: SO_HD_DA_CO` → `findOtherContractByNo` trả hợp đồng khác → câu 10 Đúng | `updateContract("HĐ-2026-130", { contractNo: SO_HD_DA_CO, … })` | `rejects.toThrow` đúng thông báo câu 11; `updateContract` không được gọi |
 
 ---
 
@@ -279,7 +349,40 @@ async function terminateContract(contractId, data) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm hai phần: tham số `contractId`, `data` (`terminatedOn`, `reason`) và **giá trị do CSDL trả về** ở câu 3 (`db.findContract` – trạng thái, ngày hiệu lực, ngày hết hạn của hợp đồng) và câu 11 (`db.countValidContracts` – số hợp đồng còn hiệu lực của nhân sự). Các lời gọi này được thay bằng **stub**. *Đầu ra của đơn vị* là đối tượng `return` ở câu 12 (`noValidContractLeft` đúng khi không còn hợp đồng nào hiệu lực) hoặc lỗi `throw` ở câu 2, 5, 7, 9; tác dụng phụ cần kiểm tra là câu 10 `db.updateContract` (ghi trạng thái `expired`, ngày và lý do chấm dứt) có được gọi hay không, và ở ca lý do rỗng thì `db.findContract` không được gọi vì hàm dừng ngay ở câu 2.
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 1 `if (!data.reason)` | Đ | `reason` = `""` | Câu 2: lỗi "Lý do chấm dứt không được để trống"; `findContract` không được gọi | UT_02 |
+| | S | `reason` có nội dung | (đi tiếp câu 3) | UT_01, 03–07 |
+| Câu 4 `if (!contract)` | Đ | `contractId` = `UUID-0` → stub `findContract` → `undefined` | Câu 5: lỗi "Không tìm thấy hợp đồng"; `updateContract` không được gọi | UT_03 |
+| Câu 6 `contract.status !== "valid"` | Đ | Stub `findContract` → `HĐ-2026-123` (`not_effective`) | Câu 7: lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"; `updateContract` không được gọi | UT_04 |
+| | S | Stub `findContract` → `HĐ-2025-120` (`valid`, `2025-10-01` – `2027-09-30`) | (đi tiếp câu 8) | UT_01, 05, 06, 07 |
+| Câu 8 `terminatedOn < effectiveFrom` (8a) | Đ | `terminatedOn` = `2025-09-30` < `2025-10-01` | Câu 9: lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"; `updateContract` không được gọi | UT_05 |
+| Câu 8 `terminatedOn >= effectiveTo` (8b) | Đ | `terminatedOn` = `2027-09-30` (= ngày hết hạn) | Như câu 9 ở trên | UT_06 |
+| | S | `terminatedOn` = `2026-10-09` (trong thời hạn) | Câu 10: `updateContract` được gọi với `{ status: "expired", terminatedOn, reason }` | UT_01, 07 |
+| Câu 12 `remaining === 0` | `true` | Stub `countValidContracts("CB2026120")` → `0` | Trả về `{ noValidContractLeft: true }` | UT_01 |
+| | `false` | Stub `countValidContracts("CB2026121")` → `1` | Trả về `{ noValidContractLeft: false }`; `countValidContracts` được gọi với `CB2026121` | UT_07 |
+| Đặc tả BR3 (câu 1 chưa kiểm) | Lý do chỉ gồm khoảng trắng | `reason` = `"   "` | Theo đặc tả: lỗi như câu 2 | UT_08 |
+
+Bảy ca UT_UC1.28_01–07 trùng với 7 ca hộp trắng WB_UC1.28_01–07 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ca UT_UC1.28_08 được thiết kế theo đặc tả UC 1.28 (BR3), không có trong bộ ca hộp trắng: chuỗi `"   "` khác rỗng nên câu 1 vẫn đi nhánh Sai, ca này kiểm tra phần yêu cầu mà mã còn thiếu.
+
+**c) Bảng ca kiểm thử**
+
+| Mã ca | Ca hộp trắng | Đầu vào (tham số) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.28_01 | WB_UC1.28_01 (P1) | `contractId` = `HĐ-2025-120`; `terminatedOn` = `2026-10-09`, `reason` = "Nhân sự xin nghỉ việc theo nguyện vọng" | `findContract` → `HĐ-2025-120` (`valid`, `2025-10-01` – `2027-09-30`, CB2026120); `countValidContracts` → `0` | `{ noValidContractLeft: true }`; `updateContract` được gọi với `("HĐ-2025-120", { status: "expired", terminatedOn, reason })` | Đạt |
+| UT_UC1.28_02 | WB_UC1.28_02 (P2) | `contractId` = `HĐ-2025-120`; `terminatedOn` = `2026-10-09`, `reason` = `""` | (không cần – hàm dừng trước khi gọi CSDL) | Lỗi "Lý do chấm dứt không được để trống"; `findContract` không được gọi | Đạt |
+| UT_UC1.28_03 | WB_UC1.28_03 (P3) | `contractId` = `UUID-0`; `terminatedOn` = `2026-10-09`, `reason` = "Chấm dứt theo thỏa thuận" | `findContract` → `undefined` | Lỗi "Không tìm thấy hợp đồng"; `updateContract` không được gọi | Đạt |
+| UT_UC1.28_04 | WB_UC1.28_04 (P4) | `contractId` = `HĐ-2026-123`; `terminatedOn` = `2026-10-20`, có lý do | `findContract` → `HĐ-2026-123` (`not_effective`) | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"; `updateContract` không được gọi | Đạt |
+| UT_UC1.28_05 | WB_UC1.28_05 (P5, 8a Đ) | `contractId` = `HĐ-2025-120`; `terminatedOn` = `2025-09-30`, có lý do | `findContract` → `HĐ-2025-120` (từ `2025-10-01`) | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"; `updateContract` không được gọi | Đạt |
+| UT_UC1.28_06 | WB_UC1.28_06 (P5, 8b Đ) | `contractId` = `HĐ-2025-120`; `terminatedOn` = `2027-09-30`, có lý do | `findContract` → `HĐ-2025-120` (đến `2027-09-30`) | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"; `updateContract` không được gọi | Đạt |
+| UT_UC1.28_07 | WB_UC1.28_07 (P1) | `contractId` = `HĐ-2025-121`; `terminatedOn` = `2026-10-09`, có lý do | `findContract` → `HĐ-2025-121` (`valid`, CB2026121); `countValidContracts("CB2026121")` → `1` | `{ noValidContractLeft: false }`; `countValidContracts` được gọi với `CB2026121` | Đạt |
+| UT_UC1.28_08 | Đặc tả UC 1.28, BR3 | `contractId` = `HĐ-2025-120`; `terminatedOn` = `2026-10-09`, `reason` = `"   "` | Như UT_UC1.28_01 | Lỗi "Lý do chấm dứt không được để trống" | **Không đạt** – `promise resolved "{ noValidContractLeft: true }" instead of rejecting` |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("terminateContract – UC 1.28 Chấm dứt hợp đồng trước hạn", () => {
@@ -352,20 +455,24 @@ describe("terminateContract – UC 1.28 Chấm dứt hợp đồng trước hạ
 });
 ```
 
-Ca UT_UC1.28_08 được thiết kế theo đặc tả UC 1.28 (BR3), không có trong bộ ca hộp trắng.
+**e) Giải thích mã kiểm thử**
 
-**c) Ca kiểm thử và kết quả chạy**
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
 
-| Mã ca | Ca hộp trắng / nguồn | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.28_01 | WB_UC1.28_01 (P1) | `HĐ-2025-120` (HĐ `valid` duy nhất của CB2026120), chấm dứt `2026-10-09`, có lý do | `{ noValidContractLeft: true }`; hợp đồng chuyển `expired`, lưu ngày và lý do | Đạt |
-| UT_UC1.28_02 | WB_UC1.28_02 (P2) | Lý do rỗng | Lỗi "Lý do chấm dứt không được để trống"; `findContract` không được gọi | Đạt |
-| UT_UC1.28_03 | WB_UC1.28_03 (P3) | `UUID-0` (không tồn tại) | Lỗi "Không tìm thấy hợp đồng" | Đạt |
-| UT_UC1.28_04 | WB_UC1.28_04 (P4) | `HĐ-2026-123` (`not_effective`) | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực" | Đạt |
-| UT_UC1.28_05 | WB_UC1.28_05 (P5, 8a Đ) | Ngày chấm dứt `2025-09-30` trước ngày hiệu lực | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đạt |
-| UT_UC1.28_06 | WB_UC1.28_06 (P5, 8b Đ) | Ngày chấm dứt `2027-09-30` = ngày hết hạn | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đạt |
-| UT_UC1.28_07 | WB_UC1.28_07 (P1) | `HĐ-2025-121` (CB2026121 còn 1 HĐ `valid` khác) | `{ noValidContractLeft: false }` | Đạt |
-| UT_UC1.28_08 | Đặc tả UC 1.28, BR3 | Lý do `"   "` (chỉ có khoảng trắng) | Lỗi "Lý do chấm dứt không được để trống" | **Không đạt** – `promise resolved "{ noValidContractLeft: true }" instead of rejecting` |
+- **Arrange** (chuẩn bị) ← cột *Giá trị stub* và *Đầu vào*: `givenContractData()` cho `findContract` tra trong `HD` và cho `countValidContracts` trả `1` với CB2026121 (còn hợp đồng khác), `0` với nhân sự còn lại; tham số `contractId` chọn hợp đồng mẫu có trạng thái / thời hạn đúng như cột *Giá trị stub*, `data` (`terminatedOn`, `reason`) ghi đúng như cột *Đầu vào*.
+- **Act** (thực hiện) ← tên đơn vị: gọi `terminateContract(contractId, data)`.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: đối tượng trả về kiểm tra bằng `toEqual({ noValidContractLeft: … })`; lỗi kiểm tra bằng `rejects.toThrow("<thông báo>")`; việc ghi CSDL kiểm tra bằng `toHaveBeenCalledWith(...)` / `not.toHaveBeenCalled()` trên `db.updateContract`; riêng UT_UC1.28_02 kiểm tra `db.findContract` không được gọi để chứng minh hàm dừng ngay ở câu 2.
+
+| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.28_01 | Có lý do → câu 1 Sai; `HĐ-2025-120` `valid` → câu 4, 6 Sai; `2026-10-09` trong `2025-10-01` – `2027-09-30` → câu 8 Sai; `countValidContracts("CB2026120")` → `0` | `terminateContract("HĐ-2025-120", data)` | Kết quả bằng `{ noValidContractLeft: true }`; `updateContract` được gọi với `("HĐ-2025-120", { status: "expired", ...data })` (câu 10 đã chạy) |
+| UT_UC1.28_02 | `reason: ""` → câu 1 Đúng | `terminateContract("HĐ-2025-120", { …, reason: "" })` | `rejects.toThrow` đúng thông báo câu 2; `findContract` không được gọi |
+| UT_UC1.28_03 | `UUID-0` không có trong `HD` → `findContract` trả `undefined` → câu 4 Đúng | `terminateContract("UUID-0", { … })` | `rejects.toThrow` đúng thông báo câu 5; `updateContract` không được gọi |
+| UT_UC1.28_04 | `HĐ-2026-123` `not_effective` → câu 6 Đúng | `terminateContract("HĐ-2026-123", { terminatedOn: "2026-10-20", … })` | `rejects.toThrow` đúng thông báo câu 7; `updateContract` không được gọi |
+| UT_UC1.28_05 | `terminatedOn: "2025-09-30"` < `effectiveFrom` → 8a Đúng | `terminateContract("HĐ-2025-120", { terminatedOn: "2025-09-30", … })` | `rejects.toThrow` đúng thông báo câu 9; `updateContract` không được gọi |
+| UT_UC1.28_06 | `terminatedOn: "2027-09-30"` → 8a Sai, 8b Đúng (= `effectiveTo`) | `terminateContract("HĐ-2025-120", { terminatedOn: "2027-09-30", … })` | Như UT_UC1.28_05 |
+| UT_UC1.28_07 | `HĐ-2025-121` `valid`, ngày hợp lệ → đi P1; `countValidContracts("CB2026121")` → `1` | `terminateContract("HĐ-2025-121", { … })` | Kết quả bằng `{ noValidContractLeft: false }`; `countValidContracts` được gọi với `"CB2026121"` |
+| UT_UC1.28_08 | Như UT_UC1.28_01 nhưng `reason: "   "` | `terminateContract("HĐ-2025-120", { …, reason: "   " })` | `rejects.toThrow` thông báo câu 2 (theo BR3); tham số thứ hai của `expect` là thông điệp giải thích khi test không đạt |
 
 ---
 

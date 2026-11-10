@@ -43,6 +43,42 @@
 +-------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 
+**Đặc tả chi tiết chức năng**
+
+- *Mục đích nghiệp vụ:* cho người dùng tự thay mật khẩu của chính mình (ví dụ thay mật khẩu tạm thời nhận được ở UC 1.5, hoặc định kỳ đổi mật khẩu) để chỉ người dùng biết mật khẩu đang dùng; yêu cầu nhập lại mật khẩu hiện tại để người khác cầm máy đang đăng nhập không đổi được mật khẩu.
+- *Phạm vi:* chỉ đổi mật khẩu của **tài khoản đang đăng nhập**; không đặt lại mật khẩu cho tài khoản khác và không xử lý trường hợp quên mật khẩu (giả định: thuộc chức năng khác). Không thay đổi Email, vai trò hay trạng thái tài khoản.
+- *Thứ tự xử lý:* khi nhấn "Lưu", kiểm tra theo BR6: (1) Mật khẩu hiện tại (BR1) → (2) quy tắc bảo mật của Mật khẩu mới (BR2, BR3) → (3) Xác nhận khớp (BR4) → (4) Mật khẩu mới khác hiện tại (BR5) → (5) hiển thị hộp thoại xác nhận → (6) cập nhật mật khẩu, ghi lịch sử. Gặp lỗi đầu tiên thì dừng và chỉ báo lỗi đó.
+
+*Các trường dữ liệu đầu vào (biểu mẫu "Đổi mật khẩu"):*
+
+| STT | Trường | Kiểu / cách nhập | Bắt buộc | Miền giá trị, định dạng | Mặc định | Ví dụ hợp lệ | Quy tắc |
+| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| 1 | Mật khẩu hiện tại | Ô mật khẩu (ký tự bị che) | Có | Trùng mật khẩu đang lưu của tài khoản đăng nhập | Trống | `Canbo@2026` | BR1 |
+| 2 | Mật khẩu mới | Ô mật khẩu | Có | `8 ≤ độ dài ≤ 20`; chứa ít nhất 1 ký tự đặc biệt (dấu câu / ký hiệu ASCII như `@`, `#`, `!`); khác Mật khẩu hiện tại. Để trống được coi là độ dài 0 nên vi phạm BR2 | Trống | `Abc@1234567890` | BR2, BR3, BR5 |
+| 3 | Xác nhận mật khẩu mới | Ô mật khẩu | Có | Trùng từng ký tự với Mật khẩu mới (phân biệt chữ hoa/thường – giả định). Để trống được coi là không khớp | Trống | `Abc@1234567890` | BR4 |
+| 4 | Xác nhận đổi mật khẩu | Hộp thoại (bước 6–7) | Có | Đồng ý / Hủy | – | `Đồng ý` | – |
+
+*Ràng buộc giữa các trường:*
+
+| Mã | Các trường liên quan | Ràng buộc | Hệ quả khi vi phạm |
+| :--- | :--- | :--- | :--- |
+| RB1 | Mật khẩu hiện tại ↔ mật khẩu đang lưu | Phải trùng mật khẩu đang lưu của chính tài khoản đăng nhập | Báo lỗi BR1, dừng kiểm tra |
+| RB2 | Xác nhận mật khẩu mới ↔ Mật khẩu mới | Hai trường giống hệt nhau | Báo lỗi BR4 |
+| RB3 | Mật khẩu mới ↔ Mật khẩu hiện tại | Hai trường phải khác nhau | Báo lỗi BR5, không ghi lịch sử |
+| RB4 | Thứ tự kiểm tra | BR1 → BR2, BR3 → BR4 → BR5 (BR6); chỉ báo lỗi đầu tiên gặp, nên khi thử một lớp không hợp lệ các trường khác phải giữ hợp lệ | – |
+| RB5 | Hộp thoại xác nhận ↔ Cập nhật | Chỉ hiện khi qua đủ 4 kiểm tra; chỉ cập nhật sau khi người dùng đồng ý | Không thay đổi |
+
+*Đầu ra của chức năng:*
+
+| Tình huống | Đầu ra trên giao diện | Thay đổi dữ liệu trong hệ thống |
+| :--- | :--- | :--- |
+| Dữ liệu hợp lệ, người dùng xác nhận | Hộp thoại xác nhận, sau đó thông báo đổi mật khẩu thành công | Mật khẩu của tài khoản được thay bằng Mật khẩu mới; thêm 1 dòng lịch sử thay đổi mật khẩu |
+| Mật khẩu hiện tại sai hoặc để trống | "Mật khẩu hiện tại không đúng"; không hiện hộp thoại | Không thay đổi |
+| Mật khẩu mới sai độ dài hoặc không có ký tự đặc biệt | "Mật khẩu mới phải dài 8–20 ký tự và chứa ít nhất 1 ký tự đặc biệt" | Không thay đổi |
+| Xác nhận không khớp | "Mật khẩu xác nhận không khớp"; quay lại bước nhập | Không thay đổi |
+| Mật khẩu mới trùng mật khẩu hiện tại | "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Không thay đổi, không ghi lịch sử |
+| Người dùng nhấn "Hủy" | Quay lại màn hình trước đó | Không thay đổi |
+
 **Ràng buộc dữ liệu (Business Rules)**
 
 | Mã | Trường dữ liệu | Ràng buộc | Thông báo khi vi phạm |
@@ -101,13 +137,44 @@
 - Biên thường: 4n + 1 = 5 giá trị (8, 9, 14, 19, 20). Biên mạnh: 6n = 6 giá trị, thêm 7 và 21 ở ngoài miền (7, 8, 9, 19, 20, 21). Với n = 1, biên tổ hợp 5ⁿ = 5 trùng biên thường.
 - Các biến còn lại giữ giá trị hợp lệ khi thử biên: Mật khẩu hiện tại đúng, Xác nhận trùng Mật khẩu mới, Mật khẩu mới có ký tự `@`.
 
-**d) Bảng ca kiểm thử**
+**d) Từ ràng buộc đến số ca kiểm thử**
 
-| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
+*Bước 1 – mỗi ràng buộc sinh ra bao nhiêu lần thử (đầu vào → đầu ra):*
+
+| Ràng buộc | Kỹ thuật | Giá trị / lớp phải thử (đầu vào) | Số lần thử | Đầu ra mong đợi | Thuộc ca |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| BR1 Mật khẩu hiện tại bắt buộc, đúng | EP | Hợp lệ: `Canbo@2026`; không hợp lệ: sai `Canbo@2025`, để trống | 3 | Đúng: tiếp tục kiểm tra; sai / trống: "Mật khẩu hiện tại không đúng" | TC_01, TC_02 (Lần 1, 2) |
+| BR2 độ dài Mật khẩu mới `8..20` | BVA mạnh | 7, 8, 9, 14, 19, 20, 21 ký tự | 7 | 8–20: đổi thành công; 7, 21: "Mật khẩu mới phải dài 8–20 ký tự và chứa ít nhất 1 ký tự đặc biệt" | TC_01 (Lần 1–5), TC_03 (Lần 1, 2) |
+| BR3 có ký tự đặc biệt | EP | Có `@`; không có (`Abcd12345`) | 2 | Có: thành công; không có: lỗi như BR2 | TC_01, TC_03 (Lần 3) |
+| BR4 Xác nhận khớp Mật khẩu mới | EP | Khớp; không khớp (`Abc@1234567891`) | 2 | Khớp: thành công; không khớp: "Mật khẩu xác nhận không khớp" | TC_01, TC_04 |
+| BR5 Mật khẩu mới khác hiện tại | EP | Khác; trùng (`Canbo@2026`) | 2 | Khác: thành công; trùng: "Mật khẩu mới không được trùng với mật khẩu hiện tại" | TC_01, TC_05 |
+| BR6 Thứ tự kiểm tra (C1–C4) | Bảng quyết định | R1, R2, R3, R4, R5 | 5 | A1, A2, A3, A4, A5 | TC_02, TC_03, TC_04, TC_05, TC_01 |
+
+*Bước 2 – tính số lần thử sau khi gộp:*
+
+- **Phân vùng tương đương:** 4 lớp hợp lệ (Mật khẩu hiện tại đúng, Mật khẩu mới có ký tự đặc biệt, Xác nhận khớp, Mật khẩu mới khác hiện tại) không loại trừ nhau nên ghép vào **1** lần nhập (TC_01 Lần 1). 5 lớp không hợp lệ (Mật khẩu hiện tại sai, Mật khẩu hiện tại trống, không có ký tự đặc biệt, Xác nhận không khớp, trùng Mật khẩu hiện tại) mỗi lớp thử **riêng một lần** → **5** lần. Tổng EP = 1 + 5 = **6** lần thử.
+- **Giá trị biên (biên mạnh, n = 1):** 6n = 6 giá trị biên cộng 1 giá trị nom = 7 giá trị (bảng c). Chỉ có một biến nên mỗi giá trị trong miền là một lần nhập riêng: 5 lần (14, 8, 20, 9, 19); nom 14 ký tự trùng lần hợp lệ của EP (TC_01 Lần 1) nên chỉ thêm **4** lần mới (TC_01 Lần 2–5). 2 giá trị ngoài miền (7, 21) thêm **2** lần mới (TC_03 Lần 1, 2).
+- **Bảng quyết định:** 5 quy tắc R1–R5 (đủ 2⁴ = 16 tổ hợp) → 5 ca kiểm thử; R5 trùng TC_01 Lần 1, R1–R4 trùng các lần thử không hợp lệ của EP và BVA → **không** thêm lần mới.
+- **Tổng số lần thử khác nhau:** 6 (EP) + 4 + 2 (BVA) + 0 (bảng QĐ) = **12** lần thử.
+
+*Bước 3 – gộp lần thử thành ca kiểm thử:* các lần thử có **cùng các bước thực hiện** và **cùng loại đầu ra** được gộp vào một ca, mỗi lần thử là một dòng "Lần" trong cột dữ liệu:
+
+| Ca | Các bước | Loại đầu ra | Số lần thử |
+| :--- | :--- | :--- | :---: |
+| TC_UC1.3_01 | Nhập đủ 3 trường hợp lệ, lưu, xác nhận | Đổi mật khẩu thành công | 5 |
+| TC_UC1.3_02 | Thay Mật khẩu hiện tại, lưu | Báo Mật khẩu hiện tại không đúng | 2 |
+| TC_UC1.3_03 | Thay Mật khẩu mới (và Xác nhận) bằng giá trị sai quy tắc, lưu | Báo không đạt quy tắc bảo mật | 3 |
+| TC_UC1.3_04 | Nhập Xác nhận khác Mật khẩu mới, lưu | Báo Xác nhận không khớp | 1 |
+| TC_UC1.3_05 | Nhập Mật khẩu mới trùng mật khẩu hiện tại, lưu | Báo trùng Mật khẩu hiện tại | 1 |
+| **Tổng** | | | **5 ca, 12 lần thử** |
+
+**e) Bảng ca kiểm thử**
+
+| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.3_01** | Đổi mật khẩu thành công (độ dài danh nghĩa và biên hợp lệ) | Bảng QĐ (R5), BVA (nom, min, min+, max-, max) | 1. Nhập đủ 3 trường, Xác nhận nhập trùng Mật khẩu mới.<br>2. Nhấn "Lưu".<br>3. Xác nhận trên hộp thoại; khôi phục mật khẩu cũ giữa các lần. | Mật khẩu hiện tại: `Canbo@2026`<br>Lần 1 (14 ký tự): `Abc@1234567890`<br>Lần 2 (8 ký tự): `Abc@1234`<br>Lần 3 (20 ký tự): `Abc@1234567890123456`<br>Lần 4 (9 ký tự): `Abc@12345`<br>Lần 5 (19 ký tự): `Abc@123456789012345` | Hiển thị yêu cầu xác nhận; sau khi xác nhận, cả năm lần báo đổi mật khẩu thành công, lịch sử thay đổi được ghi nhận. |
-| **TC_UC1.3_02** | Mật khẩu hiện tại sai hoặc để trống | Bảng QĐ (R1) | Như TC_UC1.3_01, thay Mật khẩu hiện tại. | Lần 1: `Canbo@2025`<br>Lần 2: *(trống)*<br>Mật khẩu mới, Xác nhận: `Abc@1234567890` | Báo lỗi Mật khẩu hiện tại không đúng (E1); không hiện hộp thoại xác nhận, mật khẩu không đổi. |
-| **TC_UC1.3_03** | Mật khẩu mới không đạt quy tắc bảo mật | BVA (min-, max+), Bảng QĐ (R2) | Như TC_UC1.3_01, Xác nhận nhập trùng Mật khẩu mới. | Lần 1 (7 ký tự): `Abc@123`<br>Lần 2 (21 ký tự): `Abc@12345678901234567`<br>Lần 3 (không có ký tự đặc biệt): `Abcd12345` | Cả ba lần báo lỗi Mật khẩu mới không đạt quy tắc bảo mật (E1). |
+| **TC_UC1.3_02** | Mật khẩu hiện tại sai hoặc để trống | Bảng QĐ (R1), EP (sai, trống) | Như TC_UC1.3_01, thay Mật khẩu hiện tại. | Lần 1: `Canbo@2025`<br>Lần 2: *(trống)*<br>Mật khẩu mới, Xác nhận: `Abc@1234567890` | Báo lỗi Mật khẩu hiện tại không đúng (E1); không hiện hộp thoại xác nhận, mật khẩu không đổi. |
+| **TC_UC1.3_03** | Mật khẩu mới không đạt quy tắc bảo mật | BVA (min-, max+), EP (không có ký tự đặc biệt), Bảng QĐ (R2) | Như TC_UC1.3_01, Xác nhận nhập trùng Mật khẩu mới. | Lần 1 (7 ký tự): `Abc@123`<br>Lần 2 (21 ký tự): `Abc@12345678901234567`<br>Lần 3 (không có ký tự đặc biệt): `Abcd12345` | Cả ba lần báo lỗi Mật khẩu mới không đạt quy tắc bảo mật (E1). |
 | **TC_UC1.3_04** | Xác nhận mật khẩu không khớp | Bảng QĐ (R3) | Như TC_UC1.3_01. | Mật khẩu mới: `Abc@1234567890`<br>Xác nhận: `Abc@1234567891` | Báo lỗi Xác nhận mật khẩu không khớp (E1), quay lại bước nhập. |
 | **TC_UC1.3_05** | Mật khẩu mới trùng Mật khẩu hiện tại | Bảng QĐ (R4) | Như TC_UC1.3_01. | Mật khẩu mới: `Canbo@2026`<br>Xác nhận: `Canbo@2026` | Báo lỗi Mật khẩu mới trùng Mật khẩu hiện tại (E1); không ghi lịch sử. |
 
@@ -158,6 +225,41 @@
 |                                           | E3.3. Use case kết thúc.                                                                                                                                                              |
 +-------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
+
+**Đặc tả chi tiết chức năng**
+
+- *Mục đích nghiệp vụ:* cấp quyền truy cập hệ thống cho một cán bộ đã có hồ sơ nhân sự: tạo tài khoản gắn với đúng một hồ sơ, gán vai trò quyết định các chức năng được dùng, và gửi mật khẩu tạm thời qua email để người dùng tự đăng nhập rồi đổi mật khẩu (UC 1.3).
+- *Phạm vi:* mỗi lần tạo **một** tài khoản cho **một** hồ sơ nhân sự đã tồn tại; không tạo hồ sơ nhân sự mới, không cho Quản trị viên tự đặt mật khẩu (mật khẩu do hệ thống sinh). Tài khoản mới được tạo ở trạng thái "Đang hoạt động" (giả định); khóa / mở khóa thuộc UC 1.7.
+- *Thứ tự xử lý:* (1) khi nhấn "Lưu", kiểm tra từng trường: bắt buộc (BR1, BR5, BR7) → định dạng, độ dài Email (BR2, BR3) → Email trùng (BR4) → hồ sơ tồn tại, chưa có tài khoản (BR5, BR6) → (2) lưu tài khoản → (3) sinh mật khẩu tạm thời và gửi email → (4) ghi lịch sử, thông báo. Lỗi ở bước (1) thì dừng, không lưu gì; lỗi gửi email ở bước (3) **không** hủy tài khoản đã lưu (E3).
+
+*Các trường dữ liệu đầu vào (biểu mẫu "Thêm mới người dùng"):*
+
+| STT | Trường | Kiểu / cách nhập | Bắt buộc | Miền giá trị, định dạng | Mặc định | Ví dụ hợp lệ | Quy tắc |
+| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| 1 | Email | Chuỗi ký tự | Có | Sau khi bỏ khoảng trắng đầu/cuối: định dạng `tên@tên miền`, đuôi tên miền ≥ 2 chữ cái; `độ dài ≤ 255`; chưa được tài khoản nào dùng (không phân biệt hoa/thường) | Trống | `long.dv@tlu.edu.vn` | BR1–BR4 |
+| 2 | Hồ sơ nhân sự liên kết | Ô chọn có tìm kiếm theo mã hồ sơ (gõ mã hoặc chọn từ gợi ý) | Có | Mã hồ sơ đã tồn tại, hồ sơ chưa liên kết với tài khoản nào | Chưa chọn | `CB010 - Đỗ Văn Long` | BR5, BR6 |
+| 3 | Vai trò | Danh sách chọn | Có | Quản trị viên, Phòng TCCB, Phòng TCKT, Cán bộ nhân sự | Chưa chọn | `Cán bộ nhân sự` | BR7 |
+
+*Ràng buộc giữa các trường:*
+
+| Mã | Các trường liên quan | Ràng buộc | Hệ quả khi vi phạm |
+| :--- | :--- | :--- | :--- |
+| RB1 | Email ↔ Email của mọi tài khoản đã có | Không trùng, so sánh không phân biệt chữ hoa/thường (`Binh.TT@tlu.edu.vn` coi như trùng `binh.tt@tlu.edu.vn`) | Báo "Email đã tồn tại" (BR4) |
+| RB2 | Hồ sơ nhân sự ↔ tài khoản đã có | Quan hệ 1–1: mỗi hồ sơ gắn tối đa một tài khoản, mỗi tài khoản gắn đúng một hồ sơ | Báo lỗi BR6 |
+| RB3 | Tài khoản mới ↔ Hồ sơ nhân sự | Tài khoản được nhận diện bằng mã hồ sơ liên kết (ví dụ tài khoản `CB010`), dùng làm tên đăng nhập (giả định) | – |
+| RB4 | Lưu tài khoản ↔ Gửi email | Tài khoản được lưu trước khi gửi email; gửi email thất bại không hủy tài khoản | Thông báo E3 |
+| RB5 | Mật khẩu tạm thời | Do hệ thống sinh, người dùng không nhập; chỉ gửi qua Email đã nhập | – |
+
+*Đầu ra của chức năng:*
+
+| Tình huống | Đầu ra trên giao diện | Thay đổi dữ liệu trong hệ thống |
+| :--- | :--- | :--- |
+| Dữ liệu hợp lệ, gửi email thành công | Thông báo thêm thành công; tài khoản mới xuất hiện trong danh sách | Thêm 1 tài khoản (Email, hồ sơ liên kết, vai trò, mật khẩu tạm thời); thêm 1 dòng lịch sử thay đổi; hộp thư của Email nhận email chứa mật khẩu tạm thời |
+| Dữ liệu hợp lệ, gửi email thất bại | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." | Tài khoản vẫn được lưu đầy đủ (Email không bị cắt); không có email gửi đi |
+| Bỏ trống trường bắt buộc | "Vui lòng nhập Email" / "Vui lòng chọn hồ sơ nhân sự" / "Vui lòng chọn vai trò"; quay lại bước nhập | Không thay đổi |
+| Email sai định dạng, quá 255 ký tự hoặc trùng | "Email không đúng định dạng" / "Email không được vượt quá 255 ký tự" / "Email đã tồn tại" | Không thay đổi |
+| Hồ sơ không tồn tại hoặc đã có tài khoản | "Hồ sơ nhân sự không tồn tại" / "Hồ sơ nhân sự đã được liên kết với tài khoản khác" | Không thay đổi |
+| Quản trị viên nhấn "Hủy" | Quay lại màn hình danh sách tài khoản | Không thay đổi |
 
 **Ràng buộc dữ liệu (Business Rules)**
 
@@ -223,9 +325,42 @@
 - Với n = 1, biên thường 4n + 1 = 5 và biên mạnh 6n = 6; do BR3 chỉ có cận trên nên biên thường còn 3 giá trị (18, 254, 255), biên mạnh thêm `max+` thành 4 giá trị (18, 254, 255, 256). Phía cận dưới được thay bằng lớp N1 (Email trống) ở TC_UC1.5_02.
 - Các biến còn lại giữ giá trị hợp lệ khi thử biên: Hồ sơ nhân sự tồn tại và chưa có tài khoản (`CB010`, `CB011`, `CB012`), Vai trò `Cán bộ nhân sự`.
 
-**d) Bảng ca kiểm thử**
+**d) Từ ràng buộc đến số ca kiểm thử**
 
-| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
+*Bước 1 – mỗi ràng buộc sinh ra bao nhiêu lần thử (đầu vào → đầu ra):*
+
+| Ràng buộc | Kỹ thuật | Giá trị / lớp phải thử (đầu vào) | Số lần thử | Đầu ra mong đợi | Thuộc ca |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| BR1 Email bắt buộc | EP | V1 `long.dv@tlu.edu.vn`; N1 để trống | 2 | V1: thêm thành công; N1: "Vui lòng nhập Email" | TC_01, TC_02 (Lần 1) |
+| BR2 định dạng Email | EP | V1; N2 thiếu `@` (`long.dvtlu.edu.vn`), thiếu tên miền (`long.dv@`) | 3 | V1: thành công; N2: "Email không đúng định dạng" | TC_01, TC_03 (Lần 1, 2) |
+| BR3 độ dài Email `≤ 255` | BVA mạnh một phía | 18 (nom), 254, 255, 256 ký tự | 4 | 18, 254, 255: tài khoản được lưu, Email lưu đủ độ dài; 256: "Email không được vượt quá 255 ký tự" (N8) | TC_01, TC_05 (Lần 2, 3), TC_03 (Lần 4) |
+| BR4 Email duy nhất | EP | V1 Email mới; N3 `binh.tt@tlu.edu.vn` đã có | 2 | Mới: thành công; trùng: "Email đã tồn tại" | TC_01, TC_03 (Lần 3) |
+| BR5 Hồ sơ bắt buộc, tồn tại | EP | V2 `CB010`; N4 chưa chọn; N5 `CB998` | 3 | V2: thành công; N4: "Vui lòng chọn hồ sơ nhân sự"; N5: "Hồ sơ nhân sự không tồn tại" | TC_01, TC_02 (Lần 2), TC_04 (Lần 1) |
+| BR6 Hồ sơ chưa có tài khoản | EP | V2 `CB010`; N6 `CB004` đã có tài khoản | 2 | V2: thành công; N6: "Hồ sơ nhân sự đã được liên kết với tài khoản khác" | TC_01, TC_04 (Lần 2) |
+| BR7 Vai trò | EP | V3 `Cán bộ nhân sự`; N7 chưa chọn | 2 | V3: thành công; N7: "Vui lòng chọn vai trò" | TC_01, TC_02 (Lần 3) |
+| C1 dữ liệu hợp lệ, C2 gửi email thành công | Bảng quyết định | R1, R2, R3 | 3 | R1: báo lỗi E1; R2: lưu tài khoản, báo không gửi được email (E3); R3: thêm thành công, nhận email | TC_02 → TC_04, TC_05, TC_01 |
+
+*Bước 2 – tính số lần thử sau khi gộp:*
+
+- **Phân vùng tương đương:** 3 lớp hợp lệ (V1–V3) không loại trừ nhau nên ghép vào **1** lần nhập (TC_01). 8 lớp không hợp lệ (N1–N8) mỗi lớp thử **riêng** để biết thông báo lỗi do lớp nào gây ra; riêng N2 (sai định dạng) lấy **2** đại diện (thiếu `@`, thiếu tên miền) vì đây là hai kiểu sai định dạng thường gặp → 8 + 1 = **9** lần. Tổng EP = 1 + 9 = **10** lần thử.
+- **Giá trị biên (biên mạnh, n = 1, chỉ có cận trên):** 4 giá trị (bảng c). nom (18 ký tự) trùng lần hợp lệ của EP (TC_01); max+ (256 ký tự) chính là lớp N8 đã tính ở EP; chỉ thêm **2** lần mới cho max- (254) và max (255) ở TC_05 Lần 2, 3.
+- **Bảng quyết định:** 3 quy tắc R1–R3 (đủ 2² = 4 tổ hợp) → 3 hành động. R3 trùng TC_01, R1 trùng các lần thử không hợp lệ của EP; R2 (dữ liệu hợp lệ nhưng gửi email thất bại) cần **1** lần mới với dữ liệu như TC_01 (TC_05 Lần 1). Hai lần max-, max cũng chạy trong điều kiện R2 nên không cần thêm lần.
+- **Tổng số lần thử khác nhau:** 10 (EP) + 2 (BVA) + 1 (bảng QĐ) = **13** lần thử.
+
+*Bước 3 – gộp lần thử thành ca kiểm thử:* các lần thử có **cùng các bước thực hiện** và **cùng loại đầu ra** được gộp vào một ca, mỗi lần thử là một dòng "Lần" trong cột dữ liệu:
+
+| Ca | Các bước | Loại đầu ra | Số lần thử |
+| :--- | :--- | :--- | :---: |
+| TC_UC1.5_01 | Nhập đủ 3 trường hợp lệ, lưu, kiểm tra hộp thư | Thêm thành công, nhận email mật khẩu tạm thời | 1 |
+| TC_UC1.5_02 | Bỏ trống 1 trường bắt buộc, lưu | Báo trường bị thiếu (E1) | 3 |
+| TC_UC1.5_03 | Thay Email bằng giá trị sai / trùng / quá dài, lưu | Báo lỗi Email (E1) | 4 |
+| TC_UC1.5_04 | Thay Hồ sơ nhân sự bằng hồ sơ không hợp lệ, lưu | Báo lỗi Hồ sơ (E1) | 2 |
+| TC_UC1.5_05 | Tắt dịch vụ thư, nhập dữ liệu hợp lệ, lưu | Tài khoản được lưu, báo không gửi được email (E3) | 3 |
+| **Tổng** | | | **5 ca, 13 lần thử** |
+
+**e) Bảng ca kiểm thử**
+
+| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.5_01** | Thêm mới tài khoản với dữ liệu hợp lệ | EP (V1, V2, V3), BVA (nom), Bảng QĐ (R3) | 1. Nhập Email, chọn Hồ sơ nhân sự, chọn Vai trò.<br>2. Nhấn "Lưu".<br>3. Kiểm tra hộp thư của Email. | Email: `long.dv@tlu.edu.vn`<br>Hồ sơ: `CB010 - Đỗ Văn Long`<br>Vai trò: `Cán bộ nhân sự` | Báo thêm thành công; tài khoản `CB010` xuất hiện trong danh sách, lịch sử được ghi nhận; hộp thư nhận email chứa mật khẩu tạm thời. |
 | **TC_UC1.5_02** | Bỏ trống lần lượt từng trường bắt buộc | EP (N1, N4, N7), Bảng QĐ (R1) | 1. Lần lượt để trống từng trường, hai trường còn lại nhập như TC_UC1.5_01.<br>2. Nhấn "Lưu" sau mỗi lần. | Lần 1: Email *(trống)*<br>Lần 2: Hồ sơ *(chưa chọn)*<br>Lần 3: Vai trò *(chưa chọn)* | Mỗi lần báo lỗi trường bị thiếu (E1), quay lại bước nhập; không tạo tài khoản. |
@@ -272,6 +407,39 @@
                                               E1.3. Use case kết thúc.
   -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+
+**Đặc tả chi tiết chức năng**
+
+- *Mục đích nghiệp vụ:* cho phép Quản trị viên tạm ngừng quyền truy cập của một tài khoản (ví dụ cán bộ nghỉ việc, tài khoản có dấu hiệu bị lộ) mà không xóa tài khoản, và khôi phục lại khi cần; tài khoản "Bị khóa" không đăng nhập được (UC 1.1).
+- *Phạm vi:* mỗi lần đổi trạng thái của **một** tài khoản; chỉ có hai trạng thái "Đang hoạt động" và "Bị khóa". Không thay đổi mật khẩu, vai trò hay hồ sơ liên kết của tài khoản.
+- *Thứ tự xử lý:* (1) hệ thống hiển thị trên mỗi dòng đúng một thao tác theo trạng thái hiện tại (BR1) → (2) khi Quản trị viên nhấn "Khóa", kiểm tra tài khoản có phải tài khoản đang sử dụng không (BR2) → (3) hiển thị hộp thoại xác nhận (BR3) → (4) cập nhật trạng thái, kết thúc phiên nếu khóa, ghi lịch sử. Bị từ chối ở bước (2) thì không hiện hộp thoại.
+
+*Các trường dữ liệu đầu vào (thao tác trên danh sách tài khoản):*
+
+| STT | Trường | Kiểu / cách nhập | Bắt buộc | Miền giá trị, định dạng | Mặc định | Ví dụ hợp lệ | Quy tắc |
+| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| 1 | Tài khoản được chọn | Chọn dòng trên danh sách tài khoản | Có | Tài khoản đã tồn tại trong hệ thống | – | `CB004` | BR1, BR2 |
+| 2 | Trạng thái hiện tại | Hệ thống đọc, người dùng không nhập | – | "Đang hoạt động" hoặc "Bị khóa" | Theo dữ liệu | `Đang hoạt động` | BR1 |
+| 3 | Thao tác | Biểu tượng trên dòng tài khoản | Có | "Khóa" (chỉ với tài khoản "Đang hoạt động"), "Mở khóa" (chỉ với tài khoản "Bị khóa") | Theo trạng thái hiện tại | `Khóa` | BR1 |
+| 4 | Xác nhận | Hộp thoại xác nhận | Có | Đồng ý / Hủy | – | `Đồng ý` | BR3 |
+
+*Ràng buộc giữa các trường:*
+
+| Mã | Các trường liên quan | Ràng buộc | Hệ quả khi vi phạm |
+| :--- | :--- | :--- | :--- |
+| RB1 | Thao tác ↔ Trạng thái hiện tại | Thao tác hiển thị phụ thuộc trạng thái: "Đang hoạt động" chỉ có "Khóa", "Bị khóa" chỉ có "Mở khóa" (BR1) | Không thể chọn thao tác sai (không có biểu tượng) |
+| RB2 | Tài khoản được chọn ↔ Tài khoản đang đăng nhập | Không được khóa chính tài khoản đang sử dụng (BR2); mở khóa không gặp ràng buộc này vì tài khoản đang đăng nhập luôn "Đang hoạt động" | Từ chối, thông báo E1 |
+| RB3 | Trạng thái mới ↔ Phiên đăng nhập | Khi chuyển sang "Bị khóa", phiên đăng nhập của tài khoản bị kết thúc ngay và các lần đăng nhập sau bị từ chối (BR3, UC 1.1) | – |
+| RB4 | Xác nhận ↔ Cập nhật | Chỉ cập nhật sau khi Quản trị viên đồng ý trên hộp thoại; chọn "Hủy" thì trạng thái giữ nguyên (giả định) | Không thay đổi |
+
+*Đầu ra của chức năng:*
+
+| Tình huống | Đầu ra trên giao diện | Thay đổi dữ liệu trong hệ thống |
+| :--- | :--- | :--- |
+| Khóa tài khoản "Đang hoạt động" (không phải tài khoản đang sử dụng), xác nhận | Thông báo cập nhật thành công; dòng hiển thị "Bị khóa" và biểu tượng "Mở khóa" | Trạng thái → "Bị khóa"; phiên đăng nhập của tài khoản bị kết thúc; thêm 1 dòng lịch sử thay đổi |
+| Mở khóa tài khoản "Bị khóa", xác nhận | Thông báo thành công; dòng hiển thị "Đang hoạt động" và biểu tượng "Khóa" | Trạng thái → "Đang hoạt động"; thêm 1 dòng lịch sử thay đổi |
+| Khóa tài khoản đang sử dụng | "Không thể khóa tài khoản đang sử dụng"; không hiện hộp thoại | Không thay đổi |
+| Chọn "Hủy" trên hộp thoại (giả định) | Đóng hộp thoại, giữ nguyên danh sách | Không thay đổi |
 
 **Ràng buộc dữ liệu (Business Rules)**
 
@@ -321,9 +489,40 @@
 
 *Lý do:* BR1–BR3 không có ràng buộc nào dạng bất đẳng thức. Đầu vào của UC chỉ gồm tài khoản được chọn (mã định danh), trạng thái hiện tại (2 giá trị "Đang hoạt động" / "Bị khóa"), thao tác ("Khóa" / "Mở khóa") và cờ "là tài khoản đang sử dụng" (Đúng/Sai). Đây đều là tập không có thứ tự hoặc kiểu Boolean nên không xác định được `min`, `max`, `min+`, `max-`; các giá trị này đã được phủ đủ bởi bảng chuyển trạng thái và bảng quyết định ở mục b).
 
-**d) Bảng ca kiểm thử**
+**d) Từ ràng buộc đến số ca kiểm thử**
 
-| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
+*Bước 1 – mỗi ràng buộc sinh ra bao nhiêu lần thử (đầu vào → đầu ra):*
+
+| Ràng buộc | Kỹ thuật | Giá trị / lớp phải thử (đầu vào) | Số lần thử | Đầu ra mong đợi | Thuộc ca |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| BR1 chuyển hợp lệ | Chuyển trạng thái (T1, T2) | T1: `CB004` "Đang hoạt động" × "Khóa"; T2: `CB005` "Bị khóa" × "Mở khóa" | 2 | T1: "Bị khóa", không đăng nhập được; T2: "Đang hoạt động", đăng nhập được; mỗi lần báo thành công, ghi lịch sử | TC_01, TC_02 |
+| BR1 chuyển không hợp lệ | Chuyển trạng thái (cặp trạng thái × sự kiện không có trong bảng) | S2 × "Khóa" (`CB005`), S1 × "Mở khóa" (`CB004`) | 1 | Dòng `CB004` chỉ có "Khóa", dòng `CB005` chỉ có "Mở khóa"; không thực hiện được chuyển sai | TC_05 |
+| BR2 không khóa tài khoản đang sử dụng | Chuyển trạng thái (T3), Bảng QĐ (R1) | `CB001` (tài khoản đang đăng nhập) × "Khóa" | 1 | Từ chối, "Không thể khóa tài khoản đang sử dụng"; vẫn "Đang hoạt động" | TC_03 |
+| BR1, BR3 chuỗi chuyển và lịch sử | Chuyển trạng thái (chuỗi T1 → T2) | `CB004`: Khóa, xác nhận → Mở khóa, xác nhận | 1 | "Bị khóa" → "Đang hoạt động"; lịch sử có 2 bản ghi; đăng nhập lại được | TC_04 |
+| C1, C2 (BR1, BR2) | Bảng quyết định | R1, R2, R3 | 3 | A1 từ chối; A2 khóa; A3 mở khóa | TC_03, TC_01, TC_02 |
+
+*Bước 2 – tính số lần thử sau khi gộp:*
+
+- **Sơ đồ chuyển trạng thái:** 2 trạng thái (S1, S2) × 2 sự kiện ("Khóa", "Mở khóa") = 4 cặp. 3 chuyển hợp lệ T1, T2, T3 (T3 là S1 × "Khóa" với điều kiện "tài khoản đang sử dụng") → phủ mọi chuyển cần **3** lần (TC_01, TC_02, TC_03). 2 cặp không hợp lệ (S2 × "Khóa", S1 × "Mở khóa") được kiểm tra trong **1** lần quan sát đồng thời hai dòng tài khoản (TC_05), vì giao diện chỉ hiển thị biểu tượng hợp lệ nên không thể bấm cặp sai. Thêm **1** chuỗi chuyển tiêu biểu T1 → T2 trên cùng một tài khoản để kiểm tra lịch sử và trạng thái cuối (TC_04). Tổng = 3 + 1 + 1 = **5** lần thử.
+- **Phân vùng tương đương:** các lớp (trạng thái "Đang hoạt động" / "Bị khóa", thao tác "Khóa" / "Mở khóa", là / không là tài khoản đang sử dụng) chính là trạng thái, sự kiện và điều kiện của bảng chuyển trạng thái, đã được phủ ở trên → **0** lần mới.
+- **Bảng quyết định:** 3 quy tắc R1–R3 (đủ 2² = 4 tổ hợp, tổ hợp C1 = F, C2 = T không xảy ra) → 3 ca TC_03, TC_01, TC_02, trùng 3 lần thử T3, T1, T2 → **0** lần mới.
+- **Giá trị biên:** không áp dụng (mục c) → **0** lần.
+- **Tổng số lần thử khác nhau:** 5 (chuyển trạng thái) + 0 + 0 + 0 = **5** lần thử.
+
+*Bước 3 – gộp lần thử thành ca kiểm thử:* mỗi chuyển trạng thái có **các bước và đầu ra khác nhau** (khóa / mở khóa / từ chối / chuỗi / quan sát), nên mỗi lần thử là một ca riêng:
+
+| Ca | Các bước | Loại đầu ra | Số lần thử |
+| :--- | :--- | :--- | :---: |
+| TC_UC1.7_01 | Nhấn "Khóa" trên tài khoản đang hoạt động, xác nhận, đăng nhập thử | Khóa thành công, không đăng nhập được | 1 |
+| TC_UC1.7_02 | Nhấn "Mở khóa" trên tài khoản bị khóa, xác nhận, đăng nhập thử | Mở khóa thành công, đăng nhập được | 1 |
+| TC_UC1.7_03 | Nhấn "Khóa" trên tài khoản đang sử dụng | Từ chối (E1) | 1 |
+| TC_UC1.7_04 | Khóa rồi mở khóa cùng tài khoản | Trạng thái cuối "Đang hoạt động", 2 bản ghi lịch sử | 1 |
+| TC_UC1.7_05 | Quan sát biểu tượng trên hai dòng | Chỉ hiện thao tác hợp lệ | 1 |
+| **Tổng** | | | **5 ca, 5 lần thử** |
+
+**e) Bảng ca kiểm thử**
+
+| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.7_01** | Khóa tài khoản đang hoạt động | Chuyển trạng thái (T1), Bảng QĐ (R2) | 1. Nhấn "Khóa" trên dòng `CB004`.<br>2. Xác nhận trên hộp thoại.<br>3. Đăng nhập bằng `CB004` trên trình duyệt khác. | Tài khoản: `CB004`<br>Đăng nhập thử: `CB004` / `Canbo@2026` | `CB004` chuyển "Bị khóa", lịch sử được ghi, báo cập nhật thành công; bước 3 báo "Tài khoản của bạn đã bị khóa..." (UC 1.1). |
 | **TC_UC1.7_02** | Mở khóa tài khoản đang bị khóa | Chuyển trạng thái (T2), Bảng QĐ (R3) | 1. Nhấn "Mở khóa" trên dòng `CB005`.<br>2. Xác nhận trên hộp thoại.<br>3. Đăng nhập bằng `CB005` trên trình duyệt khác. | Tài khoản: `CB005`<br>Đăng nhập thử: `CB005` / `Khoa@2026` | `CB005` chuyển "Đang hoạt động", lịch sử được ghi, báo thành công (A1); bước 3 đăng nhập thành công. |
@@ -393,6 +592,47 @@
 |                                           | E5.3. Use case kết thúc.                                                                                                                                                                      |
 +-------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
+
+**Đặc tả chi tiết chức năng**
+
+- *Mục đích nghiệp vụ:* bổ sung một nút mới vào cây cơ cấu tổ chức (Trường → Khoa/Phòng/Ban → Bộ môn/Phòng thí nghiệm) khi có quyết định thành lập đơn vị; đơn vị mới là nơi gắn nhân sự, hợp đồng và chức vụ ở các phân hệ khác.
+- *Phạm vi:* mỗi lần tạo **một** đơn vị; trên giao diện, đơn vị mới luôn trực thuộc đơn vị cha đã chọn ở bước 2 (hàm xử lý phía máy chủ vẫn cho tạo đơn vị cấp gốc khi không gửi đơn vị cha – xem phần kiểm thử hộp trắng).
+- *Thứ tự xử lý:* (1) kiểm tra đơn vị cha khi người dùng nhấn "Thêm mới đơn vị" (bước 3) → (2) kiểm tra từng trường khi nhấn "Lưu" (bước 9: bắt buộc, độ dài, định dạng) → (3) kiểm tra trùng mã → (4) xác nhận và lưu. Gặp lỗi ở bước nào thì dừng ở bước đó.
+
+*Các trường dữ liệu đầu vào (biểu mẫu "Thêm mới đơn vị"):*
+
+| STT | Trường | Kiểu / cách nhập | Bắt buộc | Miền giá trị, định dạng | Mặc định | Ví dụ hợp lệ | Quy tắc |
+| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| 1 | Đơn vị cha | Chọn trên cây tổ chức | Có | Đơn vị đã tồn tại, "Đang hoạt động", không phải đơn vị nút | Đơn vị chọn ở bước 2 | `Trường Đại học Thủy Lợi` | BR5, BR6 |
+| 2 | Tên đơn vị | Chuỗi ký tự | Có | `1 ≤ độ dài ≤ 255` | Trống | `Khoa Kinh tế` | BR1 |
+| 3 | Mã đơn vị | Chuỗi ký tự | Có | `1 ≤ độ dài ≤ 50`; duy nhất trong hệ thống | Trống | `KT` | BR2, BR3 |
+| 4 | Loại đơn vị | Danh sách chọn | Có | Hội đồng, Ban, Khoa, Phòng, Bộ môn, Phòng thí nghiệm, Trung tâm | Chưa chọn | `Khoa` | BR4 |
+| 5 | Ngày thành lập | Ngày `dd/mm/yyyy` | Không | Ngày hợp lệ, `≤ hôm nay` | Trống | `01/09/2000` | BR7 |
+| 6 | Địa chỉ, Địa chỉ văn phòng | Chuỗi ký tự | Không | Tự do | Trống | `175 Tây Sơn, Đống Đa, Hà Nội` | – |
+| 7 | Email | Chuỗi ký tự | Không | Định dạng `tên@tên miền` | Trống | `kt@tlu.edu.vn` | BR8 |
+| 8 | Số điện thoại | Chuỗi ký tự | Không | Chỉ chữ số `0–9` | Trống | `0243852201` | BR9 |
+| 9 | Website | Chuỗi ký tự | Không | Tự do | Trống | `kt.tlu.edu.vn` | – |
+| 10 | Đơn vị nút | Hộp chọn | Không | Có / Không | Không | `Có` | – |
+
+*Ràng buộc giữa các trường:*
+
+| Mã | Các trường liên quan | Ràng buộc | Hệ quả khi vi phạm |
+| :--- | :--- | :--- | :--- |
+| RB1 | Đơn vị cha → toàn bộ biểu mẫu | Đơn vị cha phải hợp lệ (BR5, BR6) thì biểu mẫu mới được mở; các trường còn lại không được kiểm tra nếu đơn vị cha sai | Dừng ở bước 3 (E3, E5) |
+| RB2 | Mã đơn vị ↔ mã của mọi đơn vị đã có | Mã không trùng với bất kỳ đơn vị nào, kể cả đơn vị đã giải thể / sáp nhập | E1, quay lại bước 5 |
+| RB3 | Ngày thành lập ↔ ngày hiện tại | `Ngày thành lập ≤ hôm nay` | Báo lỗi BR7 |
+| RB4 | Đơn vị nút (đơn vị mới) ↔ đơn vị con về sau | Nếu tích "Đơn vị nút" thì về sau không được thêm đơn vị con dưới đơn vị này | E5 ở lần thêm mới sau |
+| RB5 | Trạng thái (đơn vị mới) | Do hệ thống gán, người dùng không nhập: luôn "Đang hoạt động" | – |
+
+*Đầu ra của chức năng:*
+
+| Tình huống | Đầu ra trên giao diện | Thay đổi dữ liệu trong hệ thống |
+| :--- | :--- | :--- |
+| Dữ liệu hợp lệ, người dùng xác nhận | Thông báo thêm thành công; đơn vị mới hiện trên cây, dưới đơn vị cha | Thêm 1 bản ghi đơn vị (trạng thái "Đang hoạt động"); thêm 1 dòng lịch sử thay đổi |
+| Đơn vị cha giải thể / sáp nhập / là đơn vị nút | Thông báo E3 hoặc E5; không mở biểu mẫu | Không thay đổi |
+| Thiếu trường bắt buộc, sai độ dài, sai định dạng | Thông báo theo BR1, BR2, BR4, BR7–BR9; đánh dấu trường lỗi, giữ dữ liệu đã nhập | Không thay đổi |
+| Mã đơn vị trùng | "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | Không thay đổi |
+| Người dùng nhấn "Hủy" | Quay lại sơ đồ cơ cấu tổ chức | Không thay đổi |
 
 **Ràng buộc dữ liệu (Business Rules)**
 
@@ -479,9 +719,41 @@
 - Các giá trị **trong miền** của nhiều biến được ghép vào cùng một lần nhập vì cùng kết quả "thêm thành công"; các giá trị **ngoài miền** (min-, max+) được thử riêng từng biến để thông báo lỗi chỉ ra đúng trường vi phạm.
 - Các biến còn lại giữ giá trị hợp lệ khi thử biên: đơn vị cha `Trường Đại học Thủy Lợi` ("Đang hoạt động", không phải đơn vị nút), Loại `Khoa`, Mã chưa tồn tại, Email và Số điện thoại để trống hoặc đúng định dạng.
 
-**d) Bảng ca kiểm thử**
+**d) Từ ràng buộc đến số ca kiểm thử**
 
-| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
+*Bước 1 – mỗi ràng buộc sinh ra bao nhiêu lần thử (đầu vào → đầu ra):*
+
+| Ràng buộc | Kỹ thuật | Giá trị / lớp phải thử (đầu vào) | Số lần thử | Đầu ra mong đợi | Thuộc ca |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| BR1 độ dài Tên `1..255` | BVA mạnh | 0, 1, 2, 128, 254, 255, 256 | 7 | 1–255: thêm thành công; 0: lỗi để trống; 256: lỗi quá 255 ký tự | TC_01 (Lần 2–6), TC_03 (Lần 1, 4) |
+| BR2 độ dài Mã `1..50` | BVA mạnh | 0, 1, 2, 25, 49, 50, 51 | 7 | 1–50: thành công; 0: lỗi để trống; 51: lỗi quá 50 ký tự | TC_01 (Lần 2–6), TC_03 (Lần 2, 5) |
+| BR7 Ngày thành lập `≤ hôm nay` | BVA mạnh một phía | `01/09/2000`, `24/10/2026`, `25/10/2026`, `26/10/2026` | 4 | ≤ hôm nay: thành công; ngày mai: lỗi BR7 | TC_01 (Lần 1–4), TC_03 (Lần 6) |
+| BR3 Mã duy nhất | EP | V2 mã mới; N3 mã trùng `CNTT` | 2 | Mới: thành công; trùng: thông báo E1 | TC_01, TC_04 |
+| BR4 Loại bắt buộc | EP | V3 `Khoa`; N4 chưa chọn | 2 | Chọn: thành công; chưa chọn: E2 | TC_01, TC_03 (Lần 3) |
+| BR5, BR6 Đơn vị cha | EP | V4 đang hoạt động; N5 giải thể; N6 sáp nhập; N7 đơn vị nút | 4 | V4: mở biểu mẫu; N5, N6: thông báo E3; N7: thông báo E5 | TC_01, TC_05 (Lần 1–3) |
+| BR8, BR9 Email, SĐT tùy chọn | EP | V5 đúng định dạng; V6 để trống; N8 email sai; N9 SĐT có ký tự lạ | 4 | V5, V6: thành công; N8, N9: thông báo lỗi tương ứng | TC_01, TC_02, TC_03 (Lần 7, 8) |
+| "Đơn vị nút" | EP | V7 có tích; V8 không tích | 2 | Lưu đúng thuộc tính | TC_01, TC_02 |
+
+*Bước 2 – tính số lần thử sau khi gộp:*
+
+- **Phân vùng tương đương:** 8 lớp hợp lệ (V1–V8) và 9 lớp không hợp lệ (N1–N9). Các lớp hợp lệ không loại trừ nhau nên ghép được vào **2** lần nhập (V1–V5, V8 ở TC_01 Lần 1; V6, V7 ở TC_02). Mỗi lớp không hợp lệ phải thử **riêng một lần** để biết thông báo lỗi do lớp nào gây ra → **9** lần. Tổng EP = 2 + 9 = **11** lần thử.
+- **Giá trị biên (biên mạnh):** 15 giá trị (bảng c). 10 giá trị trong miền ghép vào 6 lần nhập thành công của TC_01; 5 giá trị ngoài miền (Tên 0, Mã 0, Tên 256, Mã 51, ngày mai) thử riêng. Tên 0 ký tự trùng N1 và Mã 0 ký tự trùng N2 nên chỉ thêm **3** lần mới (Lần 4–6 của TC_03) và **5** lần mới ở TC_01 (Lần 2–6).
+- **Tổng số lần thử khác nhau:** 11 (EP) + 5 + 3 (BVA) = **19** lần thử.
+
+*Bước 3 – gộp lần thử thành ca kiểm thử:* các lần thử có **cùng các bước thực hiện** và **cùng loại đầu ra** được gộp vào một ca, mỗi lần thử là một dòng "Lần" trong cột dữ liệu:
+
+| Ca | Các bước | Loại đầu ra | Số lần thử |
+| :--- | :--- | :--- | :---: |
+| TC_UC1.8_01 | Nhập đủ, lưu, xác nhận | Thêm thành công | 6 |
+| TC_UC1.8_02 | Nhập trường bắt buộc, tích "Đơn vị nút" | Thêm thành công, là đơn vị nút | 1 |
+| TC_UC1.8_03 | Thay 1 trường bằng giá trị sai, lưu | Báo lỗi trường đó | 8 |
+| TC_UC1.8_04 | Nhập mã đã có, lưu | Báo trùng mã (E1) | 1 |
+| TC_UC1.8_05 | Chọn đơn vị cha không hợp lệ | Không mở biểu mẫu (E3, E5) | 3 |
+| **Tổng** | | | **5 ca, 19 lần thử** |
+
+**e) Bảng ca kiểm thử**
+
+| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.8_01** | Tạo mới đơn vị với thông tin hợp lệ (giá trị danh nghĩa và biên hợp lệ) | EP (V1, V2, V3, V4, V5, V8), BVA (nom, min, min+, max-, max) | 1. Vào "Cơ cấu tổ chức", chọn đơn vị cha "Trường Đại học Thủy Lợi".<br>2. Nhấn "Thêm mới đơn vị", nhập thông tin cơ bản và liên hệ theo từng lần; Loại `Khoa` cho mọi lần.<br>3. Nhấn "Lưu" và xác nhận. | Lần 1: Tên `Khoa Kinh tế`, Mã `KT`, Ngày thành lập `01/09/2000`, Email `kt@tlu.edu.vn`, SĐT `0243852201`<br>Lần 2 (nom): Tên 128 ký tự `B`, Mã `TT-DAO-TAO-QUOC-TE-HN-001` (25 ký tự), Ngày thành lập `01/09/2000`<br>Lần 3 (min, X3 max): Tên `Q` (1 ký tự), Mã `Q` (1 ký tự), Ngày thành lập `25/10/2026`<br>Lần 4 (min+, X3 max-): Tên `QT` (2 ký tự), Mã `QT` (2 ký tự), Ngày thành lập `24/10/2026`<br>Lần 5 (max-): Tên 254 ký tự `B`, Mã 49 ký tự `M`<br>Lần 6 (max): Tên 255 ký tự `B`, Mã 50 ký tự `M` | Cả sáu lần báo thêm thành công; đơn vị "Đang hoạt động", hiển thị trên cây dưới "Trường Đại học Thủy Lợi", Tên và Mã được lưu đủ độ dài đã nhập (không bị cắt); lịch sử thay đổi được ghi. |
 | **TC_UC1.8_02** | Tạo đơn vị nút chỉ với trường bắt buộc | EP (V6, V7) | 1. Chọn đơn vị cha "Khoa CNTT" → "Thêm mới đơn vị".<br>2. Nhập Tên, Mã, Loại; để trống thông tin liên hệ; tích "Đơn vị nút".<br>3. Nhấn "Lưu" và xác nhận. | Tên: `Phòng thí nghiệm Phần mềm`<br>Mã: `PTN-PM`<br>Loại: `Phòng thí nghiệm`<br>Đơn vị nút: `Có` | Lưu thành công; đơn vị hiển thị dưới "Khoa CNTT" và được đánh dấu là đơn vị nút. |
@@ -549,6 +821,47 @@
 +-------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 
+**Đặc tả chi tiết chức năng**
+
+- *Mục đích nghiệp vụ:* thực hiện quyết định giải thể một đơn vị: đơn vị ngừng hoạt động vĩnh viễn (trạng thái "Giải thể"), nhân sự của đơn vị bị chấm dứt hợp đồng và chuyển sang chờ xét bố trí lại, đơn vị con được giải thể theo hoặc chuyển sang đơn vị cha khác để cây tổ chức không còn nhánh "mồ côi".
+- *Phạm vi:* mỗi lần giải thể **một** đơn vị; phương án đơn vị con áp dụng chung cho **tất cả** đơn vị con trực thuộc (không chọn riêng từng đơn vị con). Với Tùy chọn A, nhân sự của các đơn vị con bị giải thể được xử lý như nhân sự của đơn vị (giả định). Không xóa bản ghi đơn vị, chỉ đổi trạng thái.
+- *Thứ tự xử lý:* (1) kiểm tra trạng thái đơn vị khi người dùng chọn đơn vị (bước 2, BR1) → (2) hiển thị biểu mẫu và cảnh báo danh sách đơn vị con → (3) khi nhấn "Lưu xác nhận": kiểm tra phương án đơn vị con (BR2) → kiểm tra từng trường bắt buộc, định dạng ngày, độ dài Số quyết định, File, Lý do (BR3–BR6) → kiểm tra chức vụ quản lý (BR7) → (4) thực hiện giải thể. Theo BR8, gặp nhóm lỗi nào thì dừng ở nhóm đó; bước (4) cập nhật đơn vị, đơn vị con, hợp đồng và hồ sơ nhân sự trong cùng một lần lưu (giả định: lỗi giữa chừng thì không thay đổi gì).
+
+*Các trường dữ liệu đầu vào (biểu mẫu "Giải thể đơn vị"):*
+
+| STT | Trường | Kiểu / cách nhập | Bắt buộc | Miền giá trị, định dạng | Mặc định | Ví dụ hợp lệ | Quy tắc |
+| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| 1 | Đơn vị cần giải thể | Chọn trên cây tổ chức | Có | Đơn vị đã tồn tại, trạng thái "Đang hoạt động" | Đơn vị chọn ở bước 2 | `Bộ môn Tin học ứng dụng` | BR1 |
+| 2 | Ngày hiệu lực (ngày giải thể) | Ngày `dd/mm/yyyy` | Có | Ngày tồn tại trên lịch: `1 ≤ ngày ≤ số ngày của tháng` (02/2026: `1 ≤ ngày ≤ 28`) | Trống | `14/02/2026` | BR3 |
+| 3 | Số quyết định | Chuỗi ký tự | Có | Sau khi bỏ khoảng trắng đầu/cuối: `1 ≤ độ dài ≤ 50` | Trống | `1250/QĐ-ĐHTL-TCCB-GT-2026` | BR4 |
+| 4 | Ngày quyết định | Ngày `dd/mm/yyyy` | Có | Như Ngày hiệu lực | Trống | `01/02/2026` | BR3 |
+| 5 | File quyết định | Tải tệp lên | Có | Đã đính kèm một tệp quyết định | Chưa có | `QD_1250_GiaiThe.pdf` | BR5 |
+| 6 | Lý do | Danh sách chọn | Có | Giải thể, Tái cơ cấu, Khác | Chưa chọn | `Giải thể` | BR6 |
+| 7 | Phương án xử lý đơn vị con | Nút chọn một trong hai | Chỉ khi có đơn vị con đang hoạt động | Tùy chọn A: giải thể toàn bộ đơn vị con; Tùy chọn B: điều chuyển đơn vị con sang đơn vị cha mới | Tùy chọn B, chưa chọn đơn vị cha mới (giả định) | `Tùy chọn A` | BR2 |
+| 8 | Đơn vị cha mới | Danh sách chọn | Chỉ khi chọn Tùy chọn B | Đơn vị "Đang hoạt động", không phải đơn vị nút, không phải chính đơn vị hoặc đơn vị trực thuộc của nó; danh sách chỉ liệt kê đơn vị thỏa điều kiện này (giả định) | Trống | `Khoa Kỹ thuật tài nguyên nước` | BR2 |
+
+*Ràng buộc giữa các trường:*
+
+| Mã | Các trường liên quan | Ràng buộc | Hệ quả khi vi phạm |
+| :--- | :--- | :--- | :--- |
+| RB1 | Đơn vị cần giải thể → toàn bộ biểu mẫu | Đơn vị phải "Đang hoạt động" (BR1) thì chức năng mới dùng được; các trường còn lại không được kiểm tra nếu đơn vị đã "Giải thể" / "Sáp nhập" | Dừng ở bước 2 (E1) |
+| RB2 | Đơn vị con ↔ Phương án xử lý | Phương án chỉ hiện và chỉ bắt buộc khi đơn vị có đơn vị con đang hoạt động; đơn vị không có con (P1) bỏ qua bước 6 | – |
+| RB3 | Tùy chọn B ↔ Đơn vị cha mới | Chọn Tùy chọn B thì bắt buộc chọn Đơn vị cha mới; đơn vị cha mới không được nằm trong cây con của đơn vị đang giải thể (tránh chuyển vào nhánh sắp bị giải thể) | Cảnh báo E3, quay lại bước 6 |
+| RB4 | Tùy chọn A ↔ Chức vụ quản lý | Với Tùy chọn A, điều kiện "không còn chức vụ quản lý" áp dụng cho cả các đơn vị con bị giải thể theo (BR7) | Dừng (E4) |
+| RB5 | Ngày quyết định ↔ Ngày hiệu lực | Đặc tả không quy định thứ tự giữa hai ngày; dữ liệu kiểm thử luôn giữ `Ngày quyết định ≤ Ngày hiệu lực` để không phụ thuộc giả định này | – |
+| RB6 | Đơn vị giải thể ↔ nhân sự, hợp đồng | Khi giải thể thành công, mọi nhân sự thuộc đơn vị được cập nhật cùng lúc theo bước 9 (không có lựa chọn giữ lại) | – |
+
+*Đầu ra của chức năng:*
+
+| Tình huống | Đầu ra trên giao diện | Thay đổi dữ liệu trong hệ thống |
+| :--- | :--- | :--- |
+| Dữ liệu hợp lệ, không còn chức vụ quản lý | Thông báo "Giải thể thành công"; đơn vị hiển thị trạng thái "Giải thể" trên cây | Trạng thái đơn vị → "Giải thể"; đơn vị con: Tùy chọn A → "Giải thể", Tùy chọn B → đổi đơn vị cha sang đơn vị cha mới; với nhân sự: hợp đồng đang hiệu lực → "Hết hiệu lực", trạng thái hợp đồng → "Chưa hợp đồng", trạng thái làm việc → "Đang chờ xét", xóa liên kết đơn vị công tác; thêm dòng lịch sử thay đổi lưu Số QĐ, Ngày hiệu lực |
+| Đơn vị đã "Giải thể" / "Sáp nhập" | Chức năng "Giải thể đơn vị" bị vô hiệu hóa, thông báo "Đơn vị này không còn hoạt động" | Không thay đổi |
+| Tùy chọn B nhưng chưa chọn đơn vị cha mới | "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể." | Không thay đổi |
+| Thiếu trường bắt buộc, ngày không hợp lệ, Số QĐ quá 50 ký tự, chưa đính kèm file | Chặn lưu, đánh dấu trường lỗi, thông báo theo BR3–BR6; giữ dữ liệu đã nhập | Không thay đổi |
+| Còn nhân sự giữ chức vụ quản lý | "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể." | Không thay đổi |
+| Người dùng nhấn "Hủy" | Quay lại sơ đồ cơ cấu tổ chức | Không thay đổi |
+
 **Ràng buộc dữ liệu (Business Rules)**
 
 | Mã | Trường dữ liệu | Ràng buộc | Thông báo khi vi phạm |
@@ -604,39 +917,74 @@
 
 | Ký hiệu | Cách xác định từ BR4 | Độ dài | Thuộc miền BR4 | Kết quả mong đợi | Ca kiểm thử |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| min- | `min − 1` | 0 | Không | Lỗi BR4 (để trống) | TC_UC1.10_03 (Lần 1) |
+| min- | `min − 1` | 0 | Không | Lỗi BR4 (để trống) | TC_UC1.10_03 (Lần 2) |
 | min | Cận dưới của BR4: `7` | 1 | Có | Giải thể thành công | TC_UC1.10_01 (Lần 2) |
 | min+ | `min + 1`: `75` | 2 | Có | Giải thể thành công | TC_UC1.10_01 (Lần 3) |
 | nom | `(1 + 50) / 2`, làm tròn xuống: `1250/QĐ-ĐHTL-TCCB-GT-2026` | 25 | Có | Giải thể thành công | TC_UC1.10_01 (Lần 1) |
 | max- | `max − 1`: nom + 24 ký tự `X` | 49 | Có | Giải thể thành công | TC_UC1.10_01 (Lần 4) |
 | max | Cận trên của BR4: nom + 25 ký tự `X` | 50 | Có | Giải thể thành công | TC_UC1.10_01 (Lần 5) |
-| max+ | `max + 1`: nom + 26 ký tự `X` | 51 | Không | Lỗi BR4 (quá 50 ký tự) | TC_UC1.10_03 (Lần 5) |
+| max+ | `max + 1`: nom + 26 ký tự `X` | 51 | Không | Lỗi BR4 (quá 50 ký tự) | TC_UC1.10_03 (Lần 9) |
 
 *Biến X2 – ngày của Ngày hiệu lực, tháng 02/2026 (BR3):*
 
 | Ký hiệu | Cách xác định từ BR3 | Ngày hiệu lực | Thuộc miền BR3 | Kết quả mong đợi | Ca kiểm thử |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| min- | `min − 1` | `00/02/2026` | Không | Lỗi BR3 | TC_UC1.10_03 (Lần 3) |
+| min- | `min − 1` | `00/02/2026` | Không | Lỗi BR3 | TC_UC1.10_03 (Lần 7) |
 | min | Cận dưới của BR3 | `01/02/2026` | Có | Giải thể thành công | TC_UC1.10_01 (Lần 2) |
 | min+ | `min + 1` | `02/02/2026` | Có | Giải thể thành công | TC_UC1.10_01 (Lần 3) |
 | nom | `(1 + 28) / 2`, làm tròn xuống | `14/02/2026` | Có | Giải thể thành công | TC_UC1.10_01 (Lần 1) |
 | max- | `max − 1` | `27/02/2026` | Có | Giải thể thành công | TC_UC1.10_01 (Lần 4) |
 | max | Cận trên của BR3 (số ngày của tháng 02/2026) | `28/02/2026` | Có | Giải thể thành công | TC_UC1.10_01 (Lần 5) |
-| max+ | `max + 1` | `29/02/2026` | Không | Lỗi BR3 | TC_UC1.10_03 (Lần 4) |
+| max+ | `max + 1` | `29/02/2026` | Không | Lỗi BR3 | TC_UC1.10_03 (Lần 8) |
 
 - Biên thường: 4n + 1 = 9 giá trị (ca nom chung là Lần 1; X1 lấy 1, 2, 49, 50; X2 lấy 01, 02, 27, 28). Biên mạnh: 6n = 12 giá trị, thêm min- và max+ của mỗi biến (độ dài 0, 51; ngày `00/02/2026`, `29/02/2026`).
 - Giá trị trong miền của X1 và X2 được ghép cùng một lần (cùng kết quả "giải thể thành công"); giá trị ngoài miền được thử riêng từng biến ở TC_UC1.10_03.
 - Các biến còn lại giữ giá trị hợp lệ của bộ D khi thử biên: Ngày quyết định `01/02/2026`, File `QD_1250_GiaiThe.pdf`, Lý do `Giải thể`, đơn vị không có nhân sự giữ chức vụ quản lý.
 
-**d) Bảng ca kiểm thử**
+**d) Từ ràng buộc đến số ca kiểm thử**
+
+*Bước 1 – mỗi ràng buộc sinh ra bao nhiêu lần thử (đầu vào → đầu ra):*
+
+| Ràng buộc | Kỹ thuật | Giá trị / lớp phải thử (đầu vào) | Số lần thử | Đầu ra mong đợi | Thuộc ca |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| BR1 Đơn vị cần giải thể "Đang hoạt động" | EP, Bảng QĐ (C1) | Hợp lệ: đang hoạt động; không hợp lệ: `Trung tâm Tin học` (Giải thể), `Phòng Quản trị` (Sáp nhập) | 3 | Hợp lệ: mở biểu mẫu; Giải thể / Sáp nhập: chức năng bị vô hiệu hóa, "Đơn vị này không còn hoạt động" (E1) | TC_01, TC_05 (Lần 1, 2) |
+| BR2 Phương án xử lý đơn vị con | EP (P1–P4), Bảng QĐ (C2) | P1 không có con; P2 Tùy chọn A; P3 Tùy chọn B có đơn vị cha mới; P4 Tùy chọn B để trống đơn vị cha mới | 4 | P1: chỉ đơn vị bị giải thể; P2: đơn vị và đơn vị con đều "Giải thể"; P3: đơn vị con chuyển sang đơn vị cha mới; P4: cảnh báo E3 | TC_01 (Lần 1, 2, 3), TC_02 |
+| BR3 Ngày hiệu lực – phần ngày `1..28` (02/2026) | BVA mạnh | `00`, `01`, `02`, `14`, `27`, `28`, `29` /02/2026 | 7 | 01–28: giải thể thành công; 00, 29: "Ngày hiệu lực không hợp lệ" | TC_01 (Lần 1–5), TC_03 (Lần 7, 8) |
+| BR3 Ngày hiệu lực – bắt buộc, ngày tồn tại | EP | Để trống; ngày không tồn tại `31/02/2026` (dữ liệu lỗi của E2) | 2 | Trống: "Ngày hiệu lực không được để trống"; `31/02/2026`: "Ngày hiệu lực không hợp lệ" | TC_03 (Lần 1, 6) |
+| BR3 Ngày quyết định bắt buộc | EP | `01/02/2026`; để trống | 2 | Có nhập: thành công; trống: báo lỗi Ngày quyết định | TC_01, TC_03 (Lần 3) |
+| BR4 độ dài Số quyết định `1..50` | BVA mạnh | 0, 1, 2, 25, 49, 50, 51 ký tự | 7 | 1–50: thành công; 0: "Số quyết định không được để trống"; 51: "Số quyết định không được vượt quá 50 ký tự" | TC_01 (Lần 1–5), TC_03 (Lần 2, 9) |
+| BR5 File quyết định | EP | `QD_1250_GiaiThe.pdf`; không đính kèm | 2 | Có file: thành công; không có: "Vui lòng đính kèm file quyết định" | TC_01, TC_03 (Lần 4) |
+| BR6 Lý do | EP | `Giải thể`; chưa chọn | 2 | Có chọn: thành công; chưa chọn: "Vui lòng chọn lý do giải thể" | TC_01, TC_03 (Lần 5) |
+| BR7 Chức vụ quản lý | EP, Bảng QĐ (C4) | Không ai giữ chức vụ; `Khoa Kinh tế` có "Trưởng khoa" | 2 | Không có: thành công; có: yêu cầu bãi nhiệm trước (E4) | TC_01, TC_04 |
+| BR8 Thứ tự kiểm tra (C1–C4) | Bảng quyết định | R1, R2, R3, R4, R5 | 5 | A1, A2, A3, A4, A5 | TC_05, TC_02, TC_03, TC_04, TC_01 |
+
+*Bước 2 – tính số lần thử sau khi gộp:*
+
+- **Phân vùng tương đương:** các lớp hợp lệ của các trường (đơn vị đang hoạt động, Ngày hiệu lực, Số QĐ, Ngày QĐ, File, Lý do hợp lệ, không có chức vụ quản lý) không loại trừ nhau nên ghép chung một bộ D; riêng 3 lớp hợp lệ của phương án đơn vị con P1, P2, P3 loại trừ nhau (mỗi lần lưu chỉ chọn một phương án) nên cần **3** lần hợp lệ (TC_01 Lần 1, 2, 3). Lớp không hợp lệ: 2 lớp trạng thái đơn vị (Giải thể, Sáp nhập) + P4 + 5 lớp bỏ trống (Ngày hiệu lực, Số QĐ, Ngày QĐ, File, Lý do) + 1 lớp ngày không tồn tại (`31/02/2026`) + 1 lớp có chức vụ quản lý = **10** lớp, mỗi lớp thử **riêng một lần** → 10 lần. Tổng EP = 3 + 10 = **13** lần thử.
+- **Giá trị biên (biên mạnh, n = 2):** 6n = 12 giá trị + 1 giá trị nom chung (bảng c). Giá trị trong miền của X1 và X2 ghép từng cặp (nom, min, min+, max-, max) → 5 lần thành công (TC_01 Lần 1–5); trong đó Lần 1, 2, 3 trùng 3 lần hợp lệ P1, P2, P3 của EP nên chỉ thêm **2** lần mới (Lần 4, 5). Giá trị ngoài miền thử riêng từng biến: X1 min- (0 ký tự) trùng lớp "Số QĐ bỏ trống" của EP; còn lại X1 max+ (51 ký tự), X2 min- (`00/02/2026`), X2 max+ (`29/02/2026`) → thêm **3** lần mới (TC_03 Lần 7, 8, 9).
+- **Bảng quyết định:** 5 quy tắc R1–R5 (đủ 2⁴ = 16 tổ hợp) → 5 ca kiểm thử TC_05, TC_02, TC_03, TC_04, TC_01; mọi quy tắc đã được phủ bởi các lần thử ở trên nên **không** thêm lần mới.
+- **Tổng số lần thử khác nhau:** 13 (EP) + 2 + 3 (BVA) + 0 (bảng QĐ) = **18** lần thử.
+
+*Bước 3 – gộp lần thử thành ca kiểm thử:* các lần thử có **cùng các bước thực hiện** và **cùng loại đầu ra** được gộp vào một ca, mỗi lần thử là một dòng "Lần" trong cột dữ liệu:
+
+| Ca | Các bước | Loại đầu ra | Số lần thử |
+| :--- | :--- | :--- | :---: |
+| TC_UC1.10_01 | Chọn đơn vị, chọn phương án, nhập D (thay Số QĐ, Ngày hiệu lực), lưu | Giải thể thành công, nhân sự và đơn vị con được xử lý | 5 |
+| TC_UC1.10_02 | Chọn Tùy chọn B, để trống đơn vị cha mới, lưu | Cảnh báo chọn đơn vị quản lý mới (E3) | 1 |
+| TC_UC1.10_03 | Thay 1 trường bằng giá trị trống / sai / vượt biên, lưu | Chặn lưu, báo lỗi trường đó (E2) | 9 |
+| TC_UC1.10_04 | Đơn vị có nhân sự giữ chức vụ quản lý, nhập D, lưu | Chặn, yêu cầu bãi nhiệm (E4) | 1 |
+| TC_UC1.10_05 | Chọn đơn vị không còn hoạt động | Chức năng bị vô hiệu hóa (E1) | 2 |
+| **Tổng** | | | **5 ca, 18 lần thử** |
+
+**e) Bảng ca kiểm thử**
 
 *Bộ dữ liệu hợp lệ D (dùng chung):* Ngày hiệu lực `14/02/2026`; Số quyết định `1250/QĐ-ĐHTL-TCCB-GT-2026` (25 ký tự); Ngày quyết định `01/02/2026`; File đính kèm `QD_1250_GiaiThe.pdf`; Lý do `Giải thể`.
 
-| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
+| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.10_01** | Giải thể thành công theo từng phương án xử lý đơn vị con (giá trị danh nghĩa và biên hợp lệ) | Bảng QĐ (R5), EP (P1, P2, P3), BVA (nom, min, min+, max-, max) | Tiền đề: "Bộ môn Tin học ứng dụng" không có đơn vị con, có 2 nhân sự không giữ chức vụ quản lý, HĐ "Còn hiệu lực".<br>1. Chọn đơn vị → "Giải thể đơn vị"; với "Khoa Môi trường" kiểm tra cảnh báo danh sách đơn vị con.<br>2. Nhập D (thay Số QĐ, Ngày hiệu lực theo từng lần), chọn phương án (nếu có), nhấn "Lưu xác nhận"; khôi phục dữ liệu đơn vị và nhân sự về tiền đề trước mỗi lần từ lần 2. | Lần 1 (nom): `Bộ môn Tin học ứng dụng` (không có con), D<br>Lần 2 (min): `Khoa Môi trường`, `Tùy chọn A`; Số QĐ `7` (1 ký tự), Ngày hiệu lực `01/02/2026`<br>Lần 3 (min+): `Khoa Môi trường`, `Tùy chọn B`, đơn vị cha mới `Khoa Kỹ thuật tài nguyên nước`; Số QĐ `75` (2 ký tự), Ngày hiệu lực `02/02/2026`<br>Lần 4 (max-): `Bộ môn Tin học ứng dụng`; Số QĐ `1250/QĐ-ĐHTL-TCCB-GT-2026` + 24 ký tự `X` (49 ký tự), Ngày hiệu lực `27/02/2026`<br>Lần 5 (max): `Bộ môn Tin học ứng dụng`; Số QĐ `1250/QĐ-ĐHTL-TCCB-GT-2026` + 25 ký tự `X` (50 ký tự), Ngày hiệu lực `28/02/2026` | Lần 1, 4, 5: báo "Giải thể thành công"; đơn vị "Giải thể"; 2 nhân sự: HĐ "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", mất liên kết đơn vị; lịch sử lưu đúng Số QĐ (đủ 25/49/50 ký tự) và Ngày hiệu lực đã nhập.<br>Lần 2: biểu mẫu cảnh báo 2 đơn vị con; sau khi lưu, "Khoa Môi trường" và 2 bộ môn con đều "Giải thể".<br>Lần 3: "Khoa Môi trường" chuyển "Giải thể"; 2 bộ môn con vẫn "Đang hoạt động", hiển thị dưới "Khoa Kỹ thuật tài nguyên nước". |
 | **TC_UC1.10_02** | Tùy chọn B nhưng không chọn đơn vị cha mới | Bảng QĐ (R2), EP (P4) | 1. Chọn "Khoa Môi trường" → "Giải thể đơn vị".<br>2. Nhập D, chọn Tùy chọn B, để trống đơn vị cha mới.<br>3. Nhấn "Lưu xác nhận". | Dữ liệu: D<br>Phương án: `Tùy chọn B`<br>Đơn vị cha mới: *(trống)* | Cảnh báo "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể." (E3); đơn vị chưa bị giải thể. |
-| **TC_UC1.10_03** | Thiếu, sai hoặc vượt biên thông tin bắt buộc | Bảng QĐ (R3), BVA (min-, max+) | 1. Mở biểu mẫu giải thể "Bộ môn Tin học ứng dụng", nhập D, mỗi lần chỉ thay một trường như cột Dữ liệu.<br>2. Nhấn "Lưu xác nhận". | Lần 1: lần lượt bỏ trống Ngày hiệu lực, Số QĐ (0 ký tự), Ngày QĐ, File, Lý do<br>Lần 2: Ngày hiệu lực `31/02/2026`<br>Lần 3: Ngày hiệu lực `00/02/2026`<br>Lần 4: Ngày hiệu lực `29/02/2026`<br>Lần 5: Số QĐ `1250/QĐ-ĐHTL-TCCB-GT-2026` + 26 ký tự `X` (51 ký tự) | Mỗi lần: chặn lưu, đánh dấu đúng trường lỗi, yêu cầu nhập lại (E2) — lần 1 báo trường bị trống, lần 2–4 báo "Ngày hiệu lực không hợp lệ", lần 5 báo "Số quyết định không được vượt quá 50 ký tự"; đơn vị vẫn "Đang hoạt động". |
+| **TC_UC1.10_03** | Thiếu, sai hoặc vượt biên thông tin bắt buộc | Bảng QĐ (R3), EP (bỏ trống, ngày không tồn tại), BVA (min-, max+) | 1. Mở biểu mẫu giải thể "Bộ môn Tin học ứng dụng", nhập D, mỗi lần chỉ thay một trường như cột Dữ liệu.<br>2. Nhấn "Lưu xác nhận". | Lần 1: Ngày hiệu lực *(trống)*<br>Lần 2: Số QĐ *(trống, 0 ký tự)*<br>Lần 3: Ngày QĐ *(trống)*<br>Lần 4: File *(không đính kèm)*<br>Lần 5: Lý do *(chưa chọn)*<br>Lần 6: Ngày hiệu lực `31/02/2026`<br>Lần 7: Ngày hiệu lực `00/02/2026`<br>Lần 8: Ngày hiệu lực `29/02/2026`<br>Lần 9: Số QĐ `1250/QĐ-ĐHTL-TCCB-GT-2026` + 26 ký tự `X` (51 ký tự) | Mỗi lần: chặn lưu, đánh dấu đúng trường lỗi, yêu cầu nhập lại (E2) — lần 1–5 báo trường bị trống / chưa đính kèm theo BR3–BR6, lần 6–8 báo "Ngày hiệu lực không hợp lệ", lần 9 báo "Số quyết định không được vượt quá 50 ký tự"; đơn vị vẫn "Đang hoạt động". |
 | **TC_UC1.10_04** | Đơn vị có nhân sự giữ chức vụ quản lý | Bảng QĐ (R4) | Tiền đề: "Khoa Kinh tế" có nhân sự giữ chức vụ "Trưởng khoa".<br>1. Mở biểu mẫu giải thể "Khoa Kinh tế".<br>2. Nhập D, nhấn "Lưu xác nhận". | Đơn vị: `Khoa Kinh tế`<br>Dữ liệu: D | Chặn thao tác, báo "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể." (E4); đơn vị, nhân sự không đổi. |
 | **TC_UC1.10_05** | Giải thể đơn vị không còn hoạt động | Bảng QĐ (R1) | 1. Chọn đơn vị trên cây.<br>2. Quan sát chức năng "Giải thể đơn vị". | Lần 1: `Trung tâm Tin học` (Giải thể)<br>Lần 2: `Phòng Quản trị` (Sáp nhập) | Chức năng bị vô hiệu hóa, báo "Đơn vị này không còn hoạt động" (E1). |
 
@@ -695,6 +1043,46 @@
 +-------------------------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 
+**Đặc tả chi tiết chức năng**
+
+- *Mục đích nghiệp vụ:* thực hiện quyết định sáp nhập một đơn vị vào đơn vị khác: đơn vị bị sáp nhập ngừng hoạt động (trạng thái "Sáp nhập") nhưng **không** làm gián đoạn nhân sự — toàn bộ nhân sự và đơn vị con được chuyển nguyên trạng sang đơn vị nhận sáp nhập, khác với giải thể (UC 1.10) là chấm dứt hợp đồng của nhân sự.
+- *Phạm vi:* mỗi lần sáp nhập **một** đơn vị vào **một** đơn vị nhận; đơn vị con và nhân sự được hệ thống tự chuyển, người dùng không chọn từng đối tượng. Không tạo đơn vị mới và không đổi tên đơn vị nhận.
+- *Thứ tự xử lý:* (1) kiểm tra trạng thái đơn vị khi người dùng chọn đơn vị (bước 2, BR1) → (2) hiển thị biểu mẫu và danh sách đơn vị con → (3) khi nhấn "Lưu xác nhận": kiểm tra từng trường bắt buộc, định dạng ngày, độ dài Số quyết định, File, Lý do, Đơn vị nhận (BR2–BR6) → (4) kiểm tra chức vụ quản lý (BR7) → (5) thực hiện sáp nhập. Theo BR8, gặp nhóm lỗi nào thì dừng ở nhóm đó; bước (5) cập nhật đơn vị, đơn vị con và nhân sự trong cùng một lần lưu (giả định: lỗi giữa chừng thì không thay đổi gì).
+
+*Các trường dữ liệu đầu vào (biểu mẫu "Sáp nhập đơn vị"):*
+
+| STT | Trường | Kiểu / cách nhập | Bắt buộc | Miền giá trị, định dạng | Mặc định | Ví dụ hợp lệ | Quy tắc |
+| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| 1 | Đơn vị cần sáp nhập | Chọn trên cây tổ chức | Có | Đơn vị đã tồn tại, trạng thái "Đang hoạt động" | Đơn vị chọn ở bước 2 | `Phòng Thiết bị` | BR1 |
+| 2 | Ngày hiệu lực | Ngày `dd/mm/yyyy` | Có | Ngày tồn tại trên lịch: `1 ≤ ngày ≤ số ngày của tháng` (02/2026: `1 ≤ ngày ≤ 28`) | Trống | `14/02/2026` | BR2 |
+| 3 | Số quyết định | Chuỗi ký tự | Có | Sau khi bỏ khoảng trắng đầu/cuối: `1 ≤ độ dài ≤ 50` | Trống | `2150/QĐ-ĐHTL-TCCB-SN-2026` | BR3 |
+| 4 | Ngày quyết định | Ngày `dd/mm/yyyy` | Có | Như Ngày hiệu lực | Trống | `01/02/2026` | BR2 |
+| 5 | File quyết định | Tải tệp lên | Có | Đã đính kèm một tệp quyết định | Chưa có | `QD_2150_SapNhap.pdf` | BR4 |
+| 6 | Lý do | Danh sách chọn | Có | Sáp nhập, Tái cơ cấu, Khác | Chưa chọn | `Sáp nhập` | BR5 |
+| 7 | Đơn vị nhận sáp nhập | Danh sách chọn | Có | Đơn vị "Đang hoạt động", không phải đơn vị nút, không phải chính đơn vị cần sáp nhập hoặc đơn vị trực thuộc của nó; danh sách chỉ liệt kê đơn vị thỏa điều kiện này (giả định), hệ thống vẫn kiểm tra lại khi lưu | Trống | `Phòng Hành chính` | BR6 |
+| 8 | Danh sách đơn vị con trực thuộc | Chỉ hiển thị (bước 4, 6), không nhập | – | Các đơn vị con đang hoạt động của đơn vị cần sáp nhập; hệ thống tự gán sang Đơn vị nhận | Theo dữ liệu hiện có | `Bộ môn Kỹ thuật cơ khí`, `Bộ môn Ô tô` | RB3 |
+
+*Ràng buộc giữa các trường:*
+
+| Mã | Các trường liên quan | Ràng buộc | Hệ quả khi vi phạm |
+| :--- | :--- | :--- | :--- |
+| RB1 | Đơn vị cần sáp nhập → toàn bộ biểu mẫu | Đơn vị phải "Đang hoạt động" (BR1) thì chức năng mới dùng được; các trường còn lại không được kiểm tra nếu đơn vị đã "Giải thể" / "Sáp nhập" | Dừng ở bước 2 (E1) |
+| RB2 | Đơn vị nhận ↔ Đơn vị cần sáp nhập | Đơn vị nhận khác đơn vị cần sáp nhập và không nằm trong cây con của nó (tránh vòng lặp trên cây); đang hoạt động, không phải đơn vị nút (vì sẽ nhận đơn vị con) | Báo lỗi BR6, chặn lưu (E2) |
+| RB3 | Đơn vị con ↔ Đơn vị nhận | Mọi đơn vị con trực thuộc tự động chuyển thành đơn vị con của Đơn vị nhận (bước 6); người dùng không chọn đơn vị cha khác | – |
+| RB4 | Nhân sự của đơn vị ↔ Đơn vị nhận | Toàn bộ nhân sự chuyển sang Đơn vị nhận; trạng thái hợp đồng giữ nguyên, trạng thái làm việc giữ "Đang công tác" | – |
+| RB5 | Ngày quyết định ↔ Ngày hiệu lực | Đặc tả không quy định thứ tự giữa hai ngày; dữ liệu kiểm thử luôn giữ `Ngày quyết định ≤ Ngày hiệu lực` để không phụ thuộc giả định này | – |
+| RB6 | Nhân sự giữ chức vụ quản lý ↔ Đơn vị cần sáp nhập | Chỉ kiểm tra sau khi BR2–BR6 đã hợp lệ (BR8); còn chức vụ quản lý thì không được sáp nhập | Dừng (E3) |
+
+*Đầu ra của chức năng:*
+
+| Tình huống | Đầu ra trên giao diện | Thay đổi dữ liệu trong hệ thống |
+| :--- | :--- | :--- |
+| Dữ liệu hợp lệ, không còn chức vụ quản lý | Thông báo "Sáp nhập thành công"; đơn vị hiển thị trạng thái "Sáp nhập", đơn vị con hiện dưới Đơn vị nhận trên cây | Trạng thái đơn vị → "Sáp nhập"; đơn vị cha của các đơn vị con → Đơn vị nhận; đơn vị công tác của nhân sự → Đơn vị nhận (trạng thái hợp đồng, "Đang công tác" giữ nguyên); thêm dòng lịch sử thay đổi lưu Số QĐ, Ngày hiệu lực |
+| Đơn vị đã "Giải thể" / "Sáp nhập" | Chức năng "Sáp nhập đơn vị" bị vô hiệu hóa, thông báo "Đơn vị này không còn hoạt động" | Không thay đổi |
+| Thiếu trường bắt buộc, ngày không hợp lệ, Số QĐ quá 50 ký tự, chưa đính kèm file | Chặn lưu, đánh dấu trường lỗi, thông báo theo BR2–BR6; giữ dữ liệu đã nhập | Không thay đổi |
+| Còn nhân sự giữ chức vụ quản lý | "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện sáp nhập." | Không thay đổi |
+| Người dùng nhấn "Hủy" | Quay lại sơ đồ cơ cấu tổ chức | Không thay đổi |
+
 **Ràng buộc dữ liệu (Business Rules)**
 
 | Mã | Trường dữ liệu | Ràng buộc | Thông báo khi vi phạm |
@@ -749,39 +1137,75 @@
 
 | Ký hiệu | Cách xác định từ BR3 | Độ dài | Thuộc miền BR3 | Kết quả mong đợi | Ca kiểm thử |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| min- | `min − 1` | 0 | Không | Lỗi BR3 (để trống) | TC_UC1.12_04 (Lần 1) |
+| min- | `min − 1` | 0 | Không | Lỗi BR3 (để trống) | TC_UC1.12_04 (Lần 2) |
 | min | Cận dưới của BR3: `8` | 1 | Có | Sáp nhập thành công | TC_UC1.12_01 (Lần 2) |
 | min+ | `min + 1`: `85` | 2 | Có | Sáp nhập thành công | TC_UC1.12_01 (Lần 3) |
 | nom | `(1 + 50) / 2`, làm tròn xuống: `2150/QĐ-ĐHTL-TCCB-SN-2026` | 25 | Có | Sáp nhập thành công | TC_UC1.12_01 (Lần 1) |
 | max- | `max − 1`: nom + 24 ký tự `X` | 49 | Có | Sáp nhập thành công | TC_UC1.12_02 (Lần 1) |
 | max | Cận trên của BR3: nom + 25 ký tự `X` | 50 | Có | Sáp nhập thành công | TC_UC1.12_02 (Lần 2) |
-| max+ | `max + 1`: nom + 26 ký tự `X` | 51 | Không | Lỗi BR3 (quá 50 ký tự) | TC_UC1.12_04 (Lần 6) |
+| max+ | `max + 1`: nom + 26 ký tự `X` | 51 | Không | Lỗi BR3 (quá 50 ký tự) | TC_UC1.12_04 (Lần 10) |
 
 *Biến X2 – ngày của Ngày hiệu lực, tháng 02/2026 (BR2):*
 
 | Ký hiệu | Cách xác định từ BR2 | Ngày hiệu lực | Thuộc miền BR2 | Kết quả mong đợi | Ca kiểm thử |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| min- | `min − 1` | `00/02/2026` | Không | Lỗi BR2 | TC_UC1.12_04 (Lần 4) |
+| min- | `min − 1` | `00/02/2026` | Không | Lỗi BR2 | TC_UC1.12_04 (Lần 8) |
 | min | Cận dưới của BR2 | `01/02/2026` | Có | Sáp nhập thành công | TC_UC1.12_01 (Lần 2) |
 | min+ | `min + 1` | `02/02/2026` | Có | Sáp nhập thành công | TC_UC1.12_01 (Lần 3) |
 | nom | `(1 + 28) / 2`, làm tròn xuống | `14/02/2026` | Có | Sáp nhập thành công | TC_UC1.12_01 (Lần 1) |
 | max- | `max − 1` | `27/02/2026` | Có | Sáp nhập thành công | TC_UC1.12_02 (Lần 1) |
 | max | Cận trên của BR2 (số ngày của tháng 02/2026) | `28/02/2026` | Có | Sáp nhập thành công | TC_UC1.12_02 (Lần 2) |
-| max+ | `max + 1` | `29/02/2026` | Không | Lỗi BR2 | TC_UC1.12_04 (Lần 5) |
+| max+ | `max + 1` | `29/02/2026` | Không | Lỗi BR2 | TC_UC1.12_04 (Lần 9) |
 
 - Biên thường: 4n + 1 = 9 giá trị (ca nom chung là TC_UC1.12_01 Lần 1; X1 lấy 1, 2, 49, 50; X2 lấy 01, 02, 27, 28). Biên mạnh: 6n = 12 giá trị, thêm min- và max+ của mỗi biến (độ dài 0, 51; ngày `00/02/2026`, `29/02/2026`).
 - Giá trị trong miền của X1 và X2 được ghép cùng một lần (cùng kết quả "sáp nhập thành công"); giá trị ngoài miền được thử riêng từng biến ở TC_UC1.12_04.
 - Các biến còn lại giữ giá trị hợp lệ của bộ D khi thử biên: Ngày quyết định `01/02/2026`, File `QD_2150_SapNhap.pdf`, Lý do `Sáp nhập`, Đơn vị nhận đang hoạt động, đơn vị không có nhân sự giữ chức vụ quản lý.
 
-**d) Bảng ca kiểm thử**
+**d) Từ ràng buộc đến số ca kiểm thử**
+
+*Bước 1 – mỗi ràng buộc sinh ra bao nhiêu lần thử (đầu vào → đầu ra):*
+
+| Ràng buộc | Kỹ thuật | Giá trị / lớp phải thử (đầu vào) | Số lần thử | Đầu ra mong đợi | Thuộc ca |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| BR1 Đơn vị cần sáp nhập "Đang hoạt động" | EP, Bảng QĐ (C1) | Hợp lệ: đang hoạt động; không hợp lệ: `Trung tâm Tin học` (Giải thể), `Phòng Quản trị` (Sáp nhập) | 3 | Hợp lệ: mở biểu mẫu; Giải thể / Sáp nhập: chức năng bị vô hiệu hóa, "Đơn vị này không còn hoạt động" (E1) | TC_01, TC_05 (Lần 1, 2) |
+| Có / không có đơn vị con (bước 4, 6) | EP | Không có con `Phòng Thiết bị`; có 2 con `Khoa Cơ khí` | 2 | Không có con: chỉ đơn vị và nhân sự được chuyển; có con: đơn vị con chuyển sang dưới đơn vị nhận | TC_01, TC_02 |
+| BR2 Ngày hiệu lực – phần ngày `1..28` (02/2026) | BVA mạnh | `00`, `01`, `02`, `14`, `27`, `28`, `29` /02/2026 | 7 | 01–28: sáp nhập thành công; 00, 29: "Ngày hiệu lực không hợp lệ" | TC_01 (Lần 1–3), TC_02 (Lần 1, 2), TC_04 (Lần 8, 9) |
+| BR2 Ngày hiệu lực – bắt buộc, ngày tồn tại | EP | Để trống; ngày không tồn tại `30/02/2026` | 2 | Trống: "Ngày hiệu lực không được để trống"; `30/02/2026`: "Ngày hiệu lực không hợp lệ" | TC_04 (Lần 1, 7) |
+| BR2 Ngày quyết định bắt buộc | EP | `01/02/2026`; để trống | 2 | Có nhập: thành công; trống: báo lỗi Ngày quyết định | TC_01, TC_04 (Lần 3) |
+| BR3 độ dài Số quyết định `1..50` | BVA mạnh | 0, 1, 2, 25, 49, 50, 51 ký tự | 7 | 1–50: thành công; 0: "Số quyết định không được để trống"; 51: "Số quyết định không được vượt quá 50 ký tự" | TC_01 (Lần 1–3), TC_02 (Lần 1, 2), TC_04 (Lần 2, 10) |
+| BR4 File quyết định | EP | `QD_2150_SapNhap.pdf`; không đính kèm | 2 | Có file: thành công; không có: "Vui lòng đính kèm file quyết định" | TC_01, TC_04 (Lần 4) |
+| BR5 Lý do | EP | `Sáp nhập`; chưa chọn | 2 | Có chọn: thành công; chưa chọn: "Vui lòng chọn lý do sáp nhập" | TC_01, TC_04 (Lần 5) |
+| BR6 Đơn vị nhận sáp nhập | EP | `Phòng Hành chính` / `Khoa Điện - Điện tử`; để trống | 2 | Có chọn: thành công; trống: "Đơn vị nhận sáp nhập không được để trống" | TC_01, TC_02, TC_04 (Lần 6) |
+| BR7 Chức vụ quản lý | EP, Bảng QĐ (C3) | Không ai giữ chức vụ; `Phòng Đào tạo` có "Trưởng phòng" | 2 | Không có: thành công; có: yêu cầu bãi nhiệm trước (E3) | TC_01, TC_03 |
+| BR8 Thứ tự kiểm tra (C1, C2, C3) | Bảng quyết định | R1, R2, R3, R4 | 4 | A1, A2, A3, A4 | TC_05, TC_04, TC_03, TC_01 + TC_02 |
+
+*Bước 2 – tính số lần thử sau khi gộp:*
+
+- **Phân vùng tương đương:** các lớp hợp lệ (đơn vị đang hoạt động, mọi trường bắt buộc hợp lệ, có đơn vị nhận, không có chức vụ quản lý) không loại trừ nhau nên ghép vào một lần nhập bộ D; riêng "không có đơn vị con" và "có đơn vị con" là hai lớp loại trừ nhau (một đơn vị chỉ thuộc một lớp) nên cần **2** lần hợp lệ (TC_01 Lần 1, TC_02 Lần 1). Lớp không hợp lệ: 2 lớp trạng thái đơn vị (Giải thể, Sáp nhập) + 6 lớp bỏ trống (Ngày hiệu lực, Số QĐ, Ngày QĐ, File, Lý do, Đơn vị nhận) + 1 lớp ngày không tồn tại (`30/02/2026`) + 1 lớp có chức vụ quản lý = **10** lớp, mỗi lớp thử **riêng một lần** để biết lỗi do lớp nào gây ra → 10 lần. Tổng EP = 2 + 10 = **12** lần thử.
+- **Giá trị biên (biên mạnh, n = 2):** 6n = 12 giá trị + 1 giá trị nom chung (bảng c). Giá trị trong miền của X1 và X2 ghép từng cặp (nom, min, min+, max-, max) → 5 lần thành công; trong đó nom (TC_01 Lần 1) và max- (TC_02 Lần 1) trùng 2 lần hợp lệ của EP nên chỉ thêm **3** lần mới (TC_01 Lần 2, 3; TC_02 Lần 2). Giá trị ngoài miền thử riêng từng biến: X1 min- (0 ký tự) trùng lớp "Số QĐ bỏ trống" của EP; còn lại X1 max+ (51 ký tự), X2 min- (`00/02/2026`), X2 max+ (`29/02/2026`) → thêm **3** lần mới (TC_04 Lần 8, 9, 10).
+- **Bảng quyết định:** 4 quy tắc R1–R4 (đủ 2³ = 8 tổ hợp) → 4 ca kiểm thử TC_05, TC_04, TC_03, TC_01/TC_02; mọi quy tắc đã được phủ bởi các lần thử ở trên nên **không** thêm lần mới.
+- **Tổng số lần thử khác nhau:** 12 (EP) + 3 + 3 (BVA) + 0 (bảng QĐ) = **18** lần thử.
+
+*Bước 3 – gộp lần thử thành ca kiểm thử:* các lần thử có **cùng các bước thực hiện** và **cùng loại đầu ra** được gộp vào một ca, mỗi lần thử là một dòng "Lần" trong cột dữ liệu:
+
+| Ca | Các bước | Loại đầu ra | Số lần thử |
+| :--- | :--- | :--- | :---: |
+| TC_UC1.12_01 | Đơn vị không có con, nhập D (thay Số QĐ, Ngày hiệu lực), lưu | Sáp nhập thành công, nhân sự chuyển sang đơn vị nhận | 3 |
+| TC_UC1.12_02 | Đơn vị có 2 đơn vị con, nhập D, lưu | Sáp nhập thành công, đơn vị con chuyển sang đơn vị nhận | 2 |
+| TC_UC1.12_03 | Đơn vị có nhân sự giữ chức vụ quản lý, nhập D, lưu | Chặn, yêu cầu bãi nhiệm (E3) | 1 |
+| TC_UC1.12_04 | Thay 1 trường bằng giá trị trống / sai / vượt biên, lưu | Chặn lưu, báo lỗi trường đó (E2) | 10 |
+| TC_UC1.12_05 | Chọn đơn vị không còn hoạt động | Chức năng bị vô hiệu hóa (E1) | 2 |
+| **Tổng** | | | **5 ca, 18 lần thử** |
+
+**e) Bảng ca kiểm thử**
 
 *Bộ dữ liệu hợp lệ D (dùng chung):* Ngày hiệu lực `14/02/2026`; Số quyết định `2150/QĐ-ĐHTL-TCCB-SN-2026` (25 ký tự); Ngày quyết định `01/02/2026`; File đính kèm `QD_2150_SapNhap.pdf`; Lý do `Sáp nhập`; Đơn vị nhận sáp nhập `Phòng Hành chính`.
 
-| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử | Kết quả mong đợi |
+| Mã Test Case | Tên ca kiểm thử | Kỹ thuật | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
-| **TC_UC1.12_01** | Sáp nhập đơn vị hợp lệ, không có đơn vị con (giá trị danh nghĩa và biên dưới hợp lệ) | Bảng QĐ (R4), BVA (nom, min, min+) | Tiền đề: "Phòng Thiết bị" có 2 nhân sự HĐ "Còn hiệu lực", "Đang công tác", không ai giữ chức vụ quản lý.<br>1. Chọn "Phòng Thiết bị" → "Sáp nhập đơn vị".<br>2. Nhập D (thay Số QĐ, Ngày hiệu lực theo từng lần), nhấn "Lưu xác nhận"; khôi phục dữ liệu về tiền đề trước lần 2 và lần 3. | Đơn vị: `Phòng Thiết bị`<br>Lần 1 (nom): D<br>Lần 2 (min): Số QĐ `8` (1 ký tự), Ngày hiệu lực `01/02/2026`<br>Lần 3 (min+): Số QĐ `85` (2 ký tự), Ngày hiệu lực `02/02/2026` | Cả ba lần báo "Sáp nhập thành công"; đơn vị chuyển "Sáp nhập"; 2 nhân sự chuyển sang "Phòng Hành chính", giữ nguyên trạng thái HĐ và "Đang công tác"; lịch sử được ghi đúng Số QĐ và Ngày hiệu lực đã nhập. |
-| **TC_UC1.12_02** | Sáp nhập đơn vị có đơn vị con (biên trên hợp lệ) | Bảng QĐ (R4), BVA (max-, max) | Tiền đề: "Khoa Cơ khí" có 2 đơn vị con "Bộ môn Kỹ thuật cơ khí", "Bộ môn Ô tô"; không ai giữ chức vụ quản lý.<br>1. Chọn "Khoa Cơ khí" → "Sáp nhập đơn vị", kiểm tra danh sách đơn vị con.<br>2. Nhập D với đơn vị nhận khác (thay Số QĐ, Ngày hiệu lực theo từng lần), nhấn "Lưu xác nhận"; khôi phục dữ liệu về tiền đề trước lần 2. | Đơn vị nhận: `Khoa Điện - Điện tử`<br>Lần 1 (max-): Số QĐ `2150/QĐ-ĐHTL-TCCB-SN-2026` + 24 ký tự `X` (49 ký tự), Ngày hiệu lực `27/02/2026`<br>Lần 2 (max): Số QĐ `2150/QĐ-ĐHTL-TCCB-SN-2026` + 25 ký tự `X` (50 ký tự), Ngày hiệu lực `28/02/2026` | Cả hai lần: biểu mẫu hiển thị 2 đơn vị con; sau khi lưu, "Khoa Cơ khí" chuyển "Sáp nhập", 2 bộ môn nằm dưới "Khoa Điện - Điện tử" trên cây; lịch sử lưu đủ 49/50 ký tự Số QĐ. |
+| **TC_UC1.12_01** | Sáp nhập đơn vị hợp lệ, không có đơn vị con (giá trị danh nghĩa và biên dưới hợp lệ) | Bảng QĐ (R4), EP (lớp hợp lệ, không có đơn vị con), BVA (nom, min, min+) | Tiền đề: "Phòng Thiết bị" có 2 nhân sự HĐ "Còn hiệu lực", "Đang công tác", không ai giữ chức vụ quản lý.<br>1. Chọn "Phòng Thiết bị" → "Sáp nhập đơn vị".<br>2. Nhập D (thay Số QĐ, Ngày hiệu lực theo từng lần), nhấn "Lưu xác nhận"; khôi phục dữ liệu về tiền đề trước lần 2 và lần 3. | Đơn vị: `Phòng Thiết bị`<br>Lần 1 (nom): D<br>Lần 2 (min): Số QĐ `8` (1 ký tự), Ngày hiệu lực `01/02/2026`<br>Lần 3 (min+): Số QĐ `85` (2 ký tự), Ngày hiệu lực `02/02/2026` | Cả ba lần báo "Sáp nhập thành công"; đơn vị chuyển "Sáp nhập"; 2 nhân sự chuyển sang "Phòng Hành chính", giữ nguyên trạng thái HĐ và "Đang công tác"; lịch sử được ghi đúng Số QĐ và Ngày hiệu lực đã nhập. |
+| **TC_UC1.12_02** | Sáp nhập đơn vị có đơn vị con (biên trên hợp lệ) | Bảng QĐ (R4), EP (có đơn vị con), BVA (max-, max) | Tiền đề: "Khoa Cơ khí" có 2 đơn vị con "Bộ môn Kỹ thuật cơ khí", "Bộ môn Ô tô"; không ai giữ chức vụ quản lý.<br>1. Chọn "Khoa Cơ khí" → "Sáp nhập đơn vị", kiểm tra danh sách đơn vị con.<br>2. Nhập D với đơn vị nhận khác (thay Số QĐ, Ngày hiệu lực theo từng lần), nhấn "Lưu xác nhận"; khôi phục dữ liệu về tiền đề trước lần 2. | Đơn vị nhận: `Khoa Điện - Điện tử`<br>Lần 1 (max-): Số QĐ `2150/QĐ-ĐHTL-TCCB-SN-2026` + 24 ký tự `X` (49 ký tự), Ngày hiệu lực `27/02/2026`<br>Lần 2 (max): Số QĐ `2150/QĐ-ĐHTL-TCCB-SN-2026` + 25 ký tự `X` (50 ký tự), Ngày hiệu lực `28/02/2026` | Cả hai lần: biểu mẫu hiển thị 2 đơn vị con; sau khi lưu, "Khoa Cơ khí" chuyển "Sáp nhập", 2 bộ môn nằm dưới "Khoa Điện - Điện tử" trên cây; lịch sử lưu đủ 49/50 ký tự Số QĐ. |
 | **TC_UC1.12_03** | Đơn vị có nhân sự giữ chức vụ quản lý | Bảng QĐ (R3) | Tiền đề: "Phòng Đào tạo" có nhân sự giữ chức vụ "Trưởng phòng".<br>1. Mở biểu mẫu sáp nhập "Phòng Đào tạo".<br>2. Nhập D, nhấn "Lưu xác nhận". | Đơn vị: `Phòng Đào tạo`<br>Dữ liệu: D | Chặn thao tác, báo "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện sáp nhập." (E3); dữ liệu không đổi. |
-| **TC_UC1.12_04** | Thiếu, sai hoặc vượt biên thông tin bắt buộc | Bảng QĐ (R2), EP, BVA (min-, max+) | 1. Mở biểu mẫu sáp nhập "Phòng Thiết bị".<br>2. Nhập D, mỗi lần chỉ thay một trường như cột Dữ liệu.<br>3. Nhấn "Lưu xác nhận". | Lần 1: lần lượt bỏ trống Ngày hiệu lực, Số QĐ (0 ký tự), Ngày QĐ, Lý do, Đơn vị nhận<br>Lần 2: Ngày hiệu lực `30/02/2026`<br>Lần 3: File *(không đính kèm)*<br>Lần 4: Ngày hiệu lực `00/02/2026`<br>Lần 5: Ngày hiệu lực `29/02/2026`<br>Lần 6: Số QĐ `2150/QĐ-ĐHTL-TCCB-SN-2026` + 26 ký tự `X` (51 ký tự) | Mỗi lần: chặn lưu, đánh dấu đúng trường bị thiếu hoặc lỗi (E2) — lần 2, 4, 5 báo "Ngày hiệu lực không hợp lệ", lần 6 báo "Số quyết định không được vượt quá 50 ký tự"; đơn vị vẫn "Đang hoạt động". |
+| **TC_UC1.12_04** | Thiếu, sai hoặc vượt biên thông tin bắt buộc | Bảng QĐ (R2), EP, BVA (min-, max+) | 1. Mở biểu mẫu sáp nhập "Phòng Thiết bị".<br>2. Nhập D, mỗi lần chỉ thay một trường như cột Dữ liệu.<br>3. Nhấn "Lưu xác nhận". | Lần 1: Ngày hiệu lực *(trống)*<br>Lần 2: Số QĐ *(trống, 0 ký tự)*<br>Lần 3: Ngày QĐ *(trống)*<br>Lần 4: File *(không đính kèm)*<br>Lần 5: Lý do *(chưa chọn)*<br>Lần 6: Đơn vị nhận *(trống)*<br>Lần 7: Ngày hiệu lực `30/02/2026`<br>Lần 8: Ngày hiệu lực `00/02/2026`<br>Lần 9: Ngày hiệu lực `29/02/2026`<br>Lần 10: Số QĐ `2150/QĐ-ĐHTL-TCCB-SN-2026` + 26 ký tự `X` (51 ký tự) | Mỗi lần: chặn lưu, đánh dấu đúng trường bị thiếu hoặc lỗi (E2) — lần 1–6 báo trường bị trống / chưa đính kèm theo BR2–BR6, lần 7–9 báo "Ngày hiệu lực không hợp lệ", lần 10 báo "Số quyết định không được vượt quá 50 ký tự"; đơn vị vẫn "Đang hoạt động". |
 | **TC_UC1.12_05** | Sáp nhập đơn vị không còn hoạt động | Bảng QĐ (R1) | 1. Chọn đơn vị trên cây.<br>2. Quan sát chức năng "Sáp nhập đơn vị". | Lần 1: `Trung tâm Tin học` (Giải thể)<br>Lần 2: `Phòng Quản trị` (Sáp nhập) | Chức năng bị vô hiệu hóa, báo "Đơn vị này không còn hoạt động" (E1). |
 

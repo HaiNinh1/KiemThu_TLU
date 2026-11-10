@@ -64,7 +64,33 @@ async function createOrgUnit(data) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm hai phần: tham số `data` (`parentId`, `unitCode`, `unitName`) và **giá trị do CSDL trả về** ở câu 2 (`db.findUnit`) và câu 5 (`db.findUnitByCode`). Kiểm thử đơn vị không dùng CSDL thật nên hai lời gọi này được thay bằng **stub**: test tự quy định stub trả về gì, nhờ đó điều khiển được hàm đi vào nhánh mong muốn. *Đầu ra của đơn vị* là giá trị `return` ở câu 9 hoặc lỗi `throw` ở câu 4, 7; ngoài ra còn kiểm tra **tác dụng phụ** – câu 8 `db.insertUnit` có được gọi hay không (có gọi nghĩa là đã ghi CSDL).
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 1 `if (data.parentId)` | Đ | `data.parentId` có giá trị | (đi tiếp câu 2) | UT_01, 03, 04 |
+| | S | Không có `parentId` | `db.findUnit` **không** được gọi | UT_02, 05 |
+| Câu 3 `!parent` (3a) | Đ | Stub `findUnit` → `undefined` | Câu 4: lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động"; `insertUnit` không được gọi | UT_03 |
+| Câu 3 `parent.status !== "active"` (3b) | Đ | Stub `findUnit` → đơn vị có `status: "dissolved"` | Như câu 4 ở trên | UT_04 |
+| | S | Stub `findUnit` → đơn vị `status: "active"` | (đi tiếp câu 5) | UT_01 |
+| Câu 6 `if (existing)` | Đ | Stub `findUnitByCode` → đơn vị đã có | Câu 7: lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; `insertUnit` không được gọi | UT_05 |
+| | S | Stub `findUnitByCode` → `undefined` | Câu 8, 9: `insertUnit` được gọi với đúng `data`; trả về đơn vị mới | UT_01, 02 |
+
+Năm ca trên trùng với 5 ca hộp trắng WB_UC1.8_01–05 nên bộ test đạt C1, C2, C3 = 100% như đã tính.
+
+**c) Bảng ca kiểm thử**
+
+| Mã ca | Ca hộp trắng | Đầu vào (tham số `data`) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.8_01 | WB_UC1.8_01 (P1) | `parentId` = `u-cntt`, `unitCode` = `BM-HTTT`, `unitName` = `Bộ môn Hệ thống thông tin` | `findUnit` → Khoa CNTT (`active`); `findUnitByCode` → `undefined`; `insertUnit` → đơn vị mới | Trả về đơn vị có `parentId` = `u-cntt`; `insertUnit` được gọi với đúng `data` | Đạt |
+| UT_UC1.8_02 | WB_UC1.8_02 (P2) | Không có `parentId`, `unitCode` = `TT-DBCL` | `findUnitByCode` → `undefined`; `insertUnit` → đơn vị mới | Trả về đơn vị có `unitCode` = `TT-DBCL`; `findUnit` không được gọi | Đạt |
+| UT_UC1.8_03 | WB_UC1.8_03 (P3, 3a Đ) | `parentId` = `id-khong-ton-tai` | `findUnit` → `undefined` | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động"; `insertUnit` không được gọi | Đạt |
+| UT_UC1.8_04 | WB_UC1.8_04 (P3, 3b Đ) | `parentId` = `u-tth` (Trung tâm Tin học) | `findUnit` → đơn vị `status: "dissolved"` | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động"; `insertUnit` không được gọi | Đạt |
+| UT_UC1.8_05 | WB_UC1.8_05 (P4) | Không có `parentId`, `unitCode` = `CNTT` | `findUnitByCode` → Khoa CNTT | Lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; `insertUnit` không được gọi | Đạt |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("createOrgUnit – UC 1.8 Tạo mới đơn vị tổ chức", () => {
@@ -117,15 +143,22 @@ describe("createOrgUnit – UC 1.8 Tạo mới đơn vị tổ chức", () => {
 });
 ```
 
-**c) Ca kiểm thử và kết quả chạy**
+**e) Giải thích mã kiểm thử**
 
-| Mã ca | Ca hộp trắng | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.8_01 | WB_UC1.8_01 (P1) | `parentId` = Khoa CNTT (active), `unitCode` = `BM-HTTT`; `findUnitByCode` → không có | Trả về đơn vị mới thuộc Khoa CNTT; `insertUnit` được gọi với đúng dữ liệu | Đạt |
-| UT_UC1.8_02 | WB_UC1.8_02 (P2) | Không có `parentId`, `unitCode` = `TT-DBCL` | Tạo đơn vị gốc; `findUnit` không được gọi | Đạt |
-| UT_UC1.8_03 | WB_UC1.8_03 (P3, 3a Đ) | `parentId` = `id-khong-ton-tai`; `findUnit` → `undefined` | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động"; không ghi CSDL | Đạt |
-| UT_UC1.8_04 | WB_UC1.8_04 (P3, 3b Đ) | `parentId` = Trung tâm Tin học (`dissolved`) | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động"; không ghi CSDL | Đạt |
-| UT_UC1.8_05 | WB_UC1.8_05 (P4) | `unitCode` = `CNTT`; `findUnitByCode` → Khoa CNTT | Lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; không ghi CSDL | Đạt |
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
+
+- **Arrange** (chuẩn bị) ← cột *Đầu vào* và *Giá trị stub*: khai báo `data`; `givenUnits(...)` quy định `db.findUnit` trả về đơn vị nào; `vi.mocked(db.findUnitByCode).mockResolvedValue(...)` quy định mã đã tồn tại hay chưa; `vi.mocked(db.insertUnit).mockResolvedValue(...)` giả lập bản ghi vừa lưu.
+- **Act** (thực hiện) ← tên đơn vị: gọi `await createOrgUnit(data)`.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: giá trị trả về kiểm tra bằng `expect(...).toBe(...)`; lỗi kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; việc có / không ghi CSDL kiểm tra bằng `toHaveBeenCalledWith(data)` / `not.toHaveBeenCalled()`.
+
+| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.8_01 | `data` có `parentId: KHOA_CNTT.id`; `givenUnits(KHOA_CNTT)` → câu 3 Sai; `findUnitByCode` → `undefined` → câu 6 Sai | `createOrgUnit(data)` | `unit.parentId` là `KHOA_CNTT.id`; `insertUnit` được gọi với `data` (câu 8 đã chạy) |
+| UT_UC1.8_02 | `data` không có `parentId` → câu 1 Sai; `findUnitByCode` → `undefined` | `createOrgUnit(data)` | `unit.unitCode` là `TT-DBCL`; `findUnit` không được gọi (chứng minh đã bỏ qua câu 2) |
+| UT_UC1.8_03 | `givenUnits()` rỗng → `findUnit` trả `undefined` → 3a Đúng | `createOrgUnit({ parentId: "id-khong-ton-tai", … })` | `rejects.toThrow` đúng thông báo câu 4; `insertUnit` không được gọi |
+| UT_UC1.8_04 | `givenUnits(TT_TIN_HOC)` (`dissolved`) → 3a Sai, 3b Đúng | `createOrgUnit({ parentId: TT_TIN_HOC.id, … })` | Như UT_UC1.8_03 |
+| UT_UC1.8_05 | Không có `parentId`; `findUnitByCode` → `KHOA_CNTT` → câu 6 Đúng | `createOrgUnit({ unitCode: "CNTT", … })` | `rejects.toThrow` đúng thông báo câu 7; `insertUnit` không được gọi |
+
 
 ---
 
@@ -153,7 +186,38 @@ async function dissolveOrgUnit(id, body) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm tham số `id`, `body` (`decisionNo`, `effectiveOn`, `newParentId`) và **giá trị do CSDL trả về** ở câu 1 (`db.findUnit`) và câu 8 (`db.findActiveChildren`); hai lời gọi này được thay bằng **stub** để test quyết định đơn vị có tồn tại không, trạng thái gì, có bao nhiêu đơn vị con. *Đầu ra của đơn vị* là giá trị `return` ở câu 13 hoặc lỗi `throw` ở câu 3, 5, 7, 10; ngoài ra kiểm tra **tác dụng phụ** – câu 11 `db.moveChildren` (chuyển đơn vị con) và câu 12 `db.updateStatus` (đổi trạng thái) có được gọi, với tham số nào. Hai lời gọi ghi này cũng là stub (do `vi.mock` tự sinh, mặc định không làm gì) nên test chỉ cần kiểm tra chúng có được gọi hay không.
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 2 `if (!unit)` | Đ | Stub `findUnit` → `undefined` | Câu 3: lỗi "Không tìm thấy đơn vị tổ chức"; `updateStatus` không được gọi | UT_03 |
+| | S | Stub `findUnit` → đơn vị có | (đi tiếp câu 4) | UT_01, 02, 04–07 |
+| Câu 4 `unit.status !== "active"` | Đ | Stub `findUnit` → đơn vị `status: "dissolved"` | Câu 5: lỗi "Đơn vị này không còn hoạt động"; `updateStatus` không được gọi | UT_04 |
+| | S | Stub `findUnit` → đơn vị `status: "active"` | (đi tiếp câu 6) | UT_01, 02, 05, 06, 07 |
+| Câu 6 `!body.decisionNo` (6a) | Đ | `body` không có `decisionNo` | Câu 7: lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định"; `updateStatus` không được gọi | UT_05 |
+| Câu 6 `!body.effectiveOn` (6b) | Đ (6a S) | `body` có `decisionNo`, không có `effectiveOn` | Như câu 7 ở trên | UT_06 |
+| | S (6a S) | `body` có đủ `decisionNo`, `effectiveOn` | (đi tiếp câu 8) | UT_01, 02, 07 |
+| Câu 9 `children.length > 0` (9a) | S | Stub `findActiveChildren` → `[]` | Câu 11–13: `updateStatus(id, "dissolved")` được gọi; trả về "Giải thể đơn vị thành công" | UT_02 |
+| Câu 9 `!body.newParentId` (9b) | Đ (9a Đ) | Stub `findActiveChildren` → 2 bộ môn; `body` không có `newParentId` | Câu 10: lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc"; `moveChildren`, `updateStatus` không được gọi | UT_07 |
+| | S (9a Đ) | Stub `findActiveChildren` → 2 bộ môn; `newParentId` = Khoa TNN | Câu 11–13: `moveChildren(id, newParentId)`, `updateStatus(id, "dissolved")` được gọi; trả về "Giải thể đơn vị thành công" | UT_01 |
+
+Bảy ca trên trùng với 7 ca hộp trắng WB_UC1.10_01–07 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Các ca UT_03–06 dừng trước câu 8 nên không cần stub `findActiveChildren`.
+
+**c) Bảng ca kiểm thử**
+
+| Mã ca | Ca hộp trắng | Đầu vào (tham số `id`, `body`) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.10_01 | WB_UC1.10_01 (P1) | `id` = `u-mt` (Khoa Môi trường); `body` = `{ decisionNo: "QD-01/2026", effectiveOn: "2026-06-01", newParentId: "u-tnn" }` | `findUnit` → Khoa Môi trường (`active`); `findActiveChildren` → `[bm-1, bm-2]` | Trả về `{ message: "Giải thể đơn vị thành công" }`; `moveChildren("u-mt", "u-tnn")`; `updateStatus("u-mt", "dissolved")` | Đạt |
+| UT_UC1.10_02 | WB_UC1.10_02 (P1, 9a S) | `id` = `u-tud` (Bộ môn Tin học ứng dụng); `body` = `{ decisionNo: "QD-02/2026", effectiveOn: "2026-06-01" }` | `findUnit` → Bộ môn Tin học ứng dụng (`active`); `findActiveChildren` → `[]` | Trả về `{ message: "Giải thể đơn vị thành công" }`; `updateStatus("u-tud", "dissolved")` | Đạt |
+| UT_UC1.10_03 | WB_UC1.10_03 (P2) | `id` = `id-khong-ton-tai`; `body` = `QD` (đủ quyết định) | `findUnit` → `undefined` | Lỗi "Không tìm thấy đơn vị tổ chức"; `updateStatus` không được gọi | Đạt |
+| UT_UC1.10_04 | WB_UC1.10_04 (P3) | `id` = `u-tth` (Trung tâm Tin học); `body` = `QD` | `findUnit` → đơn vị `status: "dissolved"` | Lỗi "Đơn vị này không còn hoạt động"; `updateStatus` không được gọi | Đạt |
+| UT_UC1.10_05 | WB_UC1.10_05 (P4, 6a Đ) | `id` = `u-tud`; `body` = `{ effectiveOn: "2026-06-01" }` | `findUnit` → Bộ môn Tin học ứng dụng (`active`) | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định"; `updateStatus` không được gọi | Đạt |
+| UT_UC1.10_06 | WB_UC1.10_06 (P4, 6b Đ) | `id` = `u-tud`; `body` = `{ decisionNo: "QD-02/2026" }` | `findUnit` → Bộ môn Tin học ứng dụng (`active`) | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định"; `updateStatus` không được gọi | Đạt |
+| UT_UC1.10_07 | WB_UC1.10_07 (P5) | `id` = `u-mt`; `body` = `QD` (không có `newParentId`) | `findUnit` → Khoa Môi trường (`active`); `findActiveChildren` → `[bm-1, bm-2]` | Lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc"; `moveChildren`, `updateStatus` không được gọi | Đạt |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("dissolveOrgUnit – UC 1.10 Giải thể đơn vị tổ chức", () => {
@@ -222,17 +286,23 @@ describe("dissolveOrgUnit – UC 1.10 Giải thể đơn vị tổ chức", () =
 });
 ```
 
-**c) Ca kiểm thử và kết quả chạy**
+**e) Giải thích mã kiểm thử**
 
-| Mã ca | Ca hộp trắng | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.10_01 | WB_UC1.10_01 (P1) | Khoa Môi trường (active), 2 bộ môn con; đủ quyết định; `newParentId` = Khoa TNN | "Giải thể đơn vị thành công"; đơn vị con chuyển sang Khoa TNN; trạng thái `dissolved` | Đạt |
-| UT_UC1.10_02 | WB_UC1.10_02 (P1, 9a S) | Bộ môn Tin học ứng dụng, không có đơn vị con; đủ quyết định | "Giải thể đơn vị thành công"; trạng thái `dissolved` | Đạt |
-| UT_UC1.10_03 | WB_UC1.10_03 (P2) | `id` = `id-khong-ton-tai` | Lỗi "Không tìm thấy đơn vị tổ chức"; không ghi CSDL | Đạt |
-| UT_UC1.10_04 | WB_UC1.10_04 (P3) | Trung tâm Tin học (`dissolved`) | Lỗi "Đơn vị này không còn hoạt động"; không ghi CSDL | Đạt |
-| UT_UC1.10_05 | WB_UC1.10_05 (P4, 6a Đ) | Thiếu `decisionNo` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đạt |
-| UT_UC1.10_06 | WB_UC1.10_06 (P4, 6b Đ) | Thiếu `effectiveOn` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đạt |
-| UT_UC1.10_07 | WB_UC1.10_07 (P5) | Khoa Môi trường có 2 bộ môn con; không có `newParentId` | Lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc"; không chuyển đơn vị con | Đạt |
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
+
+- **Arrange** (chuẩn bị) ← cột *Đầu vào* và *Giá trị stub*: hằng `QD` khai báo một lần ở đầu khối `describe` là quyết định đầy đủ (6a Sai, 6b Sai), ca nào cần lật câu 6 thì tự viết `body` thiếu một trường; `givenUnits(...)` quy định `db.findUnit` trả về đơn vị nào (quyết định câu 2, 4); `vi.mocked(db.findActiveChildren).mockResolvedValue(...)` quy định số đơn vị con (quyết định 9a); có hay không `newParentId` trong `body` quyết định 9b.
+- **Act** (thực hiện) ← tên đơn vị: gọi `await dissolveOrgUnit(id, body)`.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: thông báo thành công kiểm tra bằng `expect(res).toEqual({ message: … })`; lỗi kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; việc ghi CSDL ở câu 11, 12 kiểm tra bằng `toHaveBeenCalledWith(...)` / `not.toHaveBeenCalled()`.
+
+| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.10_01 | `givenUnits(KHOA_MT)` → câu 2, 4 Sai; `findActiveChildren` → 2 bộ môn → 9a Đúng; `body` = `{ ...QD, newParentId: KHOA_TNN.id }` → 6 Sai, 9b Sai | `dissolveOrgUnit(KHOA_MT.id, …)` | `res` đúng thông báo câu 13; `moveChildren` gọi với `(KHOA_MT.id, KHOA_TNN.id)` (câu 11); `updateStatus` gọi với `(KHOA_MT.id, "dissolved")` (câu 12) |
+| UT_UC1.10_02 | `givenUnits(BM_TIN_UD)`; `findActiveChildren` → `[]` → 9a Sai | `dissolveOrgUnit(BM_TIN_UD.id, { decisionNo, effectiveOn })` | `res` đúng thông báo câu 13; `updateStatus` gọi với `(BM_TIN_UD.id, "dissolved")` |
+| UT_UC1.10_03 | `givenUnits()` rỗng → `findUnit` trả `undefined` → câu 2 Đúng | `dissolveOrgUnit("id-khong-ton-tai", QD)` | `rejects.toThrow` đúng thông báo câu 3; `updateStatus` không được gọi |
+| UT_UC1.10_04 | `givenUnits(TT_TIN_HOC)` (`dissolved`) → câu 4 Đúng | `dissolveOrgUnit(TT_TIN_HOC.id, QD)` | `rejects.toThrow` đúng thông báo câu 5; `updateStatus` không được gọi |
+| UT_UC1.10_05 | `givenUnits(BM_TIN_UD)`; `body` thiếu `decisionNo` → 6a Đúng | `dissolveOrgUnit(BM_TIN_UD.id, { effectiveOn })` | `rejects.toThrow` đúng thông báo câu 7; `updateStatus` không được gọi |
+| UT_UC1.10_06 | `givenUnits(BM_TIN_UD)`; `body` có `decisionNo`, thiếu `effectiveOn` → 6a Sai, 6b Đúng | `dissolveOrgUnit(BM_TIN_UD.id, { decisionNo })` | Như UT_UC1.10_05 |
+| UT_UC1.10_07 | `givenUnits(KHOA_MT)`; `findActiveChildren` → 2 bộ môn → 9a Đúng; `body` = `QD` (không có `newParentId`) → 9b Đúng | `dissolveOrgUnit(KHOA_MT.id, QD)` | `rejects.toThrow` đúng thông báo câu 10; `moveChildren`, `updateStatus` không được gọi |
 
 ---
 
@@ -259,7 +329,47 @@ async function mergeOrgUnit(id, targetId) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm tham số `id`, `targetId` và **giá trị do CSDL trả về** ở câu 1, 4 (`db.findUnit`, cả hai câu dùng chung một stub nên `givenUnits(...)` phải liệt kê cả đơn vị bị sáp nhập lẫn đơn vị nhận) và câu 7 (`db.findEmployees`, danh sách nhân sự – **quyết định số lần lặp** của câu 8). *Đầu ra của đơn vị* là giá trị `return` ở câu 11 (`{ moved: số nhân sự đã chuyển }`) hoặc lỗi `throw` ở câu 3, 6; ngoài ra kiểm tra **tác dụng phụ**: câu 9 `db.moveEmployee` được gọi bao nhiêu lần, với nhân sự nào, và câu 10 `db.updateStatus(id, "merged")`.
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 2 `!unit` (2a) | Đ | `id` không có trong `givenUnits` → `findUnit(id)` → `undefined` | Câu 3: lỗi "Đơn vị này không còn hoạt động" | UT_02 |
+| Câu 2 `unit.status !== "active"` (2b) | Đ (2a S) | Stub `findUnit(id)` → đơn vị `status: "dissolved"` | Như câu 3 ở trên | UT_03 |
+| | S | Stub `findUnit(id)` → đơn vị `active` | (đi tiếp câu 4) | UT_01, 04, 05, 06 |
+| Câu 5 `!target` (5a) | Đ | `targetId` không có trong `givenUnits` → `findUnit(targetId)` → `undefined` | Câu 6: lỗi "Đơn vị nhận sáp nhập không hợp lệ"; `moveEmployee` không được gọi | UT_04 |
+| Câu 5 `target.id === id` (5b) | Đ (5a S) | `targetId` = `id` | Như câu 6 ở trên | UT_05 |
+| | S | Đơn vị nhận tồn tại, khác `id` | (đi tiếp câu 7) | UT_01, 06 |
+| Câu 8 `for (emp of employees)` | Đ rồi S | Stub `findEmployees` → 2 nhân sự `CB2026011`, `CB2026013` | Câu 9: `moveEmployee` gọi cho từng nhân sự với `targetId`; câu 10, 11: `updateStatus(id, "merged")`, trả về `{ moved: 2 }` | UT_01 |
+| | S ngay lần đầu | Stub `findEmployees` → `[]` | `moveEmployee` không được gọi; trả về `{ moved: 0 }`; `updateStatus(id, "merged")` | UT_06 |
+| Câu 8 – số lần lặp m = 0, 1, 2, 3, 4, 5, 6 | 7 trường hợp vòng lặp (n = 5) | Stub `findEmployees` → `employeesOf(m)` | Trả về `{ moved: m }`; `moveEmployee` được gọi đúng m lần | UT_tcl0 … tcl(n+1) |
+| *Không có trong mã* – đặc tả bước 5: đơn vị nhận phải đang hoạt động | – | `targetId` = Trung tâm Tin học (`dissolved`); `findEmployees` → 2 nhân sự | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | UT_07 |
+| *Không có trong mã* – đặc tả bước 6: đơn vị con chuyển sang đơn vị nhận | – | Khoa Môi trường có 2 đơn vị con (stub `findActiveChildren`); `findEmployees` → `[]` | `moveChildren(id, targetId)` được gọi | UT_08 |
+
+Sáu ca UT_01–06 trùng với 6 ca hộp trắng WB_UC1.12_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính; 7 ca vòng lặp cài đặt bảng mục h của phần hộp trắng. Kiểm thử hộp trắng chỉ thử được những gì **có** trong mã, nên không phát hiện được chỗ mã **thiếu** so với đặc tả; vì vậy thêm 2 ca UT_07, UT_08 lấy đầu ra mong đợi từ đặc tả UC 1.12 (bước 5, bước 6). Hai ca này dự kiến *không đạt* nếu mã thiếu xử lý – và thực tế đã không đạt (xem mục Lỗi phát hiện).
+
+**c) Bảng ca kiểm thử**
+
+| Mã ca | Ca hộp trắng / nguồn | Đầu vào (tham số `id`, `targetId`) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.12_01 | WB_UC1.12_01 (P1) | `id` = `u-ptb` (Phòng Thiết bị), `targetId` = `u-phc` (Phòng Hành chính) | `findUnit` → Phòng Thiết bị, Phòng Hành chính (`active`); `findEmployees` → `[CB2026011, CB2026013]` | Trả về `{ moved: 2 }`; `moveEmployee("CB2026011", "u-phc")`, `moveEmployee("CB2026013", "u-phc")`; `updateStatus("u-ptb", "merged")` | Đạt |
+| UT_UC1.12_02 | WB_UC1.12_02 (P2, 2a Đ) | `id` = `id-khong-ton-tai`, `targetId` = `u-phc` | `findUnit` → chỉ có Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đạt |
+| UT_UC1.12_03 | WB_UC1.12_03 (P2, 2b Đ) | `id` = `u-tth` (Trung tâm Tin học), `targetId` = `u-phc` | `findUnit` → Trung tâm Tin học (`dissolved`), Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đạt |
+| UT_UC1.12_04 | WB_UC1.12_04 (P3, 5a Đ) | `id` = `u-ptb`, `targetId` = `id-khong-ton-tai` | `findUnit` → chỉ có Phòng Thiết bị | Lỗi "Đơn vị nhận sáp nhập không hợp lệ"; `moveEmployee` không được gọi | Đạt |
+| UT_UC1.12_05 | WB_UC1.12_05 (P3, 5b Đ) | `id` = `targetId` = `u-ptb` | `findUnit` → Phòng Thiết bị | Lỗi "Đơn vị nhận sáp nhập không hợp lệ"; `moveEmployee` không được gọi | Đạt |
+| UT_UC1.12_06 | WB_UC1.12_06 (P4) | `id` = `u-pqt` (Phòng Quản trị), `targetId` = `u-phc` | `findUnit` → Phòng Quản trị, Phòng Hành chính; `findEmployees` → `[]` | Trả về `{ moved: 0 }`; `moveEmployee` không được gọi; `updateStatus("u-pqt", "merged")` | Đạt |
+| UT_UC1.12_07 | Đặc tả UC 1.12, bước 5 | `id` = `u-ptb`, `targetId` = `u-tth` (Trung tâm Tin học) | `findUnit` → Phòng Thiết bị, Trung tâm Tin học (`dissolved`); `findEmployees` → 2 nhân sự | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | **Không đạt** – `promise resolved "{ moved: 2 }" instead of rejecting` |
+| UT_UC1.12_08 | Đặc tả UC 1.12, bước 6 | `id` = `u-mt` (Khoa Môi trường), `targetId` = `u-tnn` (Khoa TNN) | `findUnit` → Khoa Môi trường, Khoa TNN; `findActiveChildren` → `[bm-1, bm-2]`; `findEmployees` → `[]` | `moveChildren("u-mt", "u-tnn")` được gọi | **Không đạt** – `expected "moveChildren" to be called with arguments: [ 'u-mt', 'u-tnn' ]` |
+| UT_UC1.12_tcl0 | tcl0 | `id` = `u-ptb`, `targetId` = `u-phc` | `findEmployees` → `employeesOf(0)` (0 nhân sự) | `{ moved: 0 }`; `moveEmployee` gọi 0 lần | Đạt |
+| UT_UC1.12_tcl1 | tcl1 | như trên | `employeesOf(1)` | `{ moved: 1 }`; gọi 1 lần | Đạt |
+| UT_UC1.12_tcl2 | tcl2 | như trên | `employeesOf(2)` | `{ moved: 2 }`; gọi 2 lần | Đạt |
+| UT_UC1.12_tclk | tclk (k = 3) | như trên | `employeesOf(3)` | `{ moved: 3 }`; gọi 3 lần | Đạt |
+| UT_UC1.12_tcl(n-1) | tcl(n−1) | như trên | `employeesOf(4)` | `{ moved: 4 }`; gọi 4 lần | Đạt |
+| UT_UC1.12_tcln | tcln (n = 5) | như trên | `employeesOf(5)` | `{ moved: 5 }`; gọi 5 lần | Đạt |
+| UT_UC1.12_tcl(n+1) | tcl(n+1) | như trên | `employeesOf(6)` | `{ moved: 6 }`; gọi 6 lần | Đạt |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("mergeOrgUnit – UC 1.12 Sáp nhập đơn vị tổ chức", () => {
@@ -345,27 +455,27 @@ describe("mergeOrgUnit – UC 1.12 Sáp nhập đơn vị tổ chức", () => {
 });
 ```
 
-Ca UT_UC1.12_07 và UT_UC1.12_08 được thiết kế theo đặc tả UC 1.12, không có trong bộ ca hộp trắng. Ca kiểm thử vòng lặp dùng `test.each`: một khai báo sinh ra **7 test riêng biệt**, mỗi số lần lặp là một test có tên riêng, chạy và báo kết quả độc lập.
+**e) Giải thích mã kiểm thử**
 
-**c) Ca kiểm thử và kết quả chạy**
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
 
-| Mã ca | Ca hộp trắng / nguồn | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.12_01 | WB_UC1.12_01 (P1) | Phòng Thiết bị (active) có 2 nhân sự `CB2026011`, `CB2026013` → Phòng Hành chính | `{ moved: 2 }`; 2 nhân sự chuyển sang Phòng Hành chính; trạng thái `merged` | Đạt |
-| UT_UC1.12_02 | WB_UC1.12_02 (P2, 2a Đ) | `id` = `id-khong-ton-tai` | Lỗi "Đơn vị này không còn hoạt động" | Đạt |
-| UT_UC1.12_03 | WB_UC1.12_03 (P2, 2b Đ) | Trung tâm Tin học (`dissolved`) | Lỗi "Đơn vị này không còn hoạt động" | Đạt |
-| UT_UC1.12_04 | WB_UC1.12_04 (P3, 5a Đ) | `targetId` = `id-khong-ton-tai` | Lỗi "Đơn vị nhận sáp nhập không hợp lệ"; không chuyển nhân sự | Đạt |
-| UT_UC1.12_05 | WB_UC1.12_05 (P3, 5b Đ) | `targetId` = chính Phòng Thiết bị | Lỗi "Đơn vị nhận sáp nhập không hợp lệ"; không chuyển nhân sự | Đạt |
-| UT_UC1.12_06 | WB_UC1.12_06 (P4) | Phòng Quản trị không có nhân sự | `{ moved: 0 }`; trạng thái `merged` | Đạt |
-| UT_UC1.12_07 | Đặc tả UC 1.12, bước 5 | Đơn vị nhận = Trung tâm Tin học (`dissolved`) | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | **Không đạt** – `promise resolved "{ moved: 2 }" instead of rejecting` |
-| UT_UC1.12_08 | Đặc tả UC 1.12, bước 6 | Khoa Môi trường có 2 đơn vị con → Khoa TNN | `moveChildren(u-mt, u-tnn)` được gọi | **Không đạt** – `expected "moveChildren" to be called with arguments: [ 'u-mt', 'u-tnn' ]` |
-| UT_UC1.12_tcl0 | tcl0 | 0 nhân sự | `{ moved: 0 }`, `moveEmployee` gọi 0 lần | Đạt |
-| UT_UC1.12_tcl1 | tcl1 | 1 nhân sự | `{ moved: 1 }`, gọi 1 lần | Đạt |
-| UT_UC1.12_tcl2 | tcl2 | 2 nhân sự | `{ moved: 2 }`, gọi 2 lần | Đạt |
-| UT_UC1.12_tclk | tclk (k = 3) | 3 nhân sự | `{ moved: 3 }`, gọi 3 lần | Đạt |
-| UT_UC1.12_tcl(n-1) | tcl(n−1) | 4 nhân sự | `{ moved: 4 }`, gọi 4 lần | Đạt |
-| UT_UC1.12_tcln | tcln (n = 5) | 5 nhân sự | `{ moved: 5 }`, gọi 5 lần | Đạt |
-| UT_UC1.12_tcl(n+1) | tcl(n+1) | 6 nhân sự | `{ moved: 6 }`, gọi 6 lần | Đạt |
+- **Arrange** (chuẩn bị) ← cột *Đầu vào* và *Giá trị stub*: `givenUnits(...)` liệt kê các đơn vị "có trong CSDL" – vì câu 1 và câu 4 cùng gọi `db.findUnit`, muốn câu 2 Sai và câu 5 Sai phải đưa **cả** đơn vị bị sáp nhập lẫn đơn vị nhận vào danh sách; bỏ bớt một đơn vị khỏi danh sách là cách tạo 2a Đúng hoặc 5a Đúng. `vi.mocked(db.findEmployees).mockResolvedValue(...)` quy định danh sách nhân sự, tức số lần lặp của câu 8; `employeesOf(n)` tạo nhanh n nhân sự.
+- **Act** (thực hiện) ← tên đơn vị: gọi `await mergeOrgUnit(id, targetId)`.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: giá trị trả về kiểm tra bằng `expect(res).toEqual({ moved: … })`; lỗi kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; số lần chạy thân vòng lặp kiểm tra bằng `toHaveBeenCalledTimes(n)` hoặc `toHaveBeenCalledWith(<mã nhân sự>, targetId)` cho từng nhân sự; câu 10 kiểm tra bằng `updateStatus` `toHaveBeenCalledWith(id, "merged")`. Với 2 ca theo đặc tả, đối số thứ hai của `expect(…, "<thông điệp>")` ghi bước đặc tả bị vi phạm để khi không đạt, báo cáo của Vitest chỉ ra ngay nguyên nhân.
+
+| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.12_01 | `givenUnits(P_THIET_BI, P_HANH_CHINH)` → câu 2, 5 Sai; `findEmployees` → 2 nhân sự → câu 8 lặp 2 lần | `mergeOrgUnit(P_THIET_BI.id, P_HANH_CHINH.id)` | `res` là `{ moved: 2 }`; `moveEmployee` gọi với từng mã nhân sự và `P_HANH_CHINH.id` (câu 9); `updateStatus` gọi với `(P_THIET_BI.id, "merged")` (câu 10) |
+| UT_UC1.12_02 | `givenUnits(P_HANH_CHINH)` – không có đơn vị `id` → 2a Đúng | `mergeOrgUnit("id-khong-ton-tai", P_HANH_CHINH.id)` | `rejects.toThrow` đúng thông báo câu 3 |
+| UT_UC1.12_03 | `givenUnits(TT_TIN_HOC, P_HANH_CHINH)` (`dissolved`) → 2a Sai, 2b Đúng | `mergeOrgUnit(TT_TIN_HOC.id, P_HANH_CHINH.id)` | Như UT_UC1.12_02 |
+| UT_UC1.12_04 | `givenUnits(P_THIET_BI)` – không có đơn vị nhận → 5a Đúng | `mergeOrgUnit(P_THIET_BI.id, "id-khong-ton-tai")` | `rejects.toThrow` đúng thông báo câu 6; `moveEmployee` không được gọi |
+| UT_UC1.12_05 | `givenUnits(P_THIET_BI)`; `targetId` = `id` → 5a Sai, 5b Đúng | `mergeOrgUnit(P_THIET_BI.id, P_THIET_BI.id)` | Như UT_UC1.12_04 |
+| UT_UC1.12_06 | `givenUnits(P_QUAN_TRI, P_HANH_CHINH)`; `findEmployees` → `[]` → câu 8 Sai ngay | `mergeOrgUnit(P_QUAN_TRI.id, P_HANH_CHINH.id)` | `res` là `{ moved: 0 }`; `moveEmployee` không được gọi; `updateStatus` gọi với `(P_QUAN_TRI.id, "merged")` |
+| UT_UC1.12_07 | `givenUnits(P_THIET_BI, TT_TIN_HOC)` – đơn vị nhận đã giải thể; `findEmployees` → `employeesOf(2)` để nếu mã cho sáp nhập thì kết quả `{ moved: 2 }` hiện rõ trong báo cáo | `mergeOrgUnit(P_THIET_BI.id, TT_TIN_HOC.id)` | `rejects.toThrow("Đơn vị nhận sáp nhập không hợp lệ")` theo đặc tả bước 5 |
+| UT_UC1.12_08 | `givenUnits(KHOA_MT, KHOA_TNN)`; `findActiveChildren` → 2 bộ môn; `findEmployees` → `[]` (chỉ xét đơn vị con) | `mergeOrgUnit(KHOA_MT.id, KHOA_TNN.id)` | `moveChildren` gọi với `(KHOA_MT.id, KHOA_TNN.id)` theo đặc tả bước 6 |
+| UT_UC1.12_tcl… (7 test) | `givenUnits(P_THIET_BI, P_HANH_CHINH)`; `findEmployees` → `employeesOf(n)` → câu 8 lặp đúng n lần | `mergeOrgUnit(P_THIET_BI.id, P_HANH_CHINH.id)` | `res` là `{ moved: n }`; `moveEmployee` `toHaveBeenCalledTimes(n)` |
+
+*Cách `test.each` sinh 7 test vòng lặp:* bảng 7 trường hợp ở mục h phần hộp trắng được chép thành mảng 7 phần tử `[tên trường hợp, n]`. `test.each(mảng)(tên, hàm)` chạy hàm test một lần cho **mỗi phần tử**, truyền phần tử đó làm tham số `(_, n)` (`_` là tên trường hợp, chỉ dùng để đặt tên nên bỏ qua). Trong tên test, `%s` được thay bằng phần tử thứ nhất và `%i` bằng số nguyên n, nên phần tử `["tcl0", 0]` sinh test `UT_UC1.12_tcl0 Test_MergeOrgUnit_VongLap_0_NhanSu`, phần tử `["tcl(n+1)", 6]` sinh test `UT_UC1.12_tcl(n+1) Test_MergeOrgUnit_VongLap_6_NhanSu`… Kết quả là **7 test riêng biệt**, có tên riêng, chạy và báo kết quả độc lập (một trường hợp không đạt không làm dừng các trường hợp khác), trong khi phần thân test chỉ viết một lần.
 
 ---
 

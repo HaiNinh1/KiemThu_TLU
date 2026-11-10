@@ -79,7 +79,43 @@ async function searchEmployees(keyword, orgUnitId) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm hai phần: tham số `keyword`, `orgUnitId` và **giá trị do CSDL trả về** ở câu 3 (`db.findEmployees(orgUnitId)` – danh sách hồ sơ của đơn vị). Danh sách này quyết định cả **số lần lặp** của câu 5 lẫn dữ liệu được so khớp ở câu 6, nên được thay bằng **stub**: test tự quy định mỗi đơn vị có những hồ sơ nào (`u-cntt` → A, B; `u-kt` → C; `u-mt` → rỗng). *Đầu ra của đơn vị* là giá trị `return` ở câu 8 (`{ total, items }`) hoặc lỗi `throw` ở câu 2. Hàm chỉ đọc CSDL, nên **tác dụng phụ** duy nhất cần kiểm tra là: khi từ khóa rỗng thì câu 3 `db.findEmployees` **không** được gọi.
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 1 `if (!keyword)` | Đ | `keyword = ""` | Câu 2: lỗi "Vui lòng nhập từ khóa tìm kiếm"; `findEmployees` không được gọi | UT_02 |
+| | S | `keyword` khác rỗng | (đi tiếp câu 3) | UT_01, 03, 04, 05 |
+| Câu 5 `for` | S ngay lần đầu (0 lần lặp) | Stub `findEmployees` → `[]` (`u-mt`) | Câu 8: `{ total: 0, items: [] }` | UT_03 |
+| | Đ (vào thân vòng lặp) | Stub `findEmployees` → `[C]` (`u-kt`) | (đi tiếp câu 6) | UT_01, 04, 05 |
+| Câu 6 `emp.fullName.includes(keyword)` (6a) | Đ | `keyword = "Nguyễn"`, họ tên C chứa "Nguyễn" | Câu 7, 8: `{ total: 1, items: [C] }` | UT_01 |
+| | S | Từ khóa không nằm trong họ tên C | (xét tiếp 6b) | UT_04, 05 |
+| Câu 6 `emp.staffCode === keyword` (6b) | Đ | `keyword = "CB2026003"` (mã của C) | Câu 7, 8: `{ total: 1, items: [C] }` | UT_05 |
+| | S | `keyword = "Trần"` | Câu 7 không chạy; câu 8: `{ total: 0, items: [] }` | UT_04 |
+| Vòng lặp câu 5 – số lần lặp | 0, 1, 2, 3, 4, 5, 6 lần | Stub `findEmployees` → `nguyenEmployees(n)` (n hồ sơ họ Nguyễn), `keyword = "Nguyễn"` | `total = n` | UT_tcl0 … tcl(n+1) |
+
+Năm ca UT_01–05 trùng với 5 ca hộp trắng WB_UC1.29_01–05 nên bộ test đạt C1, C2, C3 = 100% như đã tính; 7 ca `tcl` ứng với 7 trường hợp kiểm thử vòng lặp ở mục h phần hộp trắng. Ngoài ra thêm ca UT_06 thiết kế theo đặc tả UC 1.29 (BR1 – tìm kiếm không phân biệt hoa thường), không xuất phát từ mã nguồn.
+
+**c) Bảng ca kiểm thử**
+
+| Mã ca | Ca hộp trắng / nguồn | Đầu vào (tham số) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.29_01 | WB_UC1.29_01 (P1, 6a Đ) | `keyword = "Nguyễn"`, `orgUnitId = "u-kt"` | `findEmployees("u-kt")` → `[C]` | `{ total: 1, items: [C] }` | Đạt |
+| UT_UC1.29_02 | WB_UC1.29_02 (P2) | `keyword = ""`, `orgUnitId = "u-cntt"` | `findEmployees` → `[A, B]` (không được dùng tới) | Lỗi "Vui lòng nhập từ khóa tìm kiếm"; `findEmployees` không được gọi | Đạt |
+| UT_UC1.29_03 | WB_UC1.29_03 (P3) | `keyword = "Nguyễn"`, `orgUnitId = "u-mt"` | `findEmployees("u-mt")` → `[]` | `{ total: 0, items: [] }` | Đạt |
+| UT_UC1.29_04 | WB_UC1.29_04 (P4) | `keyword = "Trần"`, `orgUnitId = "u-kt"` | `findEmployees("u-kt")` → `[C]` | `{ total: 0, items: [] }` | Đạt |
+| UT_UC1.29_05 | WB_UC1.29_05 (P1, 6b Đ) | `keyword = "CB2026003"`, `orgUnitId = "u-kt"` | `findEmployees("u-kt")` → `[C]` | `{ total: 1, items: [C] }` (khớp mã cán bộ) | Đạt |
+| UT_UC1.29_06 | Đặc tả UC 1.29, BR1 | `keyword = "nguyễn"` (chữ thường), `orgUnitId = "u-kt"` | `findEmployees("u-kt")` → `[C]` | `{ total: 1, items: [C] }` (không phân biệt hoa thường) | **Không đạt** – `expected { total: +0, items: [] } to deeply equal { total: 1, items: [ { …(3) } ] }` |
+| UT_UC1.29_tcl0 | tcl0 | `keyword = "Nguyễn"`, `orgUnitId = "u-bm"` | `findEmployees` → `nguyenEmployees(0)` | `total = 0` | Đạt |
+| UT_UC1.29_tcl1 | tcl1 | như trên | `findEmployees` → `nguyenEmployees(1)` | `total = 1` | Đạt |
+| UT_UC1.29_tcl2 | tcl2 | như trên | `findEmployees` → `nguyenEmployees(2)` | `total = 2` | Đạt |
+| UT_UC1.29_tclk | tclk (k = 3) | như trên | `findEmployees` → `nguyenEmployees(3)` | `total = 3` | Đạt |
+| UT_UC1.29_tcl(n-1) | tcl(n−1) | như trên | `findEmployees` → `nguyenEmployees(4)` | `total = 4` | Đạt |
+| UT_UC1.29_tcln | tcln (n = 5) | như trên | `findEmployees` → `nguyenEmployees(5)` | `total = 5` | Đạt |
+| UT_UC1.29_tcl(n+1) | tcl(n+1) | như trên | `findEmployees` → `nguyenEmployees(6)` | `total = 6` | Đạt |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
@@ -135,23 +171,23 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
 
 Ca UT_UC1.29_06 được thiết kế theo đặc tả UC 1.29 (BR1), không có trong bộ ca hộp trắng. Ca kiểm thử vòng lặp dùng `test.each`: một khai báo sinh ra **7 test riêng biệt**, mỗi số lần lặp là một test có tên riêng, chạy và báo kết quả độc lập.
 
-**c) Ca kiểm thử và kết quả chạy**
+**e) Giải thích mã kiểm thử**
 
-| Mã ca | Ca hộp trắng / nguồn | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.29_01 | WB_UC1.29_01 (P1, 6a Đ) | `"Nguyễn"`, Khoa Kinh tế (có C) | `{ total: 1, items: [C] }` | Đạt |
-| UT_UC1.29_02 | WB_UC1.29_02 (P2) | Từ khóa rỗng, Khoa CNTT | Lỗi "Vui lòng nhập từ khóa tìm kiếm"; `findEmployees` không được gọi | Đạt |
-| UT_UC1.29_03 | WB_UC1.29_03 (P3) | `"Nguyễn"`, Khoa Môi trường (không có hồ sơ) | `{ total: 0, items: [] }` | Đạt |
-| UT_UC1.29_04 | WB_UC1.29_04 (P4) | `"Trần"`, Khoa Kinh tế | `{ total: 0, items: [] }` | Đạt |
-| UT_UC1.29_05 | WB_UC1.29_05 (P1, 6b Đ) | `"CB2026003"`, Khoa Kinh tế | `{ total: 1, items: [C] }` (khớp mã cán bộ) | Đạt |
-| UT_UC1.29_06 | Đặc tả UC 1.29, BR1 | `"nguyễn"` (chữ thường), Khoa Kinh tế | `{ total: 1, items: [C] }` (không phân biệt hoa thường) | **Không đạt** – `expected { total: +0, items: [] } to deeply equal { total: 1, items: [ { …(3) } ] }` |
-| UT_UC1.29_tcl0 | tcl0 | 0 hồ sơ | `total = 0` | Đạt |
-| UT_UC1.29_tcl1 | tcl1 | 1 hồ sơ | `total = 1` | Đạt |
-| UT_UC1.29_tcl2 | tcl2 | 2 hồ sơ | `total = 2` | Đạt |
-| UT_UC1.29_tclk | tclk (k = 3) | 3 hồ sơ | `total = 3` | Đạt |
-| UT_UC1.29_tcl(n-1) | tcl(n−1) | 4 hồ sơ | `total = 4` | Đạt |
-| UT_UC1.29_tcln | tcln (n = 5) | 5 hồ sơ | `total = 5` | Đạt |
-| UT_UC1.29_tcl(n+1) | tcl(n+1) | 6 hồ sơ | `total = 6` | Đạt |
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
+
+- **Arrange** (chuẩn bị) ← cột *Giá trị stub*: `givenUnitEmployees()` quy định `db.findEmployees` trả về danh sách hồ sơ theo mã đơn vị (`u-kt` → `[C]`, `u-mt` → `[]`, `u-cntt` → `[A, B]`); với ca vòng lặp, `vi.mocked(db.findEmployees).mockResolvedValue(nguyenEmployees(n))` tạo đúng `n` hồ sơ để vòng lặp câu 5 chạy `n` lần.
+- **Act** (thực hiện) ← cột *Đầu vào (tham số)*: gọi `await searchEmployees(keyword, orgUnitId)` với đúng từ khóa và mã đơn vị của ca.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: kết quả trả về ở câu 8 kiểm tra bằng `toEqual({ total, items })` (hoặc `res.total` bằng `toBe(n)` ở ca vòng lặp); lỗi ở câu 2 kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; việc câu 3 không chạy kiểm tra bằng `expect(db.findEmployees).not.toHaveBeenCalled()`.
+
+| Test | Arrange (lấy từ giá trị stub) | Act (lấy từ đầu vào) | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.29_01 | `givenUnitEmployees()` → `u-kt` có `[C]` → câu 5 Đ; tên C chứa "Nguyễn" → 6a Đ | `searchEmployees("Nguyễn", "u-kt")` | `toEqual({ total: 1, items: [C] })` |
+| UT_UC1.29_02 | `givenUnitEmployees()` (không cần tới vì dừng ở câu 2) | `searchEmployees("", "u-cntt")` → câu 1 Đ | `rejects.toThrow` đúng thông báo câu 2; `findEmployees` không được gọi (chứng minh đã dừng trước câu 3) |
+| UT_UC1.29_03 | `givenUnitEmployees()` → `u-mt` rỗng → câu 5 S ngay lần đầu | `searchEmployees("Nguyễn", "u-mt")` | `toEqual({ total: 0, items: [] })` |
+| UT_UC1.29_04 | `givenUnitEmployees()` → `[C]`; "Trần" không khớp tên, không khớp mã → 6a S, 6b S | `searchEmployees("Trần", "u-kt")` | `toEqual({ total: 0, items: [] })` (câu 7 không chạy) |
+| UT_UC1.29_05 | `givenUnitEmployees()` → `[C]`; "CB2026003" không nằm trong tên → 6a S, bằng mã C → 6b Đ | `searchEmployees("CB2026003", "u-kt")` | `toEqual({ total: 1, items: [C] })` |
+| UT_UC1.29_06 | `givenUnitEmployees()` → `[C]` | `searchEmployees("nguyễn", "u-kt")` | `toEqual({ total: 1, items: [C] })` theo BR1; thông điệp `"đặc tả BR1: …"` giải thích khi test không đạt |
+| UT_UC1.29_tcl… | `findEmployees` → `nguyenEmployees(n)` với n = 0…6 (lấy từ cột thứ hai của mảng `test.each`) | `searchEmployees("Nguyễn", "u-bm")` | `res.total` bằng `n` |
 
 ---
 
@@ -179,7 +215,40 @@ async function createEmployee(data) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm hai phần: tham số `data` (dữ liệu gốc `HS_GOC` cộng với `nationalId`, `orgUnitId`) và **giá trị do CSDL trả về** ở bốn lời gọi: câu 3 `db.findByNationalId` (CCCD đã có chưa), câu 7 `db.findOrgUnit` (đơn vị có tồn tại không), câu 10 `db.nextStaffCode` (mã cán bộ tiếp theo) và câu 11 `db.insertEmployee` (bản ghi vừa lưu). Cả bốn được thay bằng **stub** qua hàm `givenEmployeeData({ cccdDaCo, maTiepTheo })`: `cccdDaCo` là danh sách CCCD đã có, chỉ `u-cntt` là đơn vị tồn tại, `maTiepTheo` là mã cán bộ sẽ sinh. *Đầu ra của đơn vị* là hồ sơ `return` ở câu 12 hoặc lỗi `throw` ở câu 2, 5, 9; ngoài ra còn kiểm tra **tác dụng phụ** – câu 11 `db.insertEmployee` có được gọi hay không (có gọi nghĩa là đã ghi CSDL) và câu 7 `db.findOrgUnit` có bị bỏ qua khi không chọn đơn vị.
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 1 `!data.nationalId` (1a) | Đ | `data` không có `nationalId` | Câu 2: lỗi "Số CCCD/CMND không hợp lệ"; `insertEmployee` không được gọi | UT_02 |
+| | S | Có `nationalId` | (xét tiếp 1b) | UT_01, 03, 04, 05, 06 |
+| Câu 1 `data.nationalId.length !== 12` (1b) | Đ | `nationalId` 11 chữ số | Như câu 2 ở trên | UT_03 |
+| | S | `nationalId` đủ 12 ký tự | (đi tiếp câu 3) | UT_01, 04, 05, 06 |
+| Câu 4 `if (dup)` | Đ | Stub `findByNationalId` → hồ sơ đã có (`cccdDaCo` chứa CCCD) | Câu 5: lỗi "Số CCCD/CMND đã tồn tại"; `insertEmployee` không được gọi | UT_04 |
+| | S | Stub `findByNationalId` → `undefined` | (đi tiếp câu 6) | UT_01, 05, 06 |
+| Câu 6 `if (data.orgUnitId)` | Đ | Có `orgUnitId` | (đi tiếp câu 7) | UT_01, 06 |
+| | S | Không có `orgUnitId` | `findOrgUnit` **không** được gọi; câu 10–12 tạo hồ sơ chưa có đơn vị | UT_05 |
+| Câu 8 `if (!unit)` | Đ | Stub `findOrgUnit` → `undefined` (đơn vị không tồn tại) | Câu 9: lỗi "Đơn vị không tồn tại"; `insertEmployee` không được gọi | UT_06 |
+| | S | Stub `findOrgUnit("u-cntt")` → Khoa CNTT | Câu 10–12: hồ sơ có `staffCode` = giá trị stub `nextStaffCode`, `workStatus = "pending"` | UT_01 |
+
+Sáu ca UT_01–06 trùng với 6 ca hộp trắng WB_UC1.31_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ngoài ra thêm ca UT_07 thiết kế theo đặc tả UC 1.31 (BR2 – CCCD chỉ gồm đúng 12 chữ số), không xuất phát từ mã nguồn.
+
+**c) Bảng ca kiểm thử**
+
+Dữ liệu gốc `HS_GOC`: Lê Hoàng Long, sinh 1985-05-15, nam, `long.lh@tlu.edu.vn`, `0987650001`.
+
+| Mã ca | Ca hộp trắng / nguồn | Đầu vào (tham số `data`) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.31_01 | WB_UC1.31_01 (P1) | `HS_GOC`, `nationalId = "001085012399"`, `orgUnitId = "u-cntt"` | `findByNationalId` → `undefined`; `findOrgUnit` → Khoa CNTT; `nextStaffCode` → `CB2026001`; `insertEmployee` → `{ id: "e-new", ...data }` | Hồ sơ có `staffCode = "CB2026001"`, `workStatus = "pending"`, `orgUnitId = "u-cntt"` | Đạt |
+| UT_UC1.31_02 | WB_UC1.31_02 (P2, 1a Đ) | `HS_GOC`, không có `nationalId` | (không được dùng tới) | Lỗi "Số CCCD/CMND không hợp lệ"; `insertEmployee` không được gọi | Đạt |
+| UT_UC1.31_03 | WB_UC1.31_03 (P2, 1b Đ) | `HS_GOC`, `nationalId = "00108501239"` (11 chữ số) | (không được dùng tới) | Lỗi "Số CCCD/CMND không hợp lệ"; `insertEmployee` không được gọi | Đạt |
+| UT_UC1.31_04 | WB_UC1.31_04 (P3) | `HS_GOC`, `email = "long.lh2@tlu.edu.vn"`, `nationalId = "001085012399"` | `findByNationalId` → hồ sơ đã có (`cccdDaCo = ["001085012399"]`) | Lỗi "Số CCCD/CMND đã tồn tại"; `insertEmployee` không được gọi | Đạt |
+| UT_UC1.31_05 | WB_UC1.31_05 (P4) | `HS_GOC`, `email = "long.lh5@tlu.edu.vn"`, `nationalId = "001085012400"`, không có `orgUnitId` | `findByNationalId` → `undefined`; `nextStaffCode` → `CB2026002`; `insertEmployee` → `{ id: "e-new", ...data }` | Hồ sơ có `staffCode = "CB2026002"`, `workStatus = "pending"`, `orgUnitId` không có; `findOrgUnit` không được gọi | Đạt |
+| UT_UC1.31_06 | WB_UC1.31_06 (P5) | `HS_GOC`, `email = "long.lh6@tlu.edu.vn"`, `nationalId = "001085012401"`, `orgUnitId = "00000000-0000-4000-8000-000000000000"` | `findByNationalId` → `undefined`; `findOrgUnit` → `undefined` | Lỗi "Đơn vị không tồn tại"; `insertEmployee` không được gọi | Đạt |
+| UT_UC1.31_07 | Đặc tả UC 1.31, BR2 | `HS_GOC`, `nationalId = "00108501239A"` (đủ 12 ký tự nhưng có chữ cái) | `findByNationalId` → `undefined`; `nextStaffCode` → `CB2026001` | Lỗi "Số CCCD/CMND không hợp lệ" | **Không đạt** – `promise resolved "{ id: 'e-new', …(8) }" instead of rejecting` |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
@@ -242,19 +311,23 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
 
 Ca UT_UC1.31_07 được thiết kế theo đặc tả UC 1.31 (BR2), không có trong bộ ca hộp trắng.
 
-**c) Ca kiểm thử và kết quả chạy**
+**e) Giải thích mã kiểm thử**
 
-Dữ liệu gốc `HS_GOC`: Lê Hoàng Long, sinh 1985-05-15, nam, `long.lh@tlu.edu.vn`, `0987650001`.
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
 
-| Mã ca | Ca hộp trắng / nguồn | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.31_01 | WB_UC1.31_01 (P1) | CCCD `001085012399`, Khoa CNTT; mã tiếp theo `CB2026001` | Tạo hồ sơ `CB2026001`, `workStatus = "pending"`, thuộc Khoa CNTT | Đạt |
-| UT_UC1.31_02 | WB_UC1.31_02 (P2, 1a Đ) | Không nhập CCCD | Lỗi "Số CCCD/CMND không hợp lệ"; không ghi CSDL | Đạt |
-| UT_UC1.31_03 | WB_UC1.31_03 (P2, 1b Đ) | CCCD 11 chữ số | Lỗi "Số CCCD/CMND không hợp lệ" | Đạt |
-| UT_UC1.31_04 | WB_UC1.31_04 (P3) | CCCD `001085012399` đã có | Lỗi "Số CCCD/CMND đã tồn tại" | Đạt |
-| UT_UC1.31_05 | WB_UC1.31_05 (P4) | CCCD `001085012400`, không chọn đơn vị; mã tiếp theo `CB2026002` | Tạo hồ sơ `CB2026002`, chưa có đơn vị; `findOrgUnit` không được gọi | Đạt |
-| UT_UC1.31_06 | WB_UC1.31_06 (P5) | Đơn vị không tồn tại | Lỗi "Đơn vị không tồn tại" | Đạt |
-| UT_UC1.31_07 | Đặc tả UC 1.31, BR2 | CCCD `00108501239A` (đủ 12 ký tự nhưng có chữ cái) | Lỗi "Số CCCD/CMND không hợp lệ" | **Không đạt** – `promise resolved "{ id: 'e-new', …(8) }" instead of rejecting` |
+- **Arrange** (chuẩn bị) ← cột *Giá trị stub*: `givenEmployeeData()` dựng stub cho cả bốn lời gọi CSDL; tham số `cccdDaCo` quy định `findByNationalId` có tìm thấy CCCD hay không (câu 4), `maTiepTheo` quy định `nextStaffCode` trả về mã nào (câu 10); `findOrgUnit` chỉ tìm thấy `u-cntt` (câu 8); `insertEmployee` trả lại đúng dữ liệu được ghi kèm `id: "e-new"` (câu 11).
+- **Act** (thực hiện) ← cột *Đầu vào (tham số `data`)*: gọi `await createEmployee({ ...HS_GOC, ... })`, chỉ thay các trường quyết định nhánh (`nationalId`, `orgUnitId`, `email`).
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: hồ sơ trả về ở câu 12 kiểm tra bằng `toMatchObject({ staffCode, workStatus, ... })`; lỗi ở câu 2, 5, 9 kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; việc có / không ghi CSDL kiểm tra bằng `expect(db.insertEmployee).not.toHaveBeenCalled()`, việc bỏ qua câu 7 bằng `expect(db.findOrgUnit).not.toHaveBeenCalled()`.
+
+| Test | Arrange (lấy từ giá trị stub) | Act (lấy từ đầu vào) | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.31_01 | `givenEmployeeData()`: chưa có CCCD nào → câu 4 S; `u-cntt` tồn tại → câu 8 S; mã tiếp theo `CB2026001` | `createEmployee({ ...HS_GOC, nationalId: CCCD_DA_CO, orgUnitId: "u-cntt" })` | `toMatchObject({ staffCode: "CB2026001", workStatus: "pending", orgUnitId: "u-cntt" })` (câu 10–12 đã chạy) |
+| UT_UC1.31_02 | `givenEmployeeData()` | `createEmployee({ ...HS_GOC })` → 1a Đ | `rejects.toThrow` đúng thông báo câu 2; `insertEmployee` không được gọi |
+| UT_UC1.31_03 | `givenEmployeeData()` | `nationalId: "00108501239"` → 1a S, 1b Đ | Như UT_UC1.31_02 |
+| UT_UC1.31_04 | `givenEmployeeData({ cccdDaCo: [CCCD_DA_CO] })` → `findByNationalId` tìm thấy → câu 4 Đ | `nationalId: CCCD_DA_CO` | `rejects.toThrow` đúng thông báo câu 5; `insertEmployee` không được gọi |
+| UT_UC1.31_05 | `givenEmployeeData({ cccdDaCo: [CCCD_DA_CO], maTiepTheo: "CB2026002" })`; CCCD mới → câu 4 S | Không có `orgUnitId` → câu 6 S | `staffCode = "CB2026002"`, `workStatus = "pending"`; `emp.orgUnitId` là `undefined`; `findOrgUnit` không được gọi (chứng minh đã bỏ qua câu 7) |
+| UT_UC1.31_06 | `givenEmployeeData()` → `findOrgUnit` không tìm thấy id lạ → câu 8 Đ | `orgUnitId: "00000000-0000-4000-8000-000000000000"` | `rejects.toThrow` đúng thông báo câu 9; `insertEmployee` không được gọi |
+| UT_UC1.31_07 | `givenEmployeeData()` | `nationalId: "00108501239A"` | `rejects.toThrow("Số CCCD/CMND không hợp lệ")` theo BR2; thông điệp `"đặc tả BR2: …"` giải thích khi test không đạt |
 
 ---
 
@@ -281,7 +354,37 @@ async function terminateEmployee(id, data) {
 }
 ```
 
-**b) Mã kiểm thử**
+**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+
+*Đầu vào của đơn vị* gồm hai phần: tham số `id`, `data` (`terminatedOn`, `reason`, `contractLiquidationReason`) và **giá trị do CSDL trả về** ở câu 1 (`db.findEmployee(id)`). Ba điểm quyết định câu 4, 6, 8a đều đọc thuộc tính của hồ sơ này (`workStatus`, `isManager`, `contractStatus`), nên chỉ cần stub `findEmployee` trả về đúng nhân sự mẫu là điều khiển được nhánh: `givenEmployees(...)` nhận danh sách nhân sự mẫu (LONG – còn HĐ; DUNG – chưa có HĐ; HOA – đã thôi việc; AN – Trưởng khoa). *Đầu ra của đơn vị* là thông báo `return` ở câu 12 hoặc lỗi `throw` ở câu 3, 5, 7, 9; ngoài ra còn kiểm tra **tác dụng phụ** – câu 10 `db.updateEmployee` được gọi với đúng tham số (`workStatus: "terminated"`, `terminatedOn`) và câu 11 `db.expireContracts` được gọi, hoặc `updateEmployee` **không** được gọi khi hàm báo lỗi.
+
+| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+| :--- | :--- | :--- | :--- | :--- |
+| Câu 2 `if (!emp)` | Đ | Stub `findEmployee` → `undefined` (`givenEmployees()` rỗng) | Câu 3: lỗi "Không tìm thấy hồ sơ nhân sự"; `updateEmployee` không được gọi | UT_03 |
+| | S | Stub `findEmployee` → một nhân sự mẫu | (đi tiếp câu 4) | UT_01, 02, 04, 05, 06 |
+| Câu 4 `emp.workStatus === "terminated"` | Đ | Stub → HOA (`workStatus = "terminated"`) | Câu 5: lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó."; `updateEmployee` không được gọi | UT_04 |
+| | S | Stub → nhân sự `working` / `pending` | (đi tiếp câu 6) | UT_01, 02, 05, 06 |
+| Câu 6 `if (emp.isManager)` | Đ | Stub → AN (`isManager = true`) | Câu 7: lỗi "Vui lòng bãi nhiệm chức vụ …"; `updateEmployee` không được gọi | UT_05 |
+| | S | Stub → nhân sự `isManager = false` | (đi tiếp câu 8) | UT_01, 02, 06 |
+| Câu 8 `emp.contractStatus === "valid"` (8a) | S (8b không được xét) | Stub → DUNG (`contractStatus = "none"`); `data` không có lý do thanh lý | Câu 10–12: thành công; `updateEmployee(DUNG.id, …)` | UT_02 |
+| | Đ | Stub → LONG (`contractStatus = "valid"`) | (xét tiếp 8b) | UT_01, 06 |
+| Câu 8 `!data.contractLiquidationReason` (8b) | Đ | LONG; `data` không có `contractLiquidationReason` | Câu 9: lỗi "Nhân sự này vẫn còn hợp đồng …"; `updateEmployee` không được gọi | UT_06 |
+| | S | LONG; `data` có `contractLiquidationReason` | Câu 10–12: `{ message: "Đánh dấu thôi việc thành công" }`; `updateEmployee(LONG.id, { workStatus: "terminated", terminatedOn })`; `expireContracts(LONG.id)` | UT_01 |
+
+Sáu ca trên trùng với 6 ca hộp trắng WB_UC1.33_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính.
+
+**c) Bảng ca kiểm thử**
+
+| Mã ca | Ca hộp trắng | Đầu vào (tham số) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.33_01 | WB_UC1.33_01 (P1, 8a Đ) | `id = "e-long"`; `data = { terminatedOn: "2026-09-30", reason: "Định cư nước ngoài", contractLiquidationReason: "Thỏa thuận chấm dứt HĐ trước hạn" }` | `findEmployee` → LONG (`working`, HĐ `valid`, không chức vụ) | `{ message: "Đánh dấu thôi việc thành công" }`; `updateEmployee("e-long", { workStatus: "terminated", terminatedOn: "2026-09-30" })`; `expireContracts("e-long")` | Đạt |
+| UT_UC1.33_02 | WB_UC1.33_02 (P1, 8a S) | `id = "e-dung"`; `data = { terminatedOn: "2026-09-30", reason: "Không nhận việc" }` | `findEmployee` → DUNG (`pending`, HĐ `none`) | `{ message: "Đánh dấu thôi việc thành công" }`; `updateEmployee("e-dung", { workStatus: "terminated", terminatedOn: "2026-09-30" })` | Đạt |
+| UT_UC1.33_03 | WB_UC1.33_03 (P2) | `id = "00000000-0000-4000-8000-000000000000"`; `data = { terminatedOn: "2026-09-30", reason: "Nghỉ" }` | `findEmployee` → `undefined` | Lỗi "Không tìm thấy hồ sơ nhân sự"; `updateEmployee` không được gọi | Đạt |
+| UT_UC1.33_04 | WB_UC1.33_04 (P3) | `id = "e-hoa"`; `data = { terminatedOn: "2026-09-30", reason: "Nghỉ việc" }` | `findEmployee` → HOA (`terminated`) | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó."; `updateEmployee` không được gọi | Đạt |
+| UT_UC1.33_05 | WB_UC1.33_05 (P4) | `id = "e-an"`; `data = { terminatedOn: "2026-09-30", reason: "Nghỉ hưu" }` | `findEmployee` → AN (`isManager = true`) | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."; `updateEmployee` không được gọi | Đạt |
+| UT_UC1.33_06 | WB_UC1.33_06 (P5) | `id = "e-long"`; `data = { terminatedOn: "2026-09-30", reason: "Định cư nước ngoài" }` (không có lý do thanh lý) | `findEmployee` → LONG (HĐ `valid`) | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn."; `updateEmployee` không được gọi | Đạt |
+
+**d) Mã kiểm thử**
 
 ```ts
 describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", () => {
@@ -339,16 +442,22 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
 });
 ```
 
-**c) Ca kiểm thử và kết quả chạy**
+**e) Giải thích mã kiểm thử**
 
-| Mã ca | Ca hộp trắng | Đầu vào / giá trị stub | Kết quả mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.33_01 | WB_UC1.33_01 (P1, 8a Đ) | Lê Hoàng Long (HĐ còn hiệu lực), có lý do thanh lý | "Đánh dấu thôi việc thành công"; `workStatus = "terminated"`; `expireContracts` được gọi | Đạt |
-| UT_UC1.33_02 | WB_UC1.33_02 (P1, 8a S) | Phạm Thị Dung (chưa có HĐ), không có lý do thanh lý | "Đánh dấu thôi việc thành công" | Đạt |
-| UT_UC1.33_03 | WB_UC1.33_03 (P2) | `id` không tồn tại | Lỗi "Không tìm thấy hồ sơ nhân sự"; không ghi CSDL | Đạt |
-| UT_UC1.33_04 | WB_UC1.33_04 (P3) | Nguyễn Thị Hoa (đã thôi việc) | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó." | Đạt |
-| UT_UC1.33_05 | WB_UC1.33_05 (P4) | Nguyễn Văn An (Trưởng khoa) | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đạt |
-| UT_UC1.33_06 | WB_UC1.33_06 (P5) | Lê Hoàng Long, thiếu lý do thanh lý | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn."; không ghi CSDL | Đạt |
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
+
+- **Arrange** (chuẩn bị) ← cột *Giá trị stub*: `givenEmployees(LONG | DUNG | HOA | AN)` quy định `db.findEmployee` trả về nhân sự mẫu nào – chính thuộc tính của nhân sự đó (`workStatus`, `isManager`, `contractStatus`) quyết định nhánh ở câu 4, 6, 8a; `givenEmployees()` không có tham số làm `findEmployee` trả `undefined` (câu 2 Đ). `updateEmployee`, `expireContracts` là stub rỗng do `vi.mock`, chỉ dùng để ghi nhận lời gọi.
+- **Act** (thực hiện) ← cột *Đầu vào (tham số)*: gọi `await terminateEmployee(id, data)`; có / không có `contractLiquidationReason` trong `data` quyết định 8b.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: thông báo trả về ở câu 12 kiểm tra bằng `toEqual({ message: ... })`; lỗi ở câu 3, 5, 7, 9 kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; việc ghi CSDL ở câu 10, 11 kiểm tra bằng `toHaveBeenCalledWith(...)`, việc không ghi bằng `expect(db.updateEmployee).not.toHaveBeenCalled()`.
+
+| Test | Arrange (lấy từ giá trị stub) | Act (lấy từ đầu vào) | Assert (lấy từ đầu ra mong đợi) |
+| :--- | :--- | :--- | :--- |
+| UT_UC1.33_01 | `givenEmployees(LONG)` → câu 2, 4, 6 S; HĐ `valid` → 8a Đ | `terminateEmployee(LONG.id, { …, contractLiquidationReason: "…" })` → 8b S | `toEqual({ message: "Đánh dấu thôi việc thành công" })`; `updateEmployee` được gọi với `(LONG.id, { workStatus: "terminated", terminatedOn: "2026-09-30" })`; `expireContracts` được gọi với `LONG.id` |
+| UT_UC1.33_02 | `givenEmployees(DUNG)` → HĐ `none` → 8a S (8b không xét) | `terminateEmployee(DUNG.id, { terminatedOn, reason })` (không có lý do thanh lý) | `toEqual({ message: … })`; `updateEmployee` được gọi với `(DUNG.id, { workStatus: "terminated", terminatedOn: "2026-09-30" })` |
+| UT_UC1.33_03 | `givenEmployees()` rỗng → `findEmployee` trả `undefined` → câu 2 Đ | `terminateEmployee("00000000-…", …)` | `rejects.toThrow` đúng thông báo câu 3; `updateEmployee` không được gọi |
+| UT_UC1.33_04 | `givenEmployees(HOA)` → `terminated` → câu 4 Đ | `terminateEmployee(HOA.id, …)` | `rejects.toThrow` đúng thông báo câu 5; `updateEmployee` không được gọi |
+| UT_UC1.33_05 | `givenEmployees(AN)` → `isManager` → câu 6 Đ | `terminateEmployee(AN.id, …)` | `rejects.toThrow` đúng thông báo câu 7; `updateEmployee` không được gọi |
+| UT_UC1.33_06 | `givenEmployees(LONG)` → 8a Đ | `terminateEmployee(LONG.id, { terminatedOn, reason })` → 8b Đ | `rejects.toThrow` đúng thông báo câu 9; `updateEmployee` không được gọi |
 
 ---
 

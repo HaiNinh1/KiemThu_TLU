@@ -186,6 +186,12 @@ Khi một test thất bại, Vitest in tên test, vị trí dòng lỗi, giá tr
 - **Ca kiểm thử lấy từ phần hộp trắng:** mỗi ca `WB_UC1.N_xx` được cài thành **một** test `UT_UC1.N_xx` với cùng dữ liệu, nên bộ test giữ được độ bao phủ C1, C2, C3 đã chứng minh; hàm có vòng lặp được cài thêm 7 test số lần lặp (`test.each`).
 - **Ca kiểm thử bổ sung theo đặc tả:** mỗi thành viên thêm ca kiểm thử từ quy tắc nghiệp vụ (BR) của đặc tả Use Case mà mã nguồn chưa xử lý. Các ca này kiểm tra những gì mã **phải làm** chứ không chỉ những gì mã **đang làm**.
 - **Kiểm tra cả tác dụng phụ:** ngoài kết quả trả về, ca lỗi phải *không* ghi CSDL (hàm ghi của stub không được gọi), ca thành công phải ghi đúng dữ liệu.
+- **Trình tự trình bày mỗi Use Case** (dẫn dắt từ mã nguồn ra mã kiểm thử):
+  a) *Mã nguồn* của đơn vị, đánh số câu lệnh như phần hộp trắng;
+  b) *Phân tích mã nguồn* – xác định **đầu vào** của đơn vị (tham số + giá trị stub trả về) và **đầu ra** (giá trị `return`, lỗi `throw`, lời gọi ghi CSDL); với từng câu lệnh rẽ nhánh, chỉ ra nhánh nào cần thử, cần đầu vào gì và kiểm tra đầu ra nào;
+  c) *Bảng ca kiểm thử* – mỗi ca một dòng: đầu vào, giá trị stub, đầu ra mong đợi, kết quả chạy;
+  d) *Mã kiểm thử* – cài đặt bảng c bằng Vitest;
+  e) *Giải thích mã* – mỗi test gồm 3 phần **Arrange** (lấy từ cột đầu vào và stub), **Act** (gọi hàm cần kiểm thử), **Assert** (lấy từ cột đầu ra mong đợi).
 - **Tên test:** `<mã ca> Test_<TênHàm>_<TìnhHuống>_<KếtQuả>`, theo quy ước `Test_A_Do_B` của slide 3. Trong các bảng, cột *Mã ca* là phần đầu tên test.
 - **Kết quả:** "Đạt" khi test qua; "Không đạt" kèm thông báo lỗi của Vitest. Test không đạt vì **mã sai** (không phải test sai) được ghi thành lỗi trong mục kết quả của từng thành viên.
 
