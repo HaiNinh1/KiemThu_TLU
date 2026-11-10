@@ -4,8 +4,7 @@
 
 **Kiểm thử hộp trắng (White-box testing)**
 
-*Phương pháp:* với mỗi use case, lấy hàm xử lý chính ở backend (đã rút gọn, chỉ giữ các bước kiểm tra quan trọng), đánh số câu lệnh, vẽ CFG, tính V(G), chọn đường đi và thiết kế ca kiểm thử đạt C1, C2, C3. Cả ba hàm đều không có vòng lặp.
-*Quy ước:* `db.xxx()` là hàm truy vấn CSDL, mỗi lời gọi là 1 câu lệnh; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi `throw` / `return` nối về đỉnh `end`.
+*Quy ước:* `db.xxx()` là hàm truy vấn CSDL, mỗi lời gọi là 1 câu lệnh; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi `throw` / `return` nối về đỉnh `end`. Số đỉnh N tính cả `start` và `end`.
 
 ---
 
@@ -32,68 +31,9 @@ async function changePassword(userId, body) {
 }
 ```
 
-**b) Phân tích mã nguồn và lựa chọn phương pháp**
+Tiền đề chung: đăng nhập bằng tài khoản `cb004` (hồ sơ `CB004`), mật khẩu hiện tại `Canbo@2026`.
 
-| Đặc điểm trong mã nguồn | Vị trí | Phương pháp / độ đo áp dụng |
-| :--- | :--- | :--- |
-| 12 câu lệnh, có 4 lệnh `throw` (câu 3, 6, 8, 10) và 1 lệnh `return` | Câu 1–12 | **C1**: mỗi câu lệnh chạy ít nhất một lần |
-| 4 điểm quyết định `if` | Câu 2, 5, 7, 9 | **C2**: phủ cả hai nhánh của mỗi điểm; V(G) = 5 |
-| Câu 5 là điều kiện phức hợp `\|\|` | Câu 5 | **C3**: tách thành 2 điều kiện con |
-| Không có vòng lặp | – | Không cần kiểm thử vòng lặp |
-
-**c) Độ đo C1 – bao phủ câu lệnh**
-
-*CFG cho C1:* câu 11, 12 tuần tự nên gộp một đỉnh. Cần phủ **12 câu lệnh**.
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> n1[1]
-    n1 --> n2{2}
-    n2 -->|Đ| n3[3]
-    n2 -->|S| n4[4]
-    n4 --> n5{5}
-    n5 -->|Đ| n6[6]
-    n5 -->|S| n7{7}
-    n7 -->|Đ| n8[8]
-    n7 -->|S| n9{9}
-    n9 -->|Đ| n10[10]
-    n9 -->|S| n1112["11,12"]
-    n3 --> E(((end)))
-    n6 --> E
-    n8 --> E
-    n10 --> E
-    n1112 --> E
-```
-
-Danh sách cạnh: `start→1, 1→2, 2→3 (Đ), 2→4 (S), 3→end, 4→5, 5→6 (Đ), 5→7 (S), 6→end, 7→8 (Đ), 7→9 (S), 8→end, 9→10 (Đ), 9→11,12 (S), 10→end, 11,12→end`.
-
-| Ca kiểm thử | Đường đi | Câu lệnh được phủ thêm | Lũy kế |
-| :--- | :--- | :--- | :---: |
-| WB_UC1.3_01 | 1, 2, 4, 5, 7, 9, 11, 12 | 1, 2, 4, 5, 7, 9, 11, 12 | 8/12 |
-| WB_UC1.3_02 | 1, 2, 3 | 3 | 9/12 |
-| WB_UC1.3_03 | 1, 2, 4, 5, 6 | 6 | 10/12 |
-| WB_UC1.3_05 | 1, 2, 4, 5, 7, 8 | 8 | 11/12 |
-| WB_UC1.3_06 | 1, 2, 4, 5, 7, 9, 10 | 10 | 12/12 |
-
-*Cách sinh ca kiểm thử cho C1:* (1) chọn một đường đi qua nhiều câu lệnh **chưa phủ** nhất – đầu tiên là đường thành công đi qua cả 4 điểm quyết định; (2) viết **điều kiện đường đi** – giá trị mà mỗi điểm quyết định trên đường phải nhận; (3) giải điều kiện đó ra **đầu vào** (mật khẩu đang lưu của `cb004` và 3 trường `currentPassword`, `newPassword`, `confirmPassword`); (4) chạy tay theo mã để có **đầu ra mong đợi**. Mỗi lệnh `throw` (câu 3, 6, 8, 10) nằm ở một nhánh cụt nên cần một ca riêng; đầu vào của ca đó giữ nguyên dữ liệu hợp lệ của ca 01, chỉ sửa đúng trường làm điểm quyết định tương ứng nhận Đúng.
-
-| Ca | Đường đi | Câu lệnh cần phủ | Điều kiện đường đi | Đầu vào chọn | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.3_01 | 1, 2, 4, 5, 7, 9, 11, 12 | 1, 2, 4, 5, 7, 9, 11, 12 | 2 S (MK hiện tại đúng); 5 S (8 ≤ độ dài ≤ 20); 7 S (xác nhận khớp); 9 S (MK mới khác MK hiện tại) | `currentPassword` = `Canbo@2026` (đúng), `newPassword` = `confirmPassword` = `Abc@123456` (10 ký tự) | Câu 12: "Đổi mật khẩu thành công"; câu 11 lưu MK mới `Abc@123456` |
-| WB_UC1.3_02 | 1, 2, 3 | 3 (lệnh `throw` thứ nhất) | 2 Đ (`checkPassword` trả về `false`) | `currentPassword` = `Canbo@2025` (sai), các trường khác như ca 01 | Câu 3: lỗi "Mật khẩu hiện tại không đúng" |
-| WB_UC1.3_03 | 1, 2, 4, 5, 6 | 6 (lệnh `throw` thứ hai) | 2 S; 5 Đ (độ dài < 8) | `newPassword` = `confirmPassword` = `Abc@123` (7 ký tự) | Câu 6: lỗi "Mật khẩu mới phải dài 8–20 ký tự" |
-| WB_UC1.3_05 | 1, 2, 4, 5, 7, 8 | 8 (lệnh `throw` thứ ba) | 2 S; 5 S; 7 Đ (`confirmPassword` ≠ `newPassword`) | `newPassword` = `Abc@123456`, `confirmPassword` = `Abc@123457` | Câu 8: lỗi "Mật khẩu xác nhận không khớp" |
-| WB_UC1.3_06 | 1, 2, 4, 5, 7, 9, 10 | 10 (lệnh `throw` thứ tư) | 2 S; 5 S; 7 S; 9 Đ (MK mới = MK hiện tại) | `newPassword` = `confirmPassword` = `Canbo@2026` (10 ký tự, trùng MK hiện tại) | Câu 10: lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" |
-
-⇒ Bộ ca tối thiểu cho C1: **{WB_UC1.3_01, 02, 03, 05, 06}**, **C1 = 12/12 = 100%** (4 lệnh `throw` cần 4 ca riêng, cộng 1 ca thành công).
-
-**d) Độ đo C2 – bao phủ điểm quyết định**
-
-*CFG cho C2:* giống CFG C1, cần phủ **8 nhánh** Đ/S của 4 điểm quyết định.
+**b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
 ```mermaid
 ---
@@ -119,37 +59,44 @@ flowchart TD
     n1112 --> E
 ```
 
-*Tập đường cơ sở:* V(G) = E − N + 2 = 16 − 13 + 2 = **5** (= 4 điểm quyết định + 1).
+**c) Độ đo C1 – bao phủ câu lệnh**
 
-1. **P1:** 1, 2, 4, 5, 7, 9, 11, 12 *(gốc: đổi mật khẩu thành công)*
-2. **P2:** 1, 2, 3 *(lật 2)*
-3. **P3:** 1, 2, 4, 5, 6 *(lật 5)*
-4. **P4:** 1, 2, 4, 5, 7, 8 *(lật 7)*
-5. **P5:** 1, 2, 4, 5, 7, 9, 10 *(lật 9)*
+*Cách sinh ca kiểm thử:* 4 lệnh `throw` (3, 6, 8, 10) và lệnh `return` (11, 12) nằm trên 5 nhánh khác nhau của đồ thị, mỗi lệnh kết thúc hàm, nên cần 5 đường đi riêng. Với mỗi đường, chọn đầu vào sao cho các điểm quyết định đứng trước nhận nhánh Sai, còn điểm quyết định ngay trước lệnh cần phủ nhận nhánh Đúng. Đầu ra mong đợi là thông báo của lệnh `throw` / `return` ở cuối đường.
 
-| Ca kiểm thử | Đường đi | Nhánh được phủ thêm | Lũy kế |
-| :--- | :--- | :--- | :---: |
-| WB_UC1.3_01 | P1 | 2S, 5S, 7S, 9S | 4/8 |
-| WB_UC1.3_02 | P2 | 2Đ | 5/8 |
-| WB_UC1.3_03 | P3 | 5Đ | 6/8 |
-| WB_UC1.3_05 | P4 | 7Đ | 7/8 |
-| WB_UC1.3_06 | P5 | 9Đ | 8/8 |
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.3_01 | 1, 2, 4, 5, 7, 9, 11, 12 | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@123456" (10 ký tự) | "Đổi mật khẩu thành công"; mật khẩu của `cb004` đổi thành `Abc@123456` | Đúng như mong đợi |
+| WB_UC1.3_02 | 1, 2, 3 | `currentPassword` = "Canbo@2025" (sai), `newPassword` = `confirmPassword` = "Abc@123456" | Lỗi "Mật khẩu hiện tại không đúng" | Đúng như mong đợi |
+| WB_UC1.3_03 | 1, 2, 4, 5, 6 | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@123" (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi |
+| WB_UC1.3_05 | 1, 2, 4, 5, 7, 8 | `currentPassword` = "Canbo@2026", `newPassword` = "Abc@123456", `confirmPassword` = "Abc@123457" | Lỗi "Mật khẩu xác nhận không khớp" | Đúng như mong đợi |
+| WB_UC1.3_06 | 1, 2, 4, 5, 7, 9, 10 | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Canbo@2026" | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Đúng như mong đợi |
 
-*Cách sinh ca kiểm thử cho C2:* mỗi đường cơ sở cho một ca. P2–P5 được tạo từ P1 bằng cách **lật đúng một điểm quyết định** sang Đúng, nên đầu vào cũng chỉ đổi đúng một trường quyết định nhánh đó so với dữ liệu hợp lệ của P1; các điểm quyết định đứng trước vẫn giữ Sai như P1.
+**Độ bao phủ C1 = 12/12 câu lệnh = 100%.**
 
-| Ca | Đường cơ sở | Nhánh cần phủ | Điều kiện đường đi | Đầu vào chọn (thay đổi so với P1) | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.3_01 | P1 | 2S, 5S, 7S, 9S | 2 S, 5 S, 7 S, 9 S | `currentPassword` = `Canbo@2026`, `newPassword` = `confirmPassword` = `Abc@123456` | "Đổi mật khẩu thành công" |
-| WB_UC1.3_02 | P2 (lật 2) | 2Đ | 2 Đ | `currentPassword` = `Canbo@2025` | Lỗi "Mật khẩu hiện tại không đúng" |
-| WB_UC1.3_03 | P3 (lật 5) | 5Đ | 2 S, 5 Đ | `newPassword` = `confirmPassword` = `Abc@123` (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" |
-| WB_UC1.3_05 | P4 (lật 7) | 7Đ | 2 S, 5 S, 7 Đ | `confirmPassword` = `Abc@123457` | Lỗi "Mật khẩu xác nhận không khớp" |
-| WB_UC1.3_06 | P5 (lật 9) | 9Đ | 2 S, 5 S, 7 S, 9 Đ | `newPassword` = `confirmPassword` = `Canbo@2026` | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" |
+**d) Độ đo C2 – bao phủ nhánh**
 
-⇒ Bộ ca tối thiểu cho C2: **{WB_UC1.3_01, 02, 03, 05, 06}**, **C2 = 8/8 = 100%**, cũng chính là 5 đường cơ sở.
+*Cách sinh ca kiểm thử:* ca gốc WB_UC1.3_01 đi nhánh Sai ở cả 4 điểm quyết định (đổi mật khẩu thành công); mỗi ca còn lại lật đúng một điểm quyết định sang nhánh Đúng, các điểm đứng trước giữ nhánh Sai.
 
-**e) Độ đo C3 – bao phủ điều kiện con**
+| Điểm quyết định | Điều kiện | Đúng | Sai |
+|---|---|---|---|
+| 2 | `!ok` | WB_UC1.3_02 | WB_UC1.3_01, 03, 05, 06 |
+| 5 | `pw.length < 8 \|\| pw.length > 20` | WB_UC1.3_03 | WB_UC1.3_01, 05, 06 |
+| 7 | `body.confirmPassword !== pw` | WB_UC1.3_05 | WB_UC1.3_01, 06 |
+| 9 | `pw === body.currentPassword` | WB_UC1.3_06 | WB_UC1.3_01 |
 
-*CFG cho C3:* tách câu 5 thành **5a** `pw.length < 8` và **5b** `pw.length > 20`. Với `||`: 5a Đúng thì sang câu 6 luôn, không xét 5b.
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.3_01 | 1, 2, 4, 5, 7, 9, 11, 12 | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@123456" | "Đổi mật khẩu thành công" | Đúng như mong đợi |
+| WB_UC1.3_02 | 1, 2, 3 | `currentPassword` = "Canbo@2025" (sai) | Lỗi "Mật khẩu hiện tại không đúng" | Đúng như mong đợi |
+| WB_UC1.3_03 | 1, 2, 4, 5, 6 | `newPassword` = `confirmPassword` = "Abc@123" (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi |
+| WB_UC1.3_05 | 1, 2, 4, 5, 7, 8 | `newPassword` = "Abc@123456", `confirmPassword` = "Abc@123457" | Lỗi "Mật khẩu xác nhận không khớp" | Đúng như mong đợi |
+| WB_UC1.3_06 | 1, 2, 4, 5, 7, 9, 10 | `newPassword` = `confirmPassword` = "Canbo@2026" (trùng MK hiện tại) | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Đúng như mong đợi |
+
+**Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
+
+**e) Đồ thị dòng điều khiển ứng với C3**
+
+Câu 5 tách thành **5a** `pw.length < 8` và **5b** `pw.length > 20`; với `||`, 5a Đúng thì sang câu 6 luôn, không xét 5b.
 
 ```mermaid
 ---
@@ -177,50 +124,28 @@ flowchart TD
     n1112 --> E
 ```
 
-V(G) trên CFG C3 = 18 − 14 + 2 = **6**. Cần phủ 5 điều kiện con (2, 5a, 5b, 7, 9) × 2 = **10 giá trị**.
+**f) Độ đo C3 – bao phủ điều kiện con**
 
-| Ca kiểm thử | Giá trị điều kiện con | Lũy kế |
-| :--- | :--- | :---: |
-| WB_UC1.3_01 | 2=S, 5a=S, 5b=S, 7=S, 9=S | 5/10 |
-| WB_UC1.3_02 | 2=Đ | 6/10 |
-| WB_UC1.3_03 | 5a=Đ | 7/10 |
-| WB_UC1.3_04 | 5a=S, 5b=Đ | 8/10 |
-| WB_UC1.3_05 | 7=Đ | 9/10 |
-| WB_UC1.3_06 | 9=Đ | 10/10 |
+*Cách sinh ca kiểm thử:* WB_UC1.3_03 (7 ký tự) cho 5a = Đ nên 5b không được xét; muốn 5b = Đ thì 5a phải Sai, nên thêm ca WB_UC1.3_04 với mật khẩu mới 21 ký tự.
 
-*Cách sinh ca kiểm thử cho C3:* liệt kê các giá trị Đ/S mà mỗi điều kiện con còn thiếu, rồi chọn đầu vào làm điều kiện con đó nhận giá trị cần thiếu. Vì `||` đánh giá tắt, muốn 5b được xét thì 5a phải Sai (độ dài ≥ 8); vì vậy WB_UC1.3_03 (7 ký tự) chỉ cho 5a = Đ, còn 5b = Đ phải thêm ca WB_UC1.3_04 với mật khẩu **21 ký tự** (5a Sai, 5b Đúng). Hai ca 03 và 04 cũng là hai giá trị ngay ngoài biên 8 và 20.
+| Điều kiện con | Biểu thức | Đúng | Sai |
+|---|---|---|---|
+| 2 | `!ok` | WB_UC1.3_02 | WB_UC1.3_01, 03, 04, 05, 06 |
+| 5a | `pw.length < 8` | WB_UC1.3_03 | WB_UC1.3_01, 04, 05, 06 |
+| 5b | `pw.length > 20` | WB_UC1.3_04 | WB_UC1.3_01, 05, 06 |
+| 7 | `body.confirmPassword !== pw` | WB_UC1.3_05 | WB_UC1.3_01, 06 |
+| 9 | `pw === body.currentPassword` | WB_UC1.3_06 | WB_UC1.3_01 |
 
-| Ca | Đường đi | Điều kiện con cần phủ | Điều kiện đường đi | Đầu vào chọn | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.3_01 | 1, 2, 4, 5a, 5b, 7, 9, 11, 12 | 2=S, 5a=S, 5b=S, 7=S, 9=S | MK hiện tại đúng; 8 ≤ độ dài ≤ 20; xác nhận khớp; MK mới khác MK hiện tại | Như C1 (`Abc@123456`, 10 ký tự) | "Đổi mật khẩu thành công" |
-| WB_UC1.3_02 | 1, 2, 3 | 2=Đ | `checkPassword` trả về `false` | `currentPassword` = `Canbo@2025` | Lỗi "Mật khẩu hiện tại không đúng" |
-| WB_UC1.3_03 | 1, 2, 4, 5a, 6 | 5a=Đ | MK hiện tại đúng; độ dài < 8 (5b không được xét) | `newPassword` = `Abc@123` (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" |
-| WB_UC1.3_04 | 1, 2, 4, 5a, 5b, 6 | 5a=S, 5b=Đ | MK hiện tại đúng; độ dài ≥ 8 và > 20 | `newPassword` = `confirmPassword` = `Abc@12345678901234567` (21 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" |
-| WB_UC1.3_05 | 1, 2, 4, 5a, 5b, 7, 8 | 7=Đ | Độ dài 8–20; `confirmPassword` ≠ `newPassword` | `confirmPassword` = `Abc@123457` | Lỗi "Mật khẩu xác nhận không khớp" |
-| WB_UC1.3_06 | 1, 2, 4, 5a, 5b, 7, 9, 10 | 9=Đ | Độ dài 8–20; xác nhận khớp; MK mới = MK hiện tại | `newPassword` = `confirmPassword` = `Canbo@2026` | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" |
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.3_01 | 1, 2, 4, 5a, 5b, 7, 9, 11, 12 | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@123456" (10 ký tự) | "Đổi mật khẩu thành công" | Đúng như mong đợi |
+| WB_UC1.3_02 | 1, 2, 3 | `currentPassword` = "Canbo@2025" (sai) | Lỗi "Mật khẩu hiện tại không đúng" | Đúng như mong đợi |
+| WB_UC1.3_03 | 1, 2, 4, 5a, 6 | `newPassword` = `confirmPassword` = "Abc@123" (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi |
+| WB_UC1.3_04 | 1, 2, 4, 5a, 5b, 6 | `newPassword` = `confirmPassword` = "Abc@12345678901234567" (21 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi |
+| WB_UC1.3_05 | 1, 2, 4, 5a, 5b, 7, 8 | `newPassword` = "Abc@123456", `confirmPassword` = "Abc@123457" | Lỗi "Mật khẩu xác nhận không khớp" | Đúng như mong đợi |
+| WB_UC1.3_06 | 1, 2, 4, 5a, 5b, 7, 9, 10 | `newPassword` = `confirmPassword` = "Canbo@2026" | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Đúng như mong đợi |
 
-⇒ Bộ ca tối thiểu cho C3: **{WB_UC1.3_01 … 06}**, **C3 = 10/10 = 100%**.
-
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
-
-Tiền đề chung: đăng nhập bằng tài khoản `cb004` (hồ sơ `CB004`), mật khẩu hiện tại `Canbo@2026`.
-
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
-|---|---|---|---|---|---|
-| **WB_UC1.3_01** | P1 | `{ currentPassword: "Canbo@2026", newPassword: "Abc@123456", confirmPassword: "Abc@123456" }` | "Đổi mật khẩu thành công"; mật khẩu của `cb004` đổi thành `Abc@123456` | Đúng như mong đợi | Đạt |
-| **WB_UC1.3_02** | P2 | `{ currentPassword: "Canbo@2025", newPassword: "Abc@123456", confirmPassword: "Abc@123456" }` (sai MK hiện tại) | Lỗi "Mật khẩu hiện tại không đúng" | Đúng như mong đợi | Đạt |
-| **WB_UC1.3_03** | P3 (5a Đ) | `{ currentPassword: "Canbo@2026", newPassword: "Abc@123", confirmPassword: "Abc@123" }` (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi | Đạt |
-| **WB_UC1.3_04** | P3 (5b Đ) | `{ currentPassword: "Canbo@2026", newPassword: "Abc@12345678901234567", confirmPassword: "Abc@12345678901234567" }` (21 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi | Đạt |
-| **WB_UC1.3_05** | P4 | `{ currentPassword: "Canbo@2026", newPassword: "Abc@123456", confirmPassword: "Abc@123457" }` | Lỗi "Mật khẩu xác nhận không khớp" | Đúng như mong đợi | Đạt |
-| **WB_UC1.3_06** | P5 | `{ currentPassword: "Canbo@2026", newPassword: "Canbo@2026", confirmPassword: "Canbo@2026" }` | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Đúng như mong đợi | Đạt |
-
-**g) Độ bao phủ**
-
-| Độ đo | Thành phần cần phủ | Bộ ca tối thiểu | Kết quả |
-| :--- | :--- | :--- | :---: |
-| C1 | 12 câu lệnh | WB_UC1.3_01, 02, 03, 05, 06 | 12/12 = **100%** |
-| C2 | 4 điểm quyết định × 2 = 8 nhánh | WB_UC1.3_01, 02, 03, 05, 06 | 8/8 = **100%** |
-| C3 | 5 điều kiện con × 2 = 10 giá trị | WB_UC1.3_01 … 06 | 10/10 = **100%** |
+**Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (2, 5a, 5b, 7, 9 đều nhận cả Đ và S).
 
 ---
 
@@ -248,67 +173,9 @@ async function createAccount(data) {
 }
 ```
 
-*Ghi chú:* `db.insertUser` lấy mã cán bộ (viết thường) làm tên đăng nhập; `employee.userId` khác rỗng nghĩa là hồ sơ đã liên kết với một tài khoản.
+*Ghi chú:* `db.insertUser` lấy mã cán bộ (viết thường) làm tên đăng nhập; `employee.userId` khác rỗng nghĩa là hồ sơ đã liên kết với một tài khoản. Tiền đề chung: đăng nhập `admin` (ADMIN); đã có tài khoản email `admin@test.local`.
 
-**b) Phân tích mã nguồn và lựa chọn phương pháp**
-
-| Đặc điểm trong mã nguồn | Vị trí | Phương pháp / độ đo áp dụng |
-| :--- | :--- | :--- |
-| 13 câu lệnh, có 3 lệnh `throw` (câu 4, 7, 10) và 1 lệnh `return` | Câu 1–13 | **C1**: mỗi câu lệnh chạy ít nhất một lần |
-| 3 điểm quyết định `if` | Câu 3, 6, 9 | **C2**: phủ cả hai nhánh của mỗi điểm; V(G) = 4 |
-| Câu 6 là điều kiện phức hợp `\|\|` | Câu 6 | **C3**: tách thành 2 điều kiện con |
-| Câu 1 chuẩn hóa email về chữ thường trước khi so sánh | Câu 1–3 | Dữ liệu bổ sung WB_UC1.5_06 (email khác hoa/thường) |
-| Không có vòng lặp | – | Không cần kiểm thử vòng lặp |
-
-**c) Độ đo C1 – bao phủ câu lệnh**
-
-*CFG cho C1:* câu 1, 2 tuần tự nên gộp một đỉnh; câu 11, 12, 13 cũng gộp một đỉnh. Cần phủ **13 câu lệnh**.
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> n12["1,2"]
-    n12 --> n3{3}
-    n3 -->|Đ| n4[4]
-    n3 -->|S| n5[5]
-    n5 --> n6{6}
-    n6 -->|Đ| n7[7]
-    n6 -->|S| n8[8]
-    n8 --> n9{9}
-    n9 -->|Đ| n10[10]
-    n9 -->|S| n1113["11,12,13"]
-    n4 --> E(((end)))
-    n7 --> E
-    n10 --> E
-    n1113 --> E
-```
-
-Danh sách cạnh: `start→1,2, 1,2→3, 3→4 (Đ), 3→5 (S), 4→end, 5→6, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→10 (Đ), 9→11,12,13 (S), 10→end, 11,12,13→end`.
-
-| Ca kiểm thử | Đường đi | Câu lệnh được phủ thêm | Lũy kế |
-| :--- | :--- | :--- | :---: |
-| WB_UC1.5_01 | 1, 2, 3, 5, 6, 8, 9, 11, 12, 13 | 1, 2, 3, 5, 6, 8, 9, 11, 12, 13 | 10/13 |
-| WB_UC1.5_02 | 1, 2, 3, 4 | 4 | 11/13 |
-| WB_UC1.5_03 | 1, 2, 3, 5, 6, 7 | 7 | 12/13 |
-| WB_UC1.5_05 | 1, 2, 3, 5, 6, 8, 9, 10 | 10 | 13/13 |
-
-*Cách sinh ca kiểm thử cho C1:* (1) chọn đường thành công đi qua cả 3 điểm quyết định, phủ nhiều câu lệnh **chưa phủ** nhất; (2) viết **điều kiện đường đi** cho từng điểm quyết định; (3) giải điều kiện ra **đầu vào** gồm tham số `data` (`email`, `employeeId`, `roleCode`) và dữ liệu có sẵn trong CSDL (email đã dùng, hồ sơ nhân sự, vai trò); (4) chạy tay theo mã để có **đầu ra mong đợi**. Mỗi lệnh `throw` (câu 4, 7, 10) cần một ca riêng: giữ dữ liệu hợp lệ của ca 01 và chỉ đổi trường làm điểm quyết định tương ứng nhận Đúng.
-
-| Ca | Đường đi | Câu lệnh cần phủ | Điều kiện đường đi | Đầu vào chọn | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.5_01 | 1, 2, 3, 5, 6, 8, 9, 11, 12, 13 | 1, 2, 3, 5, 6, 8, 9, 11, 12, 13 | 3 S (email chưa có); 6 S (hồ sơ tồn tại, chưa liên kết); 9 S (vai trò có trong hệ thống) | `email` = `long.dv@tlu.edu.vn`, `employeeId` = hồ sơ `CB010` (chưa có tài khoản), `roleCode` = `EMPLOYEE` | Câu 13: `username = "cb010"`, "Tạo tài khoản thành công"; câu 12 liên kết hồ sơ `CB010` |
-| WB_UC1.5_02 | 1, 2, 3, 4 | 4 (lệnh `throw` thứ nhất) | 3 Đ (email đã có) | `email` = `admin@test.local` (đã có), các trường khác như ca 01 | Câu 4: lỗi "Email đã tồn tại" |
-| WB_UC1.5_03 | 1, 2, 3, 5, 6, 7 | 7 (lệnh `throw` thứ hai) | 3 S; 6 Đ (hồ sơ không tồn tại) | `email` = `moi@tlu.edu.vn`, `employeeId` = `3f2b8c1e-…` (không có trong CSDL) | Câu 7: lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" |
-| WB_UC1.5_05 | 1, 2, 3, 5, 6, 8, 9, 10 | 10 (lệnh `throw` thứ ba) | 3 S; 6 S; 9 Đ (không có vai trò) | `email` = `moi@tlu.edu.vn`, `employeeId` = hồ sơ `CB010`, `roleCode` = `TCKT` (không có) | Câu 10: lỗi "Vai trò không hợp lệ" |
-
-⇒ Bộ ca tối thiểu cho C1: **{WB_UC1.5_01, 02, 03, 05}**, **C1 = 13/13 = 100%**.
-
-**d) Độ đo C2 – bao phủ điểm quyết định**
-
-*CFG cho C2:* giống CFG C1, cần phủ **6 nhánh** Đ/S của 3 điểm quyết định.
+**b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
 ```mermaid
 ---
@@ -332,34 +199,42 @@ flowchart TD
     n1113 --> E
 ```
 
-*Tập đường cơ sở:* V(G) = E − N + 2 = 14 − 12 + 2 = **4** (= 3 điểm quyết định + 1).
+**c) Độ đo C1 – bao phủ câu lệnh**
 
-1. **P1:** 1, 2, 3, 5, 6, 8, 9, 11, 12, 13 *(gốc: tạo tài khoản thành công)*
-2. **P2:** 1, 2, 3, 4 *(lật 3)*
-3. **P3:** 1, 2, 3, 5, 6, 7 *(lật 6)*
-4. **P4:** 1, 2, 3, 5, 6, 8, 9, 10 *(lật 9)*
+*Cách sinh ca kiểm thử:* 3 lệnh `throw` (4, 7, 10) và đoạn tạo tài khoản (11, 12, 13) nằm trên 4 nhánh khác nhau, mỗi nhánh kết thúc hàm, nên cần 4 đường đi riêng. Với mỗi đường, chọn email, hồ sơ và vai trò sao cho các điểm quyết định đứng trước nhận nhánh Sai, còn điểm ngay trước lệnh cần phủ nhận nhánh Đúng. Đầu ra mong đợi là thông báo của lệnh `throw` / `return` ở cuối đường.
 
-| Ca kiểm thử | Đường đi | Nhánh được phủ thêm | Lũy kế |
-| :--- | :--- | :--- | :---: |
-| WB_UC1.5_01 | P1 | 3S, 6S, 9S | 3/6 |
-| WB_UC1.5_02 | P2 | 3Đ | 4/6 |
-| WB_UC1.5_03 | P3 | 6Đ | 5/6 |
-| WB_UC1.5_05 | P4 | 9Đ | 6/6 |
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.5_01 | 1, 2, 3, 5, 6, 8, 9, 11, 12, 13 | `email` = "long.dv@tlu.edu.vn", `employeeId` = hồ sơ `CB010` (chưa có tài khoản), `roleCode` = "EMPLOYEE" | "Tạo tài khoản thành công", `username = "cb010"`; hồ sơ `CB010` được liên kết tài khoản mới | Đúng như mong đợi |
+| WB_UC1.5_02 | 1, 2, 3, 4 | `email` = "admin@test.local" (đã có), `employeeId` = hồ sơ `CB010`, `roleCode` = "EMPLOYEE" | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.5_03 | 1, 2, 3, 5, 6, 7 | `email` = "moi@tlu.edu.vn", `employeeId` = "3f2b8c1e-9d4a-4c6b-8e7f-1a2b3c4d5e6f" (không có trong CSDL), `roleCode` = "EMPLOYEE" | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
+| WB_UC1.5_05 | 1, 2, 3, 5, 6, 8, 9, 10 | `email` = "moi@tlu.edu.vn", `employeeId` = hồ sơ `CB010`, `roleCode` = "TCKT" (không có) | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
 
-*Cách sinh ca kiểm thử cho C2:* mỗi đường cơ sở cho một ca. P2–P4 được tạo từ P1 bằng cách **lật đúng một điểm quyết định** sang Đúng, nên đầu vào chỉ đổi đúng một trường so với P1 (email, hồ sơ hoặc vai trò); các điểm quyết định đứng trước vẫn giữ Sai như P1. Ca WB_UC1.5_06 không sinh từ đường cơ sở mới mà là dữ liệu thứ hai của P2, dùng để kiểm tra câu 1 (chuẩn hóa chữ thường).
+**Độ bao phủ C1 = 13/13 câu lệnh = 100%.**
 
-| Ca | Đường cơ sở | Nhánh cần phủ | Điều kiện đường đi | Đầu vào chọn (thay đổi so với P1) | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.5_01 | P1 | 3S, 6S, 9S | 3 S, 6 S, 9 S | `email` = `long.dv@tlu.edu.vn`, hồ sơ `CB010`, `roleCode` = `EMPLOYEE` | `username = "cb010"`, "Tạo tài khoản thành công" |
-| WB_UC1.5_02 | P2 (lật 3) | 3Đ | 3 Đ | `email` = `admin@test.local` | Lỗi "Email đã tồn tại" |
-| WB_UC1.5_03 | P3 (lật 6) | 6Đ | 3 S, 6 Đ | `employeeId` không có trong CSDL | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" |
-| WB_UC1.5_05 | P4 (lật 9) | 9Đ | 3 S, 6 S, 9 Đ | `roleCode` = `TCKT` | Lỗi "Vai trò không hợp lệ" |
+**d) Độ đo C2 – bao phủ nhánh**
 
-⇒ Bộ ca tối thiểu cho C2: **{WB_UC1.5_01, 02, 03, 05}**, **C2 = 6/6 = 100%**, cũng chính là 4 đường cơ sở.
+*Cách sinh ca kiểm thử:* ca gốc WB_UC1.5_01 đi nhánh Sai ở cả 3 điểm quyết định (tạo tài khoản thành công); WB_UC1.5_02, 03, 05 mỗi ca lật đúng một điểm quyết định sang nhánh Đúng. WB_UC1.5_06 đi lại nhánh 3 Đúng với email khác hoa/thường để kiểm tra câu 1 chuẩn hóa chữ thường.
 
-**e) Độ đo C3 – bao phủ điều kiện con**
+| Điểm quyết định | Điều kiện | Đúng | Sai |
+|---|---|---|---|
+| 3 | `existing` | WB_UC1.5_02, 06 | WB_UC1.5_01, 03, 05 |
+| 6 | `!employee \|\| employee.userId` | WB_UC1.5_03 | WB_UC1.5_01, 05 |
+| 9 | `!role` | WB_UC1.5_05 | WB_UC1.5_01 |
 
-*CFG cho C3:* tách câu 6 thành **6a** `!employee` và **6b** `employee.userId` (hồ sơ đã liên kết). Với `||`: 6a Đúng thì sang câu 7 luôn, không xét 6b.
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.5_01 | 1, 2, 3, 5, 6, 8, 9, 11, 12, 13 | `email` = "long.dv@tlu.edu.vn", hồ sơ `CB010`, `roleCode` = "EMPLOYEE" | "Tạo tài khoản thành công", `username = "cb010"` | Đúng như mong đợi |
+| WB_UC1.5_02 | 1, 2, 3, 4 | `email` = "admin@test.local" (đã có) | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.5_03 | 1, 2, 3, 5, 6, 7 | `email` = "moi@tlu.edu.vn", `employeeId` không có trong CSDL | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
+| WB_UC1.5_05 | 1, 2, 3, 5, 6, 8, 9, 10 | `email` = "moi@tlu.edu.vn", hồ sơ `CB010`, `roleCode` = "TCKT" | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.5_06 | 1, 2, 3, 4 | `email` = "Admin@Test.local" (chỉ khác hoa/thường), `employeeId` = hồ sơ `CB013`, `roleCode` = "EMPLOYEE" | Lỗi "Email đã tồn tại"; `CB013` không được liên kết tài khoản nào | Đúng như mong đợi |
+
+**Độ bao phủ C2 = 6/6 nhánh = 100%** (01, 02, 03, 05 ứng với 4 đường cơ sở; 06 là dữ liệu thứ hai của đường 1, 2, 3, 4 để kiểm tra câu 1 chuẩn hóa chữ thường).
+
+**e) Đồ thị dòng điều khiển ứng với C3**
+
+Câu 6 tách thành **6a** `!employee` và **6b** `employee.userId` (hồ sơ đã liên kết); với `||`, 6a Đúng thì sang câu 7 luôn, không xét 6b.
 
 ```mermaid
 ---
@@ -385,48 +260,26 @@ flowchart TD
     n1113 --> E
 ```
 
-V(G) trên CFG C3 = 16 − 13 + 2 = **5**. Cần phủ 4 điều kiện con (3, 6a, 6b, 9) × 2 = **8 giá trị**.
+**f) Độ đo C3 – bao phủ điều kiện con**
 
-| Ca kiểm thử | Giá trị điều kiện con | Lũy kế |
-| :--- | :--- | :---: |
-| WB_UC1.5_01 | 3=S, 6a=S, 6b=S, 9=S | 4/8 |
-| WB_UC1.5_02 | 3=Đ | 5/8 |
-| WB_UC1.5_03 | 6a=Đ | 6/8 |
-| WB_UC1.5_04 | 6a=S, 6b=Đ | 7/8 |
-| WB_UC1.5_05 | 9=Đ | 8/8 |
+*Cách sinh ca kiểm thử:* WB_UC1.5_03 (hồ sơ không tồn tại) cho 6a = Đ nên 6b không được xét; muốn 6b = Đ thì hồ sơ phải tồn tại (6a Sai) nhưng đã liên kết tài khoản, nên thêm ca WB_UC1.5_04.
 
-*Cách sinh ca kiểm thử cho C3:* liệt kê các giá trị Đ/S mà mỗi điều kiện con còn thiếu, rồi chọn đầu vào làm điều kiện con đó nhận giá trị cần thiếu. Vì `||` đánh giá tắt, muốn 6b được xét thì 6a phải Sai (hồ sơ **có tồn tại**); vì vậy không thể dùng lại WB_UC1.5_03 cho 6b = Đ mà phải thêm ca WB_UC1.5_04 với hồ sơ tồn tại nhưng đã liên kết tài khoản (`userId` khác rỗng).
+| Điều kiện con | Biểu thức | Đúng | Sai |
+|---|---|---|---|
+| 3 | `existing` | WB_UC1.5_02 | WB_UC1.5_01, 03, 04, 05 |
+| 6a | `!employee` | WB_UC1.5_03 | WB_UC1.5_01, 04, 05 |
+| 6b | `employee.userId` | WB_UC1.5_04 | WB_UC1.5_01, 05 |
+| 9 | `!role` | WB_UC1.5_05 | WB_UC1.5_01 |
 
-| Ca | Đường đi | Điều kiện con cần phủ | Điều kiện đường đi | Đầu vào chọn | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.5_01 | 1, 2, 3, 5, 6a, 6b, 8, 9, 11, 12, 13 | 3=S, 6a=S, 6b=S, 9=S | Email chưa có; hồ sơ tồn tại; `userId` rỗng; vai trò có | Như C1 (hồ sơ `CB010`, `EMPLOYEE`) | `username = "cb010"`, "Tạo tài khoản thành công" |
-| WB_UC1.5_02 | 1, 2, 3, 4 | 3=Đ | `findUserByEmail` trả về tài khoản | `email` = `admin@test.local` | Lỗi "Email đã tồn tại" |
-| WB_UC1.5_03 | 1, 2, 3, 5, 6a, 7 | 6a=Đ | Email chưa có; `findEmployee` trả về rỗng (6b không được xét) | `employeeId` = `3f2b8c1e-…` (không có) | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" |
-| WB_UC1.5_04 | 1, 2, 3, 5, 6a, 6b, 7 | 6a=S, 6b=Đ | Email chưa có; hồ sơ tồn tại nhưng `userId` khác rỗng | `employeeId` = hồ sơ của `tccb_user` (đã liên kết) | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" |
-| WB_UC1.5_05 | 1, 2, 3, 5, 6a, 6b, 8, 9, 10 | 9=Đ | Email chưa có; hồ sơ hợp lệ; `findRole` trả về rỗng | `roleCode` = `TCKT` | Lỗi "Vai trò không hợp lệ" |
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.5_01 | 1, 2, 3, 5, 6a, 6b, 8, 9, 11, 12, 13 | `email` = "long.dv@tlu.edu.vn", hồ sơ `CB010` (chưa liên kết), `roleCode` = "EMPLOYEE" | "Tạo tài khoản thành công", `username = "cb010"` | Đúng như mong đợi |
+| WB_UC1.5_02 | 1, 2, 3, 4 | `email` = "admin@test.local" (đã có) | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.5_03 | 1, 2, 3, 5, 6a, 7 | `email` = "moi@tlu.edu.vn", `employeeId` = "3f2b8c1e-…" (không có) | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
+| WB_UC1.5_04 | 1, 2, 3, 5, 6a, 6b, 7 | `email` = "moi@tlu.edu.vn", `employeeId` = hồ sơ của `tccb_user` (đã liên kết tài khoản), `roleCode` = "EMPLOYEE" | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
+| WB_UC1.5_05 | 1, 2, 3, 5, 6a, 6b, 8, 9, 10 | `email` = "moi@tlu.edu.vn", hồ sơ `CB010`, `roleCode` = "TCKT" | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
 
-⇒ Bộ ca tối thiểu cho C3: **{WB_UC1.5_01 … 05}**, **C3 = 8/8 = 100%**.
-
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
-
-Tiền đề chung: đăng nhập `admin` (ADMIN); đã có tài khoản email `admin@test.local`.
-
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
-|---|---|---|---|---|---|
-| **WB_UC1.5_01** | P1 | `{ email: "long.dv@tlu.edu.vn", employeeId: <id hồ sơ CB010>, roleCode: "EMPLOYEE" }`<br>Tiền đề: `CB010` chưa có tài khoản | "Tạo tài khoản thành công", `username = "cb010"`; hồ sơ `CB010` được liên kết với tài khoản mới | Đúng như mong đợi | Đạt |
-| **WB_UC1.5_02** | P2 | `{ email: "admin@test.local", employeeId: <id hồ sơ CB010>, roleCode: "EMPLOYEE" }` | Lỗi "Email đã tồn tại" | Đúng như mong đợi | Đạt |
-| **WB_UC1.5_03** | P3 (6a Đ) | `{ email: "moi@tlu.edu.vn", employeeId: "3f2b8c1e-9d4a-4c6b-8e7f-1a2b3c4d5e6f", roleCode: "EMPLOYEE" }` (hồ sơ không có trong CSDL) | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi | Đạt |
-| **WB_UC1.5_04** | P3 (6b Đ) | `{ email: "moi@tlu.edu.vn", employeeId: <id hồ sơ của tccb_user>, roleCode: "EMPLOYEE" }`<br>Tiền đề: hồ sơ đã liên kết tài khoản `tccb_user` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi | Đạt |
-| **WB_UC1.5_05** | P4 | `{ email: "moi@tlu.edu.vn", employeeId: <id hồ sơ CB010>, roleCode: "TCKT" }`<br>Tiền đề: không có vai trò `TCKT` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi | Đạt |
-| **WB_UC1.5_06** | P2 (dữ liệu 2) | `{ email: "Admin@Test.local", employeeId: <id hồ sơ CB013>, roleCode: "EMPLOYEE" }` (chỉ khác hoa/thường) | Lỗi "Email đã tồn tại"; `CB013` không được liên kết tài khoản nào | Đúng như mong đợi | Đạt |
-
-**g) Độ bao phủ**
-
-| Độ đo | Thành phần cần phủ | Bộ ca tối thiểu | Kết quả |
-| :--- | :--- | :--- | :---: |
-| C1 | 13 câu lệnh | WB_UC1.5_01, 02, 03, 05 | 13/13 = **100%** |
-| C2 | 3 điểm quyết định × 2 = 6 nhánh | WB_UC1.5_01, 02, 03, 05 | 6/6 = **100%** |
-| C3 | 4 điều kiện con × 2 = 8 giá trị | WB_UC1.5_01 … 05 | 8/8 = **100%** |
+**Độ bao phủ C3 = 8/8 giá trị điều kiện con = 100%** (3, 6a, 6b, 9 đều nhận cả Đ và S).
 
 ---
 
@@ -452,68 +305,9 @@ async function setStatus(id, status, actorId) {
 }
 ```
 
-*Ghi chú:* `status` ∈ {`"active"`, `"locked"`}; khi khóa, mọi phiên đăng nhập của tài khoản bị xóa (câu 10).
+*Ghi chú:* `status` ∈ {`"active"`, `"locked"`}; khi khóa, mọi phiên đăng nhập của tài khoản bị xóa (câu 10). Tiền đề chung: đăng nhập `admin` (ADMIN, đang `active`), tức `actorId` = id `admin`; tài khoản thử `cb005`.
 
-**b) Phân tích mã nguồn và lựa chọn phương pháp**
-
-| Đặc điểm trong mã nguồn | Vị trí | Phương pháp / độ đo áp dụng |
-| :--- | :--- | :--- |
-| 11 câu lệnh, có 3 lệnh `throw` (câu 2, 5, 7) và 1 lệnh `return` | Câu 1–11 | **C1**: mỗi câu lệnh chạy ít nhất một lần |
-| 4 điểm quyết định `if` | Câu 1, 4, 6, 9 | **C2**: phủ cả hai nhánh của mỗi điểm; V(G) = 5 |
-| Câu 1 là điều kiện phức hợp `&&` | Câu 1 | **C3**: tách thành 2 điều kiện con |
-| Không có vòng lặp | – | Không cần kiểm thử vòng lặp |
-
-**c) Độ đo C1 – bao phủ câu lệnh**
-
-*CFG cho C1:* đỉnh 9 Sai bỏ qua câu 10 và đi thẳng tới câu 11. Cần phủ **11 câu lệnh**.
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> n1{1}
-    n1 -->|Đ| n2[2]
-    n1 -->|S| n3[3]
-    n3 --> n4{4}
-    n4 -->|Đ| n5[5]
-    n4 -->|S| n6{6}
-    n6 -->|Đ| n7[7]
-    n6 -->|S| n8[8]
-    n8 --> n9{9}
-    n9 -->|Đ| n10[10]
-    n9 -->|S| n11[11]
-    n10 --> n11
-    n2 --> E(((end)))
-    n5 --> E
-    n7 --> E
-    n11 --> E
-```
-
-Danh sách cạnh: `start→1, 1→2 (Đ), 1→3 (S), 2→end, 3→4, 4→5 (Đ), 4→6 (S), 5→end, 6→7 (Đ), 6→8 (S), 7→end, 8→9, 9→10 (Đ), 9→11 (S), 10→11, 11→end`.
-
-| Ca kiểm thử | Đường đi | Câu lệnh được phủ thêm | Lũy kế |
-| :--- | :--- | :--- | :---: |
-| WB_UC1.7_01 | 1, 3, 4, 6, 8, 9, 10, 11 | 1, 3, 4, 6, 8, 9, 10, 11 | 8/11 |
-| WB_UC1.7_02 | 1, 2 | 2 | 9/11 |
-| WB_UC1.7_03 | 1, 3, 4, 5 | 5 | 10/11 |
-| WB_UC1.7_04 | 1, 3, 4, 6, 7 | 7 | 11/11 |
-
-*Cách sinh ca kiểm thử cho C1:* (1) chọn đường **khóa** thành công vì đi qua cả câu 10 (xóa phiên), phủ nhiều câu lệnh nhất; (2) viết **điều kiện đường đi** cho từng điểm quyết định; (3) giải ra **đầu vào** gồm tham số `id`, `status`, `actorId` (luôn là id `admin`) và trạng thái hiện có của tài khoản trong CSDL; (4) chạy tay theo mã để có **đầu ra mong đợi**. Ba lệnh `throw` (câu 2, 5, 7) mỗi lệnh cần một ca riêng.
-
-| Ca | Đường đi | Câu lệnh cần phủ | Điều kiện đường đi | Đầu vào chọn | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.7_01 | 1, 3, 4, 6, 8, 9, 10, 11 | 1, 3, 4, 6, 8, 9, 10, 11 | 1 S (`id` ≠ `actorId`); 4 S (có tài khoản); 6 S (trạng thái hiện tại ≠ `status`); 9 Đ (`status = "locked"`) | `id` = id `cb005` (đang `active`), `status` = `"locked"`, `actorId` = id `admin` | Câu 11: `{ id, status: "locked" }`; câu 10 xóa mọi phiên của `cb005` |
-| WB_UC1.7_02 | 1, 2 | 2 (lệnh `throw` thứ nhất) | 1 Đ (`id` = `actorId` **và** `status = "locked"`) | `id` = id `admin`, `status` = `"locked"` | Câu 2: lỗi "Không thể khóa tài khoản đang sử dụng" |
-| WB_UC1.7_03 | 1, 3, 4, 5 | 5 (lệnh `throw` thứ hai) | 1 S; 4 Đ (`findUser` trả về rỗng) | `id` = `00000000-0000-0000-0000-000000000000`, `status` = `"locked"` | Câu 5: lỗi "Không tìm thấy tài khoản" |
-| WB_UC1.7_04 | 1, 3, 4, 6, 7 | 7 (lệnh `throw` thứ ba) | 1 S; 4 S; 6 Đ (đã ở trạng thái `status`) | `id` = id `cb005` (đã `locked`), `status` = `"locked"` | Câu 7: lỗi "Tài khoản đã ở trạng thái này" |
-
-⇒ Bộ ca tối thiểu cho C1: **{WB_UC1.7_01, 02, 03, 04}**, **C1 = 11/11 = 100%**.
-
-**d) Độ đo C2 – bao phủ điểm quyết định**
-
-*CFG cho C2:* giống CFG C1, cần phủ **8 nhánh** Đ/S của 4 điểm quyết định.
+**b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
 ```mermaid
 ---
@@ -539,37 +333,43 @@ flowchart TD
     n11 --> E
 ```
 
-*Tập đường cơ sở:* V(G) = E − N + 2 = 16 − 13 + 2 = **5** (= 4 điểm quyết định + 1).
+**c) Độ đo C1 – bao phủ câu lệnh**
 
-1. **P1:** 1, 3, 4, 6, 8, 9, 10, 11 *(gốc: khóa tài khoản thành công)*
-2. **P2:** 1, 2 *(lật 1)*
-3. **P3:** 1, 3, 4, 5 *(lật 4)*
-4. **P4:** 1, 3, 4, 6, 7 *(lật 6)*
-5. **P5:** 1, 3, 4, 6, 8, 9, 11 *(lật 9: mở khóa thành công)*
+*Cách sinh ca kiểm thử:* 3 lệnh `throw` (2, 5, 7) nằm trên 3 nhánh riêng, mỗi lệnh kết thúc hàm; các câu 8, 9, 10, 11 cùng nằm trên một đường nếu chọn `status` = "locked" (câu 9 Đúng để đi qua câu 10). Vì vậy cần 4 đường đi. Đầu vào chọn sao cho các điểm quyết định trên đường nhận đúng nhánh cần đi; đầu ra mong đợi là thông báo của lệnh `throw` / `return` ở cuối đường.
 
-| Ca kiểm thử | Đường đi | Nhánh được phủ thêm | Lũy kế |
-| :--- | :--- | :--- | :---: |
-| WB_UC1.7_01 | P1 | 1S, 4S, 6S, 9Đ | 4/8 |
-| WB_UC1.7_02 | P2 | 1Đ | 5/8 |
-| WB_UC1.7_03 | P3 | 4Đ | 6/8 |
-| WB_UC1.7_04 | P4 | 6Đ | 7/8 |
-| WB_UC1.7_05 | P5 | 9S | 8/8 |
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.7_01 | 1, 3, 4, 6, 8, 9, 10, 11 | `id` = id `cb005` (đang `active`, có 1 phiên đăng nhập), `status` = "locked" | `{ id, status: "locked" }`; mọi phiên của `cb005` bị xóa | Đúng như mong đợi |
+| WB_UC1.7_02 | 1, 2 | `id` = id `admin` (= `actorId`), `status` = "locked" | Lỗi "Không thể khóa tài khoản đang sử dụng" | Đúng như mong đợi |
+| WB_UC1.7_03 | 1, 3, 4, 5 | `id` = "00000000-0000-0000-0000-000000000000", `status` = "locked" | Lỗi "Không tìm thấy tài khoản" | Đúng như mong đợi |
+| WB_UC1.7_04 | 1, 3, 4, 6, 7 | `id` = id `cb005` (đã `locked`), `status` = "locked" | Lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi |
 
-*Cách sinh ca kiểm thử cho C2:* mỗi đường cơ sở cho một ca. P2–P5 được tạo từ P1 bằng cách **lật đúng một điểm quyết định**, nên đầu vào chỉ đổi đúng phần dữ liệu quyết định nhánh đó. Riêng nhánh 9S chỉ có ở đường thành công, nên P5 phải đổi đồng thời `status` = `"active"` và trạng thái hiện có của `cb005` = `locked` để câu 6 vẫn Sai.
+**Độ bao phủ C1 = 11/11 câu lệnh = 100%.**
 
-| Ca | Đường cơ sở | Nhánh cần phủ | Điều kiện đường đi | Đầu vào chọn (thay đổi so với P1) | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.7_01 | P1 | 1S, 4S, 6S, 9Đ | 1 S, 4 S, 6 S, 9 Đ | `id` = id `cb005` (`active`), `status` = `"locked"` | `{ id, status: "locked" }`; xóa phiên |
-| WB_UC1.7_02 | P2 (lật 1) | 1Đ | 1 Đ | `id` = id `admin` (= `actorId`) | Lỗi "Không thể khóa tài khoản đang sử dụng" |
-| WB_UC1.7_03 | P3 (lật 4) | 4Đ | 1 S, 4 Đ | `id` = `00000000-…` (không có) | Lỗi "Không tìm thấy tài khoản" |
-| WB_UC1.7_04 | P4 (lật 6) | 6Đ | 1 S, 4 S, 6 Đ | `cb005` đã `locked` | Lỗi "Tài khoản đã ở trạng thái này" |
-| WB_UC1.7_05 | P5 (lật 9) | 9S | 1 S, 4 S, 6 S, 9 S | `status` = `"active"`, `cb005` đang `locked` | `{ id, status: "active" }`; không xóa phiên |
+**d) Độ đo C2 – bao phủ nhánh**
 
-⇒ Bộ ca tối thiểu cho C2: **{WB_UC1.7_01, 02, 03, 04, 05}**, **C2 = 8/8 = 100%**, cũng chính là 5 đường cơ sở.
+*Cách sinh ca kiểm thử:* ca gốc WB_UC1.7_01 khóa tài khoản thành công (1, 4, 6 Sai; 9 Đúng); WB_UC1.7_02, 03, 04 mỗi ca lật một trong các điểm 1, 4, 6 sang Đúng; WB_UC1.7_05 lật câu 9 sang Sai (mở khóa), nên 4 ca của C1 cộng ca này đủ 8 nhánh.
 
-**e) Độ đo C3 – bao phủ điều kiện con**
+| Điểm quyết định | Điều kiện | Đúng | Sai |
+|---|---|---|---|
+| 1 | `id === actorId && status === "locked"` | WB_UC1.7_02 | WB_UC1.7_01, 03, 04, 05 |
+| 4 | `!user` | WB_UC1.7_03 | WB_UC1.7_01, 04, 05 |
+| 6 | `user.status === status` | WB_UC1.7_04 | WB_UC1.7_01, 05 |
+| 9 | `status === "locked"` | WB_UC1.7_01 | WB_UC1.7_05 |
 
-*CFG cho C3:* tách câu 1 thành **1a** `id === actorId` và **1b** `status === "locked"`. Với `&&`: 1a Sai thì sang câu 3 luôn, không xét 1b.
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.7_01 | 1, 3, 4, 6, 8, 9, 10, 11 | `id` = id `cb005` (đang `active`), `status` = "locked" | `{ id, status: "locked" }`; xóa phiên | Đúng như mong đợi |
+| WB_UC1.7_02 | 1, 2 | `id` = id `admin`, `status` = "locked" | Lỗi "Không thể khóa tài khoản đang sử dụng" | Đúng như mong đợi |
+| WB_UC1.7_03 | 1, 3, 4, 5 | `id` = "00000000-…" (không có), `status` = "locked" | Lỗi "Không tìm thấy tài khoản" | Đúng như mong đợi |
+| WB_UC1.7_04 | 1, 3, 4, 6, 7 | `id` = id `cb005` (đã `locked`), `status` = "locked" | Lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi |
+| WB_UC1.7_05 | 1, 3, 4, 6, 8, 9, 11 | `id` = id `cb005` (đang `locked`, có 1 phiên cũ), `status` = "active" | `{ id, status: "active" }`; không xóa phiên | Đúng như mong đợi |
+
+**Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
+
+**e) Đồ thị dòng điều khiển ứng với C3**
+
+Câu 1 tách thành **1a** `id === actorId` và **1b** `status === "locked"`; với `&&`, 1a Sai thì sang câu 3 luôn, không xét 1b.
 
 ```mermaid
 ---
@@ -597,48 +397,27 @@ flowchart TD
     n11 --> E
 ```
 
-V(G) trên CFG C3 = 18 − 14 + 2 = **6**. Cần phủ 5 điều kiện con (1a, 1b, 4, 6, 9) × 2 = **10 giá trị**.
+**f) Độ đo C3 – bao phủ điều kiện con**
 
-| Ca kiểm thử | Giá trị điều kiện con | Lũy kế |
-| :--- | :--- | :---: |
-| WB_UC1.7_01 | 1a=S, 4=S, 6=S, 9=Đ | 4/10 |
-| WB_UC1.7_02 | 1a=Đ, 1b=Đ | 6/10 |
-| WB_UC1.7_03 | 4=Đ | 7/10 |
-| WB_UC1.7_05 | 9=S | 8/10 |
-| WB_UC1.7_06 | 1a=Đ, 1b=S, 6=Đ | 10/10 |
+*Cách sinh ca kiểm thử:* với `&&`, 1b chỉ được xét khi 1a Đúng (`id` = `actorId`); WB_UC1.7_02 cho 1b = Đ, còn 1b = S cần thêm ca WB_UC1.7_06 (admin đổi chính mình sang "active", vượt qua câu 1 và dừng ở câu 7 vì đã `active`).
 
-*Cách sinh ca kiểm thử cho C3:* liệt kê các giá trị Đ/S mà mỗi điều kiện con còn thiếu, rồi chọn đầu vào làm điều kiện con đó nhận giá trị cần thiếu. Vì `&&` đánh giá tắt, 1b chỉ được xét khi 1a Đúng (`id` = `actorId`). Các ca 01, 03, 05 đều có 1a Sai nên không xét 1b; WB_UC1.7_02 cho 1b = Đ; muốn 1b = S phải thêm ca WB_UC1.7_06: `admin` đặt `status = "active"` cho chính mình. Khi đó câu 1 Sai, hàm đi tiếp và vì `admin` đang `active` nên câu 6 Đúng.
+| Điều kiện con | Biểu thức | Đúng | Sai |
+|---|---|---|---|
+| 1a | `id === actorId` | WB_UC1.7_02, 06 | WB_UC1.7_01, 03, 05 |
+| 1b | `status === "locked"` | WB_UC1.7_02 | WB_UC1.7_06 |
+| 4 | `!user` | WB_UC1.7_03 | WB_UC1.7_01, 05, 06 |
+| 6 | `user.status === status` | WB_UC1.7_06 | WB_UC1.7_01, 05 |
+| 9 | `status === "locked"` | WB_UC1.7_01 | WB_UC1.7_05 |
 
-| Ca | Đường đi | Điều kiện con cần phủ | Điều kiện đường đi | Đầu vào chọn | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| WB_UC1.7_01 | 1a, 3, 4, 6, 8, 9, 10, 11 | 1a=S, 4=S, 6=S, 9=Đ | `id` ≠ `actorId` (1b không được xét); có tài khoản; đang `active`; `status = "locked"` | Như C1 (`cb005` đang `active`, khóa) | `{ id, status: "locked" }`; xóa phiên |
-| WB_UC1.7_02 | 1a, 1b, 2 | 1a=Đ, 1b=Đ | `id` = `actorId`; `status = "locked"` | `id` = id `admin`, `status` = `"locked"` | Lỗi "Không thể khóa tài khoản đang sử dụng" |
-| WB_UC1.7_03 | 1a, 3, 4, 5 | 4=Đ | `id` ≠ `actorId`; `findUser` trả về rỗng | `id` = `00000000-…` | Lỗi "Không tìm thấy tài khoản" |
-| WB_UC1.7_05 | 1a, 3, 4, 6, 8, 9, 11 | 9=S | `id` ≠ `actorId`; `cb005` đang `locked`; `status = "active"` | `id` = id `cb005`, `status` = `"active"` | `{ id, status: "active" }`; không xóa phiên |
-| WB_UC1.7_06 | 1a, 1b, 3, 4, 6, 7 | 1a=Đ, 1b=S, 6=Đ | `id` = `actorId`; `status = "active"`; `admin` đang `active` | `id` = id `admin`, `status` = `"active"` | Lỗi "Tài khoản đã ở trạng thái này" |
+| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.7_01 | 1a, 3, 4, 6, 8, 9, 10, 11 | `id` = id `cb005` (đang `active`), `status` = "locked" | `{ id, status: "locked" }`; xóa phiên | Đúng như mong đợi |
+| WB_UC1.7_02 | 1a, 1b, 2 | `id` = id `admin`, `status` = "locked" | Lỗi "Không thể khóa tài khoản đang sử dụng" | Đúng như mong đợi |
+| WB_UC1.7_03 | 1a, 3, 4, 5 | `id` = "00000000-…" (không có), `status` = "locked" | Lỗi "Không tìm thấy tài khoản" | Đúng như mong đợi |
+| WB_UC1.7_05 | 1a, 3, 4, 6, 8, 9, 11 | `id` = id `cb005` (đang `locked`), `status` = "active" | `{ id, status: "active" }`; không xóa phiên | Đúng như mong đợi |
+| WB_UC1.7_06 | 1a, 1b, 3, 4, 6, 7 | `id` = id `admin` (đang `active`), `status` = "active" | Lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi |
 
-⇒ Bộ ca tối thiểu cho C3: **{WB_UC1.7_01, 02, 03, 05, 06}**, **C3 = 10/10 = 100%**. WB_UC1.7_04 không cần cho C3 vì WB_UC1.7_06 cũng cho 6=Đ.
-
-**f) Bảng ca kiểm thử (đường đi và dữ liệu)**
-
-Tiền đề chung: đăng nhập `admin` (ADMIN, đang `active`), tức `actorId` = id `admin`; tài khoản thử `cb005`.
-
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Ghi chú |
-|---|---|---|---|---|---|
-| **WB_UC1.7_01** | P1 | `id` = id `cb005`, `status: "locked"`<br>Tiền đề: `cb005` đang `active`, có 1 phiên đăng nhập | `{ id, status: "locked" }`; mọi phiên của `cb005` bị xóa | Đúng như mong đợi | Đạt |
-| **WB_UC1.7_02** | P2 | `id` = id `admin`, `status: "locked"` | Lỗi "Không thể khóa tài khoản đang sử dụng" | Đúng như mong đợi | Đạt |
-| **WB_UC1.7_03** | P3 | `id: "00000000-0000-0000-0000-000000000000"`, `status: "locked"` | Lỗi "Không tìm thấy tài khoản" | Đúng như mong đợi | Đạt |
-| **WB_UC1.7_04** | P4 | `id` = id `cb005`, `status: "locked"`<br>Tiền đề: `cb005` đã `locked` | Lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi | Đạt |
-| **WB_UC1.7_05** | P5 | `id` = id `cb005`, `status: "active"`<br>Tiền đề: `cb005` đang `locked`, có 1 phiên cũ | `{ id, status: "active" }`; không xóa phiên | Đúng như mong đợi | Đạt |
-| **WB_UC1.7_06** | P4 (1b S) | `id` = id `admin`, `status: "active"` | Đỉnh 1 Sai (1b Sai) ⇒ lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi | Đạt |
-
-**g) Độ bao phủ**
-
-| Độ đo | Thành phần cần phủ | Bộ ca tối thiểu | Kết quả |
-| :--- | :--- | :--- | :---: |
-| C1 | 11 câu lệnh | WB_UC1.7_01, 02, 03, 04 | 11/11 = **100%** |
-| C2 | 4 điểm quyết định × 2 = 8 nhánh | WB_UC1.7_01, 02, 03, 04, 05 | 8/8 = **100%** |
-| C3 | 5 điều kiện con × 2 = 10 giá trị | WB_UC1.7_01, 02, 03, 05, 06 | 10/10 = **100%** |
+**Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (1a, 1b, 4, 6, 9 đều nhận cả Đ và S).
 
 ---
 
