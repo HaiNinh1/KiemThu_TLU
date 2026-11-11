@@ -1,0 +1,169 @@
+NHẬN XÉT BÀI TẬP LỚN MÔN KIỂM THỬ — BẢN HIỆU ĐÍNH THEO NGỮ CẢNH
+
+Nguồn âm thanh: 12.00 10-11-2026.m4a
+Thời lượng: khoảng 19 phút 44 giây.
+Ngữ cảnh do người dùng cung cấp: Giảng viên nhận xét bài tập lớn của một nhóm môn Kiểm thử.
+Bản nhận dạng thô để đối chiếu: 12.00 10-11-2026.txt
+
+CÁCH ĐỌC
+- Đây là bản biên tập từ văn bản nhận dạng lỗi, KHÔNG phải bản chép nguyên văn đã nghe xác minh.
+- [Diễn ý]: sửa thuật ngữ, gộp câu đứt đoạn và diễn đạt lại theo ngữ cảnh; không đặt trong ngoặc kép vì không chắc lời nói nguyên gốc.
+- [Suy đoán]: có cơ sở từ các từ còn nhận ra nhưng chưa đủ chắc; cần nghe lại.
+- [Chưa khôi phục]: văn bản nhận dạng không còn đủ nội dung để sửa một cách đáng tin cậy.
+- Mốc thời gian lấy từ bản nhận dạng nên chỉ gần đúng.
+- Không tự chốt các số liệu bị nhận dạng mâu thuẫn, như giới hạn độ dài, số vùng, số ca kiểm thử hay chuỗi đỉnh trên đường đi.
+- Các câu lặp về đăng ký kênh/theo dõi video bị loại khỏi bản biên tập vì không đủ cơ sở coi là lời giảng viên. Những khoảng đó được ghi nhận là chưa khôi phục, không coi là khoảng im lặng.
+
+============================================================
+I. NỘI DUNG HIỆU ĐÍNH THEO MỐC THỜI GIAN
+============================================================
+
+[00:00:00 – 00:00:29] Mở đầu
+[Chưa khôi phục] Lượt nhận dạng sau trả về câu quảng bá kênh, không cung cấp nội dung có thể dùng để sửa.
+[Suy đoán từ lượt nhận dạng đầu] Giảng viên có thể đang lấy chức năng đăng ký tài khoản làm ví dụ và yêu cầu trình bày đặc tả chức năng trước khi thiết kế kiểm thử. Chưa xác minh được đầy đủ câu chữ.
+
+[00:00:30 – 00:00:59] Làm rõ yêu cầu đầu vào và đầu ra
+[Diễn ý] Với mỗi đầu vào, phải nói rõ yêu cầu là gì. Đầu ra cũng phải được mô tả cụ thể. Nếu xảy ra lỗi thì phải nêu rõ lỗi gì. Các yêu cầu liên quan với nhau như thế nào cũng cần viết rõ trong phần đặc tả.
+[Chưa chắc] Vế cuối liên quan tới quan hệ giữa các yêu cầu bị nhận dạng sai nhiều; không đủ căn cứ xác định chính xác ví dụ mà giảng viên đang chỉ.
+
+[00:00:59 – 00:02:29] Phần đặc tả
+[Chưa khôi phục đầy đủ] Lượt nhận dạng sau chủ yếu trả về câu lặp không phù hợp ngữ cảnh.
+[Suy đoán từ lượt nhận dạng đầu] Đoạn này có nhắc tới đặc tả chung của chức năng và việc trình bày chi tiết. Không đủ rõ để kết luận chính xác giảng viên yêu cầu tổ chức lại những mục nào.
+
+[00:02:29 – 00:02:47] Chuyển sang kiểm thử hộp đen, xét từng biến
+[Diễn ý] Sau khi làm phần trước, sang phần kiểm thử hộp đen thì bắt đầu xét từng biến. Phía trên đã có phần mô tả các biến của chức năng; cần dựa vào đó để xét từng biến trong phần hộp đen.
+[Suy đoán] Câu đầu có thể là nhận xét về việc nhóm đã gộp một nội dung vào phần hộp đen; không khôi phục được chính xác.
+
+[00:02:47 – 00:03:17]
+[Chưa khôi phục] Không có đủ văn bản nhận dạng đáng tin cậy.
+
+[00:03:17 – 00:03:37] Xác định ràng buộc và lựa chọn kỹ thuật
+[Diễn ý] Viết rõ ràng buộc của biến là gì. Với ràng buộc này thì dùng phương pháp nào; với ràng buộc khác thì dùng phương pháp nào. Nhóm đã nhận ra từng ý để áp dụng phương pháp, nhưng cần gom và tổ chức lại cho rõ.
+[Sửa thuật ngữ] “dạng hồ” được hiểu là “ràng buộc”.
+
+[00:03:37 – 00:04:18] Các vùng đang bị chồng chéo
+[Diễn ý] Cách nhóm tách từng ý riêng lẻ đang làm các vùng chồng chéo lên nhau. Cần xem lại có những vùng nào và vì sao phải tách riêng. Một số trường hợp đang được trình bày như hai vùng nhưng cần kiểm tra xem có thực sự khác nhau hay không.
+[Chưa chắc] Ví dụ cụ thể có nhắc đến chữ, chữ số, khoảng trắng và có thể cả ký tự đặc biệt, nhưng các câu bị sai quá nhiều để khôi phục đúng từng tập dữ liệu. Không thể khẳng định chính xác vùng nào mà giảng viên yêu cầu gộp.
+
+[00:04:20 – 00:04:41] Gom các ràng buộc liên quan đến phân vùng
+[Diễn ý] Khi phân tích từng biến, phải xem biến đó có những ràng buộc gì. Các ràng buộc liên quan đến phân vùng cần được xem xét cùng nhau để xác định và chốt các vùng, thay vì tách mỗi ý thành một nhóm vùng rời rạc.
+[Sửa thuật ngữ] “tàn cục”, “dạng bột” trong mạch này nhiều khả năng là “ràng buộc”; “cân vùng” là “phân vùng”.
+
+[00:04:41 – 00:05:28] Chưa chốt rõ vùng, biên và miền dữ liệu kiểm thử
+[Diễn ý] Nhóm đã tách các vùng nhưng chúng còn chồng chéo, chưa tổng hợp rõ kết quả. Sang phần giá trị biên cũng cần chốt được các biên đã xác định. Cách trình bày hiện tại khiến vùng, biên và miền dữ liệu bị lẫn với nhau, khó theo dõi.
+[Không chốt số] Bản nhận dạng xuất hiện các số 2, 5 và 20 nhưng không nhất quán. Chưa thể dùng chúng làm giới hạn độ dài hay giá trị biên của bài tập lớn.
+[Chưa chắc] Các câu liên quan đến “miền dữ liệu” bị sai nặng; phần trên chỉ giữ ý về sự lẫn lộn trong cách trình bày, không khẳng định chính xác tên từng cột trong tài liệu nhóm.
+
+[00:05:28 – 00:05:34]
+[Diễn ý] Giảng viên yêu cầu xem lại và chốt cách làm cho rõ.
+
+[00:05:34 – 00:05:58] Xét từng biến và xác định dữ liệu của từng vùng
+[Diễn ý] Đến đây cần xét từng biến, xem biến có những ràng buộc gì và từ đó xác định các vùng. Khi nêu một vùng, phải nói được dữ liệu trong vùng đó là gì: chữ, số hay ký tự đặc biệt; không chỉ mô tả một cách mơ hồ.
+[Chưa chắc] Câu đối chiếu giữa vùng và số lượng ký tự không nhận dạng đủ rõ, nên không khôi phục nguyên văn.
+
+[00:05:58 – 00:06:19] Ví dụ về tên tài khoản đã tồn tại hoặc chưa tồn tại
+[Diễn ý] Nếu có yêu cầu tên tài khoản không được trùng với dữ liệu đã có thì có thể xét các vùng theo việc dữ liệu đã tồn tại hay chưa tồn tại trong cơ sở dữ liệu. Khi xác định vùng, cần nói rõ dữ liệu của vùng đó là gì.
+[Sửa thuật ngữ] “lệnh dữ liệu đã khó” được hiểu theo ngữ cảnh là “dữ liệu đã có trong cơ sở dữ liệu”; câu chữ nguyên gốc chưa được xác minh.
+
+[00:06:19 – 00:06:36] Phân biệt nội dung dữ liệu với độ dài
+[Diễn ý] Một chuỗi có thể thuộc một loại dữ liệu, chẳng hạn chứa ký tự đặc biệt, nhưng đồng thời vẫn có một độ dài cụ thể. Vì thế cần làm rõ đang xét tính chất/nội dung dữ liệu hay đang xét giới hạn độ dài.
+[Không chốt số] Các giới hạn bị nhận dạng thành “2 đến 50” và “2 đến 5”. Chưa thể chọn một khoảng làm yêu cầu thật của chức năng.
+
+[00:06:36 – 00:06:45] Trao đổi với nhóm
+[Diễn ý] Giảng viên hỏi nhóm có hiểu phần đang được giải thích hay không và nhắc việc chú ý nghe.
+
+[00:06:45 – 00:07:20] Gom yêu cầu để xác định vùng dữ liệu
+[Diễn ý] Cần tách và gom các yêu cầu để xác định các vùng dữ liệu. Đoạn này đang nói đến chữ cái, chữ số, ký tự đặc biệt và khoảng trắng.
+[Suy đoán] Ví dụ mà giảng viên đưa ra có thể là một vùng hợp lệ gồm chữ cái và khoảng trắng, và một vùng không hợp lệ liên quan đến chữ số hoặc ký tự đặc biệt.
+[Giới hạn] Chưa xác minh được chính xác cách kết hợp các loại ký tự trong từng vùng. Không lấy diễn giải này làm đặc tả đầu vào chính thức của bài.
+
+[00:07:20 – 00:07:50]
+[Chưa khôi phục] Không có đủ văn bản nhận dạng đáng tin cậy.
+
+[00:07:50 – 00:08:12] Kết hợp kết quả phân vùng và giá trị biên
+[Diễn ý] Sau khi xác định các trường hợp từ phân vùng và các trường hợp từ giá trị biên, cần xem xét kết hợp chúng với nhau và xác định có những tổ hợp nào.
+[Không chốt số] Chưa xác định được chính xác số trường hợp mà giảng viên đang nhắc đến.
+
+[00:08:12 – 00:08:57] Dùng bảng quyết định để xác định các ca kiểm thử
+[Diễn ý] Dùng bảng quyết định để kết hợp các yêu cầu hoặc ràng buộc. Từ kết quả phân tích và bảng quyết định mới rút ra các ca kiểm thử, rồi chốt số ca. Số ca đưa ra phải có cơ sở từ bảng đã xây dựng.
+[Sửa thuật ngữ] “bản quyết định” → “bảng quyết định”; “ca kiệm chữ”, “3 kiệm chữ” → “ca kiểm thử”.
+[Không chốt số] Các cụm nghe thành “số 3”, “33” có thể là lỗi nhận dạng của “số ca”; không coi đó là số lượng ca kiểm thử.
+
+[00:09:01 – 00:09:12] Chốt số ca kiểm thử
+[Diễn ý] Sau khi kết hợp các yêu cầu thì cần tổng hợp được có bao nhiêu ca kiểm thử.
+[Không chốt số] Bản thô có “30 ca”, nhưng phần trước sai nhiều nên chưa đủ chắc để xác nhận đây là số giảng viên thực sự nêu.
+
+[00:09:13 – 00:09:43]
+[Chưa khôi phục] Không có đủ văn bản nhận dạng đáng tin cậy.
+
+[00:09:43 – 00:10:02] Yêu cầu nhóm sửa lại
+[Diễn ý] Giảng viên nhắc nhóm về việc sửa lại bài và kiểm tra lại xem đã hiểu, đã sửa đúng những nội dung được góp ý hay chưa.
+[Giới hạn] Không khôi phục nguyên văn các câu nhắc nhở và không suy diễn thái độ hay mức độ đánh giá bài của giảng viên.
+
+[00:10:04 – 00:10:12] Tổng hợp ca kiểm thử cho các biến
+[Suy đoán] Đoạn này có vẻ đang tổng hợp số ca kiểm thử cho các biến hoặc hỏi thêm về một biến khác.
+[Chưa khôi phục] Không đủ rõ để kết luận là một biến, bốn biến hay toàn bộ biến; không sửa thành một số lượng cụ thể.
+
+[00:10:12 – 00:13:12]
+[Chưa khôi phục] Kết quả nhận dạng chủ yếu là các câu lặp không phù hợp ngữ cảnh. Không thể phục dựng phần nhận xét này chỉ từ các từ ở hai đầu khoảng trống.
+
+[00:13:12 – 00:13:36] Có nhắc đến độ đo C1, C2 và đường đi
+[Suy đoán] Giảng viên đang nói đến việc chốt các ca kiểm thử hoặc đường đi theo độ đo C1, sau đó xét độ đo C2.
+[Chưa chắc] Một tên độ đo tiếp theo bị nhận dạng thành “C5”; chưa thể xác định đó là C2, C3 hay nội dung khác.
+[Chưa khôi phục] Chuỗi số được nhận dạng ở cuối đoạn có thể là các đỉnh trên đường đi, nhưng không đủ tin cậy để dùng lại hoặc tự sửa thành một đường đi hợp lệ.
+
+[00:13:36 – 00:17:36]
+[Chưa khôi phục] Không có đủ văn bản nhận dạng đáng tin cậy. Không suy diễn nội dung đoạn dài này từ riêng các thuật ngữ C1, C2 ở trước đó.
+
+[00:17:36 – 00:17:51] Nhắc lại dữ liệu từ phần hộp đen
+[Diễn ý một phần] Đoạn này có nhắc tới dữ liệu đã phân tích ở phần hộp đen.
+[Sửa thuật ngữ] “hồ đen”, “bóng đen” → “hộp đen”.
+[Chưa chắc] Quan hệ giữa dữ liệu đó với bước tiếp theo bị nhận dạng sai nhiều; không đủ căn cứ kết luận giảng viên yêu cầu dùng bộ dữ liệu nào cho kỹ thuật nào.
+
+[00:17:59 – 00:18:03] Nhắc đến kết quả
+[Chưa khôi phục đầy đủ] Chỉ còn nhận ra các cụm gần nghĩa “xong rồi mới ra như thế này” và có thể là “kết quả”. Không xác định được đối tượng mà giảng viên đang chỉ.
+
+[00:18:06 – hết bản ghi]
+[Chưa khôi phục] Các câu quảng bá kênh và kết thúc video trong bản thô không đủ tin cậy để coi là nội dung bản ghi.
+
+============================================================
+II. TÓM TẮT Ý GÓP Ý CÓ THỂ RÚT RA
+============================================================
+
+Đây là tổng hợp của người biên tập từ những đoạn còn nhận ra được, không phải danh sách được xác nhận đầy đủ của giảng viên:
+
+1. Làm rõ đặc tả: đầu vào, đầu ra và các yêu cầu/ràng buộc của chức năng.
+2. Trong phần hộp đen, tổ chức phân tích theo từng biến và các ràng buộc của biến đó.
+3. Rà soát cách phân vùng; bản nhóm đang trình bày có dấu hiệu chồng chéo, chưa chốt rõ các vùng.
+4. Diễn đạt rõ dữ liệu thuộc mỗi vùng, thay vì chỉ nêu tên vùng hoặc tách rời từng gạch đầu dòng yêu cầu.
+5. Làm rõ phần phân vùng và phần giới hạn độ dài/giá trị biên, tránh trình bày lẫn lộn.
+6. Dùng bảng quyết định để thể hiện việc kết hợp các yêu cầu và có cơ sở tổng hợp các ca kiểm thử.
+7. Chốt số ca dựa trên phần phân tích, không đưa một con số mà người đọc không lần theo được.
+8. Có trao đổi về C1, C2 ở phần sau, nhưng chưa khôi phục đủ để kết luận nhóm phải sửa cụ thể những gì ở phần hộp trắng.
+
+Chưa thể kết luận từ bản ghi nhận dạng: số ca chính xác; giới hạn độ dài chính xác; số biến; toàn bộ yêu cầu của chức năng; đường đi cụ thể; nội dung các khoảng trống dài.
+
+============================================================
+III. ĐỐI CHIẾU THUẬT NGỮ
+============================================================
+
+Các cách sửa có cơ sở theo ngữ cảnh:
+- “cửa đen”, “hồ đen”, “bóng đen” → hộp đen (black-box testing).
+- “xét tình biến”, “xét từng miếng” → xét từng biến.
+- “dạng hồ”, “dạng bột”, một số chỗ “tàn cục” → ràng buộc.
+- “cân vùng”, “thân vùng” → phân vùng; trong chủ đề này là phân vùng tương đương (equivalence partitioning).
+- “trộn cháo”, “sống trái” trong mạch mô tả các vùng → chồng chéo.
+- “viên” khi đặt cạnh phân vùng → biên; chủ đề là phân tích giá trị biên (boundary value analysis).
+- “bản quyết định” → bảng quyết định (decision table).
+- “ca kiệm chữ”, “3 kiệm chữ” → ca kiểm thử (test case); không tự giữ chữ số 3 làm số lượng.
+- “kinh tích đặc biệt” → ký tự đặc biệt.
+- “chữ phái” → chữ cái.
+- “phỏng trắng” → khoảng trắng.
+
+TÀI LIỆU CHỈ DÙNG ĐỂ ĐỐI CHIẾU TÊN THUẬT NGỮ
+- Md_baigiang/Cac-ky-thuat-kiem-thu-phan-mem.md, §I.1 “Phân vùng tương đương”, dòng 57–81.
+- Cùng tài liệu, §I.2 “Phân tích giá trị biên”, dòng 116–128.
+- Cùng tài liệu, §I.3 “Bảng quyết định”, nhất là “Thiết kế ca kiểm thử từ bảng quyết định”, dòng 172–180 và 208–211.
+- Cùng tài liệu, §II.1, “Độ đo C1 — bao phủ câu lệnh” và “Độ đo C2 — bao phủ điểm quyết định / nhánh”, dòng 351–362.
+
+Tài liệu môn học giúp nhận diện cách gọi, KHÔNG chứng minh giảng viên đã nói một câu cụ thể trong bản ghi. Muốn xác nhận nguyên văn và phục hồi các khoảng trống cần đối chiếu âm thanh, không thể chỉ suy từ lý thuyết.
