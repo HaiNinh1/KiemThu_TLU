@@ -1,43 +1,42 @@
 ﻿# Bảng phân công thành viên
 
-Mỗi thành viên phụ trách đặc tả và thiết kế ca kiểm thử hộp đen cho **3 Use Case**, mỗi Use Case 5 ca kiểm thử.
+Mỗi thành viên phụ trách **3 chức năng (Use Case)**. Với mỗi chức năng, thành viên thực hiện đủ 5 phần theo thứ tự: đặc tả chức năng → kiểm thử hộp đen → kiểm thử hộp trắng → kiểm thử đơn vị → kiểm thử tự động.
 
-| Thành viên | Phân hệ phụ trách | Use Case | Kỹ thuật kiểm thử | Số ca kiểm thử |
+| Thành viên | Phân hệ phụ trách | Use Case | Kỹ thuật hộp đen | Số ca hộp đen |
 | :--- | :--- | :--- | :--- | :---: |
-| **Nguyễn Hồng Phúc** | Xác thực & Phân quyền | UC 1.3, 1.5, 1.7 | Bảng quyết định, EP, BVA, Chuyển trạng thái | 15 |
-| **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | EP, BVA, Bảng quyết định | 15 |
-| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | EP, BVA, Bảng quyết định | 15 |
-| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | Bảng quyết định, BVA, Chuyển trạng thái | 15 |
-| **Tổng** | | **12 Use Case** | | **60** |
+| **Nguyễn Hồng Phúc** | Xác thực & Phân quyền | UC 1.3, 1.5, 1.7 | EP, BVA, Bảng quyết định, Chuyển trạng thái | 37 |
+| **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | EP, BVA, Bảng quyết định | 99 |
+| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | EP, BVA, Bảng quyết định | 67 |
+| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | EP, BVA, Bảng quyết định, Chuyển trạng thái | 90 |
+| **Tổng** | | **12 Use Case** | | **293** |
 
-**Cơ sở lựa chọn kỹ thuật kiểm thử hộp đen**
+**Bố cục trình bày của mỗi chức năng**
 
-Kỹ thuật được chọn theo **mức chi tiết của đặc tả**: mỗi Use Case có bảng *Ràng buộc dữ liệu (Business Rules)* đi kèm đặc tả, và mục *a) Phân tích đặc tả và lựa chọn kỹ thuật* trong bảng ca kiểm thử chỉ rõ chi tiết nào dẫn tới kỹ thuật nào, theo bảng sau.
+1. **Đặc tả chức năng** (ngay sau tên chức năng): mục đích, phạm vi; bảng các trường dữ liệu – mỗi trường là một **biến** X1, X2… với ràng buộc về **loại dữ liệu** (chữ, số, ký tự đặc biệt, đã có / chưa có trong CSDL…), ràng buộc về **độ dài / khoảng giá trị**, ràng buộc khác và **thông báo lỗi** khi vi phạm; ràng buộc giữa các trường và thứ tự kiểm tra; bảng **đầu vào → đầu ra**. Ràng buộc nhóm bổ sung so với đặc tả Use Case gốc được ghi *(giả định)*.
+2. **Kiểm thử hộp đen cho toàn bộ chức năng:** xét **từng biến**, rồi lập bảng quyết định cho toàn bộ chức năng và bảng ca kiểm thử (mục dưới).
+3. **Kiểm thử hộp trắng cho toàn bộ chức năng:** với hàm xử lý của chức năng – đồ thị dòng điều khiển, độ đo C1, C2, C3 (mỗi độ đo có kết luận bộ ca), kiểm thử vòng lặp (nếu có) và **kiểm thử dòng dữ liệu** (bảng def / c-use theo đỉnh, bảng p-use theo cạnh, xét từng biến đạt độ đo nào).
+4. **Kiểm thử đơn vị:** mã kiểm thử (Vitest); **dữ liệu kiểm thử lấy từ bảng ca kiểm thử hộp đen**, đường đi cần phủ lấy từ hộp trắng; kết quả chạy thực tế.
+5. **Kiểm thử tự động:** kịch bản Playwright chạy trên giao diện web của hệ thống với dữ liệu của bảng ca kiểm thử hộp đen; kết quả chạy thực tế.
 
-| Đặc tả cần nêu rõ | Ví dụ trong đặc tả | Kỹ thuật áp dụng |
-| :--- | :--- | :--- |
-| Trường dữ liệu chia được thành nhóm giá trị được chấp nhận và nhóm bị từ chối (bắt buộc / để trống, đúng / sai định dạng, tồn tại / không tồn tại, trùng / không trùng) | Email đúng định dạng và duy nhất; hồ sơ nhân sự tồn tại | Phân vùng tương đương |
-| Ràng buộc so sánh trên miền **có thứ tự** với cận cụ thể: độ dài chuỗi, số lượng, số tiền, ngày, thời hạn | `8 ≤ độ dài mật khẩu ≤ 20`; `12 ≤ thời hạn ≤ 36 tháng` | Phân tích giá trị biên |
-| Nhiều điều kiện logic mà tổ hợp Đúng/Sai của chúng quyết định hành động hoặc thông báo khác nhau | Mật khẩu hiện tại đúng **và** đạt quy tắc **và** xác nhận khớp → đổi thành công | Bảng quyết định |
-| Đối tượng có **vòng đời**: các trạng thái và sự kiện làm chuyển trạng thái | Tài khoản Hoạt động ↔ Bị khóa; hợp đồng Chưa có hiệu lực → Còn hiệu lực → Hết hiệu lực | Sơ đồ chuyển trạng thái |
+**Quy trình kiểm thử hộp đen: xét từng biến**
+
+Với mỗi biến (trường dữ liệu) của bảng đặc tả:
+
+1. **Nhắc lại ràng buộc** của biến.
+2. **Phân vùng tương đương theo nội dung dữ liệu.** Vùng được xác định bởi *dữ liệu nằm trong vùng là gì* – chỉ chữ cái, có chữ số, có ký tự đặc biệt, để trống, đã có / chưa có trong CSDL… – **không** chia vùng theo độ dài. Các ràng buộc về nội dung được gộp lại để các vùng không chồng lên nhau; chốt rõ số vùng hợp lệ và không hợp lệ.
+3. **Phân tích giá trị biên** cho ràng buộc so sánh trên miền **có thứ tự** (độ dài chuỗi, số lượng, số tiền, ngày, thời hạn): `min-, min, min+, nom, max-, max, max+`. Trường không có thứ tự (danh sách chọn, trạng thái, Đúng/Sai) chỉ phân vùng, không có biên. Ràng buộc một phía chỉ có biên ở phía đó.
+4. **Bảng quyết định của biến:** kết hợp vùng với biên (ví dụ: "có dữ liệu" – "đúng loại ký tự" – "độ dài trong khoảng"), kiểm tra đầy đủ `2ⁿ`; mỗi luật ghi rõ các giá trị kiểm thử lấy từ vùng / biên nào.
+5. **Kết luận số giá trị kiểm thử của biến.**
+
+Sau khi xét hết các biến:
+
+6. **Bảng quyết định cho toàn bộ chức năng:** mỗi điều kiện là "một biến nhận giá trị hợp lệ", xếp theo thứ tự hệ thống kiểm tra; mỗi luật ứng với một kết quả (thông báo lỗi hoặc thành công) và ghi số ca kiểm thử suy ra từ các giá trị kiểm thử của biến. Luật thành công: mỗi lần chỉ một biến chạy qua giá trị biên, các biến còn lại giữ giá trị danh nghĩa.
+7. **Bảng ca kiểm thử của chức năng** suy ra từ bảng quyết định: mỗi dòng là **một** ca với **một** bộ dữ liệu; số dòng bằng tổng số ca đã chốt ở bước 6.
 
 **Ràng buộc như thế nào thì có giá trị biên**
 
-- Ràng buộc phải là phép so sánh `<`, `≤`, `>`, `≥` trên miền **có thứ tự** và có **bước nhỏ nhất** xác định (1 ký tự, 1 đơn vị, 1 ngày, 1 tháng). Trường không có thứ tự (danh sách chọn, vai trò, trạng thái, Đúng/Sai, mã tham chiếu) chỉ phân vùng tương đương, không có biên.
+- Ràng buộc phải là phép so sánh `<`, `≤`, `>`, `≥` trên miền **có thứ tự** và có **bước nhỏ nhất** xác định (1 ký tự, 1 đơn vị, 1 ngày, 1 tháng).
 - Khoảng **đóng** `a ≤ x ≤ b`: `min = a`, `max = b`. Khoảng **mở** `a < x < b`: `min = a + bước`, `max = b − bước`. Từ đó `min- = min − bước`, `min+ = min + bước`, `max- = max − bước`, `max+ = max + bước`, `nom` ≈ `(min + max) / 2`.
-- Ràng buộc **một phía** (chỉ có `x ≥ a` hoặc ngày sau một mốc) chỉ cho biên ở phía đó; phía còn lại là biên mở, phải giả định giới hạn và ghi rõ trong bảng ràng buộc.
-- Số ca theo số biến có biên n: biên thường **4n + 1**, biên mạnh **6n** (thêm `min-`, `max+`), biên tổ hợp **5ⁿ**, tổ hợp mạnh **7ⁿ**. Khi thử biên của một biến, các biến còn lại giữ giá trị hợp lệ.
+- Giá trị biên trùng với một vùng đã có (ví dụ độ dài 0 = để trống) được ghi rõ là trùng và không tính thêm.
 
-**Từ ràng buộc đến số ca kiểm thử**
-
-Mỗi bảng ca kiểm thử hộp đen có mục *Từ ràng buộc đến số ca kiểm thử* tính số ca theo 3 bước:
-
-1. **Mỗi ràng buộc sinh bao nhiêu lần thử:** phân vùng tương đương – mỗi lớp là một giá trị đầu vào cần thử; giá trị biên – 4n + 1 (thường) hoặc 6n (mạnh) giá trị; bảng quyết định – mỗi luật một lần thử; chuyển trạng thái – mỗi chuyển hợp lệ và mỗi sự kiện không hợp lệ một lần thử. Mỗi lần thử ghi rõ **đầu vào** và **đầu ra mong đợi**.
-2. **Gộp và loại trùng:** các lớp **hợp lệ** ghép chung vào ít lần nhập nhất; mỗi lớp **không hợp lệ** thử riêng một lần để biết lỗi do đâu; giá trị biên trùng với lớp tương đương đã có (ví dụ độ dài 0 = để trống) không tính thêm.
-3. **Gộp lần thử thành ca kiểm thử:** các lần thử cùng **bước thực hiện** và cùng **loại đầu ra** gộp thành một ca; mỗi lần thử là một dòng "Lần k" trong cột dữ liệu.
-
-**Đặc tả chi tiết chức năng**
-
-Ngoài bảng đặc tả Use Case, mỗi chức năng có mục *Đặc tả chi tiết chức năng* gồm: mục đích nghiệp vụ, phạm vi, thứ tự xử lý; bảng **các trường dữ liệu đầu vào** (kiểu, bắt buộc, miền giá trị / định dạng, mặc định, ví dụ, quy tắc áp dụng); bảng **ràng buộc giữa các trường**; bảng **đầu ra** theo từng tình huống (thông báo trên giao diện và dữ liệu thay đổi trong hệ thống).
-
-# II. ĐẶC TẢ CA SỬ DỤNG
+# II. ĐẶC TẢ VÀ KIỂM THỬ CÁC CHỨC NĂNG

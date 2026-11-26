@@ -37,7 +37,16 @@ PORTRAIT_START = re.compile(r'^(\*\*[a-z]\) (?!Bảng ca kiểm thử)|\*\*1\.\d
 MAX_W_IN, MAX_H_IN, DPI = 6.0, 8.0, 192  # mmdc -s 2 → ảnh gấp đôi 96 dpi
 
 
+CHROME_PATHS = [r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+                r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe']
+
+
 def find_mmdc():
+    # mmdc cần Chrome; nếu puppeteer chưa tải Chrome riêng thì dùng Chrome/Edge đã cài trên máy.
+    if not os.environ.get('PUPPETEER_EXECUTABLE_PATH'):
+        chrome = next((c for c in CHROME_PATHS if os.path.exists(c)), None)
+        if chrome:
+            os.environ['PUPPETEER_EXECUTABLE_PATH'] = chrome
     exe = os.environ.get('MMDC') or shutil.which('mmdc')
     if not exe:
         print('! Không tìm thấy mmdc — các CFG sẽ giữ nguyên dạng mã Mermaid')

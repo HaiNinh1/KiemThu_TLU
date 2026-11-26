@@ -12,6 +12,8 @@ Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow
 - Nguồn kiểm thử đơn vị: build/3_KiemThuDonVi/Nhom8_BaoCao_KiemThuDonVi.docx (build_don_vi.py). Phần kiểm thử đơn vị của
   UC 1.N chèn ngay sau phần hộp trắng của UC 1.N (phần tổng hợp của thành viên đi theo UC cuối của người đó);
   lý thuyết, hướng dẫn công cụ và phần dùng chung của thành viên chèn sau phần phương pháp hộp trắng.
+- Nguồn kiểm thử tự động (tùy chọn): build/5_KiemThuTuDong/Nhom8_BaoCao_KiemThuTuDong.docx (build_tu_dong.py), chèn sau
+  phần kiểm thử đơn vị của từng UC; phần chung chèn sau phần chung của kiểm thử đơn vị.
 - Heading: La Mã → H1, phân hệ (… (UC …)) → H2, "1.N. Use Case" → H3,
   "BẢNG CA KIỂM THỬ HỘP ĐEN…", "KIỂM THỬ HỘP TRẮNG…", "KIỂM THỬ ĐƠN VỊ…" → H4 (mục a), b)… giữ nguyên).
 - Mọi section: A4 dọc; ảnh co về bề rộng vùng in; cột bảng chia theo nội dung, không tách từ;
@@ -30,6 +32,7 @@ SRC = os.path.join(HERE, 'build', '2_HopTrang', 'Nhom8_BaoCao_KiemThuHopTrang.do
 BASE = os.path.join(HERE, 'build', '1_HopDen', 'Nhom8_BaoCao_DacTa_KiemThuHopDen.docx')
 COVER = os.path.join(HERE, 'trang_bia_muc_luc.docx')  # bìa + mục lục chỉnh tay trong Word
 UT_SRC = os.path.join(HERE, 'build', '3_KiemThuDonVi', 'Nhom8_BaoCao_KiemThuDonVi.docx')
+TA_SRC = os.path.join(HERE, 'build', '5_KiemThuTuDong', 'Nhom8_BaoCao_KiemThuTuDong.docx')  # tùy chọn
 DST = os.path.join(HERE, 'build', '4_BaoCaoHoanChinh', 'Nhom8_65KTPM_KiemThu_copy.docx')
 
 A4_W, A4_H, MARGIN = 11906, 16838, 1440
@@ -43,12 +46,16 @@ TEXT_W_EMU, TEXT_H_EMU = TEXT_W * 635, (A4_H - 2 * MARGIN) * 635
 TABLE_PRESETS = [
     (('Mã Test Case', 'Tên ca kiểm thử'), [10, 15, 13, 19, 22, 21], 11),  # hộp đen
     (('Mã ca', 'Ca hộp trắng'), [9, 12, 22, 21, 27, 9], None),            # hộp trắng / đơn vị
+    (('Mã ca', 'Ca hộp trắng', 'Dữ liệu lấy'), [8, 10, 10, 20, 19, 25, 8], None),  # đơn vị, có cột dữ liệu hộp đen
 ]
 
-WB_HEAD = re.compile(r'^KIỂM THỬ HỘP TRẮNG - USE CASE 1\.(\d+):')
+WB_HEAD = re.compile(r'^KIỂM THỬ HỘP TRẮNG(?: CHO TOÀN BỘ CHỨC NĂNG)? - USE CASE 1\.(\d+):')
 UT_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - ')
 UT_UC_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - USE CASE 1\.(\d+):')
-BB_HEAD = re.compile(r'^BẢNG CA KIỂM THỬ HỘP ĐEN - USE CASE 1\.(\d+):')
+TA_HEAD = re.compile(r'^KIỂM THỬ TỰ ĐỘNG - ')
+TA_UC_HEAD = re.compile(r'^KIỂM THỬ TỰ ĐỘNG - USE CASE 1\.(\d+):')
+BB_HEAD = re.compile(r'^(?:BẢNG CA KIỂM THỬ HỘP ĐEN|KIỂM THỬ HỘP ĐEN CHO TOÀN BỘ CHỨC NĂNG) - USE CASE 1\.(\d+):')
+SPEC_HEAD = re.compile(r'^ĐẶC TẢ CHỨC NĂNG - USE CASE 1\.(\d+):')
 UC_HEAD = re.compile(r'^1\.\d+\.\s*Use Case')
 MODULE_HEAD = re.compile(r'^\d+(\.\d+)?\.\s.*\(UC')
 
@@ -206,7 +213,7 @@ def restyle(body):
             set_style(p, 'Heading2')
         elif UC_HEAD.match(t) and is_bold(p):
             set_style(p, 'Heading3')
-        elif BB_HEAD.match(t) or WB_HEAD.match(t) or UT_HEAD.match(t):
+        elif SPEC_HEAD.match(t) or BB_HEAD.match(t) or WB_HEAD.match(t) or UT_HEAD.match(t) or TA_HEAD.match(t):
             set_style(p, 'Heading4')
 
 
@@ -554,10 +561,20 @@ def main():
     def ut_part(*rng, **kw):
         return part_doc(*rng, src=UT_SRC, head=UT_UC_HEAD, **kw)
 
+    # Kiểm thử tự động (Playwright): chèn sau kiểm thử đơn vị của từng UC, nếu đã build.
+    ta_ranges, ta_intro = ({}, None)
+    if os.path.exists(TA_SRC):
+        ta_ranges, ta_intro = wb_ranges(Document(TA_SRC).element.body, TA_UC_HEAD)
+
+    def ta_part(*rng, **kw):
+        return part_doc(*rng, src=TA_SRC, head=TA_UC_HEAD, **kw)
+
     jobs = [(points[n], [part_doc(*ranges[n]), page_break_doc()]
-             + ([ut_part(*ut_ranges[n]), page_break_doc()] if n in ut_ranges else [])) for n in ranges]
+             + ([ut_part(*ut_ranges[n]), page_break_doc()] if n in ut_ranges else [])
+             + ([ta_part(*ta_ranges[n]), page_break_doc()] if n in ta_ranges else [])) for n in ranges]
     jobs.append((part2, [part_doc(*intro, drop_heads=True), page_break_doc(),
-                         ut_part(*ut_intro, drop_heads=True), page_break_doc()]))
+                         ut_part(*ut_intro, drop_heads=True), page_break_doc()]
+                 + ([ta_part(*ta_intro, drop_heads=True), page_break_doc()] if ta_ranges else [])))
     for idx, docs in sorted(jobs, key=lambda j: -j[0]):
         for d in reversed(docs):
             composer.insert(idx, d)

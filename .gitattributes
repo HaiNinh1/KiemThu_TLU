@@ -1,3 +1,8 @@
 # File Word là nhị phân: git không trộn được. Bản trong nhom8_parts/build/ do script sinh ra —
 # khi xung đột, lấy bản nào cũng được rồi chạy lại script build (xem nhom8_parts/build/README.md).
 *.docx binary
+*.pdf binary
+*.xlsx binary
+*.jpg binary
+*.png binary
+*.m4a binary

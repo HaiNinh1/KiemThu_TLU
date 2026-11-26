@@ -1,0 +1,18 @@
+{
+  "name": "nhom8-kiem-thu-tu-dong",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:start": "node scripts/db.mjs",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.0",
+    "@types/node": "22.15.0",
+    "@types/pg": "8.23.1",
+    "embedded-postgres": "18.6.0-beta.19",
+    "pg": "8.23.1"
+  }
+}

@@ -5,10 +5,10 @@ Mỗi thành viên thực hiện kiểm thử đơn vị cho **3 hàm nghiệp v
 | Thành viên | Phân hệ | Use Case | Đơn vị kiểm thử (hàm) | Tệp kiểm thử | Số test |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | **Nguyễn Hồng Phúc** | Xác thực & Phân quyền | UC 1.3, 1.5, 1.7 | `changePassword()`, `createAccount()`, `setStatus()` | `tests/auth.test.ts` | 20 |
-| **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | `createOrgUnit()`, `dissolveOrgUnit()`, `mergeOrgUnit()` | `tests/org-units.test.ts` | 27 |
+| **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | `createOrgUnit()`, `dissolveOrgUnit()`, `mergeOrgUnit()` | `tests/org-units.test.ts` | 28 |
 | **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | `searchEmployees()`, `createEmployee()`, `terminateEmployee()` | `tests/employees.test.ts` | 26 |
-| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | `createContract()`, `updateContract()`, `terminateContract()` | `tests/contracts.test.ts` | 21 |
-| **Tổng** | | **12 Use Case** | **12 hàm** | | **94** |
+| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | `createContract()`, `updateContract()`, `terminateContract()` | `tests/contracts.test.ts` | 23 |
+| **Tổng** | | **12 Use Case** | **12 hàm** | | **97** |
 
 ## 1. Tìm hiểu về kiểm thử đơn vị
 
@@ -183,13 +183,13 @@ Khi một test thất bại, Vitest in tên test, vị trí dòng lỗi, giá tr
 ## 3. Phương pháp thực hiện
 
 - **Stub cho lớp truy cập CSDL:** mỗi tệp kiểm thử gọi `vi.mock("../src/<phân hệ>/db")`; Vitest thay mọi hàm của `db` bằng stub `vi.fn()`. Mỗi ca tự quy định stub trả về gì (`mockResolvedValue`, `mockImplementation`) và kiểm tra stub được gọi đúng hay không (`toHaveBeenCalledWith`, `not.toHaveBeenCalled`). `beforeEach(() => vi.resetAllMocks())` xóa trạng thái stub trước mỗi test để các test **độc lập** (slide 3).
-- **Ca kiểm thử lấy từ phần hộp trắng:** mỗi ca `WB_UC1.N_xx` được cài thành **một** test `UT_UC1.N_xx` với cùng dữ liệu, nên bộ test giữ được độ bao phủ C1, C2, C3 đã chứng minh; hàm có vòng lặp được cài thêm 7 test số lần lặp (`test.each`).
+- **Dữ liệu kiểm thử lấy từ hộp đen, đường đi lấy từ hộp trắng:** dữ liệu đầu vào của mỗi test lấy từ **bảng ca kiểm thử hộp đen** của Use Case (cột *Dữ liệu lấy từ ca hộp đen* ghi mã ca `TC_UC1.N_xx`; trong mã có chú thích `// Dữ liệu: TC_UC1.N_xx`). Các đường đi `WB_UC1.N_xx` của phần hộp trắng cho biết cần bao nhiêu test và mỗi test phải đi nhánh nào, nên bộ test giữ được độ bao phủ C1, C2, C3 đã chứng minh. Nhánh nào không gọi được từ giao diện (không có ca hộp đen tương ứng) thì dữ liệu bổ sung từ hộp trắng và ghi rõ. Hàm có vòng lặp được cài thêm 7 test số lần lặp (`test.each`).
 - **Ca kiểm thử bổ sung theo đặc tả:** mỗi thành viên thêm ca kiểm thử từ quy tắc nghiệp vụ (BR) của đặc tả Use Case mà mã nguồn chưa xử lý. Các ca này kiểm tra những gì mã **phải làm** chứ không chỉ những gì mã **đang làm**.
 - **Kiểm tra cả tác dụng phụ:** ngoài kết quả trả về, ca lỗi phải *không* ghi CSDL (hàm ghi của stub không được gọi), ca thành công phải ghi đúng dữ liệu.
 - **Trình tự trình bày mỗi Use Case** (dẫn dắt từ mã nguồn ra mã kiểm thử):
   a) *Mã nguồn* của đơn vị, đánh số câu lệnh như phần hộp trắng;
   b) *Phân tích mã nguồn* – xác định **đầu vào** của đơn vị (tham số + giá trị stub trả về) và **đầu ra** (giá trị `return`, lỗi `throw`, lời gọi ghi CSDL); với từng câu lệnh rẽ nhánh, chỉ ra nhánh nào cần thử, cần đầu vào gì và kiểm tra đầu ra nào;
-  c) *Bảng ca kiểm thử* – mỗi ca một dòng: đầu vào, giá trị stub, đầu ra mong đợi, kết quả chạy;
+  c) *Bảng ca kiểm thử* – mỗi ca một dòng: ca hộp trắng cần phủ, ca hộp đen cung cấp dữ liệu, đầu vào, giá trị stub, đầu ra mong đợi, kết quả chạy;
   d) *Mã kiểm thử* – cài đặt bảng c bằng Vitest;
   e) *Giải thích mã* – mỗi test gồm 3 phần **Arrange** (lấy từ cột đầu vào và stub), **Act** (gọi hàm cần kiểm thử), **Assert** (lấy từ cột đầu ra mong đợi).
 - **Tên test:** `<mã ca> Test_<TênHàm>_<TìnhHuống>_<KếtQuả>`, theo quy ước `Test_A_Do_B` của slide 3. Trong các bảng, cột *Mã ca* là phần đầu tên test.
@@ -200,9 +200,9 @@ Khi một test thất bại, Vitest in tên test, vị trí dòng lỗi, giá tr
 | Thành viên | Số test | Đạt | Không đạt | Bao phủ câu lệnh | Bao phủ nhánh | Lỗi phát hiện |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Nguyễn Hồng Phúc | 20 | 18 | 2 | 100% | 100% | 2 |
-| Nguyễn Hải Ninh | 27 | 25 | 2 | 100% | 100% | 2 |
-| Ngô Quang Tùng | 26 | 24 | 2 | 100% | 100% | 2 |
-| Ngô Đức Nam Khánh | 21 | 19 | 2 | 100% | 100% | 2 |
-| **Tổng** | **94** | **86** | **8** | | | **8** |
+| Nguyễn Hải Ninh | 28 | 26 | 2 | 100% | 100% | 2 |
+| Ngô Quang Tùng | 26 | 22 | 4 | 100% | 100% | 4 |
+| Ngô Đức Nam Khánh | 23 | 19 | 4 | 100% | 100% | 4 |
+| **Tổng** | **97** | **85** | **12** | | | **12** |
 
-Toàn bộ 86 test lấy từ phần hộp trắng đều đạt. Cả 8 test không đạt đều là ca bổ sung theo đặc tả, và đều chỉ ra lỗi **thiếu xử lý** trong mã. Mã đã đạt 100% C1, C2, C3 nhưng vẫn sót những lỗi này, vì ca hộp trắng chỉ sinh từ các đường đi **có sẵn** trong mã. Điều này cho thấy kiểm thử đơn vị cần kết hợp ca thiết kế từ mã (hộp trắng) với ca thiết kế từ đặc tả (hộp đen). Sau khi sửa theo đề xuất, chạy lại cả bộ đạt **94/94**.
+Cả 12 test không đạt đều do **mã thiếu xử lý so với đặc tả**, không phải do test sai: kết quả mong đợi của chúng lấy từ đặc tả (ca hộp đen), trong khi mã chỉ làm một phần (ví dụ không kiểm tra ký tự đặc biệt, định dạng email, thời hạn hợp đồng, không lưu lý do thôi việc). Mọi test chỉ kiểm tra đường đi có sẵn trong mã đều đạt và mã đạt 100% C1, C2, C3, nhưng vẫn sót những lỗi này, vì ca hộp trắng chỉ sinh từ các đường đi **có sẵn** trong mã. Điều này cho thấy kiểm thử đơn vị cần kết hợp ca thiết kế từ mã (hộp trắng) với ca thiết kế từ đặc tả (hộp đen). Đề xuất sửa từng lỗi nằm ở mục *Lỗi phát hiện* của từng thành viên; mã nguồn chưa được sửa, sau khi sửa cần chạy lại toàn bộ 97 test để xác nhận.

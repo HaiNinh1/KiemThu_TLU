@@ -4,10 +4,10 @@ Mỗi thành viên phụ trách thiết kế ca kiểm thử hộp trắng cho *
 
 | Thành viên | Phân hệ phụ trách | Use Case | Kỹ thuật kiểm thử | Tệp tài liệu |
 | :--- | :--- | :--- | :--- | :--- |
-| **Nguyễn Hồng Phúc** | Xác thực & Phân quyền | UC 1.3, 1.5, 1.7 | CFG, C1, C2, C3, đường cơ sở | `NguyenHongPhuc_KiemThuHopTrang.md` |
-| **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | CFG, C1, C2, C3, đường cơ sở, kiểm thử vòng lặp | `NguyenHaiNinh_KiemThuHopTrang.md` |
-| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | CFG, C1, C2, C3, đường cơ sở | `NgoQuangTung_KiemThuHopTrang.md` |
-| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | CFG, C1, C2, C3, đường cơ sở | `NgoDucNamKhanh_KiemThuHopTrang.md` |
+| **Nguyễn Hồng Phúc** | Xác thực & Phân quyền | UC 1.3, 1.5, 1.7 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu | `NguyenHongPhuc_KiemThuHopTrang.md` |
+| **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | CFG, C1, C2, C3, đường cơ sở, kiểm thử vòng lặp, dòng dữ liệu | `NguyenHaiNinh_KiemThuHopTrang.md` |
+| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu | `NgoQuangTung_KiemThuHopTrang.md` |
+| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu | `NgoDucNamKhanh_KiemThuHopTrang.md` |
 | **Tổng** | | **12 Use Case** | | |
 
 **Phương pháp chung**
@@ -16,6 +16,8 @@ Mỗi thành viên phụ trách thiết kế ca kiểm thử hộp trắng cho *
 - **Độ phức tạp:** V(G) = E − N + 2 = số điểm quyết định + 1 = số đường cơ sở.
 - **Độ đo:** **C1** – mỗi câu lệnh chạy ít nhất một lần; **C2** – mỗi điểm quyết định đi cả nhánh Đúng và Sai; **C3** – mỗi điều kiện con của điều kiện phức hợp (`&&`, `||`) nhận cả Đúng và Sai. CFG cho C3 tách điều kiện con theo đánh giá tắt.
 - **Trình bày cho mỗi Use Case:** mã nguồn đánh số → CFG ứng với C1 và C2 → C1: cách sinh ca kiểm thử + bảng ca kiểm thử → C2: cách sinh ca kiểm thử + bảng điểm quyết định (ca nào phủ nhánh Đúng / Sai) + bảng ca kiểm thử → CFG ứng với C3 (tách điều kiện con) → C3: cách sinh ca kiểm thử + bảng điều kiện con + bảng ca kiểm thử. Đầu vào của mỗi ca được chọn để đi đúng đường đi ghi trong bảng; đầu ra mong đợi suy ra bằng cách chạy tay theo mã.
+- **Kết luận từng độ đo:** sau bảng ca kiểm thử của mỗi độ đo C1, C2, C3 có một dòng *Kết luận* chốt bộ ca kiểm thử đạt độ đo đó.
+- **Kiểm thử dòng dữ liệu:** đồ thị dòng dữ liệu vẽ **mỗi câu lệnh một đỉnh** (không gộp), đỉnh 1 là def của tham số, đỉnh `if` / vòng lặp là đỉnh `Null` (biến trong điều kiện ghi ở p-use của cạnh ra). Lập **Bảng 1 – def và c-use của các đỉnh** và **Bảng 2 – điều kiện và p-use của các cạnh**; liệt kê các cặp def – use và du-path của **từng biến**; chọn complete-path; với từng biến chỉ ra bộ đường đạt **All-defs, All-c-uses, All-p-uses, All-du-paths** và giải thích vì sao; viết hệ điều kiện trên các cạnh của đường để tìm đầu vào, rồi lập bảng ca kiểm thử dòng dữ liệu `DF_UC1.N_xx`.
 - **Kiểm thử vòng lặp:** với hàm có vòng lặp, sinh thêm 7 trường hợp số lần lặp `0, 1, 2, k, n−1, n, n+1`.
 - **Quy ước bảng:** mã ca `WB_UC1.N_xx`; mọi bảng ca kiểm thử gồm các cột *TT, Đường đi, Đầu vào, Đầu ra mong đợi, Đầu ra thực tế*.
 
@@ -27,5 +29,6 @@ Mỗi thành viên phụ trách thiết kế ca kiểm thử hộp trắng cho *
 | Có điểm quyết định `if` | C2 – mỗi điểm quyết định đi cả nhánh Đúng và Sai; đường cơ sở với số đường = V(G) |
 | Điều kiện phức hợp nối bằng `&&`, `\|\|` | C3 – tách điều kiện con, mỗi điều kiện con nhận cả Đúng và Sai |
 | Có vòng lặp `for`, `while` | Kiểm thử vòng lặp 7 trường hợp `0, 1, 2, k, n−1, n, n+1` |
+| Biến được gán rồi dùng ở nhiều nơi (tham số, kết quả truy vấn CSDL) | Kiểm thử dòng dữ liệu – All-defs, All-uses, All-du-paths theo từng biến |
 
-**So sánh với hộp đen:** hộp đen dựa vào đặc tả (phân vùng tương đương, giá trị biên, bảng quyết định, chuyển trạng thái); hộp trắng dựa vào cấu trúc mã (điểm quyết định, điều kiện phức hợp, vòng lặp).
+**So sánh với hộp đen:** hộp đen dựa vào đặc tả (phân vùng tương đương, giá trị biên, bảng quyết định, chuyển trạng thái); hộp trắng dựa vào cấu trúc mã (điểm quyết định, điều kiện phức hợp, vòng lặp, việc gán và sử dụng biến).
