@@ -116,7 +116,13 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
   ] as const) {
     test(`${id} – ${title}`, async ({ page }) => {
       const before = await snapshot(no);
-      await openEdit(page, no);
+      await openContracts(page, OWNER[no]!);
+      const editBtn = contractRowUi(page, no).locator("button:has(svg.lucide-pencil)");
+      const shown = (await editBtn.count()) > 0 && (await editBtn.isVisible());
+      const usable = shown && (await editBtn.isEnabled());
+      expect.soft(usable, 'nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa').toBe(false);
+      if (usable) await editBtn.click(); // như người dùng: nhấn nút vẫn bấm được
+      else if (shown) await editBtn.locator("..").hover(); // nút bị vô hiệu hóa: rê chuột để xem thông báo
       await expectMessage(page, MSG.onlyNotEffective);
       await expect(editDialog(page), "không mở màn hình chỉnh sửa").toBeHidden();
       expect(await snapshot(no), "HĐ không đổi").toEqual(before);

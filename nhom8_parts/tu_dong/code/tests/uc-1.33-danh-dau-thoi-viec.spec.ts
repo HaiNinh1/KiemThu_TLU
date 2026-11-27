@@ -2,7 +2,7 @@
 // Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.33_01 … TC_UC1.33_23.
 import type { Page } from "@playwright/test";
 import { resetSampleStaff, staff } from "./support/employees";
-import { expect, expectMessage, invalidField, isoDate, loginTccb, pressButton, test, typeDate } from "./support/fixtures";
+import { expect, expectFeedbackMessage, expectMessage, invalidField, isoDate, loginTccb, pressButton, test, typeDate } from "./support/fixtures";
 import { employeeId } from "./support/test-data";
 
 const L = (n: number) => "L".repeat(n);
@@ -111,7 +111,7 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
       await expect(dialog(page).getByText(WARNING), "khi mở hộp thoại hiện cảnh báo thanh lý").toBeVisible();
       await expect(liquidationField(page), "có trường Lý do thanh lý").toBeVisible();
       await fillAndConfirm(page, { ...LONG, liquidation });
-      await expectMessage(page, WARNING); // khi xác nhận hiện lại cảnh báo
+      await expectFeedbackMessage(page, WARNING); // khi xác nhận hiện lại cảnh báo (toast/lỗi dưới trường, không tính chữ tĩnh trong hộp thoại)
       await expect(invalidField(page, 'textarea[name="contractLiquidationReason"]'), "đánh dấu trường").toHaveCount(1);
       await expectUnchanged(LONG.staff, before);
     });

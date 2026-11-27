@@ -309,92 +309,91 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.25_01 | Không đạt | 9.6 | quay lại danh sách nhân sự (Expected pattern: /\/employees\/?(\?.*)?$/; Received string:  "http://localhost:5173/employees/b3424c84-d902-4f83-aad5-abc2c2e7e408/contracts") |
-| TC_UC1.25_02 | Không đạt | 10.9 | Không thấy thông báo "Không thể tạo hợp đồng mới". Hệ thống hiển thị: "Mã nhân sự không được để trống" |
-| TC_UC1.25_03 | Đạt | 2.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_04 | Đạt | 2.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_05 | Không đạt | 10.2 | Không thấy thông báo "Loại hợp đồng đã ngừng sử dụng". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* "Hợp đồng theo mùa vụ" không có trong danh sách Loại hợp đồng (Hợp đồng thử việc; Hợp đồng xác định thời hạn (1 năm); Hợp đồng xác định thời hạn (2 năm); Hợp đồng xác định thời hạn (3 năm); Hợp đồng không xác định thời hạn; Hợp đồng vụ việc; Hợp đồng thỉnh giảng; Hợp đồng xác định thời hạn) |
-| TC_UC1.25_06 | Đạt | 3.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_07 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_08 | Không đạt | 13.3 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
-| TC_UC1.25_09 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_10 | Không đạt | 13.5 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.25_11 | Đạt | 6.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_12 | Không đạt | 12.9 | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
-| TC_UC1.25_13 | Không đạt | 14.0 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.25_14 | Không đạt | 13.0 | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
-| TC_UC1.25_15 | Không đạt | 13.9 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.25_16 | Không đạt | 13.3 | Không thấy thông báo "Vui lòng chọn đơn vị công tác". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Đơn vị công tác không được để trống" |
-| TC_UC1.25_17 | Không đạt | 13.7 | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
-| TC_UC1.25_18 | Đạt | 6.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_19 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_20 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_21 | Đạt | 6.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_22 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_23 | Không đạt | 13.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
-| TC_UC1.25_24 | Không đạt | 13.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
-| TC_UC1.25_25 | Không đạt | 13.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_26 | Không đạt | 13.4 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_27 | Không đạt | 13.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_28 | Không đạt | 13.3 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_29 | Không đạt | 13.9 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_30 | Không đạt | 14.3 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_31 | Không đạt | 13.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_32 | Không đạt | 13.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_33 | Không đạt | 14.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_34 | Không đạt | 13.9 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_35 | Không đạt | 13.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_36 | Không đạt | 13.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_37 | Không đạt | 14.8 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_38 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_01 | Không đạt | 12.3 | quay lại danh sách nhân sự (Expected pattern: /\/employees\/?(\?.*)?$/; Received string:  "http://localhost:5173/employees/7e0d518c-816a-4574-8dd3-5c8d98086a54/contracts") |
+| TC_UC1.25_02 | Không đạt | 12.8 | Không thấy thông báo "Không thể tạo hợp đồng mới". Hệ thống hiển thị: "Mã nhân sự không được để trống" |
+| TC_UC1.25_03 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_04 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_05 | Không đạt | 12.3 | Không thấy thông báo "Loại hợp đồng đã ngừng sử dụng". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* "Hợp đồng theo mùa vụ" không có trong danh sách Loại hợp đồng (Hợp đồng thử việc; Hợp đồng xác định thời hạn (1 năm); Hợp đồng xác định thời hạn (2 năm); Hợp đồng xác định thời hạn (3 năm); Hợp đồng không xác định thời hạn; Hợp đồng vụ việc; Hợp đồng thỉnh giảng; Hợp đồng xác định thời hạn) |
+| TC_UC1.25_06 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_07 | Đạt | 7.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_08 | Không đạt | 15.3 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_09 | Đạt | 9.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_10 | Không đạt | 16.2 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_11 | Đạt | 12.0 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_12 | Không đạt | 16.4 | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.25_13 | Không đạt | 16.9 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_14 | Không đạt | 16.1 | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.25_15 | Không đạt | 17.1 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_16 | Không đạt | 16.2 | Không thấy thông báo "Vui lòng chọn đơn vị công tác". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Đơn vị công tác không được để trống" |
+| TC_UC1.25_17 | Không đạt | 16.5 | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_18 | Đạt | 8.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_19 | Đạt | 8.3 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_20 | Đạt | 8.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_21 | Đạt | 8.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_22 | Đạt | 8.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.25_23 | Không đạt | 15.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
+| TC_UC1.25_24 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
+| TC_UC1.25_25 | Không đạt | 16.4 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_26 | Không đạt | 16.3 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_27 | Không đạt | 17.1 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_28 | Không đạt | 19.7 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_29 | Không đạt | 16.7 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_30 | Không đạt | 17.4 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_31 | Không đạt | 18.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_32 | Không đạt | 16.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_33 | Không đạt | 16.9 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_34 | Không đạt | 17.0 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_35 | Không đạt | 16.9 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_36 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_37 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_38 | Không đạt | 15.8 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.25-them-hop-dong.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.25-them-hop-dong.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✘   72 tests\uc-1.25-them-hop-dong.spec.ts:130:3 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_01 – Hủy khi nhập Mã nhân sự (9.6s)
-  ✘   73 tests\uc-1.25-them-hop-dong.spec.ts:145:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_02 – Mã nhân sự để trống (10.9s)
-  ✓   74 tests\uc-1.25-them-hop-dong.spec.ts:145:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_03 – Mã nhân sự không tồn tại (2.9s)
-  ✓   75 tests\uc-1.25-them-hop-dong.spec.ts:145:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_04 – Nhân sự "Còn hiệu lực", còn 31 ngày (max+) (2.6s)
-  ✘   76 tests\uc-1.25-them-hop-dong.spec.ts:153:3 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_05 – Chọn loại đã ngừng sử dụng (10.2s)
-  ✓   77 tests\uc-1.25-them-hop-dong.spec.ts:161:3 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_06 – Vượt số lần ký L1 (k = 3, max+) (3.4s)
-  ✓   78 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_07 – Số HĐ để trống (6.5s)
-  ✘   79 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_08 – Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt (13.3s)
-  ✓   80 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_09 – Ngày ký để trống (5.7s)
-  ✘   81 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_10 – Ngày ký không có thật (13.5s)
-  ✓   82 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_11 – Ngày ký sau hôm nay (max+) (6.3s)
-  ✘   83 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_12 – Ngày hiệu lực để trống (12.9s)
-  ✘   84 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_13 – Ngày hiệu lực không có thật (14.0s)
-  ✘   85 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_14 – Ngày hết hạn để trống (13.0s)
-  ✘   86 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_15 – Ngày hết hạn không có thật (13.9s)
-  ✘   87 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_16 – Chưa chọn Đơn vị công tác (13.3s)
-  ✘   88 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_17 – Tệp đính kèm không phải PDF (13.7s)
-  ✓   89 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_18 – Ngày hết hạn trước Ngày hiệu lực (6.3s)
-  ✓   90 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_19 – Thời hạn thiếu 1 ngày so với 12 tháng (min-) (6.8s)
-  ✓   91 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_20 – Thời hạn thừa 1 ngày so với 36 tháng (max+) (6.7s)
-  ✓   92 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_21 – Ngày hiệu lực trùng ngày hết hạn HĐ cũ (BR5 min-) (6.2s)
-  ✓   93 tests\uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_22 – Số HĐ đã tồn tại (6.6s)
-  ✘   94 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_23 – Ngày hiệu lực hôm qua – HĐ "Còn hiệu lực" (max-) (13.6s)
-  ✘   95 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_24 – Ngày hiệu lực hôm nay – HĐ "Còn hiệu lực" (max) (13.5s)
-  ✘   96 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_25 – Tạo thành công – giá trị danh nghĩa (13.6s)
-  ✘   97 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_26 – Ký tiếp, HĐ cũ còn 15 ngày (X1 nom, X2 k = 2 max) (13.4s)
-  ✘   98 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_27 – Ký tiếp, HĐ cũ còn 29 ngày (X1 max-) (13.6s)
-  ✘   99 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_28 – Ký tiếp, HĐ cũ còn 30 ngày (X1 max) (13.3s)
-  ✘  100 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_29 – Ngày ký hôm qua (max-) (13.9s)
-  ✘  101 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_30 – Ngày ký hôm nay (max) (14.3s)
-  ✘  102 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_31 – Ngày hiệu lực sau hôm nay 2 ngày (min+) (13.6s)
-  ✘  103 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_32 – Ngày hiệu lực ngay sau ngày hết hạn HĐ cũ (BR5 min) (13.5s)
-  ✘  104 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_33 – Ngày hiệu lực sau ngày hết hạn HĐ cũ 2 ngày (BR5 min+) (14.5s)
-  ✘  105 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_34 – Thời hạn đúng 12 tháng (min) (13.9s)
-  ✘  106 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_35 – Thời hạn 12 tháng + 1 ngày (min+) (13.6s)
-  ✘  107 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_36 – Thời hạn 36 tháng − 1 ngày (max-) (13.5s)
-  ✘  108 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_37 – Thời hạn đúng 36 tháng (max) (14.8s)
-  ✘  109 tests\uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_38 – Chỉ nhập trường bắt buộc (12.5s)
-  11 passed, 27 failed
+  ✘   72 tests/uc-1.25-them-hop-dong.spec.ts:130:3 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_01 – Hủy khi nhập Mã nhân sự (12.3s)
+  ✘   73 tests/uc-1.25-them-hop-dong.spec.ts:145:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_02 – Mã nhân sự để trống (12.8s)
+  ✓   74 tests/uc-1.25-them-hop-dong.spec.ts:145:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_03 – Mã nhân sự không tồn tại (5.7s)
+  ✓   75 tests/uc-1.25-them-hop-dong.spec.ts:145:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_04 – Nhân sự "Còn hiệu lực", còn 31 ngày (max+) (4.5s)
+  ✘   76 tests/uc-1.25-them-hop-dong.spec.ts:153:3 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_05 – Chọn loại đã ngừng sử dụng (12.3s)
+  ✓   77 tests/uc-1.25-them-hop-dong.spec.ts:161:3 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_06 – Vượt số lần ký L1 (k = 3, max+) (6.1s)
+  ✓   78 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_07 – Số HĐ để trống (7.8s)
+  ✘   79 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_08 – Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt (15.3s)
+  ✓   80 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_09 – Ngày ký để trống (9.1s)
+  ✘   81 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_10 – Ngày ký không có thật (16.2s)
+  ✓   82 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_11 – Ngày ký sau hôm nay (max+) (12.0s)
+  ✘   83 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_12 – Ngày hiệu lực để trống (16.4s)
+  ✘   84 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_13 – Ngày hiệu lực không có thật (16.9s)
+  ✘   85 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_14 – Ngày hết hạn để trống (16.1s)
+  ✘   86 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_15 – Ngày hết hạn không có thật (17.1s)
+  ✘   87 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_16 – Chưa chọn Đơn vị công tác (16.2s)
+  ✘   88 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_17 – Tệp đính kèm không phải PDF (16.5s)
+  ✓   89 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_18 – Ngày hết hạn trước Ngày hiệu lực (8.9s)
+  ✓   90 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_19 – Thời hạn thiếu 1 ngày so với 12 tháng (min-) (8.3s)
+  ✓   91 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_20 – Thời hạn thừa 1 ngày so với 36 tháng (max+) (8.2s)
+  ✓   92 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_21 – Ngày hiệu lực trùng ngày hết hạn HĐ cũ (BR5 min-) (8.3s)
+  ✓   93 tests/uc-1.25-them-hop-dong.spec.ts:208:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_22 – Số HĐ đã tồn tại (8.2s)
+  ✘   94 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_23 – Ngày hiệu lực hôm qua – HĐ "Còn hiệu lực" (max-) (15.5s)
+  ✘   95 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_24 – Ngày hiệu lực hôm nay – HĐ "Còn hiệu lực" (max) (16.5s)
+  ✘   96 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_25 – Tạo thành công – giá trị danh nghĩa (16.4s)
+  ✘   97 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_26 – Ký tiếp, HĐ cũ còn 15 ngày (X1 nom, X2 k = 2 max) (16.3s)
+  ✘   98 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_27 – Ký tiếp, HĐ cũ còn 29 ngày (X1 max-) (17.1s)
+  ✘   99 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_28 – Ký tiếp, HĐ cũ còn 30 ngày (X1 max) (19.7s)
+  ✘  100 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_29 – Ngày ký hôm qua (max-) (16.7s)
+  ✘  101 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_30 – Ngày ký hôm nay (max) (17.4s)
+  ✘  102 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_31 – Ngày hiệu lực sau hôm nay 2 ngày (min+) (18.5s)
+  ✘  103 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_32 – Ngày hiệu lực ngay sau ngày hết hạn HĐ cũ (BR5 min) (16.6s)
+  ✘  104 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_33 – Ngày hiệu lực sau ngày hết hạn HĐ cũ 2 ngày (BR5 min+) (16.9s)
+  ✘  105 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_34 – Thời hạn đúng 12 tháng (min) (17.0s)
+  ✘  106 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_35 – Thời hạn 12 tháng + 1 ngày (min+) (16.9s)
+  ✘  107 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_36 – Thời hạn 36 tháng − 1 ngày (max-) (16.5s)
+  ✘  108 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_37 – Thời hạn đúng 36 tháng (max) (16.5s)
+  ✘  109 tests/uc-1.25-them-hop-dong.spec.ts:333:5 › UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_38 – Chỉ nhập trường bắt buộc (15.8s)
 ```
 
 **Nhận xét – lỗi phát hiện**
 
-- **Thông báo thành công:** hệ thống báo "Thêm hợp đồng thành công (Chưa có hiệu lực / Còn hiệu lực)" thay cho "Thêm mới hợp đồng thành công" – 16 ca thành công không đạt chỉ vì câu thông báo; phần dữ liệu (HĐ gắn đúng hồ sơ, trạng thái HĐ theo Ngày hiệu lực so với hôm nay, số lần ký, tệp PDF, HĐ cũ giữ nguyên, trạng thái HĐ của nhân sự) đều đúng.
+- **Thông báo thành công:** hệ thống báo "Thêm hợp đồng thành công (Chưa có hiệu lực / Còn hiệu lực)" thay cho "Thêm mới hợp đồng thành công" – 16 ca thành công (TC_UC1.25_23 – 38) không đạt chỉ vì câu thông báo; phần dữ liệu (HĐ gắn đúng hồ sơ, trạng thái HĐ theo Ngày hiệu lực so với hôm nay, số lần ký, tệp PDF, HĐ cũ giữ nguyên, trạng thái HĐ của nhân sự) đều đúng.
 - **Không kiểm tra loại ký tự Số HĐ** (TC_UC1.25_08: `hđ 2026#101` được lưu).
 - **Loại HĐ ngừng sử dụng bị ẩn khỏi danh sách** nên không có thông báo "Loại hợp đồng đã ngừng sử dụng" (TC_UC1.25_05).
 - **Thông báo khác đặc tả:** mã nhân sự trống → "Mã nhân sự không được để trống" (TC_02); ngày trống → "Thời gian hợp đồng không hợp lệ…" (TC_12, 14); chưa chọn đơn vị → "Đơn vị công tác không được để trống" (TC_16); ngày không có thật bị trình duyệt chặn (TC_10, 13, 15).
@@ -403,7 +402,7 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.27-sua-hop-dong.spec.ts` – 36 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **28 đạt / 8 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.27-sua-hop-dong.spec.ts` – 36 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **25 đạt / 11 không đạt**.
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -412,39 +411,39 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
 | TC_UC1.27_01 | Mở HĐ "Còn hiệu lực" | HĐ: `HĐ-2025-131` ("Còn hiệu lực") | Nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa; báo "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:151` |
 | TC_UC1.27_02 | Mở HĐ "Chờ gia hạn" | HĐ: `HĐ-2024-030` ("Chờ gia hạn") | Như TC_UC1.27_01. | `tests/uc-1.27-sua-hop-dong.spec.ts:151` |
 | TC_UC1.27_03 | Mở HĐ "Hết hiệu lực" | HĐ: `HĐ-2022-011` ("Hết hiệu lực") | Như TC_UC1.27_01. | `tests/uc-1.27-sua-hop-dong.spec.ts:151` |
-| TC_UC1.27_04 | Số HĐ bị xóa trắng | Số HĐ: *(trống)* | Báo "Số hợp đồng không được để trống"; quay lại màn hình chỉnh sửa, giữ dữ liệu đã nhập; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_05 | Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt | Số HĐ: `hđ 2026#130` | Báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_06 | Ngày ký bị xóa trắng | Ngày ký: *(trống)* | Báo "Ngày ký không được để trống"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_07 | Ngày ký không có thật | Ngày ký: `31/09/2026` | Báo "Ngày ký không hợp lệ"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_08 | Ngày ký sau hôm nay (max+) | Ngày ký: `10/10/2026` | Báo "Ngày ký không được trong tương lai"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_09 | Ngày hiệu lực bị xóa trắng | Ngày hiệu lực: *(trống)* | Báo "Ngày hiệu lực không được để trống"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_10 | Ngày hiệu lực không có thật | Ngày hiệu lực: `31/11/2026` | Báo "Ngày hiệu lực không hợp lệ"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_11 | Ngày hết hạn bị xóa trắng | Ngày hết hạn: *(trống)* | Báo "Ngày hết hạn không được để trống"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_12 | Ngày hết hạn không có thật | Ngày hết hạn: `30/02/2028` | Báo "Ngày hết hạn không hợp lệ"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_13 | Đơn vị công tác bị xóa trắng | Đơn vị: *(chưa chọn)* | Báo "Vui lòng chọn đơn vị công tác"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:233` |
-| TC_UC1.27_14 | Thay tệp không phải PDF | File: `HD_2026_130.docx` | Báo "Chỉ chấp nhận tệp PDF"; HĐ giữ tệp cũ. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_15 | HĐ đến Ngày hiệu lực trong lúc đang sửa (min-) | HĐ: `HĐ-2026-134` (Ngày hiệu lực hiện có `09/10/2026`); Nội dung: `Sửa đổi mô tả công việc` | Từ chối lưu, báo "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_16 | Ngày hiệu lực mới là hôm nay (RB4 min-) | Ngày hiệu lực: `09/10/2026` | Báo "Ngày hiệu lực phải sau ngày hiện tại"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_17 | Ngày hết hạn trước Ngày hiệu lực | Ngày hết hạn: `20/10/2025` | Báo "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_18 | Thời hạn thiếu 1 ngày so với 12 tháng (min-) | Ngày hết hạn: `18/10/2027` | Như TC_UC1.27_17. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_19 | Thời hạn thừa 1 ngày so với 36 tháng (max+) | Ngày hết hạn: `20/10/2029` | Như TC_UC1.27_17. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_20 | Ngày hiệu lực trùng ngày hết hạn HĐ trước (RB5 min-) | HĐ: `HĐ-2026-045`; Ngày hiệu lực: `31/10/2026` (giữ hết hạn `31/10/2028`) | Như TC_UC1.27_17; `HĐ-2026-045` và `HĐ-2024-030` không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_21 | Số HĐ trùng HĐ khác | Số HĐ: `HĐ-2026-101` | Báo "Số hợp đồng đã tồn tại"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:210` |
-| TC_UC1.27_22 | Sửa thành công – giá trị danh nghĩa | Dữ liệu chuẩn | Báo "Cập nhật hợp đồng thành công"; HĐ hiện Số `HĐ-2026-130A`, hiệu lực `20/10/2026` – `19/10/2028`, nội dung mới, vẫn "Chưa có hiệu lực"; lịch sử thay đổi thêm 1 dòng. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_23 | HĐ có Ngày hiệu lực hiện có là ngày mai (X1 min) | HĐ: `HĐ-2026-132` (hiệu lực hiện có `10/10/2026`); Số HĐ `HĐ-2026-132A`; các trường khác như dữ liệu chuẩn | Như TC_UC1.27_22 (đối với `HĐ-2026-132`). | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_24 | HĐ có Ngày hiệu lực hiện có sau hôm nay 2 ngày (X1 min+) | HĐ: `HĐ-2026-133` (hiệu lực hiện có `11/10/2026`); Số HĐ `HĐ-2026-133A`; các trường khác như dữ liệu chuẩn | Như TC_UC1.27_22 (đối với `HĐ-2026-133`). | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_25 | Giữ nguyên Số HĐ cũ | Số HĐ: `HĐ-2026-130` (không đổi) | Như TC_UC1.27_22, Số HĐ vẫn `HĐ-2026-130` (không bị báo trùng với chính nó). | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_26 | Ngày ký hôm qua (max-) | Ngày ký: `08/10/2026` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_27 | Ngày ký hôm nay (max) | Ngày ký: `09/10/2026` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_28 | Ngày hiệu lực mới là ngày mai (RB4 min) | Ngày hiệu lực: `10/10/2026`; Ngày hết hạn: `09/10/2028` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_29 | Ngày hiệu lực mới sau hôm nay 2 ngày (RB4 min+) | Ngày hiệu lực: `11/10/2026`; Ngày hết hạn: `10/10/2028` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_30 | Ngày hiệu lực ngay sau HĐ trước (RB5 min) | HĐ: `HĐ-2026-045`; Ngày hiệu lực: `01/11/2026` (biên min, bằng giá trị hiện có); Ngày hết hạn: `31/10/2028`; Nội dung: `Bổ sung điều khoản làm việc tại cơ sở 2` | Cập nhật thành công, nội dung mới được lưu, lịch sử thay đổi thêm 1 dòng; `HĐ-2026-045` vẫn "Chưa có hiệu lực"; `HĐ-2024-030` không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_31 | Ngày hiệu lực sau HĐ trước 2 ngày (RB5 min+) | HĐ: `HĐ-2026-045`; Ngày hiệu lực: `02/11/2026`; Ngày hết hạn: `01/11/2028`; Nội dung: `Bổ sung điều khoản làm việc tại cơ sở 2` | Như TC_UC1.27_30. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_32 | Thời hạn đúng 12 tháng (min) | Ngày hết hạn: `19/10/2027` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_33 | Thời hạn 12 tháng + 1 ngày (min+) | Ngày hết hạn: `20/10/2027` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_34 | Thời hạn 36 tháng − 1 ngày (max-) | Ngày hết hạn: `18/10/2029` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_35 | Thời hạn đúng 36 tháng (max) | Ngày hết hạn: `19/10/2029` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
-| TC_UC1.27_36 | Xóa Nội dung, thay tệp PDF mới | Nội dung: *(trống)*; File: `HD_2026_130_ky_lai.pdf` | Như TC_UC1.27_22; HĐ không có nội dung, tệp đính kèm là `HD_2026_130_ky_lai.pdf`. | `tests/uc-1.27-sua-hop-dong.spec.ts:302` |
+| TC_UC1.27_04 | Số HĐ bị xóa trắng | Số HĐ: *(trống)* | Báo "Số hợp đồng không được để trống"; quay lại màn hình chỉnh sửa, giữ dữ liệu đã nhập; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_05 | Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt | Số HĐ: `hđ 2026#130` | Báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_06 | Ngày ký bị xóa trắng | Ngày ký: *(trống)* | Báo "Ngày ký không được để trống"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_07 | Ngày ký không có thật | Ngày ký: `31/09/2026` | Báo "Ngày ký không hợp lệ"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_08 | Ngày ký sau hôm nay (max+) | Ngày ký: `10/10/2026` | Báo "Ngày ký không được trong tương lai"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_09 | Ngày hiệu lực bị xóa trắng | Ngày hiệu lực: *(trống)* | Báo "Ngày hiệu lực không được để trống"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_10 | Ngày hiệu lực không có thật | Ngày hiệu lực: `31/11/2026` | Báo "Ngày hiệu lực không hợp lệ"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_11 | Ngày hết hạn bị xóa trắng | Ngày hết hạn: *(trống)* | Báo "Ngày hết hạn không được để trống"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_12 | Ngày hết hạn không có thật | Ngày hết hạn: `30/02/2028` | Báo "Ngày hết hạn không hợp lệ"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_13 | Đơn vị công tác bị xóa trắng | Đơn vị: *(chưa chọn)* | Báo "Vui lòng chọn đơn vị công tác"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:239` |
+| TC_UC1.27_14 | Thay tệp không phải PDF | File: `HD_2026_130.docx` | Báo "Chỉ chấp nhận tệp PDF"; HĐ giữ tệp cũ. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_15 | HĐ đến Ngày hiệu lực trong lúc đang sửa (min-) | HĐ: `HĐ-2026-134` (Ngày hiệu lực hiện có `09/10/2026`); Nội dung: `Sửa đổi mô tả công việc` | Từ chối lưu, báo "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_16 | Ngày hiệu lực mới là hôm nay (RB4 min-) | Ngày hiệu lực: `09/10/2026` | Báo "Ngày hiệu lực phải sau ngày hiện tại"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_17 | Ngày hết hạn trước Ngày hiệu lực | Ngày hết hạn: `20/10/2025` | Báo "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_18 | Thời hạn thiếu 1 ngày so với 12 tháng (min-) | Ngày hết hạn: `18/10/2027` | Như TC_UC1.27_17. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_19 | Thời hạn thừa 1 ngày so với 36 tháng (max+) | Ngày hết hạn: `20/10/2029` | Như TC_UC1.27_17. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_20 | Ngày hiệu lực trùng ngày hết hạn HĐ trước (RB5 min-) | HĐ: `HĐ-2026-045`; Ngày hiệu lực: `31/10/2026` (giữ hết hạn `31/10/2028`) | Như TC_UC1.27_17; `HĐ-2026-045` và `HĐ-2024-030` không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_21 | Số HĐ trùng HĐ khác | Số HĐ: `HĐ-2026-101` | Báo "Số hợp đồng đã tồn tại"; HĐ không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:216` |
+| TC_UC1.27_22 | Sửa thành công – giá trị danh nghĩa | Dữ liệu chuẩn | Báo "Cập nhật hợp đồng thành công"; HĐ hiện Số `HĐ-2026-130A`, hiệu lực `20/10/2026` – `19/10/2028`, nội dung mới, vẫn "Chưa có hiệu lực"; lịch sử thay đổi thêm 1 dòng. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_23 | HĐ có Ngày hiệu lực hiện có là ngày mai (X1 min) | HĐ: `HĐ-2026-132` (hiệu lực hiện có `10/10/2026`); Số HĐ `HĐ-2026-132A`; các trường khác như dữ liệu chuẩn | Như TC_UC1.27_22 (đối với `HĐ-2026-132`). | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_24 | HĐ có Ngày hiệu lực hiện có sau hôm nay 2 ngày (X1 min+) | HĐ: `HĐ-2026-133` (hiệu lực hiện có `11/10/2026`); Số HĐ `HĐ-2026-133A`; các trường khác như dữ liệu chuẩn | Như TC_UC1.27_22 (đối với `HĐ-2026-133`). | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_25 | Giữ nguyên Số HĐ cũ | Số HĐ: `HĐ-2026-130` (không đổi) | Như TC_UC1.27_22, Số HĐ vẫn `HĐ-2026-130` (không bị báo trùng với chính nó). | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_26 | Ngày ký hôm qua (max-) | Ngày ký: `08/10/2026` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_27 | Ngày ký hôm nay (max) | Ngày ký: `09/10/2026` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_28 | Ngày hiệu lực mới là ngày mai (RB4 min) | Ngày hiệu lực: `10/10/2026`; Ngày hết hạn: `09/10/2028` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_29 | Ngày hiệu lực mới sau hôm nay 2 ngày (RB4 min+) | Ngày hiệu lực: `11/10/2026`; Ngày hết hạn: `10/10/2028` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_30 | Ngày hiệu lực ngay sau HĐ trước (RB5 min) | HĐ: `HĐ-2026-045`; Ngày hiệu lực: `01/11/2026` (biên min, bằng giá trị hiện có); Ngày hết hạn: `31/10/2028`; Nội dung: `Bổ sung điều khoản làm việc tại cơ sở 2` | Cập nhật thành công, nội dung mới được lưu, lịch sử thay đổi thêm 1 dòng; `HĐ-2026-045` vẫn "Chưa có hiệu lực"; `HĐ-2024-030` không đổi. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_31 | Ngày hiệu lực sau HĐ trước 2 ngày (RB5 min+) | HĐ: `HĐ-2026-045`; Ngày hiệu lực: `02/11/2026`; Ngày hết hạn: `01/11/2028`; Nội dung: `Bổ sung điều khoản làm việc tại cơ sở 2` | Như TC_UC1.27_30. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_32 | Thời hạn đúng 12 tháng (min) | Ngày hết hạn: `19/10/2027` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_33 | Thời hạn 12 tháng + 1 ngày (min+) | Ngày hết hạn: `20/10/2027` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_34 | Thời hạn 36 tháng − 1 ngày (max-) | Ngày hết hạn: `18/10/2029` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_35 | Thời hạn đúng 36 tháng (max) | Ngày hết hạn: `19/10/2029` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_36 | Xóa Nội dung, thay tệp PDF mới | Nội dung: *(trống)*; File: `HD_2026_130_ky_lai.pdf` | Như TC_UC1.27_22; HĐ không có nội dung, tệp đính kèm là `HD_2026_130_ky_lai.pdf`. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -569,7 +568,13 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
   ] as const) {
     test(`${id} – ${title}`, async ({ page }) => {
       const before = await snapshot(no);
-      await openEdit(page, no);
+      await openContracts(page, OWNER[no]!);
+      const editBtn = contractRowUi(page, no).locator("button:has(svg.lucide-pencil)");
+      const shown = (await editBtn.count()) > 0 && (await editBtn.isVisible());
+      const usable = shown && (await editBtn.isEnabled());
+      expect.soft(usable, 'nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa').toBe(false);
+      if (usable) await editBtn.click(); // như người dùng: nhấn nút vẫn bấm được
+      else if (shown) await editBtn.locator("..").hover(); // nút bị vô hiệu hóa: rê chuột để xem thông báo
       await expectMessage(page, MSG.onlyNotEffective);
       await expect(editDialog(page), "không mở màn hình chỉnh sửa").toBeHidden();
       expect(await snapshot(no), "HĐ không đổi").toEqual(before);
@@ -681,91 +686,92 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.27_01 | Đạt | 2.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_02 | Đạt | 2.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_03 | Đạt | 2.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_04 | Đạt | 4.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_05 | Không đạt | 11.0 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Cập nhật hợp đồng thành công" |
-| TC_UC1.27_06 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_07 | Không đạt | 11.3 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.27_08 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_09 | Không đạt | 10.7 | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
-| TC_UC1.27_10 | Không đạt | 11.8 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.27_11 | Không đạt | 10.8 | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
-| TC_UC1.27_12 | Không đạt | 12.4 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.27_13 | Không đạt | 4.4 | không xóa trắng được Đơn vị công tác (các lựa chọn: Ban Giám hiệu; Hội đồng trường; Khoa Công nghệ thông tin; Bộ môn Công nghệ Phần mềm; Bộ môn Hệ thống Thông tin; Bộ môn Khoa học Máy tính; Bộ môn Mạng Máy tính; Khoa Công trình; Bộ môn Công trình Thủy nông; Bộ môn Vật liệu Xây dựng; Bộ môn Xây dựng Dân dụng; Khoa Cơ bản; Khoa Cơ khí; Khoa Kinh tế và Quản lý; Khoa Kỹ thuật Tài nguyên nước; Khoa Lý luận chính trị; Khoa Môi trường; Bộ môn Kỹ thuật môi trường; Bộ môn Quản lý môi trường; Khoa Ngoại ngữ; Khoa Điện - Điện tử; Bộ môn Kỹ thuật cơ khí; Bộ môn Ô tô; Phòng Công tác Sinh viên; Phòng Cơ sở Vật chất; Phòng Hợp tác Quốc tế; Phòng Khoa học Công nghệ; Phòng Kế hoạch - Tài chính; Phòng Thanh tra - Pháp chế; Phòng Tổ chức - Hành chính; Phòng Đào tạo Đại học; Trung tâm CNTT và Truyền thông; Trung tâm Thông tin - Thư viện; Trung tâm Đào tạo và HTQT; Trường Đại học Thủy Lợi; Khoa CNTT; Bộ môn Tin học; Bộ môn Tin học ứng dụng; Phòng thí nghiệm Mạng; Khoa Kinh tế; Khoa Kỹ thuật Tài nguyên nước; Khoa Kỹ thuật tài nguyên nước; Phòng Hành chính; Phòng Quản trị; Phòng Thiết bị; Phòng thí nghiệm Phần mềm; Phòng Đào tạo; Trung tâm Tin học) (Expected: > 0; Received:   0) |
-| TC_UC1.27_14 | Không đạt | 12.0 | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Cập nhật hợp đồng thành công" |
-| TC_UC1.27_15 | Đạt | 2.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_16 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_17 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_18 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_19 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_20 | Đạt | 3.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_21 | Đạt | 4.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_22 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_23 | Đạt | 3.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_24 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_25 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_26 | Đạt | 3.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_27 | Đạt | 4.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_28 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_29 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_30 | Đạt | 3.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_31 | Đạt | 3.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_32 | Đạt | 4.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_33 | Đạt | 4.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_34 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_35 | Đạt | 3.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_36 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_01 | Không đạt | 5.9 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_02 | Không đạt | 6.0 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_03 | Không đạt | 6.0 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_04 | Đạt | 7.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_05 | Không đạt | 13.8 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Cập nhật hợp đồng thành công" |
+| TC_UC1.27_06 | Đạt | 7.3 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_07 | Không đạt | 14.3 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_08 | Đạt | 7.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_09 | Không đạt | 14.1 | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.27_10 | Không đạt | 15.6 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_11 | Không đạt | 14.9 | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.27_12 | Không đạt | 15.4 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_13 | Không đạt | 8.2 | không xóa trắng được Đơn vị công tác (các lựa chọn: Ban Giám hiệu; Hội đồng trường; Khoa Công nghệ thông tin; Bộ môn Công nghệ Phần mềm; Bộ môn Hệ thống Thông tin; Bộ môn Khoa học Máy tính; Bộ môn Mạng Máy tính; Khoa Công trình; Bộ môn Công trình Thủy nông; Bộ môn Vật liệu Xây dựng; Bộ môn Xây dựng Dân dụng; Khoa Cơ bản; Khoa Cơ khí; Khoa Kinh tế và Quản lý; Khoa Kỹ thuật Tài nguyên nước; Khoa Lý luận chính trị; Khoa Môi trường; Bộ môn Kỹ thuật môi trường; Bộ môn Quản lý môi trường; Khoa Ngoại ngữ; Khoa Điện - Điện tử; Bộ môn Kỹ thuật cơ khí; Bộ môn Ô tô; Phòng Công tác Sinh viên; Phòng Cơ sở Vật chất; Phòng Hợp tác Quốc tế; Phòng Khoa học Công nghệ; Phòng Kế hoạch - Tài chính; Phòng Thanh tra - Pháp chế; Phòng Tổ chức - Hành chính; Phòng Đào tạo Đại học; Trung tâm CNTT và Truyền thông; Trung tâm Thông tin - Thư viện; Trung tâm Đào tạo và HTQT; Trường Đại học Thủy Lợi; Khoa CNTT; Bộ môn Tin học ứng dụng; Khoa Kỹ thuật Tài nguyên nước; Khoa Kỹ thuật tài nguyên nước; Phòng Hành chính; Phòng Quản trị; Phòng Thiết bị; Phòng thí nghiệm Phần mềm; Phòng Đào tạo; Trung tâm Tin học) (Expected: > 0; Received:   0) |
+| TC_UC1.27_14 | Không đạt | 15.4 | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Cập nhật hợp đồng thành công" |
+| TC_UC1.27_15 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_16 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_17 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_18 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_19 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_20 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_21 | Đạt | 9.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Lần chạy toàn bộ lỗi kết nối (ECONNRESET khi tải tệp lên) – chạy lại riêng ca này: đạt |
+| TC_UC1.27_22 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_23 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_24 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_25 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_26 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_27 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_28 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_29 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_30 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_31 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_32 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_33 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_34 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_35 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_36 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.27-sua-hop-dong.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.27-sua-hop-dong.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✓  110 tests\uc-1.27-sua-hop-dong.spec.ts:151:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_01 – Mở HĐ "Còn hiệu lực" (2.5s)
-  ✓  111 tests\uc-1.27-sua-hop-dong.spec.ts:151:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_02 – Mở HĐ "Chờ gia hạn" (2.3s)
-  ✓  112 tests\uc-1.27-sua-hop-dong.spec.ts:151:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_03 – Mở HĐ "Hết hiệu lực" (2.2s)
-  ✓  113 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_04 – Số HĐ bị xóa trắng (4.0s)
-  ✘  114 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_05 – Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt (11.0s)
-  ✓  115 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_06 – Ngày ký bị xóa trắng (3.9s)
-  ✘  116 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_07 – Ngày ký không có thật (11.3s)
-  ✓  117 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_08 – Ngày ký sau hôm nay (max+) (4.2s)
-  ✘  118 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_09 – Ngày hiệu lực bị xóa trắng (10.7s)
-  ✘  119 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_10 – Ngày hiệu lực không có thật (11.8s)
-  ✘  120 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_11 – Ngày hết hạn bị xóa trắng (10.8s)
-  ✘  121 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_12 – Ngày hết hạn không có thật (12.4s)
-  ✘  122 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_14 – Thay tệp không phải PDF (12.0s)
-  ✓  123 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_15 – HĐ đến Ngày hiệu lực trong lúc đang sửa (min-) (2.9s)
-  ✓  124 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_16 – Ngày hiệu lực mới là hôm nay (RB4 min-) (4.2s)
-  ✓  125 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_17 – Ngày hết hạn trước Ngày hiệu lực (4.2s)
-  ✓  126 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_18 – Thời hạn thiếu 1 ngày so với 12 tháng (min-) (4.3s)
-  ✓  127 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_19 – Thời hạn thừa 1 ngày so với 36 tháng (max+) (4.3s)
-  ✓  128 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_20 – Ngày hiệu lực trùng ngày hết hạn HĐ trước (RB5 min-) (3.3s)
-  ✓  129 tests\uc-1.27-sua-hop-dong.spec.ts:210:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_21 – Số HĐ trùng HĐ khác (4.0s)
-  ✘  130 tests\uc-1.27-sua-hop-dong.spec.ts:233:3 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_13 – Đơn vị công tác bị xóa trắng (4.4s)
-  ✓  131 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_22 – Sửa thành công – giá trị danh nghĩa (4.2s)
-  ✓  132 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_23 – HĐ có Ngày hiệu lực hiện có là ngày mai (X1 min) (3.8s)
-  ✓  133 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_24 – HĐ có Ngày hiệu lực hiện có sau hôm nay 2 ngày (X1 min+) (3.9s)
-  ✓  134 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_25 – Giữ nguyên Số HĐ cũ (3.9s)
-  ✓  135 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_26 – Ngày ký hôm qua (max-) (3.8s)
-  ✓  136 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_27 – Ngày ký hôm nay (max) (4.0s)
-  ✓  137 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_28 – Ngày hiệu lực mới là ngày mai (RB4 min) (3.9s)
-  ✓  138 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_29 – Ngày hiệu lực mới sau hôm nay 2 ngày (RB4 min+) (3.9s)
-  ✓  139 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_30 – Ngày hiệu lực ngay sau HĐ trước (RB5 min) (3.4s)
-  ✓  140 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_31 – Ngày hiệu lực sau HĐ trước 2 ngày (RB5 min+) (3.5s)
-  ✓  141 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_32 – Thời hạn đúng 12 tháng (min) (4.1s)
-  ✓  142 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_33 – Thời hạn 12 tháng + 1 ngày (min+) (4.0s)
-  ✓  143 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_34 – Thời hạn 36 tháng − 1 ngày (max-) (3.9s)
-  ✓  144 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_35 – Thời hạn đúng 36 tháng (max) (3.8s)
-  ✓  145 tests\uc-1.27-sua-hop-dong.spec.ts:302:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_36 – Xóa Nội dung, thay tệp PDF mới (4.3s)
-  28 passed, 8 failed
+  ✘  110 tests/uc-1.27-sua-hop-dong.spec.ts:151:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_01 – Mở HĐ "Còn hiệu lực" (5.9s)
+  ✘  111 tests/uc-1.27-sua-hop-dong.spec.ts:151:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_02 – Mở HĐ "Chờ gia hạn" (6.0s)
+  ✘  112 tests/uc-1.27-sua-hop-dong.spec.ts:151:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_03 – Mở HĐ "Hết hiệu lực" (6.0s)
+  ✓  113 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_04 – Số HĐ bị xóa trắng (7.7s)
+  ✘  114 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_05 – Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt (13.8s)
+  ✓  115 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_06 – Ngày ký bị xóa trắng (7.3s)
+  ✘  116 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_07 – Ngày ký không có thật (14.3s)
+  ✓  117 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_08 – Ngày ký sau hôm nay (max+) (7.7s)
+  ✘  118 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_09 – Ngày hiệu lực bị xóa trắng (14.1s)
+  ✘  119 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_10 – Ngày hiệu lực không có thật (15.6s)
+  ✘  120 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_11 – Ngày hết hạn bị xóa trắng (14.9s)
+  ✘  121 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_12 – Ngày hết hạn không có thật (15.4s)
+  ✘  122 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_14 – Thay tệp không phải PDF (15.4s)
+  ✓  123 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_15 – HĐ đến Ngày hiệu lực trong lúc đang sửa (min-) (6.1s)
+  ✓  124 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_16 – Ngày hiệu lực mới là hôm nay (RB4 min-) (7.0s)
+  ✓  125 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_17 – Ngày hết hạn trước Ngày hiệu lực (6.6s)
+  ✓  126 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_18 – Thời hạn thiếu 1 ngày so với 12 tháng (min-) (6.6s)
+  ✓  127 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_19 – Thời hạn thừa 1 ngày so với 36 tháng (max+) (6.7s)
+  ✓  128 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_20 – Ngày hiệu lực trùng ngày hết hạn HĐ trước (RB5 min-) (6.1s)
+  ✓  129 tests/uc-1.27-sua-hop-dong.spec.ts:216:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_21 – Số HĐ trùng HĐ khác (3.1s)  [chạy lại riêng – lần đầu lỗi kết nối ECONNRESET]
+  ✘  130 tests/uc-1.27-sua-hop-dong.spec.ts:239:3 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_13 – Đơn vị công tác bị xóa trắng (8.2s)
+  ✓  131 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_22 – Sửa thành công – giá trị danh nghĩa (7.6s)
+  ✓  132 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_23 – HĐ có Ngày hiệu lực hiện có là ngày mai (X1 min) (6.5s)
+  ✓  133 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_24 – HĐ có Ngày hiệu lực hiện có sau hôm nay 2 ngày (X1 min+) (6.4s)
+  ✓  134 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_25 – Giữ nguyên Số HĐ cũ (6.5s)
+  ✓  135 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_26 – Ngày ký hôm qua (max-) (6.5s)
+  ✓  136 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_27 – Ngày ký hôm nay (max) (6.9s)
+  ✓  137 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_28 – Ngày hiệu lực mới là ngày mai (RB4 min) (7.0s)
+  ✓  138 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_29 – Ngày hiệu lực mới sau hôm nay 2 ngày (RB4 min+) (6.5s)
+  ✓  139 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_30 – Ngày hiệu lực ngay sau HĐ trước (RB5 min) (6.1s)
+  ✓  140 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_31 – Ngày hiệu lực sau HĐ trước 2 ngày (RB5 min+) (6.1s)
+  ✓  141 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_32 – Thời hạn đúng 12 tháng (min) (6.6s)
+  ✓  142 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_33 – Thời hạn 12 tháng + 1 ngày (min+) (6.6s)
+  ✓  143 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_34 – Thời hạn 36 tháng − 1 ngày (max-) (6.4s)
+  ✓  144 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_35 – Thời hạn đúng 36 tháng (max) (6.4s)
+  ✓  145 tests/uc-1.27-sua-hop-dong.spec.ts:308:5 › UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_36 – Xóa Nội dung, thay tệp PDF mới (7.0s)
 ```
 
 **Nhận xét – lỗi phát hiện**
 
+- **TC_UC1.27_01 – 03:** với HĐ "Còn hiệu lực", "Chờ gia hạn", "Hết hiệu lực", nút "Sửa hợp đồng" (biểu tượng bút) vẫn hiện và bấm được – đặc tả yêu cầu nút bị ẩn / vô hiệu hóa; khi bấm hệ thống báo đúng "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." và HĐ không đổi.
 - **Không kiểm tra loại ký tự Số HĐ** (TC_UC1.27_05: hợp đồng bị sửa thành `hđ 2026#130`).
 - **Ngày bị xóa trắng** (TC_UC1.27_09, 11) cho thông báo chung "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"; ngày không có thật bị trình duyệt chặn (TC_UC1.27_07, 10, 12).
 - **TC_UC1.27_13:** ô Đơn vị công tác không có lựa chọn trống – không xóa trắng được.
 - **TC_UC1.27_14:** tệp `.docx` bị từ chối khi tải lên nhưng các thay đổi khác vẫn được lưu ("HĐ giữ tệp cũ" đúng, nhưng HĐ đã bị sửa).
+- **TC_UC1.27_21:** trong lần chạy toàn bộ, yêu cầu tải tệp lên bị ngắt kết nối (`ECONNRESET`, lỗi môi trường – máy chủ không khởi động lại, không ghi lỗi); chạy lại riêng ca này thì đạt. Kết quả ghi trong bảng là lần chạy lại.
 - Các ca thành công (TC_UC1.27_22 – 36), kể cả kiểm tra lại "chưa có hiệu lực" khi lưu (TC_15), "Ngày hiệu lực phải sau ngày hiện tại" (TC_16), RB5 với HĐ trước (TC_20, 30, 31), đều đạt.
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.28: CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG TRƯỚC HẠN
@@ -971,43 +977,42 @@ test.describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.28_01 | Không đạt | 9.3 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
-| TC_UC1.28_02 | Không đạt | 9.4 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
-| TC_UC1.28_03 | Không đạt | 9.7 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
-| TC_UC1.28_04 | Đạt | 2.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_05 | Không đạt | 10.4 | Không thấy thông báo "Ngày chấm dứt trước hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.28_06 | Đạt | 3.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_07 | Đạt | 3.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_08 | Đạt | 3.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_09 | Đạt | 3.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_10 | Đạt | 3.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_11 | Không đạt | 10.1 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_12 | Không đạt | 11.1 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_13 | Không đạt | 10.7 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_14 | Không đạt | 10.3 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_15 | Không đạt | 10.5 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_16 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.28_01 | Không đạt | 11.3 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
+| TC_UC1.28_02 | Không đạt | 12.2 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
+| TC_UC1.28_03 | Không đạt | 12.7 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
+| TC_UC1.28_04 | Đạt | 5.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.28_05 | Không đạt | 12.8 | Không thấy thông báo "Ngày chấm dứt trước hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.28_06 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.28_07 | Đạt | 5.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.28_08 | Đạt | 5.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.28_09 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.28_10 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.28_11 | Không đạt | 12.6 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_12 | Không đạt | 13.8 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_13 | Không đạt | 14.1 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_14 | Không đạt | 13.7 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_15 | Không đạt | 13.3 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_16 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.28-cham-dut-hop-dong.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.28-cham-dut-hop-dong.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✘  146 tests\uc-1.28-cham-dut-hop-dong.spec.ts:107:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_01 – Chấm dứt HĐ "Chưa có hiệu lực" (9.3s)
-  ✘  147 tests\uc-1.28-cham-dut-hop-dong.spec.ts:107:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_02 – Chấm dứt HĐ "Chờ gia hạn" (9.4s)
-  ✘  148 tests\uc-1.28-cham-dut-hop-dong.spec.ts:107:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_03 – Chấm dứt HĐ "Hết hiệu lực" (9.7s)
-  ✓  149 tests\uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_04 – Ngày chấm dứt để trống (2.8s)
-  ✘  150 tests\uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_05 – Ngày chấm dứt không có thật (10.4s)
-  ✓  151 tests\uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_06 – Lý do để trống (3.1s)
-  ✓  152 tests\uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_07 – Lý do chỉ gồm khoảng trắng (3.5s)
-  ✓  153 tests\uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_09 – Ngày chấm dứt trước Ngày hiệu lực 1 ngày (min-) (3.2s)
-  ✓  154 tests\uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_10 – Ngày chấm dứt bằng Ngày hết hạn (max+) (3.0s)
-  ✓  155 tests\uc-1.28-cham-dut-hop-dong.spec.ts:157:3 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_08 – Hủy ở hộp thoại xác nhận (3.0s)
-  ✘  156 tests\uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_11 – Chấm dứt thành công – giá trị danh nghĩa (10.1s)
-  ✘  157 tests\uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_12 – Chấm dứt đúng Ngày hiệu lực (min) (11.1s)
-  ✘  158 tests\uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_13 – Chấm dứt sau Ngày hiệu lực 1 ngày (min+) (10.7s)
-  ✘  159 tests\uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_14 – Chấm dứt trước Ngày hết hạn 2 ngày (max-) (10.3s)
-  ✘  160 tests\uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_15 – Chấm dứt trước Ngày hết hạn 1 ngày (max) (10.5s)
-  ✓  161 tests\uc-1.28-cham-dut-hop-dong.spec.ts:192:3 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_16 – Chấm dứt một trong hai HĐ đang áp dụng (4.5s)
-  7 passed, 9 failed
+  ✘  146 tests/uc-1.28-cham-dut-hop-dong.spec.ts:107:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_01 – Chấm dứt HĐ "Chưa có hiệu lực" (11.3s)
+  ✘  147 tests/uc-1.28-cham-dut-hop-dong.spec.ts:107:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_02 – Chấm dứt HĐ "Chờ gia hạn" (12.2s)
+  ✘  148 tests/uc-1.28-cham-dut-hop-dong.spec.ts:107:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_03 – Chấm dứt HĐ "Hết hiệu lực" (12.7s)
+  ✓  149 tests/uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_04 – Ngày chấm dứt để trống (5.8s)
+  ✘  150 tests/uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_05 – Ngày chấm dứt không có thật (12.8s)
+  ✓  151 tests/uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_06 – Lý do để trống (6.8s)
+  ✓  152 tests/uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_07 – Lý do chỉ gồm khoảng trắng (5.2s)
+  ✓  153 tests/uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_09 – Ngày chấm dứt trước Ngày hiệu lực 1 ngày (min-) (5.7s)
+  ✓  154 tests/uc-1.28-cham-dut-hop-dong.spec.ts:138:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_10 – Ngày chấm dứt bằng Ngày hết hạn (max+) (5.7s)
+  ✓  155 tests/uc-1.28-cham-dut-hop-dong.spec.ts:157:3 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_08 – Hủy ở hộp thoại xác nhận (5.4s)
+  ✘  156 tests/uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_11 – Chấm dứt thành công – giá trị danh nghĩa (12.6s)
+  ✘  157 tests/uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_12 – Chấm dứt đúng Ngày hiệu lực (min) (13.8s)
+  ✘  158 tests/uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_13 – Chấm dứt sau Ngày hiệu lực 1 ngày (min+) (14.1s)
+  ✘  159 tests/uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_14 – Chấm dứt trước Ngày hết hạn 2 ngày (max-) (13.7s)
+  ✘  160 tests/uc-1.28-cham-dut-hop-dong.spec.ts:171:5 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_15 – Chấm dứt trước Ngày hết hạn 1 ngày (max) (13.3s)
+  ✓  161 tests/uc-1.28-cham-dut-hop-dong.spec.ts:192:3 › UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_16 – Chấm dứt một trong hai HĐ đang áp dụng (7.9s)
 ```
 
 **Nhận xét – lỗi phát hiện**

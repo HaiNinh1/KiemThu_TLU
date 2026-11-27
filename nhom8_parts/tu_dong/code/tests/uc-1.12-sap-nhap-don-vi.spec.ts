@@ -1,7 +1,7 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
 // Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.12_01 … TC_UC1.12_35.
 import type { Page } from "@playwright/test";
-import { expect, expectMessage, isoDate, loginOk, test } from "./support/fixtures";
+import { invalidField, expect, expectMessage, isoDate, loginOk, test } from "./support/fixtures";
 import {
   type StatusForm,
   fillStatusForm,
@@ -114,6 +114,9 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
       await fillStatusForm(page, TITLE, { ...D, ...change });
       await submitStatusForm(page, TITLE);
       await expectMessage(page, message);
+      if (id === "TC_UC1.12_04") {
+        await expect.soft(invalidField(page, 'input[name="effectiveOn"]'), "đánh dấu trường Ngày hiệu lực").toHaveCount(1);
+      }
       await expect(statusDialog(page, TITLE)).toBeVisible();
       await expectUnchanged();
     });

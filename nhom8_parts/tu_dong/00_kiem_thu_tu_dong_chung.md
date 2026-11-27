@@ -136,34 +136,36 @@ python ../gen_tu_dong_md.py                           # sinh lại 4 tệp tài 
 **7. Tổng hợp kết quả chạy thực tế**
 
 <!-- TONG_HOP -->
-Lần chạy toàn bộ từ 23:54 26/11/2026 đến 00:36 27/11/2026: `npx playwright test` – 293 kịch bản, 173 đạt, 120 không đạt, thời gian 42 phút (trình duyệt Chromium, 1 worker).
+Lần chạy toàn bộ từ 09:36 27/11/2026 đến 10:34 27/11/2026: `npx playwright test` – 293 kịch bản, 169 đạt, 124 không đạt, thời gian 57 phút (trình duyệt Chromium, 1 worker).
 
 | UC | Chức năng | Thành viên | Số ca | Đạt | Không đạt |
 | :--- | :--- | :--- | ---: | ---: | ---: |
 | 1.3 | Đổi mật khẩu | Nguyễn Hồng Phúc | 16 | 15 | 1 |
 | 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 15 | 10 | 5 |
-| 1.7 | Thay đổi trạng thái cho tài khoản người dùng | Nguyễn Hồng Phúc | 6 | 2 | 4 |
+| 1.7 | Thay đổi trạng thái cho tài khoản người dùng | Nguyễn Hồng Phúc | 6 | 3 | 3 |
 | 1.8 | Tạo mới đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 28 | 10 | 18 |
 | 1.10 | Giải thể đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 36 | 26 | 10 |
 | 1.12 | Sáp nhập đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 35 | 25 | 10 |
 | 1.29 | Tìm kiếm hồ sơ nhân sự | Ngô Quang Tùng | 7 | 6 | 1 |
 | 1.31 | Thêm mới Hồ sơ nhân sự | Ngô Quang Tùng | 37 | 12 | 25 |
-| 1.33 | Đánh dấu thôi việc nhân sự | Ngô Quang Tùng | 23 | 21 | 2 |
+| 1.33 | Đánh dấu thôi việc nhân sự | Ngô Quang Tùng | 23 | 19 | 4 |
 | 1.25 | Thêm mới hợp đồng lao động | Ngô Đức Nam Khánh | 38 | 11 | 27 |
-| 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 36 | 28 | 8 |
+| 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 36 | 25 | 11 |
 | 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 16 | 7 | 9 |
-| **Tổng** | | | **293** | **173** | **120** |
+| **Tổng** | | | **293** | **169** | **124** |
 <!-- /TONG_HOP -->
+
+Riêng TC_UC1.27_21 bị ngắt kết nối khi tải tệp lên trong lần chạy toàn bộ (`ECONNRESET`, lỗi môi trường – máy chủ không khởi động lại, không ghi lỗi) nên được chạy lại riêng (`npx playwright test -g "TC_UC1.27_21 "`) và đạt; bảng ghi kết quả lần chạy lại.
 
 Chi tiết từng ca (bảng ánh xạ, mã kịch bản, kết quả và lý do không đạt, trích đầu ra reporter) nằm trong tệp của từng thành viên; ảnh chụp màn hình và trace của mọi ca không đạt có trong báo cáo HTML (`npx playwright show-report`).
 
 **8. Các nhóm lỗi chính phát hiện được**
 
-- **Thông báo khác nguyên văn đặc tả** – nhóm lớn nhất. Nhiều ca thành công lưu dữ liệu đúng hoàn toàn nhưng câu thông báo khác ("Thêm đơn vị thành công" / "Thêm mới đơn vị thành công"; "Thêm hợp đồng thành công (…)" / "Thêm mới hợp đồng thành công"; "Đã chấm dứt hợp đồng trước hạn"; "Thêm nhân sự thành công"); nhiều câu báo lỗi trường cũng khác (UC 1.5, 1.7, 1.10, 1.12, 1.25, 1.27, 1.31).
+- **Thông báo khác nguyên văn đặc tả** – nhóm lớn nhất. Nhiều ca thành công lưu dữ liệu đúng hoàn toàn nhưng câu thông báo khác ("Thêm đơn vị thành công" / "Thêm mới đơn vị thành công"; "Thêm hợp đồng thành công (…)" / "Thêm mới hợp đồng thành công"; "Đã chấm dứt hợp đồng trước hạn"; "Thêm nhân sự thành công"); nhiều câu báo lỗi trường cũng khác (UC 1.3, 1.5, 1.7, 1.10, 1.12, 1.25, 1.27, 1.31).
 - **Thiếu kiểm tra loại ký tự** của Tên / Mã đơn vị (UC 1.8), Số quyết định (UC 1.10, 1.12), Số hợp đồng (UC 1.25, 1.27), Họ tên (UC 1.31): dữ liệu sai được lưu.
 - **Ô ngày là bộ chọn ngày của trình duyệt**: ngày không có thật bị chặn bằng thông báo tiếng Anh của trình duyệt thay cho thông báo của hệ thống; chuỗi sai định dạng hoặc ngày `00`, `32` bị tự sửa thành một ngày hợp lệ khác và **được lưu** (UC 1.10, 1.12).
 - **Tệp sai loại** (`.docx`) bị từ chối lúc tải lên nhưng bản ghi vẫn được lưu không kèm tệp (UC 1.25, 1.27, 1.31).
-- **Ẩn chức năng thay vì báo lỗi**: loại HĐ ngừng sử dụng bị ẩn (UC 1.25), nút chấm dứt chỉ có trên HĐ "Còn hiệu lực" (UC 1.28), câu "đã thôi việc trước đó" chỉ nằm trong `title` của nút bị vô hiệu hóa (UC 1.33); khóa chính tài khoản đang dùng vẫn hỏi xác nhận trước khi báo lỗi (UC 1.7).
+- **Ẩn chức năng thay vì báo lỗi**: loại HĐ ngừng sử dụng bị ẩn (UC 1.25), nút chấm dứt chỉ có trên HĐ "Còn hiệu lực" (UC 1.28), câu "đã thôi việc trước đó" chỉ nằm trong `title` của nút bị vô hiệu hóa (UC 1.33); khóa chính tài khoản đang dùng vẫn hỏi xác nhận trước khi báo lỗi (UC 1.7). Ngược lại, nút "Sửa hợp đồng" vẫn bấm được với HĐ đã có hiệu lực thay vì bị ẩn / vô hiệu hóa (UC 1.27), và khi xác nhận thiếu Lý do thanh lý không hiện lại cảnh báo thanh lý (UC 1.33).
 - **Biểu mẫu thiếu trường so với đặc tả** (UC 1.31: ngày cấp / hết hạn chứng chỉ, đơn vị công tác, lương & phụ cấp); Loại đơn vị không để trống được (UC 1.8).
 - **"Hủy" không quay về màn hình đặc tả nêu** (UC 1.8, 1.10, 1.12, 1.25).
 - **Cấu hình:** `SMTP_SECURE=false` bị hiểu là `true` – không gửi được thư (mục 2).

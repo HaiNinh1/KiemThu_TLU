@@ -176,43 +176,42 @@ test.describe("UC 1.3 – Đổi mật khẩu", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.3_01 | Đạt | 2.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_02 | Đạt | 2.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_03 | Đạt | 2.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_04 | Đạt | 2.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_05 | Đạt | 2.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_06 | Không đạt | 9.3 | Không thấy thông báo "Mật khẩu mới phải chứa ít nhất 1 ký tự đặc biệt". Hệ thống hiển thị: "Mật khẩu mới phải dài 8–20 ký tự và chứa ít nhất 1 ký tự đặc biệt" |
-| TC_UC1.3_07 | Đạt | 2.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_08 | Đạt | 2.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_09 | Đạt | 2.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_10 | Đạt | 2.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_11 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_12 | Đạt | 9.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_13 | Đạt | 8.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_14 | Đạt | 8.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_15 | Đạt | 9.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_16 | Đạt | 9.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_01 | Đạt | 4.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_02 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_03 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_04 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_05 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_06 | Không đạt | 12.3 | Không thấy thông báo "Mật khẩu mới phải chứa ít nhất 1 ký tự đặc biệt". Hệ thống hiển thị: "Mật khẩu mới phải dài 8–20 ký tự và chứa ít nhất 1 ký tự đặc biệt" |
+| TC_UC1.3_07 | Đạt | 5.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_08 | Đạt | 4.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_09 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_10 | Đạt | 4.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_11 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_12 | Đạt | 12.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_13 | Đạt | 12.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_14 | Đạt | 12.3 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_15 | Đạt | 13.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.3_16 | Đạt | 12.8 | Hệ thống cho kết quả đúng như mong đợi. |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.3-doi-mat-khau.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.3-doi-mat-khau.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✓  169 tests\uc-1.3-doi-mat-khau.spec.ts:59:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_01 – Mật khẩu hiện tại sai (2.5s)
-  ✓  170 tests\uc-1.3-doi-mat-khau.spec.ts:67:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_02 – Mật khẩu hiện tại để trống (2.2s)
-  ✓  171 tests\uc-1.3-doi-mat-khau.spec.ts:75:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_03 – Mật khẩu mới để trống (2.1s)
-  ✓  172 tests\uc-1.3-doi-mat-khau.spec.ts:84:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_04 – Mật khẩu mới 7 ký tự (min-) (2.2s)
-  ✓  173 tests\uc-1.3-doi-mat-khau.spec.ts:93:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_05 – Mật khẩu mới 21 ký tự (max+) (2.2s)
-  ✘  174 tests\uc-1.3-doi-mat-khau.spec.ts:104:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_06 – Mật khẩu mới không có ký tự đặc biệt (9.3s)
-  ✓  175 tests\uc-1.3-doi-mat-khau.spec.ts:113:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_07 – Xác nhận khác Mật khẩu mới (2.5s)
-  ✓  176 tests\uc-1.3-doi-mat-khau.spec.ts:121:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_08 – Xác nhận chỉ khác chữ hoa / thường (2.2s)
-  ✓  177 tests\uc-1.3-doi-mat-khau.spec.ts:129:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_09 – Xác nhận để trống (2.2s)
-  ✓  178 tests\uc-1.3-doi-mat-khau.spec.ts:137:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_10 – Mật khẩu mới trùng Mật khẩu hiện tại (2.2s)
-  ✓  179 tests\uc-1.3-doi-mat-khau.spec.ts:146:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_11 – Hủy trên hộp thoại xác nhận (3.9s)
-  ✓  180 tests\uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_12 – Đổi thành công – giá trị danh nghĩa (14 ký tự) (9.1s)
-  ✓  181 tests\uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_13 – Mật khẩu mới 8 ký tự (min) (8.9s)
-  ✓  182 tests\uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_14 – Mật khẩu mới 9 ký tự (min+) (8.9s)
-  ✓  183 tests\uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_15 – Mật khẩu mới 19 ký tự (max-) (9.0s)
-  ✓  184 tests\uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_16 – Mật khẩu mới 20 ký tự (max) (9.2s)
-  15 passed, 1 failed
+  ✓  169 tests/uc-1.3-doi-mat-khau.spec.ts:59:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_01 – Mật khẩu hiện tại sai (4.7s)
+  ✓  170 tests/uc-1.3-doi-mat-khau.spec.ts:67:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_02 – Mật khẩu hiện tại để trống (4.2s)
+  ✓  171 tests/uc-1.3-doi-mat-khau.spec.ts:75:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_03 – Mật khẩu mới để trống (4.3s)
+  ✓  172 tests/uc-1.3-doi-mat-khau.spec.ts:84:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_04 – Mật khẩu mới 7 ký tự (min-) (3.9s)
+  ✓  173 tests/uc-1.3-doi-mat-khau.spec.ts:93:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_05 – Mật khẩu mới 21 ký tự (max+) (4.5s)
+  ✘  174 tests/uc-1.3-doi-mat-khau.spec.ts:104:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_06 – Mật khẩu mới không có ký tự đặc biệt (12.3s)
+  ✓  175 tests/uc-1.3-doi-mat-khau.spec.ts:113:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_07 – Xác nhận khác Mật khẩu mới (5.2s)
+  ✓  176 tests/uc-1.3-doi-mat-khau.spec.ts:121:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_08 – Xác nhận chỉ khác chữ hoa / thường (4.1s)
+  ✓  177 tests/uc-1.3-doi-mat-khau.spec.ts:129:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_09 – Xác nhận để trống (4.3s)
+  ✓  178 tests/uc-1.3-doi-mat-khau.spec.ts:137:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_10 – Mật khẩu mới trùng Mật khẩu hiện tại (4.1s)
+  ✓  179 tests/uc-1.3-doi-mat-khau.spec.ts:146:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_11 – Hủy trên hộp thoại xác nhận (7.6s)
+  ✓  180 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_12 – Đổi thành công – giá trị danh nghĩa (14 ký tự) (12.8s)
+  ✓  181 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_13 – Mật khẩu mới 8 ký tự (min) (12.8s)
+  ✓  182 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_14 – Mật khẩu mới 9 ký tự (min+) (12.3s)
+  ✓  183 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_15 – Mật khẩu mới 19 ký tự (max-) (13.1s)
+  ✓  184 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_16 – Mật khẩu mới 20 ký tự (max) (12.8s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -450,41 +449,40 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.5_01 | Đạt | 3.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_02 | Đạt | 3.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_03 | Đạt | 3.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_04 | Đạt | 3.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_05 | Không đạt | 11.1 | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please include an '@' in the email address. 'long.dvtlu.edu.vn' is missing an '@'." |
-| TC_UC1.5_06 | Không đạt | 11.1 | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.dv@' is incomplete." |
-| TC_UC1.5_07 | Không đạt | 10.8 | Không thấy thông báo "Email không được vượt quá 255 ký tự". Hệ thống hiển thị: "Không thể tạo tài khoản" |
-| TC_UC1.5_08 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_09 | Đạt | 3.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_10 | Không đạt | 10.9 | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Vui lòng chọn hồ sơ nhân sự" |
-| TC_UC1.5_11 | Không đạt | 11.1 | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Hồ sơ nhân sự đã được liên kết với tài khoản khác" |
-| TC_UC1.5_12 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_13 | Đạt | 4.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_14 | Đạt | 4.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_15 | Đạt | 4.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_01 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_02 | Đạt | 5.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_03 | Đạt | 5.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_04 | Đạt | 5.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_05 | Không đạt | 12.9 | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please include an '@' in the email address. 'long.dvtlu.edu.vn' is missing an '@'." |
+| TC_UC1.5_06 | Không đạt | 14.5 | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.dv@' is incomplete." |
+| TC_UC1.5_07 | Không đạt | 13.6 | Không thấy thông báo "Email không được vượt quá 255 ký tự". Hệ thống hiển thị: "Không thể tạo tài khoản" |
+| TC_UC1.5_08 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_09 | Đạt | 5.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_10 | Không đạt | 12.9 | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Vui lòng chọn hồ sơ nhân sự" |
+| TC_UC1.5_11 | Không đạt | 13.9 | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Hồ sơ nhân sự đã được liên kết với tài khoản khác" |
+| TC_UC1.5_12 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_13 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_14 | Đạt | 6.0 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_15 | Đạt | 5.9 | Hệ thống cho kết quả đúng như mong đợi. |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.5-them-tai-khoan.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.5-them-tai-khoan.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✓  245 tests\uc-1.5-them-tai-khoan.spec.ts:93:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_01 – Nhấn "Hủy" trên biểu mẫu (3.4s)
-  ✓  246 tests\uc-1.5-them-tai-khoan.spec.ts:104:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_02 – Email để trống (3.4s)
-  ✓  247 tests\uc-1.5-them-tai-khoan.spec.ts:112:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_03 – Chưa chọn hồ sơ nhân sự (3.0s)
-  ✓  248 tests\uc-1.5-them-tai-khoan.spec.ts:120:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_04 – Chưa chọn vai trò (3.4s)
-  ✘  249 tests\uc-1.5-them-tai-khoan.spec.ts:128:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_05 – Email thiếu ký tự @ (11.1s)
-  ✘  250 tests\uc-1.5-them-tai-khoan.spec.ts:136:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_06 – Email thiếu tên miền sau @ (11.1s)
-  ✘  251 tests\uc-1.5-them-tai-khoan.spec.ts:144:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_07 – Email dài 256 ký tự (max+) (10.8s)
-  ✓  252 tests\uc-1.5-them-tai-khoan.spec.ts:153:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_08 – Email trùng email đã có (3.9s)
-  ✓  253 tests\uc-1.5-them-tai-khoan.spec.ts:162:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_09 – Email trùng nhưng khác chữ hoa / thường (3.8s)
-  ✘  254 tests\uc-1.5-them-tai-khoan.spec.ts:171:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_10 – Hồ sơ nhân sự không tồn tại (10.9s)
-  ✘  255 tests\uc-1.5-them-tai-khoan.spec.ts:179:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_11 – Hồ sơ đã có tài khoản (11.1s)
-  ✓  256 tests\uc-1.5-them-tai-khoan.spec.ts:192:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_12 – Gửi email mật khẩu tạm thời thất bại (4.2s)
-  ✓  257 tests\uc-1.5-them-tai-khoan.spec.ts:211:5 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_13 – Thêm thành công – giá trị danh nghĩa (4.0s)
-  ✓  258 tests\uc-1.5-them-tai-khoan.spec.ts:211:5 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_14 – Email dài 254 ký tự (max-) (4.0s)
-  ✓  259 tests\uc-1.5-them-tai-khoan.spec.ts:211:5 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_15 – Email dài 255 ký tự (max) (4.1s)
-  10 passed, 5 failed
+  ✓  245 tests/uc-1.5-them-tai-khoan.spec.ts:93:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_01 – Nhấn "Hủy" trên biểu mẫu (6.1s)
+  ✓  246 tests/uc-1.5-them-tai-khoan.spec.ts:104:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_02 – Email để trống (5.8s)
+  ✓  247 tests/uc-1.5-them-tai-khoan.spec.ts:112:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_03 – Chưa chọn hồ sơ nhân sự (5.2s)
+  ✓  248 tests/uc-1.5-them-tai-khoan.spec.ts:120:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_04 – Chưa chọn vai trò (5.4s)
+  ✘  249 tests/uc-1.5-them-tai-khoan.spec.ts:128:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_05 – Email thiếu ký tự @ (12.9s)
+  ✘  250 tests/uc-1.5-them-tai-khoan.spec.ts:136:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_06 – Email thiếu tên miền sau @ (14.5s)
+  ✘  251 tests/uc-1.5-them-tai-khoan.spec.ts:144:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_07 – Email dài 256 ký tự (max+) (13.6s)
+  ✓  252 tests/uc-1.5-them-tai-khoan.spec.ts:153:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_08 – Email trùng email đã có (7.2s)
+  ✓  253 tests/uc-1.5-them-tai-khoan.spec.ts:162:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_09 – Email trùng nhưng khác chữ hoa / thường (5.9s)
+  ✘  254 tests/uc-1.5-them-tai-khoan.spec.ts:171:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_10 – Hồ sơ nhân sự không tồn tại (12.9s)
+  ✘  255 tests/uc-1.5-them-tai-khoan.spec.ts:179:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_11 – Hồ sơ đã có tài khoản (13.9s)
+  ✓  256 tests/uc-1.5-them-tai-khoan.spec.ts:192:3 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_12 – Gửi email mật khẩu tạm thời thất bại (7.1s)
+  ✓  257 tests/uc-1.5-them-tai-khoan.spec.ts:211:5 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_13 – Thêm thành công – giá trị danh nghĩa (7.2s)
+  ✓  258 tests/uc-1.5-them-tai-khoan.spec.ts:211:5 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_14 – Email dài 254 ký tự (max-) (6.0s)
+  ✓  259 tests/uc-1.5-them-tai-khoan.spec.ts:211:5 › UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_15 – Email dài 255 ký tự (max) (5.9s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -497,18 +495,18 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.7: THAY ĐỔI TRẠNG THÁI CHO TÀI KHOẢN NGƯỜI DÙNG
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts` – 6 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **2 đạt / 4 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts` – 6 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **3 đạt / 3 không đạt**.
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
 | Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |
 | :--- | :--- | :--- | :--- | :--- |
-| TC_UC1.7_01 | Khóa chính tài khoản đang sử dụng | Tài khoản: `CB001` (đang đăng nhập), thao tác Khóa | Báo "Không thể khóa tài khoản đang sử dụng"; không hiện hộp thoại; `CB001` vẫn "Đang hoạt động". | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:43` |
-| TC_UC1.7_02 | Hủy trên hộp thoại xác nhận | Tài khoản: `CB004` (Đang hoạt động), thao tác Khóa | Đóng hộp thoại; `CB004` vẫn "Đang hoạt động", vẫn hiện biểu tượng "Khóa"; không thêm dòng lịch sử. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:59` |
-| TC_UC1.7_03 | Khóa tài khoản đã bị khóa (trang chưa tải lại) | Tài khoản: `CB004` (trong CSDL đã "Bị khóa"), thao tác Khóa | Bước 3 báo "Tài khoản đã ở trạng thái này"; `CB004` vẫn "Bị khóa"; lịch sử chỉ có 1 dòng của bước 2. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:75` |
-| TC_UC1.7_04 | Mở khóa tài khoản đang hoạt động (trang chưa tải lại) | Tài khoản: `CB005` (trong CSDL đã "Đang hoạt động"), thao tác Mở khóa | Bước 3 báo "Tài khoản đã ở trạng thái này"; `CB005` vẫn "Đang hoạt động"; lịch sử chỉ có 1 dòng của bước 2. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:97` |
-| TC_UC1.7_05 | Khóa tài khoản đang hoạt động | Tài khoản: `CB004` (Đang hoạt động), thao tác Khóa | Báo cập nhật thành công; `CB004` hiển thị "Bị khóa" và biểu tượng "Mở khóa"; phiên đăng nhập cũ của `CB004` bị kết thúc; ghi lịch sử; bước 3 bị từ chối với thông báo tài khoản đã bị khóa (UC 1.1). | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:119` |
-| TC_UC1.7_06 | Mở khóa tài khoản bị khóa | Tài khoản: `CB005` (Bị khóa), thao tác Mở khóa | Báo cập nhật thành công; `CB005` hiển thị "Đang hoạt động" và biểu tượng "Khóa"; ghi lịch sử; bước 3 đăng nhập thành công. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:148` |
+| TC_UC1.7_01 | Khóa chính tài khoản đang sử dụng | Tài khoản: `CB001` (đang đăng nhập), thao tác Khóa | Báo "Không thể khóa tài khoản đang sử dụng"; không hiện hộp thoại; `CB001` vẫn "Đang hoạt động". | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:47` |
+| TC_UC1.7_02 | Hủy trên hộp thoại xác nhận | Tài khoản: `CB004` (Đang hoạt động), thao tác Khóa | Đóng hộp thoại; `CB004` vẫn "Đang hoạt động", vẫn hiện biểu tượng "Khóa"; không thêm dòng lịch sử. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:63` |
+| TC_UC1.7_03 | Khóa tài khoản đã bị khóa (trang chưa tải lại) | Tài khoản: `CB004` (trong CSDL đã "Bị khóa"), thao tác Khóa | Bước 3 báo "Tài khoản đã ở trạng thái này"; `CB004` vẫn "Bị khóa"; lịch sử chỉ có 1 dòng của bước 2. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:79` |
+| TC_UC1.7_04 | Mở khóa tài khoản đang hoạt động (trang chưa tải lại) | Tài khoản: `CB005` (trong CSDL đã "Đang hoạt động"), thao tác Mở khóa | Bước 3 báo "Tài khoản đã ở trạng thái này"; `CB005` vẫn "Đang hoạt động"; lịch sử chỉ có 1 dòng của bước 2. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:101` |
+| TC_UC1.7_05 | Khóa tài khoản đang hoạt động | Tài khoản: `CB004` (Đang hoạt động), thao tác Khóa | Báo cập nhật thành công; `CB004` hiển thị "Bị khóa" và biểu tượng "Mở khóa"; phiên đăng nhập cũ của `CB004` bị kết thúc; ghi lịch sử; bước 3 bị từ chối với thông báo tài khoản đã bị khóa (UC 1.1). | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:123` |
+| TC_UC1.7_06 | Mở khóa tài khoản bị khóa | Tài khoản: `CB005` (Bị khóa), thao tác Mở khóa | Báo cập nhật thành công; `CB005` hiển thị "Đang hoạt động" và biểu tượng "Khóa"; ghi lịch sử; bước 3 đăng nhập thành công. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:152` |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -519,7 +517,7 @@ Tệp `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts` (các hàm dùng chun
 // Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.7_01 … TC_UC1.7_06.
 import type { Page } from "@playwright/test";
 import { expect, expectMessage, login, loginOk, newClient, newSession, test } from "./support/fixtures";
-import { auditCount, setUserStatus, userRow } from "./support/test-data";
+import { auditCount, resetPassword, setUserStatus, userRow } from "./support/test-data";
 
 const MSG = {
   self: "Không thể khóa tài khoản đang sử dụng",
@@ -534,8 +532,9 @@ const lockBtn = (page: Page, code: string) => row(page, code).getByRole("button"
 const unlockBtn = (page: Page, code: string) => row(page, code).getByRole("button", { name: "Mở khóa", exact: true });
 const dialog = (page: Page) => page.getByRole("alertdialog");
 
+/** Danh sách tài khoản, lọc theo "CB00" để các tài khoản của bảng ca cùng nằm ở trang đầu. */
 async function openList(page: Page) {
-  await page.goto("/accounts");
+  await page.goto("/accounts?search=CB00");
   await expect(row(page, "CB004")).toBeVisible();
 }
 
@@ -545,6 +544,8 @@ test.describe("UC 1.7 – Thay đổi trạng thái tài khoản", () => {
     await setUserStatus("CB001", "active");
     await setUserStatus("CB004", "active");
     await setUserStatus("CB005", "locked");
+    await resetPassword("CB004"); // mật khẩu Canbo@2026
+    await resetPassword("CB005"); // mật khẩu Khoa@2026
     await loginOk(page, "CB001"); // Quản trị viên
     await openList(page);
   });
@@ -651,26 +652,26 @@ test.describe("UC 1.7 – Thay đổi trạng thái tài khoản", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.7_01 | Không đạt | 12.4 | Timeoutlocator.click: Timeout 10000ms exceeded. |
-| TC_UC1.7_02 | Đạt | 2.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.7_03 | Không đạt | 11.4 | Không thấy thông báo "Tài khoản đã ở trạng thái này". Hệ thống hiển thị: "Tài khoản đã bị khóa" |
-| TC_UC1.7_04 | Không đạt | 11.4 | Không thấy thông báo "Tài khoản đã ở trạng thái này". Hệ thống hiển thị: "Tài khoản đang hoạt động" |
-| TC_UC1.7_05 | Không đạt | 18.6 | expect(page).not.toHaveURL(expected) failed (Expected pattern: not /\/login/; Received string: "http://localhost:5173/login") |
-| TC_UC1.7_06 | Đạt | 4.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.7_01 | Không đạt | 12.5 | không hiện hộp thoại xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.7_02 | Đạt | 5.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.7_03 | Không đạt | 14.8 | Không thấy thông báo "Tài khoản đã ở trạng thái này". Hệ thống hiển thị: "Tài khoản đã bị khóa" |
+| TC_UC1.7_04 | Không đạt | 16.0 | Không thấy thông báo "Tài khoản đã ở trạng thái này". Hệ thống hiển thị: "Tài khoản đang hoạt động" |
+| TC_UC1.7_05 | Đạt | 13.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.7_06 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✘  260 tests\uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:43:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_01 – Khóa chính tài khoản đang sử dụng (12.4s)
-  ✓  261 tests\uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:59:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_02 – Hủy trên hộp thoại xác nhận (2.7s)
-  ✘  262 tests\uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:75:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_03 – Khóa tài khoản đã bị khóa (trang chưa tải lại) (11.4s)
-  ✘  263 tests\uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:97:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_04 – Mở khóa tài khoản đang hoạt động (trang chưa tải lại) (11.4s)
-  ✘  264 tests\uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:119:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_05 – Khóa tài khoản đang hoạt động (18.6s)
-  ✓  265 tests\uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:148:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_06 – Mở khóa tài khoản bị khóa (4.8s)
-  2 passed, 4 failed
+  ✘  260 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:47:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_01 – Khóa chính tài khoản đang sử dụng (12.5s)
+  ✓  261 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:63:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_02 – Hủy trên hộp thoại xác nhận (5.8s)
+  ✘  262 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:79:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_03 – Khóa tài khoản đã bị khóa (trang chưa tải lại) (14.8s)
+  ✘  263 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:101:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_04 – Mở khóa tài khoản đang hoạt động (trang chưa tải lại) (16.0s)
+  ✓  264 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:123:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_05 – Khóa tài khoản đang hoạt động (13.4s)
+  ✓  265 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:152:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_06 – Mở khóa tài khoản bị khóa (7.9s)
 ```
 
 **Nhận xét – lỗi phát hiện**
 
-- **TC_UC1.7_01:** đặc tả yêu cầu báo lỗi ngay, không hiện hộp thoại; hệ thống vẫn hiện hộp thoại xác nhận khóa chính tài khoản đang dùng, chỉ báo "Không thể khóa tài khoản đang sử dụng" sau khi người dùng đồng ý (dữ liệu không đổi).
+- **TC_UC1.7_01:** đặc tả yêu cầu báo lỗi ngay, không hiện hộp thoại; khi nhấn khóa chính tài khoản đang dùng, hệ thống vẫn hiện hộp thoại xác nhận (kịch bản dừng ở bước này). Theo mã nguồn (`accounts.service.ts`), máy chủ chỉ chặn bằng câu "Không thể khóa tài khoản đang sử dụng" sau khi người dùng đồng ý.
+- **TC_UC1.7_05** đạt: kịch bản đặt lại mật khẩu của CB004, CB005 trước khi chạy, vì UC 1.3 (chạy trước theo thứ tự tệp) đổi mật khẩu của CB004 ở ca cuối.
 - **TC_UC1.7_03, 04:** thao tác không đúng trạng thái bị chặn đúng (dữ liệu và lịch sử không đổi) nhưng thông báo là "Tài khoản đã bị khóa" / "Tài khoản đang hoạt động" thay cho "Tài khoản đã ở trạng thái này".

@@ -2,7 +2,7 @@
 // Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.8_01 … TC_UC1.8_28.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
-import { expect, expectMessage, expectMessageSoft, isoDate, loginOk, pressButton, test, typeDate } from "./support/fixtures";
+import { invalidField, expect, expectMessage, expectMessageSoft, isoDate, loginOk, pressButton, test, typeDate } from "./support/fixtures";
 import { deleteOrgUnits, orgUnitRow } from "./support/test-data";
 
 const B = (n: number) => "B".repeat(n);
@@ -154,6 +154,9 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       await fill(page, data);
       await save(page);
       await expectMessage(page, message);
+      if (id === "TC_UC1.8_04") {
+        await expect.soft(invalidField(page, 'input[name="unitName"]'), "đánh dấu trường Tên").toHaveCount(1);
+      }
       await expect(confirmDialog(page)).toBeHidden();
       await expect(form(page), "giữ biểu mẫu với dữ liệu đã nhập").toBeVisible();
       expect(await orgUnitRow(data.code), "không tạo đơn vị").toBeNull();

@@ -125,30 +125,29 @@ test.describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.29_01 | Không đạt | 9.3 | Không thấy thông báo "Vui lòng nhập từ khóa tìm kiếm". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.29_02 | Đạt | 2.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_03 | Đạt | 2.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_04 | Đạt | 2.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_05 | Đạt | 2.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_06 | Đạt | 2.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_07 | Đạt | 2.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.29_01 | Không đạt | 11.9 | Không thấy thông báo "Vui lòng nhập từ khóa tìm kiếm". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.29_02 | Đạt | 5.6 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.29_03 | Đạt | 5.0 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.29_04 | Đạt | 5.0 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.29_05 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.29_06 | Đạt | 4.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.29_07 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.29-tim-kiem-ho-so.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.29-tim-kiem-ho-so.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✘  162 tests\uc-1.29-tim-kiem-ho-so.spec.ts:41:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_01 – Từ khóa để trống (9.3s)
-  ✓  163 tests\uc-1.29-tim-kiem-ho-so.spec.ts:57:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_02 – Từ khóa không khớp hồ sơ nào (2.6s)
-  ✓  164 tests\uc-1.29-tim-kiem-ho-so.spec.ts:63:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_03 – Đơn vị chưa có hồ sơ nào (2.5s)
-  ✓  165 tests\uc-1.29-tim-kiem-ho-so.spec.ts:70:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_04 – Tìm theo họ tên đầy đủ – danh nghĩa (2.5s)
-  ✓  166 tests\uc-1.29-tim-kiem-ho-so.spec.ts:81:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_05 – Tìm một phần họ tên trong một đơn vị (2.9s)
-  ✓  167 tests\uc-1.29-tim-kiem-ho-so.spec.ts:89:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_06 – Từ khóa viết thường, khác chữ hoa trong họ tên (2.7s)
-  ✓  168 tests\uc-1.29-tim-kiem-ho-so.spec.ts:96:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_07 – Phòng TCKT tìm theo mã cán bộ (2.4s)
-  6 passed, 1 failed
+  ✘  162 tests/uc-1.29-tim-kiem-ho-so.spec.ts:41:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_01 – Từ khóa để trống (11.9s)
+  ✓  163 tests/uc-1.29-tim-kiem-ho-so.spec.ts:57:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_02 – Từ khóa không khớp hồ sơ nào (5.6s)
+  ✓  164 tests/uc-1.29-tim-kiem-ho-so.spec.ts:63:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_03 – Đơn vị chưa có hồ sơ nào (5.0s)
+  ✓  165 tests/uc-1.29-tim-kiem-ho-so.spec.ts:70:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_04 – Tìm theo họ tên đầy đủ – danh nghĩa (5.0s)
+  ✓  166 tests/uc-1.29-tim-kiem-ho-so.spec.ts:81:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_05 – Tìm một phần họ tên trong một đơn vị (5.7s)
+  ✓  167 tests/uc-1.29-tim-kiem-ho-so.spec.ts:89:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_06 – Từ khóa viết thường, khác chữ hoa trong họ tên (4.7s)
+  ✓  168 tests/uc-1.29-tim-kiem-ho-so.spec.ts:96:3 › UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_07 – Phòng TCKT tìm theo mã cán bộ (5.7s)
 ```
 
 **Nhận xét – lỗi phát hiện**
 
-- **TC_UC1.29_01:** hệ thống không có thông báo "Vui lòng nhập từ khóa tìm kiếm" – để trống từ khóa thì hiển thị toàn bộ danh sách (phần này đúng đặc tả).
+- **TC_UC1.29_01:** kết quả mong đợi "đủ 7 hồ sơ" ứng với CSDL mẫu của bảng ca; CSDL kiểm thử tự động có thêm hồ sơ do các UC khác tạo, nên kịch bản so số dòng hiển thị với **toàn bộ** hồ sơ trong CSDL (cùng ý "để trống thì hiện đủ danh sách"). Hệ thống không có thông báo "Vui lòng nhập từ khóa tìm kiếm" – để trống từ khóa thì hiển thị toàn bộ danh sách (phần này đúng đặc tả).
 - Các ca tìm theo họ tên đầy đủ, một phần họ tên, không phân biệt hoa thường, lọc theo đơn vị, tìm theo mã bằng tài khoản Phòng TCKT đều đạt; danh sách cập nhật ngay khi gõ, không cần nhấn Enter.
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.31: THÊM MỚI HỒ SƠ NHÂN SỰ
@@ -160,42 +159,42 @@ test.describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự", () => {
 | Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |
 | :--- | :--- | :--- | :--- | :--- |
 | TC_UC1.31_01 | Hủy khi đang nhập | Dữ liệu chuẩn | Quay lại danh sách nhân sự; không có hồ sơ CCCD `001085012399`. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:220` |
-| TC_UC1.31_02 | Họ tên để trống | Họ tên: *(trống)* | Báo "Họ tên không được để trống"; đánh dấu tab Thông tin chung; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_03 | Họ tên có chữ số | Họ tên: `Lê Hoàng Long 2` | Báo "Họ tên chỉ được chứa chữ cái và khoảng trắng"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_04 | Ngày sinh để trống | Ngày sinh: *(trống)* | Báo "Ngày sinh không được để trống"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_05 | Ngày sinh không có thật | Ngày sinh: `31/02/1985` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_06 | Chưa chọn giới tính | Giới tính: *(chưa chọn)* | Báo "Giới tính không được để trống"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_07 | CCCD để trống | CCCD: *(trống)* | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_08 | CCCD có chữ cái | CCCD: `00108501239A` (12 ký tự) | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_09 | CCCD 11 chữ số (min-) | CCCD: `00108501239` | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_10 | CCCD 13 chữ số (max+) | CCCD: `0010850123990` | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_11 | Email để trống | Email: *(trống)* | Báo "Email không được để trống"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_12 | Email sai định dạng | Email: `long.lh@` | Báo "Email không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_13 | SĐT để trống | SĐT: *(trống)* | Báo "SĐT liên hệ không được để trống"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_14 | SĐT có chữ cái | SĐT: `09876abc01` | Báo "Số điện thoại không hợp lệ (chỉ được nhập số)"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_15 | Thiếu ảnh chân dung | Ảnh chân dung: *(không tải)* | Báo "Ảnh chân dung không được để trống"; đánh dấu tab Ảnh chân dung; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_16 | Ảnh chân dung sai loại tệp | Ảnh chân dung: `chan_dung.pdf` | Báo "Ảnh chân dung phải là tệp .jpg hoặc .png"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_17 | Bằng cấp không phải tệp PDF | Bản bằng cấp: `bang_ths.docx` | Báo "Bằng cấp phải là tệp PDF"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_18 | Không có quá trình công tác | Quá trình công tác: *(trống)* | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_19 | Ngày công tác không có thật | Công tác từ `01/09/2008` đến `31/09/2008` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_20 | Đến ngày bằng Từ ngày (min-) | Công tác từ `01/09/2008` đến `01/09/2008` | Báo "Ngày kết thúc phải sau ngày bắt đầu"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_21 | Không có chứng chỉ | Chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_22 | Ngày hết hạn chứng chỉ không có thật | Chứng chỉ cấp `10/05/2024`, hết hạn `31/04/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_23 | Ngày hết hạn trước Ngày cấp 1 ngày (min-) | Chứng chỉ cấp `10/05/2024`, hết hạn `09/05/2024` | Báo "Ngày hết hạn không được trước ngày cấp"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_24 | Người nước ngoài thiếu Số Visa | Số Visa: *(trống)* | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu tab Người nước ngoài; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_25 | Người nước ngoài – ngày hết hạn Visa không có thật | Ngày hết hạn Visa: `31/06/2028` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_26 | Người nước ngoài – GPLĐ không phải PDF | PDF GPLĐ: `gpld_anna.docx` | Báo "Giấy phép lao động phải là tệp PDF"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_27 | CCCD đã tồn tại | CCCD: `034088034567` (của CB2025103) | Báo "Số CCCD/CMND đã tồn tại"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:311` |
-| TC_UC1.31_28 | Thêm thành công – giá trị danh nghĩa | Dữ liệu chuẩn (CCCD `001085012399` – 12 chữ số, công tác đến `01/09/2012`, chứng chỉ hết hạn `10/05/2026`, Đơn vị `Khoa CNTT`) | Báo "Thêm mới hồ sơ nhân sự thành công"; sinh mã `CB2026015`; Trạng thái hợp đồng "Chưa hợp đồng", Trạng thái làm việc "Đang chờ xét"; hồ sơ thuộc Khoa CNTT; lịch sử ghi nhận việc tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:376` |
-| TC_UC1.31_29 | Đến ngày công tác sau Từ ngày 1 ngày (min) | Công tác đến `02/09/2008`; CCCD `001085012400` | Như TC_UC1.31_28. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:376` |
-| TC_UC1.31_30 | Đến ngày công tác sau Từ ngày 2 ngày (min+) | Công tác đến `03/09/2008`; CCCD `001085012401` | Như TC_UC1.31_28. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:376` |
-| TC_UC1.31_31 | Ngày hết hạn chứng chỉ bằng Ngày cấp (min) | Chứng chỉ hết hạn `10/05/2024`; CCCD `001085012402` | Như TC_UC1.31_28. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:376` |
-| TC_UC1.31_32 | Ngày hết hạn chứng chỉ sau Ngày cấp 1 ngày (min+) | Chứng chỉ hết hạn `11/05/2024`; CCCD `001085012403` | Như TC_UC1.31_28. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:376` |
-| TC_UC1.31_33 | Người nước ngoài đủ trường mở rộng, chưa chọn đơn vị | Họ tên `Anna Müller`, Ngày sinh `20/08/1990`, Giới tính `Nữ`, CCCD `276090012301`, Email `anna.m@tlu.edu.vn`, SĐT `+84 912 345 678`; Visa `VN2026777`, Hộ chiếu `C7654321`, GPLĐ `LD-2026-101` (cùng hết hạn `30/06/2028`), `gpld_anna.pdf`; Đơn vị: *(trống)* | Báo thành công; sinh mã `CB2026015`; "Chưa hợp đồng", "Đang chờ xét"; hồ sơ chưa gắn đơn vị; lưu đủ 7 trường mở rộng. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:376` |
-| TC_UC1.31_34 | Excel – tệp không phải .xlsx | Tệp: `ds_nhansu.csv` | Báo "Định dạng file không hợp lệ"; không tạo hồ sơ nào. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:429` |
-| TC_UC1.31_35 | Excel – sai cấu trúc cột | Tệp: `ds_sai_cot.xlsx` (thiếu cột "Số CCCD") | Báo "File không đúng cấu trúc cột của file mẫu"; không tạo hồ sơ nào. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:436` |
-| TC_UC1.31_36 | Excel – có dòng dữ liệu lỗi | Tệp: `ds_5_thieu.xlsx` (5 dòng; dòng 3 trống Email, dòng 5 Ngày sinh `31/02/1990`) | Báo "Dòng 3: Email không được để trống", "Dòng 5: Ngày không hợp lệ"; không tạo hồ sơ nào (kể cả 3 dòng đúng); quay lại bước tải tệp. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:449` |
-| TC_UC1.31_37 | Excel – file mẫu hợp lệ | Tệp: `ds_3_nhansu.xlsx` (CCCD `001086012301` → `001086012303`) | Màn hình có liên kết tải file mẫu; tạo 3 hồ sơ mã `CB2026015` → `CB2026017`, đều "Chưa hợp đồng", "Đang chờ xét"; báo thành công. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:461` |
+| TC_UC1.31_02 | Họ tên để trống | Họ tên: *(trống)* | Báo "Họ tên không được để trống"; đánh dấu tab Thông tin chung; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_03 | Họ tên có chữ số | Họ tên: `Lê Hoàng Long 2` | Báo "Họ tên chỉ được chứa chữ cái và khoảng trắng"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_04 | Ngày sinh để trống | Ngày sinh: *(trống)* | Báo "Ngày sinh không được để trống"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_05 | Ngày sinh không có thật | Ngày sinh: `31/02/1985` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_06 | Chưa chọn giới tính | Giới tính: *(chưa chọn)* | Báo "Giới tính không được để trống"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_07 | CCCD để trống | CCCD: *(trống)* | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_08 | CCCD có chữ cái | CCCD: `00108501239A` (12 ký tự) | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_09 | CCCD 11 chữ số (min-) | CCCD: `00108501239` | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_10 | CCCD 13 chữ số (max+) | CCCD: `0010850123990` | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_11 | Email để trống | Email: *(trống)* | Báo "Email không được để trống"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_12 | Email sai định dạng | Email: `long.lh@` | Báo "Email không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_13 | SĐT để trống | SĐT: *(trống)* | Báo "SĐT liên hệ không được để trống"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_14 | SĐT có chữ cái | SĐT: `09876abc01` | Báo "Số điện thoại không hợp lệ (chỉ được nhập số)"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_15 | Thiếu ảnh chân dung | Ảnh chân dung: *(không tải)* | Báo "Ảnh chân dung không được để trống"; đánh dấu tab Ảnh chân dung; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_16 | Ảnh chân dung sai loại tệp | Ảnh chân dung: `chan_dung.pdf` | Báo "Ảnh chân dung phải là tệp .jpg hoặc .png"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_17 | Bằng cấp không phải tệp PDF | Bản bằng cấp: `bang_ths.docx` | Báo "Bằng cấp phải là tệp PDF"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_18 | Không có quá trình công tác | Quá trình công tác: *(trống)* | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_19 | Ngày công tác không có thật | Công tác từ `01/09/2008` đến `31/09/2008` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_20 | Đến ngày bằng Từ ngày (min-) | Công tác từ `01/09/2008` đến `01/09/2008` | Báo "Ngày kết thúc phải sau ngày bắt đầu"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_21 | Không có chứng chỉ | Chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_22 | Ngày hết hạn chứng chỉ không có thật | Chứng chỉ cấp `10/05/2024`, hết hạn `31/04/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_23 | Ngày hết hạn trước Ngày cấp 1 ngày (min-) | Chứng chỉ cấp `10/05/2024`, hết hạn `09/05/2024` | Báo "Ngày hết hạn không được trước ngày cấp"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_24 | Người nước ngoài thiếu Số Visa | Số Visa: *(trống)* | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu tab Người nước ngoài; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_25 | Người nước ngoài – ngày hết hạn Visa không có thật | Ngày hết hạn Visa: `31/06/2028` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_26 | Người nước ngoài – GPLĐ không phải PDF | PDF GPLĐ: `gpld_anna.docx` | Báo "Giấy phép lao động phải là tệp PDF"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_27 | CCCD đã tồn tại | CCCD: `034088034567` (của CB2025103) | Báo "Số CCCD/CMND đã tồn tại"; không tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323` |
+| TC_UC1.31_28 | Thêm thành công – giá trị danh nghĩa | Dữ liệu chuẩn (CCCD `001085012399` – 12 chữ số, công tác đến `01/09/2012`, chứng chỉ hết hạn `10/05/2026`, Đơn vị `Khoa CNTT`) | Báo "Thêm mới hồ sơ nhân sự thành công"; sinh mã `CB2026015`; Trạng thái hợp đồng "Chưa hợp đồng", Trạng thái làm việc "Đang chờ xét"; hồ sơ thuộc Khoa CNTT; lịch sử ghi nhận việc tạo hồ sơ. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396` |
+| TC_UC1.31_29 | Đến ngày công tác sau Từ ngày 1 ngày (min) | Công tác đến `02/09/2008`; CCCD `001085012400` | Như TC_UC1.31_28. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396` |
+| TC_UC1.31_30 | Đến ngày công tác sau Từ ngày 2 ngày (min+) | Công tác đến `03/09/2008`; CCCD `001085012401` | Như TC_UC1.31_28. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396` |
+| TC_UC1.31_31 | Ngày hết hạn chứng chỉ bằng Ngày cấp (min) | Chứng chỉ hết hạn `10/05/2024`; CCCD `001085012402` | Như TC_UC1.31_28. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396` |
+| TC_UC1.31_32 | Ngày hết hạn chứng chỉ sau Ngày cấp 1 ngày (min+) | Chứng chỉ hết hạn `11/05/2024`; CCCD `001085012403` | Như TC_UC1.31_28. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396` |
+| TC_UC1.31_33 | Người nước ngoài đủ trường mở rộng, chưa chọn đơn vị | Họ tên `Anna Müller`, Ngày sinh `20/08/1990`, Giới tính `Nữ`, CCCD `276090012301`, Email `anna.m@tlu.edu.vn`, SĐT `+84 912 345 678`; Visa `VN2026777`, Hộ chiếu `C7654321`, GPLĐ `LD-2026-101` (cùng hết hạn `30/06/2028`), `gpld_anna.pdf`; Đơn vị: *(trống)* | Báo thành công; sinh mã `CB2026015`; "Chưa hợp đồng", "Đang chờ xét"; hồ sơ chưa gắn đơn vị; lưu đủ 7 trường mở rộng. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396` |
+| TC_UC1.31_34 | Excel – tệp không phải .xlsx | Tệp: `ds_nhansu.csv` | Báo "Định dạng file không hợp lệ"; không tạo hồ sơ nào. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:464` |
+| TC_UC1.31_35 | Excel – sai cấu trúc cột | Tệp: `ds_sai_cot.xlsx` (thiếu cột "Số CCCD") | Báo "File không đúng cấu trúc cột của file mẫu"; không tạo hồ sơ nào. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:471` |
+| TC_UC1.31_36 | Excel – có dòng dữ liệu lỗi | Tệp: `ds_5_thieu.xlsx` (5 dòng; dòng 3 trống Email, dòng 5 Ngày sinh `31/02/1990`) | Báo "Dòng 3: Email không được để trống", "Dòng 5: Ngày không hợp lệ"; không tạo hồ sơ nào (kể cả 3 dòng đúng); quay lại bước tải tệp. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:484` |
+| TC_UC1.31_37 | Excel – file mẫu hợp lệ | Tệp: `ds_3_nhansu.xlsx` (CCCD `001086012301` → `001086012303`) | Màn hình có liên kết tải file mẫu; tạo 3 hồ sơ mã `CB2026015` → `CB2026017`, đều "Chưa hợp đồng", "Đang chờ xét"; báo thành công. | `tests/uc-1.31-them-ho-so-nhan-su.spec.ts:496` |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -426,6 +425,15 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     ["TC_UC1.31_26", "Người nước ngoài – GPLĐ không phải PDF", { foreign: { ...FOREIGN, permitPdf: "gpld_anna.docx" } }, MSG.permitPdf],
     ["TC_UC1.31_27", "CCCD đã tồn tại", { cccd: "034088034567" }, MSG.cccdExists],
   ];
+  /** Ca có kết quả mong đợi "đánh dấu tab …" → mục tương ứng của biểu mẫu. */
+  const MARKED_TAB: Record<string, string> = {
+    "TC_UC1.31_02": "THÔNG TIN CÁ NHÂN", // tab Thông tin chung
+    "TC_UC1.31_15": "THÔNG TIN CÁ NHÂN", // tab Ảnh chân dung (ô ảnh nằm trong mục này)
+    "TC_UC1.31_17": "THÔNG TIN BẰNG CẤP",
+    "TC_UC1.31_18": "LỊCH SỬ CÔNG TÁC", // tab Quá trình công tác
+    "TC_UC1.31_21": "THÔNG TIN CHỨNG CHỈ",
+    "TC_UC1.31_24": "NGƯỜI NƯỚC NGOÀI",
+  };
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
       const d = { ...STD, ...change };
@@ -437,10 +445,21 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
       }
       await fillForm(page, d);
       if (d.foreign) {
-        await expect(page.locator('[name="visaNumber"], [name="workPermitExpiry"], #work-permit-pdf'), "tích Người nước ngoài thì hiện các trường mở rộng").toHaveCount(3);
+        await expect(
+          page.locator(
+            '[name="visaNumber"], [name="visaExpiry"], [name="passportNumber"], [name="passportExpiry"], [name="workPermitNumber"], [name="workPermitExpiry"], #work-permit-pdf',
+          ),
+          "tích Người nước ngoài thì hiện thêm 7 trường mở rộng",
+        ).toHaveCount(7);
       }
       await save(page);
       await expectMessage(page, message);
+      if (MARKED_TAB[id]) {
+        // Biểu mẫu của hệ thống chia thành các mục (không phải tab); mục có lỗi hiện "(có lỗi)" ở tiêu đề
+        await expect
+          .soft(page.locator("span", { hasText: MARKED_TAB[id] }).filter({ hasText: "(có lỗi)" }), `đánh dấu mục ${MARKED_TAB[id]}`)
+          .toHaveCount(1);
+      }
       await expect(input(page, "fullName"), "quay lại biểu mẫu, giữ dữ liệu").toBeVisible();
       const [{ n: after }] = await sql("select count(*)::int n from employees");
       expect(after, "không tạo hồ sơ").toBe(before);
@@ -468,13 +487,14 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
         await expect(page.locator('[name^="certificates.0."][type="date"]'), "biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ").toHaveCount(2);
       } else await openForm(page);
       await fillForm(page, d);
+      const [expectedCode] = await nextStaffCodes(1);
       await save(page);
       await expectMessageSoft(page, id === "TC_UC1.31_33" ? "thành công" : MSG.success);
       await expect(page, "quay lại danh sách").toHaveURL(/\/employees\/?(\?.*)?$/);
       const e = await employeeByCccd(d.cccd);
       expect(e, "đã tạo hồ sơ").not.toBeNull();
       test.info().annotations.push({ type: "Mã cán bộ được sinh", description: e.staff_code });
-      expect(e.staff_code, "sinh mã theo mẫu CB + năm + số thứ tự").toMatch(/^CB2026\d{3}$/);
+      expect(e.staff_code, `sinh mã kế tiếp ${expectedCode} (CB + năm + số thứ tự)`).toBe(expectedCode);
       expect([e.contract_status, e.work_status], '"Chưa hợp đồng", "Đang chờ xét"').toEqual(["none", "pending"]);
       if (d.foreign) {
         expect(e.unit, "hồ sơ chưa gắn đơn vị").toBeNull();
@@ -488,6 +508,18 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
         expect(n, "lịch sử ghi nhận việc tạo hồ sơ").toBeGreaterThanOrEqual(1);
       }
     });
+  }
+
+  /**
+   * Bảng ca giả định CSDL được khôi phục trước mỗi ca (năm 2026 có sẵn 14 hồ sơ → mã mới là CB2026015).
+   * Bộ kiểm thử tự động không khôi phục CSDL giữa các ca, nên "CB2026015" được hiểu đúng nghĩa của nó:
+   * mã kế tiếp sau mã lớn nhất của năm 2026 đang có trong CSDL ngay trước khi lưu.
+   */
+  async function nextStaffCodes(n: number) {
+    const [{ max }] = await sql(
+      "select coalesce(max(substring(staff_code from 7)::int), 0) max from employees where staff_code ~ '^CB2026[0-9]{3}$'",
+    );
+    return Array.from({ length: n }, (_, i) => `CB2026${String(max + 1 + i).padStart(3, "0")}`);
   }
 
   // ------------------------------------------------------------------ luồng A1: thêm từ Excel
@@ -532,6 +564,7 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     await page.getByRole("button", { name: "Thêm mới từ Excel" }).click();
     await expect(excelDialog(page).getByText("Tải về file mẫu theo định dạng quy định"), "có liên kết tải file mẫu").toBeVisible();
     await excelDialog(page).locator('input[type="file"]').setInputFiles(file("ds_3_nhansu.xlsx"));
+    const expectedCodes = await nextStaffCodes(3);
     await excelDialog(page).getByRole("button", { name: "Import", exact: true }).click();
     await expectMessage(page, "thành công");
     const rows = await sql(
@@ -539,8 +572,8 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
       [["001086012301", "001086012302", "001086012303"]],
     );
     expect(rows, "tạo 3 hồ sơ").toHaveLength(3);
+    expect(rows.map((r) => r.staff_code), `sinh 3 mã liên tiếp ${expectedCodes.join(" → ")}`).toEqual(expectedCodes);
     for (const r of rows) {
-      expect(r.staff_code).toMatch(/^CB2026\d{3}$/);
       expect([r.contract_status, r.work_status], '"Chưa hợp đồng", "Đang chờ xét"').toEqual(["none", "pending"]);
     }
     test.info().annotations.push({ type: "Mã cán bộ được sinh", description: rows.map((r) => r.staff_code).join(", ") });
@@ -552,85 +585,84 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.31_01 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_02 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_03 | Không đạt | 15.5 | Không thấy thông báo "Họ tên chỉ được chứa chữ cái và khoảng trắng". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_04 | Đạt | 7.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_05 | Không đạt | 15.7 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_06 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_07 | Không đạt | 15.6 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_08 | Không đạt | 15.6 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_09 | Không đạt | 15.8 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_10 | Không đạt | 16.4 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_11 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_12 | Không đạt | 16.9 | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.lh@' is incomplete." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_13 | Không đạt | 16.0 | Không thấy thông báo "SĐT liên hệ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số điện thoại không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_14 | Đạt | 8.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_15 | Đạt | 7.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_16 | Không đạt | 15.4 | Không thấy thông báo "Ảnh chân dung phải là tệp .jpg hoặc .png". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_17 | Không đạt | 15.9 | Không thấy thông báo "Bằng cấp phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_18 | Không đạt | 14.6 | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_19 | Không đạt | 17.1 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_20 | Đạt | 8.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_21 | Không đạt | 16.7 | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_22 | Không đạt | 9.6 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_23 | Không đạt | 9.7 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_24 | Không đạt | 18.3 | Không thấy thông báo "Số Visa không được để trống". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI"; "Số visa là bắt buộc khi là người nước ngoài" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_25 | Không đạt | 18.7 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_26 | Không đạt | 18.5 | Không thấy thông báo "Giấy phép lao động phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_27 | Đạt | 8.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_28 | Không đạt | 15.7 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
-| TC_UC1.31_29 | Không đạt | 16.8 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
-| TC_UC1.31_30 | Không đạt | 16.1 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
-| TC_UC1.31_31 | Không đạt | 9.6 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_32 | Không đạt | 9.8 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_33 | Đạt | 10.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
-| TC_UC1.31_34 | Đạt | 2.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Import" bị vô hiệu hóa sau khi chọn tệp ds_nhansu.csv |
-| TC_UC1.31_35 | Không đạt | 9.9 | Không thấy thông báo "File không đúng cấu trúc cột của file mẫu". Hệ thống hiển thị: "Cấu trúc cột dữ liệu không hợp lệ. Thiếu trường thông tin bắt buộc trong file: nationalId" |
-| TC_UC1.31_36 | Không đạt | 3.2 | báo "Dòng 3: Email không được để trống" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) • báo "Dòng 5: Ngày không hợp lệ" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) |
-| TC_UC1.31_37 | Đạt | 2.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* CB2026135, CB2026136, CB2026137 |
+| TC_UC1.31_01 | Đạt | 11.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_02 | Đạt | 12.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_03 | Không đạt | 19.8 | Không thấy thông báo "Họ tên chỉ được chứa chữ cái và khoảng trắng". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_04 | Đạt | 12.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_05 | Không đạt | 20.1 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_06 | Đạt | 12.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_07 | Không đạt | 19.6 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_08 | Không đạt | 20.9 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_09 | Không đạt | 20.7 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_10 | Không đạt | 21.2 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_11 | Đạt | 12.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_12 | Không đạt | 20.3 | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.lh@' is incomplete." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_13 | Không đạt | 20.9 | Không thấy thông báo "SĐT liên hệ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số điện thoại không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_14 | Đạt | 12.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_15 | Đạt | 11.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_16 | Không đạt | 20.6 | Không thấy thông báo "Ảnh chân dung phải là tệp .jpg hoặc .png". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_17 | Không đạt | 21.6 | Không thấy thông báo "Bằng cấp phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_18 | Không đạt | 19.1 | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_19 | Không đạt | 21.8 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_20 | Đạt | 12.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_21 | Không đạt | 19.5 | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_22 | Không đạt | 12.6 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_23 | Không đạt | 13.2 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_24 | Không đạt | 24.0 | Không thấy thông báo "Số Visa không được để trống". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI"; "Số visa là bắt buộc khi là người nước ngoài" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_25 | Không đạt | 24.4 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_26 | Không đạt | 24.0 | Không thấy thông báo "Giấy phép lao động phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_27 | Đạt | 13.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_28 | Không đạt | 20.6 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_29 | Không đạt | 21.2 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_30 | Không đạt | 21.1 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_31 | Không đạt | 12.9 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_32 | Không đạt | 12.8 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_33 | Đạt | 16.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_34 | Đạt | 5.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Import" bị vô hiệu hóa sau khi chọn tệp ds_nhansu.csv |
+| TC_UC1.31_35 | Không đạt | 12.2 | Không thấy thông báo "File không đúng cấu trúc cột của file mẫu". Hệ thống hiển thị: "Cấu trúc cột dữ liệu không hợp lệ. Thiếu trường thông tin bắt buộc trong file: nationalId" |
+| TC_UC1.31_36 | Không đạt | 6.2 | báo "Dòng 3: Email không được để trống" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) • báo "Dòng 5: Ngày không hợp lệ" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) |
+| TC_UC1.31_37 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* CB2026135, CB2026136, CB2026137 |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.31-them-ho-so-nhan-su.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.31-them-ho-so-nhan-su.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✓  185 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:220:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_01 – Hủy khi đang nhập (7.9s)
-  ✓  186 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_02 – Họ tên để trống (7.9s)
-  ✘  187 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_03 – Họ tên có chữ số (15.5s)
-  ✓  188 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_04 – Ngày sinh để trống (7.7s)
-  ✘  189 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_05 – Ngày sinh không có thật (15.7s)
-  ✓  190 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_06 – Chưa chọn giới tính (7.6s)
-  ✘  191 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_07 – CCCD để trống (15.6s)
-  ✘  192 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_08 – CCCD có chữ cái (15.6s)
-  ✘  193 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_09 – CCCD 11 chữ số (min-) (15.8s)
-  ✘  194 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_10 – CCCD 13 chữ số (max+) (16.4s)
-  ✓  195 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_11 – Email để trống (7.9s)
-  ✘  196 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_12 – Email sai định dạng (16.9s)
-  ✘  197 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_13 – SĐT để trống (16.0s)
-  ✓  198 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_14 – SĐT có chữ cái (8.5s)
-  ✓  199 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_15 – Thiếu ảnh chân dung (7.8s)
-  ✘  200 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_16 – Ảnh chân dung sai loại tệp (15.4s)
-  ✘  201 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_17 – Bằng cấp không phải tệp PDF (15.9s)
-  ✘  202 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_18 – Không có quá trình công tác (14.6s)
-  ✘  203 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_19 – Ngày công tác không có thật (17.1s)
-  ✓  204 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_20 – Đến ngày bằng Từ ngày (min-) (8.4s)
-  ✘  205 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_21 – Không có chứng chỉ (16.7s)
-  ✘  206 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_22 – Ngày hết hạn chứng chỉ không có thật (9.6s)
-  ✘  207 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_23 – Ngày hết hạn trước Ngày cấp 1 ngày (min-) (9.7s)
-  ✘  208 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_24 – Người nước ngoài thiếu Số Visa (18.3s)
-  ✘  209 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_25 – Người nước ngoài – ngày hết hạn Visa không có thật (18.7s)
-  ✘  210 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_26 – Người nước ngoài – GPLĐ không phải PDF (18.5s)
-  ✓  211 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:311:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_27 – CCCD đã tồn tại (8.4s)
-  ✘  212 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:376:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_28 – Thêm thành công – giá trị danh nghĩa (15.7s)
-  ✘  213 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:376:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_29 – Đến ngày công tác sau Từ ngày 1 ngày (min) (16.8s)
-  ✘  214 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:376:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_30 – Đến ngày công tác sau Từ ngày 2 ngày (min+) (16.1s)
-  ✘  215 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:376:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_31 – Ngày hết hạn chứng chỉ bằng Ngày cấp (min) (9.6s)
-  ✘  216 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:376:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_32 – Ngày hết hạn chứng chỉ sau Ngày cấp 1 ngày (min+) (9.8s)
-  ✓  217 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:376:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_33 – Người nước ngoài đủ trường mở rộng, chưa chọn đơn vị (10.8s)
-  ✓  218 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:429:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_34 – Excel – tệp không phải .xlsx (2.5s)
-  ✘  219 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:436:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_35 – Excel – sai cấu trúc cột (9.9s)
-  ✘  220 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:449:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_36 – Excel – có dòng dữ liệu lỗi (3.2s)
-  ✓  221 tests\uc-1.31-them-ho-so-nhan-su.spec.ts:461:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_37 – Excel – file mẫu hợp lệ (2.8s)
-  12 passed, 25 failed
+  ✓  185 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:220:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_01 – Hủy khi đang nhập (11.6s)
+  ✓  186 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_02 – Họ tên để trống (12.3s)
+  ✘  187 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_03 – Họ tên có chữ số (19.8s)
+  ✓  188 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_04 – Ngày sinh để trống (12.2s)
+  ✘  189 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_05 – Ngày sinh không có thật (20.1s)
+  ✓  190 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_06 – Chưa chọn giới tính (12.6s)
+  ✘  191 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_07 – CCCD để trống (19.6s)
+  ✘  192 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_08 – CCCD có chữ cái (20.9s)
+  ✘  193 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_09 – CCCD 11 chữ số (min-) (20.7s)
+  ✘  194 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_10 – CCCD 13 chữ số (max+) (21.2s)
+  ✓  195 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_11 – Email để trống (12.8s)
+  ✘  196 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_12 – Email sai định dạng (20.3s)
+  ✘  197 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_13 – SĐT để trống (20.9s)
+  ✓  198 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_14 – SĐT có chữ cái (12.7s)
+  ✓  199 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_15 – Thiếu ảnh chân dung (11.9s)
+  ✘  200 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_16 – Ảnh chân dung sai loại tệp (20.6s)
+  ✘  201 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_17 – Bằng cấp không phải tệp PDF (21.6s)
+  ✘  202 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_18 – Không có quá trình công tác (19.1s)
+  ✘  203 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_19 – Ngày công tác không có thật (21.8s)
+  ✓  204 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_20 – Đến ngày bằng Từ ngày (min-) (12.6s)
+  ✘  205 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_21 – Không có chứng chỉ (19.5s)
+  ✘  206 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_22 – Ngày hết hạn chứng chỉ không có thật (12.6s)
+  ✘  207 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_23 – Ngày hết hạn trước Ngày cấp 1 ngày (min-) (13.2s)
+  ✘  208 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_24 – Người nước ngoài thiếu Số Visa (24.0s)
+  ✘  209 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_25 – Người nước ngoài – ngày hết hạn Visa không có thật (24.4s)
+  ✘  210 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_26 – Người nước ngoài – GPLĐ không phải PDF (24.0s)
+  ✓  211 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:323:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_27 – CCCD đã tồn tại (13.5s)
+  ✘  212 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_28 – Thêm thành công – giá trị danh nghĩa (20.6s)
+  ✘  213 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_29 – Đến ngày công tác sau Từ ngày 1 ngày (min) (21.2s)
+  ✘  214 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_30 – Đến ngày công tác sau Từ ngày 2 ngày (min+) (21.1s)
+  ✘  215 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_31 – Ngày hết hạn chứng chỉ bằng Ngày cấp (min) (12.9s)
+  ✘  216 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_32 – Ngày hết hạn chứng chỉ sau Ngày cấp 1 ngày (min+) (12.8s)
+  ✓  217 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:396:5 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_33 – Người nước ngoài đủ trường mở rộng, chưa chọn đơn vị (16.5s)
+  ✓  218 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:464:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_34 – Excel – tệp không phải .xlsx (5.1s)
+  ✘  219 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:471:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_35 – Excel – sai cấu trúc cột (12.2s)
+  ✘  220 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:484:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_36 – Excel – có dòng dữ liệu lỗi (6.2s)
+  ✓  221 tests/uc-1.31-them-ho-so-nhan-su.spec.ts:496:3 › UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_37 – Excel – file mẫu hợp lệ (6.5s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -638,11 +670,13 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 - **Biểu mẫu thiếu trường so với đặc tả:** không có Ngày cấp / Ngày hết hạn chứng chỉ (TC_UC1.31_22, 23, 31, 32 không thực hiện được), không có Đơn vị công tác (TC_UC1.31_28 – 30: hồ sơ không thuộc Khoa CNTT), không có Lương & Phụ cấp.
 - **Không kiểm tra theo đặc tả:** Họ tên có chữ số (TC_03), ảnh chân dung là PDF (TC_16), không có quá trình công tác (TC_18), không có chứng chỉ (TC_21) đều được lưu thành công; bằng cấp / GPLĐ `.docx` bị từ chối khi tải tệp nhưng hồ sơ vẫn được lưu (TC_17, 26).
 - **Thông báo khác đặc tả:** CCCD sai ("Số CCCD không được để trống", "Số CCCD phải gồm đúng 12 chữ số" thay cho "Số CCCD/CMND không hợp lệ" – TC_07 – 10), SĐT trống (TC_13), Số Visa trống ("… là bắt buộc khi là người nước ngoài" – TC_24), thông báo thành công "Thêm nhân sự thành công" (TC_28 – 30); ngày không có thật / email sai bị trình duyệt chặn (TC_05, 12, 19, 25).
+- **Đánh dấu mục có lỗi:** biểu mẫu chia thành các mục (không phải tab); mục có lỗi hiện "(có lỗi)" ở tiêu đề – TC_02, 15 đạt. Ở TC_17, 18, 21 hồ sơ được lưu luôn nên không có mục nào bị đánh dấu.
+- **Mã cán bộ sinh tự động:** bảng ca giả định CSDL được khôi phục trước mỗi ca (mã mới luôn là `CB2026015`); CSDL kiểm thử tự động không khôi phục giữa các ca, nên kịch bản so với mã kế tiếp sau mã lớn nhất của năm 2026 ngay trước khi lưu – TC_33 (1 mã) và TC_37 (3 mã liên tiếp) đều đạt.
 - **Thêm từ Excel:** sai cấu trúc cột báo "Cấu trúc cột dữ liệu không hợp lệ. Thiếu trường thông tin bắt buộc trong file: nationalId" (TC_35); dòng lỗi được đánh số theo dòng của trang tính (dòng tiêu đề là dòng 1) nên "dòng 3", "dòng 5" của tệp được báo là dòng 4, 6 (TC_36); không tạo hồ sơ nào – đúng.
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.33: ĐÁNH DẤU THÔI VIỆC NHÂN SỰ
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.33-danh-dau-thoi-viec.spec.ts` – 23 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **21 đạt / 2 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.33-danh-dau-thoi-viec.spec.ts` – 23 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **19 đạt / 4 không đạt**.
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -681,7 +715,7 @@ Tệp `tests/uc-1.33-danh-dau-thoi-viec.spec.ts` (các hàm dùng chung – đă
 // Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.33_01 … TC_UC1.33_23.
 import type { Page } from "@playwright/test";
 import { resetSampleStaff, staff } from "./support/employees";
-import { expect, expectMessage, invalidField, isoDate, loginTccb, pressButton, test, typeDate } from "./support/fixtures";
+import { expect, expectFeedbackMessage, expectMessage, invalidField, isoDate, loginTccb, pressButton, test, typeDate } from "./support/fixtures";
 import { employeeId } from "./support/test-data";
 
 const L = (n: number) => "L".repeat(n);
@@ -790,7 +824,7 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
       await expect(dialog(page).getByText(WARNING), "khi mở hộp thoại hiện cảnh báo thanh lý").toBeVisible();
       await expect(liquidationField(page), "có trường Lý do thanh lý").toBeVisible();
       await fillAndConfirm(page, { ...LONG, liquidation });
-      await expectMessage(page, WARNING); // khi xác nhận hiện lại cảnh báo
+      await expectFeedbackMessage(page, WARNING); // khi xác nhận hiện lại cảnh báo (toast/lỗi dưới trường, không tính chữ tĩnh trong hộp thoại)
       await expect(invalidField(page, 'textarea[name="contractLiquidationReason"]'), "đánh dấu trường").toHaveCount(1);
       await expectUnchanged(LONG.staff, before);
     });
@@ -881,61 +915,62 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.33_01 | Không đạt | 10.7 | Không thấy thông báo "Nhân sự này đã được đánh dấu thôi việc trước đó.". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Nút "Đã thôi việc" bị vô hiệu hóa; câu "Nhân sự này đã được đánh dấu thôi việc trước đó." chỉ nằm trong thuộc tính title của nút bị vô hiệu hóa (không nhận rê chuột nên không hiện ra) |
-| TC_UC1.33_02 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_03 | Đạt | 3.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_04 | Không đạt | 11.3 | Không thấy thông báo "Ngày thôi việc không hợp lệ". Hệ thống hiển thị: "Ngày thôi việc không được để trống"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.33_05 | Đạt | 4.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_06 | Đạt | 4.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_07 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_08 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_09 | Đạt | 4.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_10 | Đạt | 4.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_11 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_12 | Đạt | 4.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_13 | Đạt | 4.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_14 | Đạt | 4.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_15 | Đạt | 4.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_16 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_17 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_18 | Đạt | 4.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_19 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_20 | Đạt | 4.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_21 | Đạt | 4.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_22 | Đạt | 4.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_23 | Đạt | 4.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_01 | Không đạt | 12.9 | Không thấy thông báo "Nhân sự này đã được đánh dấu thôi việc trước đó.". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Nút "Đã thôi việc" bị vô hiệu hóa; câu "Nhân sự này đã được đánh dấu thôi việc trước đó." chỉ nằm trong thuộc tính title của nút bị vô hiệu hóa (không nhận rê chuột nên không hiện ra) |
+| TC_UC1.33_02 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_03 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_04 | Không đạt | 14.1 | Không thấy thông báo "Ngày thôi việc không hợp lệ". Hệ thống hiển thị: "Ngày thôi việc không được để trống"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.33_05 | Đạt | 7.8 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_06 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_07 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_08 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_09 | Không đạt | 14.0 | Không thấy thông báo phản hồi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (toast hoặc lỗi dưới trường); hệ thống hiển thị: Lý do thanh lý hợp đồng trước hạn không được để trống (Expected: true; Received: false) |
+| TC_UC1.33_10 | Không đạt | 15.2 | Không thấy thông báo phản hồi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (toast hoặc lỗi dưới trường); hệ thống hiển thị: Lý do thanh lý hợp đồng trước hạn không được để trống (Expected: true; Received: false) |
+| TC_UC1.33_11 | Đạt | 8.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_12 | Đạt | 10.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_13 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_14 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_15 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_16 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_17 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_18 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_19 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_20 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_21 | Đạt | 6.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_22 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_23 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
 
-*Trích đầu ra của reporter `list` (`npx playwright test tests/uc-1.33-danh-dau-thoi-viec.spec.ts`):*
+*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.33-danh-dau-thoi-viec.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
 ```text
-  ✘  222 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:60:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_01 – Nhân sự đã thôi việc (10.7s)
-  ✓  223 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:80:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_02 – Hủy trong hộp thoại (4.3s)
-  ✓  224 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_03 – Ngày thôi việc để trống (3.8s)
-  ✘  225 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_04 – Ngày thôi việc không có thật (11.3s)
-  ✓  226 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_05 – Lý do thôi việc để trống (min-) (4.9s)
-  ✓  227 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_06 – Lý do thôi việc chỉ gồm khoảng trắng (4.6s)
-  ✓  228 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_07 – Lý do thôi việc 1001 ký tự (max+) (4.5s)
-  ✓  229 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_08 – Nhân sự đang giữ chức vụ Trưởng khoa (4.5s)
-  ✓  230 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:132:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_09 – HĐ còn hiệu lực, Lý do thanh lý để trống (min-) (4.6s)
-  ✓  231 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:132:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_10 – HĐ còn hiệu lực, Lý do thanh lý chỉ gồm khoảng trắng (4.8s)
-  ✓  232 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:148:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_11 – HĐ còn hiệu lực, Lý do thanh lý 1001 ký tự (max+) (4.5s)
-  ✓  233 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_12 – HĐ còn hiệu lực – thanh lý thành công, giá trị danh nghĩa (4.7s)
-  ✓  234 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_13 – Lý do thanh lý 1 ký tự (min) (4.4s)
-  ✓  235 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_14 – Lý do thanh lý 2 ký tự (min+) (4.4s)
-  ✓  236 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_15 – Lý do thanh lý 999 ký tự (max-) (4.4s)
-  ✓  237 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_16 – Lý do thanh lý 1000 ký tự (max) (4.5s)
-  ✓  238 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:179:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_17 – HĐ "Chờ gia hạn" (4.5s)
-  ✓  239 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_18 – HĐ đã hết hiệu lực – giá trị danh nghĩa (4.4s)
-  ✓  240 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_19 – Lý do thôi việc 1 ký tự (min) (4.5s)
-  ✓  241 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_20 – Lý do thôi việc 2 ký tự (min+) (4.4s)
-  ✓  242 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_21 – Lý do thôi việc 999 ký tự (max-) (4.4s)
-  ✓  243 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_22 – Lý do thôi việc 1000 ký tự (max) (4.4s)
-  ✓  244 tests\uc-1.33-danh-dau-thoi-viec.spec.ts:217:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_23 – Nhân sự đang chờ xét, chưa có hợp đồng (4.4s)
-  21 passed, 2 failed
+  ✘  222 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:60:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_01 – Nhân sự đã thôi việc (12.9s)
+  ✓  223 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:80:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_02 – Hủy trong hộp thoại (7.4s)
+  ✓  224 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_03 – Ngày thôi việc để trống (7.2s)
+  ✘  225 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_04 – Ngày thôi việc không có thật (14.1s)
+  ✓  226 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_05 – Lý do thôi việc để trống (min-) (7.8s)
+  ✓  227 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_06 – Lý do thôi việc chỉ gồm khoảng trắng (6.9s)
+  ✓  228 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_07 – Lý do thôi việc 1001 ký tự (max+) (6.8s)
+  ✓  229 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:109:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_08 – Nhân sự đang giữ chức vụ Trưởng khoa (6.5s)
+  ✘  230 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:132:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_09 – HĐ còn hiệu lực, Lý do thanh lý để trống (min-) (14.0s)
+  ✘  231 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:132:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_10 – HĐ còn hiệu lực, Lý do thanh lý chỉ gồm khoảng trắng (15.2s)
+  ✓  232 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:148:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_11 – HĐ còn hiệu lực, Lý do thanh lý 1001 ký tự (max+) (8.8s)
+  ✓  233 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_12 – HĐ còn hiệu lực – thanh lý thành công, giá trị danh nghĩa (10.8s)
+  ✓  234 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_13 – Lý do thanh lý 1 ký tự (min) (7.0s)
+  ✓  235 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_14 – Lý do thanh lý 2 ký tự (min+) (6.9s)
+  ✓  236 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_15 – Lý do thanh lý 999 ký tự (max-) (7.4s)
+  ✓  237 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:161:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_16 – Lý do thanh lý 1000 ký tự (max) (6.8s)
+  ✓  238 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:179:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_17 – HĐ "Chờ gia hạn" (6.6s)
+  ✓  239 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_18 – HĐ đã hết hiệu lực – giá trị danh nghĩa (6.7s)
+  ✓  240 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_19 – Lý do thôi việc 1 ký tự (min) (6.9s)
+  ✓  241 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_20 – Lý do thôi việc 2 ký tự (min+) (6.9s)
+  ✓  242 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_21 – Lý do thôi việc 999 ký tự (max-) (6.3s)
+  ✓  243 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:199:5 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_22 – Lý do thôi việc 1000 ký tự (max) (6.8s)
+  ✓  244 tests/uc-1.33-danh-dau-thoi-viec.spec.ts:217:3 › UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_23 – Nhân sự đang chờ xét, chưa có hợp đồng (6.7s)
 ```
 
 **Nhận xét – lỗi phát hiện**
 
 - **TC_UC1.33_01:** nút chuyển thành "Đã thôi việc" và bị vô hiệu hóa (không mở được hộp thoại – đúng), nhưng câu "Nhân sự này đã được đánh dấu thôi việc trước đó." chỉ nằm trong thuộc tính `title` của nút bị vô hiệu hóa nên không hiện ra cho người dùng.
+- **TC_UC1.33_08:** bảng ca không ghi Lý do thanh lý, nhưng CB2025101 đang có HĐ còn hiệu lực nên hộp thoại bắt buộc trường này; kịch bản điền một Lý do thanh lý hợp lệ để kiểm tra đúng biến của ca (chức vụ quản lý).
 - **TC_UC1.33_04:** ngày không có thật bị trình duyệt chặn (thông báo tiếng Anh).
-- Các ca còn lại đạt: kiểm tra Lý do (trống, khoảng trắng, quá 1000 ký tự), chức vụ quản lý, cảnh báo thanh lý HĐ và trường Lý do thanh lý, lưu đủ 1000 ký tự, gỡ khỏi đơn vị, HĐ "Hết hiệu lực", khóa tài khoản.
+- **TC_UC1.33_09, 10:** khi mở hộp thoại có hiện cảnh báo thanh lý và trường Lý do thanh lý; khi nhấn "Xác nhận" với Lý do thanh lý trống / chỉ khoảng trắng, hệ thống đánh dấu trường và báo "Lý do thanh lý hợp đồng trước hạn không được để trống" nhưng **không hiện lại** câu cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực…" như đặc tả; dữ liệu không đổi.
+- Các ca còn lại đạt: kiểm tra Lý do (trống, khoảng trắng, quá 1000 ký tự), chức vụ quản lý, Lý do thanh lý quá 1000 ký tự, lưu đủ 1000 ký tự, gỡ khỏi đơn vị, HĐ "Hết hiệu lực", khóa tài khoản.

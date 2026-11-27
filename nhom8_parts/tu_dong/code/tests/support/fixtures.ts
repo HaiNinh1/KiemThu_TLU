@@ -86,6 +86,21 @@ export async function expectMessageSoft(page: Page, message: string) {
   }
 }
 
+/**
+ * Thông báo PHẢN HỒI thao tác (toast hoặc dòng lỗi dưới trường) – không tính chữ tĩnh đã có sẵn trên
+ * màn hình/hộp thoại. Dùng khi câu thông báo trùng với một dòng chữ cố định (vd cảnh báo thanh lý).
+ */
+export async function expectFeedbackMessage(page: Page, message: string) {
+  await expect
+    .poll(async () => (await shownMessages(page)).some((m) => m.includes(message)), {
+      message: `Không thấy thông báo phản hồi "${message}" (toast hoặc lỗi dưới trường); hệ thống hiển thị: ${(
+        await shownMessages(page)
+      ).join("; ")}`,
+      timeout: 7_000,
+    })
+    .toBe(true);
+}
+
 /** Mọi toast đã xuất hiện từ lúc tải trang + các dòng lỗi dưới trường đang hiển thị. */
 export async function shownMessages(page: Page): Promise<string[]> {
   return page.evaluate(() => {

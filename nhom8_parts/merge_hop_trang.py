@@ -230,7 +230,7 @@ def a4_portrait(root):
             mar.set(qn('w:right'), str(MARGIN_RIGHT))
 
 
-FONT_DIR = next(d for d in ('/mnt/c/Windows/Fonts', 'C:/Windows/Fonts') if os.path.isdir(d))  # font thật để đo chữ (WSL / Windows)
+FONT_DIR = next(d for d in ('/mnt/c/Windows/Fonts', 'C:/Windows/Fonts', '/Applications/Microsoft Word.app/Contents/Resources/DFonts') if os.path.isdir(d))  # font thật để đo chữ (WSL / Windows / macOS có Word)
 PT = 13                                        # cỡ chữ Normal
 FONTS = {(False, False): ('times.ttf', PT), (True, False): ('timesbd.ttf', PT),     # (đậm, mã nguồn)
          (False, True): ('consola.ttf', 11), (True, True): ('consolab.ttf', 11)}  # VerbatimChar: Consolas 11

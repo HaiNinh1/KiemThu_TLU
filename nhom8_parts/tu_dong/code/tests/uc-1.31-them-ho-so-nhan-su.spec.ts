@@ -222,6 +222,15 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     ["TC_UC1.31_26", "Người nước ngoài – GPLĐ không phải PDF", { foreign: { ...FOREIGN, permitPdf: "gpld_anna.docx" } }, MSG.permitPdf],
     ["TC_UC1.31_27", "CCCD đã tồn tại", { cccd: "034088034567" }, MSG.cccdExists],
   ];
+  /** Ca có kết quả mong đợi "đánh dấu tab …" → mục tương ứng của biểu mẫu. */
+  const MARKED_TAB: Record<string, string> = {
+    "TC_UC1.31_02": "THÔNG TIN CÁ NHÂN", // tab Thông tin chung
+    "TC_UC1.31_15": "THÔNG TIN CÁ NHÂN", // tab Ảnh chân dung (ô ảnh nằm trong mục này)
+    "TC_UC1.31_17": "THÔNG TIN BẰNG CẤP",
+    "TC_UC1.31_18": "LỊCH SỬ CÔNG TÁC", // tab Quá trình công tác
+    "TC_UC1.31_21": "THÔNG TIN CHỨNG CHỈ",
+    "TC_UC1.31_24": "NGƯỜI NƯỚC NGOÀI",
+  };
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
       const d = { ...STD, ...change };
@@ -233,10 +242,21 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
       }
       await fillForm(page, d);
       if (d.foreign) {
-        await expect(page.locator('[name="visaNumber"], [name="workPermitExpiry"], #work-permit-pdf'), "tích Người nước ngoài thì hiện các trường mở rộng").toHaveCount(3);
+        await expect(
+          page.locator(
+            '[name="visaNumber"], [name="visaExpiry"], [name="passportNumber"], [name="passportExpiry"], [name="workPermitNumber"], [name="workPermitExpiry"], #work-permit-pdf',
+          ),
+          "tích Người nước ngoài thì hiện thêm 7 trường mở rộng",
+        ).toHaveCount(7);
       }
       await save(page);
       await expectMessage(page, message);
+      if (MARKED_TAB[id]) {
+        // Biểu mẫu của hệ thống chia thành các mục (không phải tab); mục có lỗi hiện "(có lỗi)" ở tiêu đề
+        await expect
+          .soft(page.locator("span", { hasText: MARKED_TAB[id] }).filter({ hasText: "(có lỗi)" }), `đánh dấu mục ${MARKED_TAB[id]}`)
+          .toHaveCount(1);
+      }
       await expect(input(page, "fullName"), "quay lại biểu mẫu, giữ dữ liệu").toBeVisible();
       const [{ n: after }] = await sql("select count(*)::int n from employees");
       expect(after, "không tạo hồ sơ").toBe(before);
@@ -264,13 +284,14 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
         await expect(page.locator('[name^="certificates.0."][type="date"]'), "biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ").toHaveCount(2);
       } else await openForm(page);
       await fillForm(page, d);
+      const [expectedCode] = await nextStaffCodes(1);
       await save(page);
       await expectMessageSoft(page, id === "TC_UC1.31_33" ? "thành công" : MSG.success);
       await expect(page, "quay lại danh sách").toHaveURL(/\/employees\/?(\?.*)?$/);
       const e = await employeeByCccd(d.cccd);
       expect(e, "đã tạo hồ sơ").not.toBeNull();
       test.info().annotations.push({ type: "Mã cán bộ được sinh", description: e.staff_code });
-      expect(e.staff_code, "sinh mã theo mẫu CB + năm + số thứ tự").toMatch(/^CB2026\d{3}$/);
+      expect(e.staff_code, `sinh mã kế tiếp ${expectedCode} (CB + năm + số thứ tự)`).toBe(expectedCode);
       expect([e.contract_status, e.work_status], '"Chưa hợp đồng", "Đang chờ xét"').toEqual(["none", "pending"]);
       if (d.foreign) {
         expect(e.unit, "hồ sơ chưa gắn đơn vị").toBeNull();
@@ -284,6 +305,18 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
         expect(n, "lịch sử ghi nhận việc tạo hồ sơ").toBeGreaterThanOrEqual(1);
       }
     });
+  }
+
+  /**
+   * Bảng ca giả định CSDL được khôi phục trước mỗi ca (năm 2026 có sẵn 14 hồ sơ → mã mới là CB2026015).
+   * Bộ kiểm thử tự động không khôi phục CSDL giữa các ca, nên "CB2026015" được hiểu đúng nghĩa của nó:
+   * mã kế tiếp sau mã lớn nhất của năm 2026 đang có trong CSDL ngay trước khi lưu.
+   */
+  async function nextStaffCodes(n: number) {
+    const [{ max }] = await sql(
+      "select coalesce(max(substring(staff_code from 7)::int), 0) max from employees where staff_code ~ '^CB2026[0-9]{3}$'",
+    );
+    return Array.from({ length: n }, (_, i) => `CB2026${String(max + 1 + i).padStart(3, "0")}`);
   }
 
   // ------------------------------------------------------------------ luồng A1: thêm từ Excel
@@ -328,6 +361,7 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     await page.getByRole("button", { name: "Thêm mới từ Excel" }).click();
     await expect(excelDialog(page).getByText("Tải về file mẫu theo định dạng quy định"), "có liên kết tải file mẫu").toBeVisible();
     await excelDialog(page).locator('input[type="file"]').setInputFiles(file("ds_3_nhansu.xlsx"));
+    const expectedCodes = await nextStaffCodes(3);
     await excelDialog(page).getByRole("button", { name: "Import", exact: true }).click();
     await expectMessage(page, "thành công");
     const rows = await sql(
@@ -335,8 +369,8 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
       [["001086012301", "001086012302", "001086012303"]],
     );
     expect(rows, "tạo 3 hồ sơ").toHaveLength(3);
+    expect(rows.map((r) => r.staff_code), `sinh 3 mã liên tiếp ${expectedCodes.join(" → ")}`).toEqual(expectedCodes);
     for (const r of rows) {
-      expect(r.staff_code).toMatch(/^CB2026\d{3}$/);
       expect([r.contract_status, r.work_status], '"Chưa hợp đồng", "Đang chờ xét"').toEqual(["none", "pending"]);
     }
     test.info().annotations.push({ type: "Mã cán bộ được sinh", description: rows.map((r) => r.staff_code).join(", ") });
