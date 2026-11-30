@@ -16,9 +16,10 @@
 
 Báo cáo đặc tả và kiểm thử hộp đen **12 chức năng (Use Cases)** tiêu biểu (mỗi thành viên 3 Use Case), thuộc **4 phân hệ cốt lõi**:
 
-1.  **Phân hệ Quản lý Xác thực & Phân quyền (UC 1.3, 1.5, 1.7):**
-    - Đổi mật khẩu theo chuẩn bảo mật.
-    - Tạo mới tài khoản gắn với hồ sơ nhân sự và khóa/mở khóa tài khoản (chống tự khóa tài khoản đang sử dụng).
+1.  **Phân hệ Quản lý Tài khoản & Biến động Nhân sự (UC 1.5, 1.6, 1.7):**
+    - Thêm mới tài khoản gắn với hồ sơ nhân sự và gửi mật khẩu tạm thời qua email.
+    - Ghi nhận đánh giá khen thưởng / kỷ luật cho nhân sự (kiểm tra trùng số quyết định theo năm và ràng buộc chéo ngày tuyển dụng – loại khen thưởng – tiền thưởng).
+    - Bổ nhiệm nhân sự chờ xét và điều chuyển nhân sự giữa các đơn vị tổ chức (kiểm soát hợp đồng, chức vụ trưởng duy nhất, ngày thành lập đơn vị và thời hạn hợp đồng).
 2.  **Phân hệ Quản lý Cơ cấu Tổ chức (UC 1.8, 1.10, 1.12):**
     - Tạo mới đơn vị trong sơ đồ tổ chức dạng cây (Trường $\rightarrow$ Khoa/Phòng/Ban $\rightarrow$ Bộ môn/PTN).
     - Biến động tổ chức: Giải thể đơn vị (cascade đơn vị con và nhân sự), Sáp nhập đơn vị.

@@ -1,18 +1,27 @@
-// Lớp truy cập CSDL (DataAccess) của phân hệ Xác thực & Phân quyền.
+// Lớp truy cập CSDL (DataAccess) cho phần kiểm thử đơn vị của Nguyễn Hồng Phúc (UC 1.5, 1.6, 1.7).
 // Khi kiểm thử đơn vị, toàn bộ module này được thay bằng stub (vi.mock).
 function notConnected(): never {
   throw new Error("Chưa kết nối CSDL");
 }
 
 export const db = {
-  checkPassword: async (userId: string, password: string): Promise<boolean> => notConnected(),
-  updatePassword: async (userId: string, password: string): Promise<void> => notConnected(),
+  today: (): string => "2026-10-09",
+  // UC 1.5
   findUserByEmail: async (email: string): Promise<any> => notConnected(),
   findEmployee: async (id: string): Promise<any> => notConnected(),
   findRole: async (code: string): Promise<any> => notConnected(),
   insertUser: async (email: string, employee: any, role: any): Promise<any> => notConnected(),
   linkEmployee: async (employeeId: string, userId: string): Promise<void> => notConnected(),
-  findUser: async (id: string): Promise<any> => notConnected(),
-  updateStatus: async (id: string, status: string): Promise<void> => notConnected(),
-  deleteSessions: async (id: string): Promise<void> => notConnected(),
+  // UC 1.6
+  findEmployeeById: async (id: string): Promise<any> => notConnected(),
+  findEvaluationByDecision: async (employeeId: string, decisionNo: string, year: string): Promise<any> => notConnected(),
+  insertEvaluation: async (employeeId: string, data: any): Promise<any> => notConnected(),
+  insertAuditLog: async (actorUserId: string, action: string, entityId: string): Promise<void> => notConnected(),
+  // UC 1.7
+  findOrgUnit: async (id: string): Promise<any> => notConnected(),
+  findActiveAssignments: async (employeeId: string): Promise<any[]> => notConnected(),
+  hasHeadPosition: async (orgUnitId: string, positionTitle: string): Promise<boolean> => notConnected(),
+  endAssignment: async (employeeId: string, orgUnitId: string, endedOn: string): Promise<void> => notConnected(),
+  insertAssignment: async (orgUnitId: string, data: any, userId: string): Promise<any> => notConnected(),
+  updateEmployeeUnit: async (employeeId: string, orgUnitId: string, positionTitle: string): Promise<void> => notConnected(),
 };

@@ -1,289 +1,10 @@
 **Nguyễn Hồng Phúc – 2351170611**
 
-**Phân hệ: Xác thực & Phân quyền**
+**Phân hệ: Quản lý Tài khoản & Biến động Nhân sự**
 
 **Kiểm thử hộp trắng (White-box testing)**
 
 *Quy ước:* `db.xxx()` là hàm truy vấn CSDL, mỗi lời gọi là 1 câu lệnh; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi `throw` / `return` nối về đỉnh `end`. Số đỉnh N tính cả `start` và `end`.
-
----
-
-### KIỂM THỬ HỘP TRẮNG - USE CASE 1.3: ĐỔI MẬT KHẨU
-
-*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `changePassword(userId, body)` – đổi mật khẩu của người dùng đang đăng nhập. Điểm cuối API tham chiếu: `POST /auth/change-password`
-
-**a) Mã nguồn và đánh số câu lệnh**
-
-```ts
-async function changePassword(userId, body) {
-  const ok = await db.checkPassword(userId, body.currentPassword);   // 1
-  if (!ok)                                                             // 2
-    throw new Error("Mật khẩu hiện tại không đúng");                   // 3
-  const pw = body.newPassword;                                         // 4
-  if (pw.length < 8 || pw.length > 20)                                 // 5
-    throw new Error("Mật khẩu mới phải dài 8–20 ký tự");               // 6
-  if (body.confirmPassword !== pw)                                     // 7
-    throw new Error("Mật khẩu xác nhận không khớp");                   // 8
-  if (pw === body.currentPassword)                                     // 9
-    throw new Error("Mật khẩu mới không được trùng với mật khẩu hiện tại"); // 10
-  await db.updatePassword(userId, pw);                                 // 11
-  return { message: "Đổi mật khẩu thành công" };                       // 12
-}
-```
-
-Tiền đề chung: đăng nhập bằng tài khoản `cb004` (hồ sơ `CB004`), mật khẩu hiện tại `Canbo@2026`.
-
-**b) Đồ thị dòng điều khiển ứng với C1 và C2**
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> n1[1]
-    n1 --> n2{2}
-    n2 -->|"Đ: MK hiện tại sai"| n3[3]
-    n2 -->|"S: MK hiện tại đúng"| n4[4]
-    n4 --> n5{5}
-    n5 -->|"Đ: sai độ dài"| n6[6]
-    n5 -->|"S: dài 8–20"| n7{7}
-    n7 -->|"Đ: xác nhận không khớp"| n8[8]
-    n7 -->|"S: khớp"| n9{9}
-    n9 -->|"Đ: trùng MK cũ"| n10[10]
-    n9 -->|"S: khác MK cũ"| n1112["11,12"]
-    n3 --> E(((end)))
-    n6 --> E
-    n8 --> E
-    n10 --> E
-    n1112 --> E
-```
-
-**c) Độ đo C1 – bao phủ câu lệnh**
-
-*Cách sinh ca kiểm thử:* 4 lệnh `throw` (3, 6, 8, 10) và lệnh `return` (11, 12) nằm trên 5 nhánh khác nhau của đồ thị, mỗi lệnh kết thúc hàm, nên cần 5 đường đi riêng. Với mỗi đường, chọn đầu vào sao cho các điểm quyết định đứng trước nhận nhánh Sai, còn điểm quyết định ngay trước lệnh cần phủ nhận nhánh Đúng. Đầu ra mong đợi là thông báo của lệnh `throw` / `return` ở cuối đường.
-
-| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
-|---|---|---|---|---|
-| WB_UC1.3_01 | start → 1 → 2 → 4 → 5 → 7 → 9 → 11 → 12 → end | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@1234567890" (14 ký tự) | "Đổi mật khẩu thành công"; mật khẩu của `cb004` đổi thành `Abc@1234567890` | Đúng như mong đợi |
-| WB_UC1.3_02 | start → 1 → 2 → 3 → end | `currentPassword` = "Canbo@2025" (sai), `newPassword` = `confirmPassword` = "Abc@1234567890" | Lỗi "Mật khẩu hiện tại không đúng" | Đúng như mong đợi |
-| WB_UC1.3_03 | start → 1 → 2 → 4 → 5 → 6 → end | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@123" (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi |
-| WB_UC1.3_05 | start → 1 → 2 → 4 → 5 → 7 → 8 → end | `currentPassword` = "Canbo@2026", `newPassword` = "Abc@1234567890", `confirmPassword` = "Abc@1234567891" | Lỗi "Mật khẩu xác nhận không khớp" | Đúng như mong đợi |
-| WB_UC1.3_06 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → end | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Canbo@2026" | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Đúng như mong đợi |
-
-**Độ bao phủ C1 = 12/12 câu lệnh = 100%.**
-
-*Kết luận C1:* bộ ca **{WB_UC1.3_01, WB_UC1.3_02, WB_UC1.3_03, WB_UC1.3_05, WB_UC1.3_06}** (5 ca) đạt C1 = 100%.
-
-**d) Độ đo C2 – bao phủ nhánh**
-
-*Cách sinh ca kiểm thử:* ca gốc WB_UC1.3_01 đi nhánh Sai ở cả 4 điểm quyết định (đổi mật khẩu thành công); mỗi ca còn lại lật đúng một điểm quyết định sang nhánh Đúng, các điểm đứng trước giữ nhánh Sai.
-
-| Điểm quyết định | Điều kiện | Đúng | Sai |
-|---|---|---|---|
-| 2 | `!ok` | WB_UC1.3_02 | WB_UC1.3_01, 03, 05, 06 |
-| 5 | `pw.length < 8 \|\| pw.length > 20` | WB_UC1.3_03 | WB_UC1.3_01, 05, 06 |
-| 7 | `body.confirmPassword !== pw` | WB_UC1.3_05 | WB_UC1.3_01, 06 |
-| 9 | `pw === body.currentPassword` | WB_UC1.3_06 | WB_UC1.3_01 |
-
-| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
-|---|---|---|---|---|
-| WB_UC1.3_01 | start → 1 → 2 → 4 → 5 → 7 → 9 → 11 → 12 → end | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@1234567890" | "Đổi mật khẩu thành công" | Đúng như mong đợi |
-| WB_UC1.3_02 | start → 1 → 2 → 3 → end | `currentPassword` = "Canbo@2025" (sai) | Lỗi "Mật khẩu hiện tại không đúng" | Đúng như mong đợi |
-| WB_UC1.3_03 | start → 1 → 2 → 4 → 5 → 6 → end | `newPassword` = `confirmPassword` = "Abc@123" (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi |
-| WB_UC1.3_05 | start → 1 → 2 → 4 → 5 → 7 → 8 → end | `newPassword` = "Abc@1234567890", `confirmPassword` = "Abc@1234567891" | Lỗi "Mật khẩu xác nhận không khớp" | Đúng như mong đợi |
-| WB_UC1.3_06 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → end | `newPassword` = `confirmPassword` = "Canbo@2026" (trùng MK hiện tại) | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Đúng như mong đợi |
-
-**Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
-
-*Độ phức tạp cyclomatic:* đồ thị ở mục b có N = 13 đỉnh (kể cả `start`, `end`), E = 16 cạnh, P = 4 điểm quyết định (2, 5, 7, 9) ⇒ V(G) = E − N + 2 = 16 − 13 + 2 = 5 = P + 1, đúng bằng số đường cơ sở ở bảng trên.
-
-*Kết luận C2:* bộ ca **{WB_UC1.3_01, WB_UC1.3_02, WB_UC1.3_03, WB_UC1.3_05, WB_UC1.3_06}** (5 ca) đạt C2 = 100%.
-
-**e) Đồ thị dòng điều khiển ứng với C3**
-
-Câu 5 tách thành **5a** `pw.length < 8` và **5b** `pw.length > 20`; với `||`, 5a Đúng thì sang câu 6 luôn, không xét 5b.
-
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> n1[1]
-    n1 --> n2{2}
-    n2 -->|Đ| n3[3]
-    n2 -->|S| n4[4]
-    n4 --> n5a{"5a: length < 8"}
-    n5a -->|Đ| n6[6]
-    n5a -->|S| n5b{"5b: length > 20"}
-    n5b -->|Đ| n6
-    n5b -->|S| n7{7}
-    n7 -->|Đ| n8[8]
-    n7 -->|S| n9{9}
-    n9 -->|Đ| n10[10]
-    n9 -->|S| n1112["11,12"]
-    n3 --> E(((end)))
-    n6 --> E
-    n8 --> E
-    n10 --> E
-    n1112 --> E
-```
-
-**f) Độ đo C3 – bao phủ điều kiện con**
-
-*Cách sinh ca kiểm thử:* WB_UC1.3_03 (7 ký tự) cho 5a = Đ nên 5b không được xét; muốn 5b = Đ thì 5a phải Sai, nên thêm ca WB_UC1.3_04 với mật khẩu mới 21 ký tự.
-
-| Điều kiện con | Biểu thức | Đúng | Sai |
-|---|---|---|---|
-| 2 | `!ok` | WB_UC1.3_02 | WB_UC1.3_01, 03, 04, 05, 06 |
-| 5a | `pw.length < 8` | WB_UC1.3_03 | WB_UC1.3_01, 04, 05, 06 |
-| 5b | `pw.length > 20` | WB_UC1.3_04 | WB_UC1.3_01, 05, 06 |
-| 7 | `body.confirmPassword !== pw` | WB_UC1.3_05 | WB_UC1.3_01, 06 |
-| 9 | `pw === body.currentPassword` | WB_UC1.3_06 | WB_UC1.3_01 |
-
-| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
-|---|---|---|---|---|
-| WB_UC1.3_01 | start → 1 → 2 → 4 → 5a → 5b → 7 → 9 → 11 → 12 → end | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@1234567890" (14 ký tự) | "Đổi mật khẩu thành công" | Đúng như mong đợi |
-| WB_UC1.3_02 | start → 1 → 2 → 3 → end | `currentPassword` = "Canbo@2025" (sai) | Lỗi "Mật khẩu hiện tại không đúng" | Đúng như mong đợi |
-| WB_UC1.3_03 | start → 1 → 2 → 4 → 5a → 6 → end | `newPassword` = `confirmPassword` = "Abc@123" (7 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi |
-| WB_UC1.3_04 | start → 1 → 2 → 4 → 5a → 5b → 6 → end | `newPassword` = `confirmPassword` = "Abc@12345678901234567" (21 ký tự) | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi |
-| WB_UC1.3_05 | start → 1 → 2 → 4 → 5a → 5b → 7 → 8 → end | `newPassword` = "Abc@1234567890", `confirmPassword` = "Abc@1234567891" | Lỗi "Mật khẩu xác nhận không khớp" | Đúng như mong đợi |
-| WB_UC1.3_06 | start → 1 → 2 → 4 → 5a → 5b → 7 → 9 → 10 → end | `newPassword` = `confirmPassword` = "Canbo@2026" | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Đúng như mong đợi |
-
-**Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (2, 5a, 5b, 7, 9 đều nhận cả Đ và S).
-
-*Kết luận C3:* bộ ca **{WB_UC1.3_01, WB_UC1.3_02, WB_UC1.3_03, WB_UC1.3_04, WB_UC1.3_05, WB_UC1.3_06}** (6 ca) đạt C3 = 100%.
-
-**g) Kiểm thử dòng dữ liệu**
-
-*Đồ thị dòng dữ liệu:* mỗi câu lệnh là một đỉnh (không gộp); đỉnh 1 là def của hai tham số `userId`, `body`; đỉnh `if` không def, không c-use, biến trong điều kiện ghi ở p-use của cạnh ra. Đỉnh kết thúc là 4, 7, 9, 11 (`throw`) và 13 (`return`). Hàm không có vòng lặp nên không có kiểm thử vòng lặp.
-
-| Đỉnh | Câu lệnh (số ở mục a) |
-| :---: | :--- |
-| 1 | `userId`, `body` – def tham số |
-| 2 | `const ok = await db.checkPassword(userId, body.currentPassword)` (câu 1) |
-| 3 | `if (!ok)` (câu 2) |
-| 4 | `throw new Error("Mật khẩu hiện tại không đúng")` (câu 3) |
-| 5 | `const pw = body.newPassword` (câu 4) |
-| 6 | `if (pw.length < 8 \|\| pw.length > 20)` (câu 5) |
-| 7 | `throw new Error("Mật khẩu mới phải dài 8–20 ký tự")` (câu 6) |
-| 8 | `if (body.confirmPassword !== pw)` (câu 7) |
-| 9 | `throw new Error("Mật khẩu xác nhận không khớp")` (câu 8) |
-| 10 | `if (pw === body.currentPassword)` (câu 9) |
-| 11 | `throw new Error("Mật khẩu mới không được trùng …")` (câu 10) |
-| 12 | `await db.updatePassword(userId, pw)` (câu 11) |
-| 13 | `return { message: "Đổi mật khẩu thành công" }` (câu 12) |
-
-```mermaid
-flowchart TD
-    n1["1: userId, body"] --> n2["2: ok = checkPassword(userId, body.currentPassword)"]
-    n2 --> n3{"3: Null"}
-    n3 -->|"!ok"| n4(["4: throw"])
-    n3 -->|"~(!ok)"| n5["5: pw = body.newPassword"]
-    n5 --> n6{"6: Null"}
-    n6 -->|"độ dài pw ngoài 8..20"| n7(["7: throw"])
-    n6 -->|"~(độ dài pw ngoài 8..20)"| n8{"8: Null"}
-    n8 -->|"body.confirmPassword ≠ pw"| n9(["9: throw"])
-    n8 -->|"~(body.confirmPassword ≠ pw)"| n10{"10: Null"}
-    n10 -->|"pw = body.currentPassword"| n11(["11: throw"])
-    n10 -->|"~(pw = body.currentPassword)"| n12["12: updatePassword(userId, pw)"]
-    n12 --> n13(["13: return"])
-```
-
-*Bảng 1 – def và c-use của các đỉnh:*
-
-| Đỉnh i | def(i) | c-use(i) |
-| :---: | :--- | :--- |
-| 1 | {userId, body} | {} |
-| 2 | {ok} | {userId, body} |
-| 3 | {} | {} |
-| 4 | {} | {} |
-| 5 | {pw} | {body} |
-| 6 | {} | {} |
-| 7 | {} | {} |
-| 8 | {} | {} |
-| 9 | {} | {} |
-| 10 | {} | {} |
-| 11 | {} | {} |
-| 12 | {} | {userId, pw} |
-| 13 | {} | {} |
-
-*Bảng 2 – điều kiện và p-use của các cạnh* (cạnh còn lại `1→2`, `2→3`, `5→6`, `12→13` là `True`, p-use = {}):
-
-| Cạnh (i, j) | Điều kiện | p-use(i, j) |
-| :---: | :--- | :--- |
-| (3, 4) | `!ok` | {ok} |
-| (3, 5) | `~(!ok)` | {ok} |
-| (6, 7) | `pw.length < 8 \|\| pw.length > 20` | {pw} |
-| (6, 8) | `~(pw.length < 8 \|\| pw.length > 20)` | {pw} |
-| (8, 9) | `body.confirmPassword !== pw` | {body, pw} |
-| (8, 10) | `~(body.confirmPassword !== pw)` | {body, pw} |
-| (10, 11) | `pw === body.currentPassword` | {pw, body} |
-| (10, 12) | `~(pw === body.currentPassword)` | {pw, body} |
-
-*Các biến:* hàm có **4 biến** – `userId`, `body` (tham số, def tại đỉnh 1), `ok` (def tại đỉnh 2), `pw` (def tại đỉnh 5).
-
-*Các cặp def – use và du-path theo từng biến:*
-
-| # | Biến | Def tại | Use | Du-path |
-| :---: | :--- | :---: | :--- | :--- |
-| 1 | userId | 1 | c-use đỉnh 2 | 1-2 |
-| 2 | userId | 1 | c-use đỉnh 12 | 1-2-3-5-6-8-10-12 |
-| 3 | body | 1 | c-use đỉnh 2 | 1-2 |
-| 4 | body | 1 | c-use đỉnh 5 | 1-2-3-5 |
-| 5 | body | 1 | p-use cạnh (8, 9) | 1-2-3-5-6-8-9 |
-| 6 | body | 1 | p-use cạnh (8, 10) | 1-2-3-5-6-8-10 |
-| 7 | body | 1 | p-use cạnh (10, 11) | 1-2-3-5-6-8-10-11 |
-| 8 | body | 1 | p-use cạnh (10, 12) | 1-2-3-5-6-8-10-12 |
-| 9 | ok | 2 | p-use cạnh (3, 4) | 2-3-4 |
-| 10 | ok | 2 | p-use cạnh (3, 5) | 2-3-5 |
-| 11 | pw | 5 | p-use cạnh (6, 7) | 5-6-7 |
-| 12 | pw | 5 | p-use cạnh (6, 8) | 5-6-8 |
-| 13 | pw | 5 | p-use cạnh (8, 9) | 5-6-8-9 |
-| 14 | pw | 5 | p-use cạnh (8, 10) | 5-6-8-10 |
-| 15 | pw | 5 | p-use cạnh (10, 11) | 5-6-8-10-11 |
-| 16 | pw | 5 | p-use cạnh (10, 12) | 5-6-8-10-12 |
-| 17 | pw | 5 | c-use đỉnh 12 | 5-6-8-10-12 |
-
-Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đường trong bảng đều là def-clear; không có bất thường dòng dữ liệu (biến nào cũng được gán trước khi dùng và được dùng sau khi gán).
-
-*Complete-path* (từ đỉnh 1 tới một đỉnh kết thúc):
-
-- **P1** = 1-2-3-5-6-8-10-12-13 (đổi mật khẩu thành công)
-- **P2** = 1-2-3-4 (mật khẩu hiện tại sai)
-- **P3** = 1-2-3-5-6-7 (mật khẩu mới sai độ dài)
-- **P4** = 1-2-3-5-6-8-9 (xác nhận không khớp)
-- **P5** = 1-2-3-5-6-8-10-11 (mật khẩu mới trùng mật khẩu hiện tại)
-
-*Xét từng biến – đạt độ đo nào, vì sao:*
-
-| Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
-| :--- | :--- | :--- | :--- | :--- |
-| `userId` | {P1}: P1 chứa 1-2 (def tại 1 → c-use tại 2) | {P1}: P1 chứa 1-2 và 1-2-3-5-6-8-10-12 → tới cả 2 c-use | không áp dụng – `userId` không có p-use | {P1} |
-| `body` | {P1}: P1 chứa 1-2 | {P1}: P1 chứa 1-2 và 1-2-3-5 → tới cả 2 c-use | {P1, P4, P5}: cạnh (8, 10), (10, 12) ở P1; (8, 9) chỉ có ở P4; (10, 11) chỉ có ở P5 | {P1, P4, P5}: mỗi cặp chỉ có 1 du-path, nằm trong P1, P4 hoặc P5 |
-| `ok` | {P1} (2-3-5) | không áp dụng – `ok` không có c-use | {P1, P2}: 2-3-5 ở P1, 2-3-4 ở P2 | {P1, P2} |
-| `pw` | {P1} (5-6-8) | {P1}: P1 chứa 5-6-8-10-12 | {P1, P3, P4, P5}: (6, 8), (8, 10), (10, 12) ở P1; (6, 7) ở P3; (8, 9) ở P4; (10, 11) ở P5 | {P1, P3, P4, P5} |
-
-*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:*
-
-| Đường | Hệ điều kiện | Nghiệm (đầu vào) |
-| :--- | :--- | :--- |
-| P1 | `ok` ∧ `8 ≤ pw.length ≤ 20` ∧ `confirmPassword = pw` ∧ `pw ≠ currentPassword` | `currentPassword` = `Canbo@2026` (đúng), `newPassword` = `confirmPassword` = `Abc@1234567890` |
-| P2 | `!ok` | `currentPassword` = `Canbo@2025` (sai) |
-| P3 | `ok` ∧ `(pw.length < 8 ∨ pw.length > 20)` | `newPassword` = `confirmPassword` = `Abc@123` (7 ký tự) |
-| P4 | `ok` ∧ `8 ≤ pw.length ≤ 20` ∧ `confirmPassword ≠ pw` | `newPassword` = `Abc@1234567890`, `confirmPassword` = `Abc@1234567891` |
-| P5 | `ok` ∧ `8 ≤ pw.length ≤ 20` ∧ `confirmPassword = pw` ∧ `pw = currentPassword` | `newPassword` = `confirmPassword` = `Canbo@2026` |
-
-| Mã ca | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| DF_UC1.3_01 | P1 | `currentPassword` = "Canbo@2026", `newPassword` = `confirmPassword` = "Abc@1234567890" | "Đổi mật khẩu thành công" | Đúng như mong đợi | All-defs của cả 4 biến; All-c-uses của `userId`, `body`, `pw`; p-use (3, 5), (6, 8), (8, 10), (10, 12) |
-| DF_UC1.3_02 | P2 | `currentPassword` = "Canbo@2025" | Lỗi "Mật khẩu hiện tại không đúng" | Đúng như mong đợi | All-p-uses của `ok` (cạnh (3, 4)) |
-| DF_UC1.3_03 | P3 | `newPassword` = `confirmPassword` = "Abc@123" | Lỗi "Mật khẩu mới phải dài 8–20 ký tự" | Đúng như mong đợi | All-p-uses của `pw` (cạnh (6, 7)) |
-| DF_UC1.3_04 | P4 | `newPassword` = "Abc@1234567890", `confirmPassword` = "Abc@1234567891" | Lỗi "Mật khẩu xác nhận không khớp" | Đúng như mong đợi | All-p-uses của `body`, `pw` (cạnh (8, 9)) |
-| DF_UC1.3_05 | P5 | `newPassword` = `confirmPassword` = "Canbo@2026" | Lỗi "Mật khẩu mới không được trùng với mật khẩu hiện tại" | Đúng như mong đợi | All-p-uses của `body`, `pw` (cạnh (10, 11)) |
-
-*Kết luận dòng dữ liệu:* bộ 5 ca **{DF_UC1.3_01 … DF_UC1.3_05}** (trùng WB_UC1.3_01, 02, 03, 05, 06) đạt **All-du-paths** cho cả 4 biến `userId`, `body`, `ok`, `pw`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
 ---
 
@@ -558,29 +279,42 @@ Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đườ
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG - USE CASE 1.7: THAY ĐỔI TRẠNG THÁI CHO TÀI KHOẢN NGƯỜI DÙNG
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.6: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ
 
-*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `setStatus(id, status, actorId)` – khóa / mở khóa tài khoản `id` do người dùng `actorId` thực hiện. Điểm cuối API tham chiếu: `PATCH /api/accounts/:id/status`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `createEvaluation(employeeId, data, actorUserId)` – ghi nhận khen thưởng hoặc kỷ luật cho một nhân sự. Điểm cuối API tham chiếu: `POST /api/employees/:employeeId/evaluations`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
-async function setStatus(id, status, actorId) {
-  if (id === actorId && status === "locked")                           // 1
-    throw new Error("Không thể khóa tài khoản đang sử dụng");          // 2
-  const user = await db.findUser(id);                                  // 3
-  if (!user)                                                           // 4
-    throw new Error("Không tìm thấy tài khoản");                       // 5
-  if (user.status === status)                                          // 6
-    throw new Error("Tài khoản đã ở trạng thái này");                  // 7
-  await db.updateStatus(id, status);                                   // 8
-  if (status === "locked")                                             // 9
-    await db.deleteSessions(id);                                       // 10
-  return { id, status };                                               // 11
+async function createEvaluation(employeeId, data, actorUserId) {
+  const employee = await db.findEmployeeById(employeeId);                  // 1
+  if (!employee)                                                           // 2
+    throw new Error("Không tìm thấy nhân sự");                             // 3
+  if (employee.workStatus === "terminated")                                // 4
+    throw new Error("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."); // 5
+  if (data.evalType === "REWARD" && (!data.rewardName || !data.decisionNo)) // 6
+    throw new Error("Thiếu thông tin khen thưởng bắt buộc");               // 7
+  if (data.evalType === "DISCIPLINE" && (!data.disciplineName || !data.reason)) // 8
+    throw new Error("Thiếu thông tin kỷ luật bắt buộc");                 // 9
+  if (data.decisionOn > db.today())                                        // 10
+    throw new Error("Ngày quyết định không được sau ngày hiện tại");       // 11
+  if (data.evalType === "REWARD") {                                        // 12
+    const year = data.decisionOn.slice(0, 4);                              // 13
+    const dup = await db.findEvaluationByDecision(employeeId, data.decisionNo, year); // 14
+    if (dup)                                                               // 15
+      throw new Error(`Số quyết định "${data.decisionNo}" đã tồn tại trong năm ${year}. Vui lòng sử dụng số quyết định khác.`); // 16
+  }
+  const saved = await db.insertEvaluation(employeeId, data);               // 17
+  await db.insertAuditLog(actorUserId, "CREATE", saved.id);                // 18
+  return {
+    id: saved.id,
+    evalType: data.evalType,
+    message: data.evalType === "REWARD" ? "Ghi nhận khen thưởng thành công" : "Ghi nhận kỷ luật thành công",
+  };                                                                       // 19
 }
 ```
 
-*Ghi chú:* `status` ∈ {`"active"`, `"locked"`}; khi khóa, mọi phiên đăng nhập của tài khoản bị xóa (câu 10). Tiền đề của hàm: đăng nhập Quản trị viên `cb001` (đang `active`), tức `actorId` = id `cb001`; tài khoản thử `cb004` ("Đang hoạt động") và `cb005` ("Bị khóa").
+*Ghi chú:* `db.today()` trả về ngày hiện tại (`2026-10-20`). Tiền đề dữ liệu mẫu: hồ sơ `CB001` (`workStatus = "working"`), `CB005` (`workStatus = "terminated"`), không tồn tại `CB999`; trong năm `2026`, `CB001` đã có khen thưởng số quyết định `QĐ-KT-01/2026`.
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -590,67 +324,76 @@ config:
   layout: elk
 ---
 flowchart TD
-    S((start)) --> n1{1}
-    n1 -->|"Đ: tự khóa mình"| n2[2]
-    n1 -->|"S: không tự khóa"| n3[3]
-    n3 --> n4{4}
-    n4 -->|"Đ: không có TK"| n5[5]
-    n4 -->|"S: có TK"| n6{6}
-    n6 -->|"Đ: trùng trạng thái"| n7[7]
-    n6 -->|"S: khác trạng thái"| n8[8]
-    n8 --> n9{9}
-    n9 -->|"Đ: khóa"| n10[10]
-    n9 -->|"S: mở khóa"| n11[11]
-    n10 --> n11
-    n2 --> E(((end)))
+    S((start)) --> n1[1]
+    n1 --> n2{2}
+    n2 -->|"Đ: không có nhân sự"| n3[3]
+    n2 -->|"S: có nhân sự"| n4{4}
+    n4 -->|"Đ: đã thôi việc"| n5[5]
+    n4 -->|"S: còn công tác"| n6{6}
+    n6 -->|"Đ: REWARD thiếu"| n7[7]
+    n6 -->|"S: đủ hoặc KL"| n8{8}
+    n8 -->|"Đ: KL thiếu"| n9[9]
+    n8 -->|"S: đủ hoặc KT"| n10{10}
+    n10 -->|"Đ: ngày QĐ > hôm nay"| n11[11]
+    n10 -->|"S: ngày QĐ <= hôm nay"| n12{12}
+    n12 -->|"Đ: REWARD"| n1314["13,14"]
+    n12 -->|"S: DISCIPLINE"| n1719["17,18,19"]
+    n1314 --> n15{15}
+    n15 -->|"Đ: trùng số QĐ"| n16[16]
+    n15 -->|"S: không trùng"| n1719
+    n3 --> E(((end)))
     n5 --> E
     n7 --> E
+    n9 --> E
     n11 --> E
+    n16 --> E
+    n1719 --> E
 ```
 
 **c) Độ đo C1 – bao phủ câu lệnh**
 
-*Cách sinh ca kiểm thử:* 3 lệnh `throw` (2, 5, 7) nằm trên 3 nhánh riêng, mỗi lệnh kết thúc hàm; các câu 8, 9, 10, 11 cùng nằm trên một đường nếu chọn `status` = "locked" (câu 9 Đúng để đi qua câu 10). Vì vậy cần 4 đường đi. Đầu vào chọn sao cho các điểm quyết định trên đường nhận đúng nhánh cần đi; đầu ra mong đợi là thông báo của lệnh `throw` / `return` ở cuối đường.
+*Cách sinh ca kiểm thử:* 6 lệnh `throw` (3, 5, 7, 9, 11, 16) nằm trên 6 nhánh thoát riêng; nhánh Khen thưởng đi qua `13, 14, 15` rồi tới `17, 18, 19`, còn nhánh Kỷ luật đi thẳng từ `12` xuống `17, 18, 19`. Vì vậy cần ít nhất 7 đường đi riêng để phủ hết 19 câu lệnh; khi kết hợp thêm 1 ca hợp lệ cho Kỷ luật để đủ cả 2 nhánh của điểm 12 ta có 8 ca.
 
 | Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.7_01 | start → 1 → 3 → 4 → 6 → 8 → 9 → 10 → 11 → end | `id` = id `cb004` (đang `active`, có 1 phiên đăng nhập), `status` = "locked" | `{ id, status: "locked" }`; mọi phiên của `cb004` bị xóa | Đúng như mong đợi |
-| WB_UC1.7_02 | start → 1 → 2 → end | `id` = id `cb001` (= `actorId`), `status` = "locked" | Lỗi "Không thể khóa tài khoản đang sử dụng" | Đúng như mong đợi |
-| WB_UC1.7_03 | start → 1 → 3 → 4 → 5 → end | `id` = "00000000-0000-0000-0000-000000000000", `status` = "locked" | Lỗi "Không tìm thấy tài khoản" | Đúng như mong đợi |
-| WB_UC1.7_04 | start → 1 → 3 → 4 → 6 → 7 → end | `id` = id `cb004` (đã `locked`), `status` = "locked" | Lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi |
+| WB_UC1.6_01 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → 15 → 17 → 18 → 19 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "Lao động tiên tiến", `decisionNo` = "QĐ-KT-02/2026", `decisionOn` = "2026-10-15" | "Ghi nhận khen thưởng thành công", ghi audit log `CREATE` | Đúng như mong đợi |
+| WB_UC1.6_02 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 17 → 18 → 19 → end | `employeeId` = `CB001`, `evalType` = "DISCIPLINE", `disciplineName` = "Khiển trách", `reason` = "Đi muộn nhiều lần", `decisionOn` = "2026-10-15" | "Ghi nhận kỷ luật thành công", ghi audit log `CREATE` | Đúng như mong đợi |
+| WB_UC1.6_03 | start → 1 → 2 → 3 → end | `employeeId` = `CB999` (không tồn tại) | Lỗi "Không tìm thấy nhân sự" | Đúng như mong đợi |
+| WB_UC1.6_04 | start → 1 → 2 → 4 → 5 → end | `employeeId` = `CB005` (`terminated`), `evalType` = "REWARD" | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đúng như mong đợi |
+| WB_UC1.6_05 | start → 1 → 2 → 4 → 6 → 7 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "Giấy khen", `decisionNo` = "" | Lỗi "Thiếu thông tin khen thưởng bắt buộc" | Đúng như mong đợi |
+| WB_UC1.6_06 | start → 1 → 2 → 4 → 6 → 8 → 9 → end | `employeeId` = `CB001`, `evalType` = "DISCIPLINE", `disciplineName` = "Cảnh cáo", `reason` = "" | Lỗi "Thiếu thông tin kỷ luật bắt buộc" | Đúng như mong đợi |
+| WB_UC1.6_07 | start → 1 → 2 → 4 → 6 → 8 → 10 → 11 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "Giấy khen", `decisionNo` = "QĐ-KT-02/2026", `decisionOn` = "2026-10-21" | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đúng như mong đợi |
+| WB_UC1.6_08 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → 15 → 16 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "Giấy khen", `decisionNo` = "QĐ-KT-01/2026", `decisionOn` = "2026-10-10" | Lỗi `Số quyết định "QĐ-KT-01/2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.` | Đúng như mong đợi |
 
-**Độ bao phủ C1 = 11/11 câu lệnh = 100%.**
+**Độ bao phủ C1 = 19/19 câu lệnh = 100%.**
 
-*Kết luận C1:* bộ ca **{WB_UC1.7_01, WB_UC1.7_02, WB_UC1.7_03, WB_UC1.7_04}** (4 ca) đạt C1 = 100%.
+*Kết luận C1:* bộ 7 ca **{WB_UC1.6_01, WB_UC1.6_03, WB_UC1.6_04, WB_UC1.6_05, WB_UC1.6_06, WB_UC1.6_07, WB_UC1.6_08}** đã phủ 19/19 câu lệnh (C1 = 100%); bổ sung WB_UC1.6_02 để phủ đủ cả nhánh Kỷ luật cho C2.
 
 **d) Độ đo C2 – bao phủ nhánh**
 
-*Cách sinh ca kiểm thử:* ca gốc WB_UC1.7_01 khóa tài khoản thành công (1, 4, 6 Sai; 9 Đúng); WB_UC1.7_02, 03, 04 mỗi ca lật một trong các điểm 1, 4, 6 sang Đúng; WB_UC1.7_05 lật câu 9 sang Sai (mở khóa), nên 4 ca của C1 cộng ca này đủ 8 nhánh.
+*Cách sinh ca kiểm thử:* 7 điểm quyết định (2, 4, 6, 8, 10, 12, 15) tương ứng 14 nhánh. Bộ 8 ca `WB_UC1.6_01 … 08` cho mỗi điểm quyết định đi qua cả nhánh Đúng và Sai.
 
 | Điểm quyết định | Điều kiện | Đúng | Sai |
 |---|---|---|---|
-| 1 | `id === actorId && status === "locked"` | WB_UC1.7_02 | WB_UC1.7_01, 03, 04, 05 |
-| 4 | `!user` | WB_UC1.7_03 | WB_UC1.7_01, 04, 05 |
-| 6 | `user.status === status` | WB_UC1.7_04 | WB_UC1.7_01, 05 |
-| 9 | `status === "locked"` | WB_UC1.7_01 | WB_UC1.7_05 |
+| 2 | `!employee` | WB_UC1.6_03 | WB_UC1.6_01, 02, 04..08 |
+| 4 | `employee.workStatus === "terminated"` | WB_UC1.6_04 | WB_UC1.6_01, 02, 05..08 |
+| 6 | `evalType === "REWARD" && (!rewardName \|\| !decisionNo)` | WB_UC1.6_05 | WB_UC1.6_01, 02, 06, 07, 08 |
+| 8 | `evalType === "DISCIPLINE" && (!disciplineName \|\| !reason)` | WB_UC1.6_06 | WB_UC1.6_01, 02, 07, 08 |
+| 10 | `data.decisionOn > db.today()` | WB_UC1.6_07 | WB_UC1.6_01, 02, 08 |
+| 12 | `data.evalType === "REWARD"` | WB_UC1.6_01, 08 | WB_UC1.6_02 |
+| 15 | `dup` | WB_UC1.6_08 | WB_UC1.6_01 |
 
-| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
-|---|---|---|---|---|
-| WB_UC1.7_01 | start → 1 → 3 → 4 → 6 → 8 → 9 → 10 → 11 → end | `id` = id `cb004` (đang `active`), `status` = "locked" | `{ id, status: "locked" }`; xóa phiên | Đúng như mong đợi |
-| WB_UC1.7_02 | start → 1 → 2 → end | `id` = id `cb001`, `status` = "locked" | Lỗi "Không thể khóa tài khoản đang sử dụng" | Đúng như mong đợi |
-| WB_UC1.7_03 | start → 1 → 3 → 4 → 5 → end | `id` = "00000000-…" (không có), `status` = "locked" | Lỗi "Không tìm thấy tài khoản" | Đúng như mong đợi |
-| WB_UC1.7_04 | start → 1 → 3 → 4 → 6 → 7 → end | `id` = id `cb004` (đã `locked`), `status` = "locked" | Lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi |
-| WB_UC1.7_05 | start → 1 → 3 → 4 → 6 → 8 → 9 → 11 → end | `id` = id `cb005` (đang `locked`, có 1 phiên cũ), `status` = "active" | `{ id, status: "active" }`; không xóa phiên | Đúng như mong đợi |
+Bảng ca kiểm thử C2 trùng với 8 ca `WB_UC1.6_01 … WB_UC1.6_08` ở mục c.
 
-**Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
+**Độ bao phủ C2 = 14/14 nhánh = 100%.**
 
-*Độ phức tạp cyclomatic:* đồ thị ở mục b có N = 13 đỉnh (kể cả `start`, `end`), E = 16 cạnh, P = 4 điểm quyết định (1, 4, 6, 9) ⇒ V(G) = E − N + 2 = 16 − 13 + 2 = 5 = P + 1, đúng bằng số đường cơ sở ở bảng trên.
+*Độ phức tạp cyclomatic:* đồ thị ở mục b có N = 18 đỉnh (kể cả `start`, `end`), E = 24 cạnh, P = 7 điểm quyết định (2, 4, 6, 8, 10, 12, 15) ⇒ V(G) = E − N + 2 = 24 − 18 + 2 = 8 = P + 1, đúng bằng 8 đường cơ sở WB_UC1.6_01 … WB_UC1.6_08.
 
-*Kết luận C2:* bộ ca **{WB_UC1.7_01, WB_UC1.7_02, WB_UC1.7_03, WB_UC1.7_04, WB_UC1.7_05}** (5 ca) đạt C2 = 100%.
+*Kết luận C2:* bộ 8 ca **{WB_UC1.6_01 … WB_UC1.6_08}** đạt C2 = 100% và phủ trọn vẹn V(G) = 8 đường cơ sở.
 
 **e) Đồ thị dòng điều khiển ứng với C3**
 
-Câu 1 tách thành **1a** `id === actorId` và **1b** `status === "locked"`; với `&&`, 1a Sai thì sang câu 3 luôn, không xét 1b.
+Điều kiện phức hợp ở câu 6 tách thành **6a** `evalType === "REWARD"`, **6b** `!rewardName`, **6c** `!decisionNo`; câu 8 tách thành **8a** `evalType === "DISCIPLINE"`, **8b** `!disciplineName`, **8c** `!reason` theo quy tắc đánh giá tắt (`&&`, `||`).
 
 ```mermaid
 ---
@@ -658,188 +401,531 @@ config:
   layout: elk
 ---
 flowchart TD
-    S((start)) --> n1a{"1a: id = actorId"}
-    n1a -->|Đ| n1b{"1b: status = locked"}
-    n1a -->|S| n3[3]
-    n1b -->|Đ| n2[2]
-    n1b -->|S| n3
-    n3 --> n4{4}
+    S((start)) --> n1[1]
+    n1 --> n2{2}
+    n2 -->|Đ| n3[3]
+    n2 -->|S| n4{4}
     n4 -->|Đ| n5[5]
-    n4 -->|S| n6{6}
-    n6 -->|Đ| n7[7]
-    n6 -->|S| n8[8]
-    n8 --> n9{9}
-    n9 -->|Đ| n10[10]
-    n9 -->|S| n11[11]
-    n10 --> n11
-    n2 --> E(((end)))
+    n4 -->|S| n6a{"6a: REWARD?"}
+    n6a -->|Đ| n6b{"6b: !rewardName"}
+    n6a -->|S| n8a{"8a: DISCIPLINE?"}
+    n6b -->|Đ| n7[7]
+    n6b -->|S| n6c{"6c: !decisionNo"}
+    n6c -->|Đ| n7
+    n6c -->|S| n8a
+    n8a -->|Đ| n8b{"8b: !disciplineName"}
+    n8a -->|S| n10{10}
+    n8b -->|Đ| n9[9]
+    n8b -->|S| n8c{"8c: !reason"}
+    n8c -->|Đ| n9
+    n8c -->|S| n10
+    n10 -->|Đ| n11[11]
+    n10 -->|S| n12{12}
+    n12 -->|Đ| n1314["13,14"]
+    n12 -->|S| n1719["17,18,19"]
+    n1314 --> n15{15}
+    n15 -->|Đ| n16[16]
+    n15 -->|S| n1719
+    n3 --> E(((end)))
     n5 --> E
     n7 --> E
+    n9 --> E
     n11 --> E
+    n16 --> E
+    n1719 --> E
 ```
 
 **f) Độ đo C3 – bao phủ điều kiện con**
 
-*Cách sinh ca kiểm thử:* với `&&`, 1b chỉ được xét khi 1a Đúng (`id` = `actorId`); WB_UC1.7_02 cho 1b = Đ, còn 1b = S cần thêm ca WB_UC1.7_06 (Quản trị viên `cb001` đổi chính mình sang "active", vượt qua câu 1 và dừng ở câu 7 vì đã `active`).
+*Cách sinh ca kiểm thử:* WB_UC1.6_05 đã cho 6b = Sai, 6c = Đúng (thiếu số quyết định); cần thêm **WB_UC1.6_09** (thiếu `rewardName`) để phủ 6b = Đúng. Tương tự, WB_UC1.6_06 đã cho 8b = Sai, 8c = Đúng (thiếu lý do); cần thêm **WB_UC1.6_10** (thiếu `disciplineName`) để phủ 8b = Đúng.
 
 | Điều kiện con | Biểu thức | Đúng | Sai |
 |---|---|---|---|
-| 1a | `id === actorId` | WB_UC1.7_02, 06 | WB_UC1.7_01, 03, 05 |
-| 1b | `status === "locked"` | WB_UC1.7_02 | WB_UC1.7_06 |
-| 4 | `!user` | WB_UC1.7_03 | WB_UC1.7_01, 05, 06 |
-| 6 | `user.status === status` | WB_UC1.7_06 | WB_UC1.7_01, 05 |
-| 9 | `status === "locked"` | WB_UC1.7_01 | WB_UC1.7_05 |
+| 2 | `!employee` | WB_UC1.6_03 | WB_UC1.6_01, 02, 04..10 |
+| 4 | `employee.workStatus === "terminated"` | WB_UC1.6_04 | WB_UC1.6_01, 02, 05..10 |
+| 6a | `data.evalType === "REWARD"` | WB_UC1.6_01, 05, 07, 08, 09 | WB_UC1.6_02, 06, 10 |
+| 6b | `!data.rewardName` | WB_UC1.6_09 | WB_UC1.6_01, 05, 07, 08 |
+| 6c | `!data.decisionNo` | WB_UC1.6_05 | WB_UC1.6_01, 07, 08 |
+| 8a | `data.evalType === "DISCIPLINE"` | WB_UC1.6_02, 06, 10 | WB_UC1.6_01, 07, 08 |
+| 8b | `!data.disciplineName` | WB_UC1.6_10 | WB_UC1.6_02, 06 |
+| 8c | `!data.reason` | WB_UC1.6_06 | WB_UC1.6_02 |
+| 10 | `data.decisionOn > db.today()` | WB_UC1.6_07 | WB_UC1.6_01, 02, 08 |
+| 12 | `data.evalType === "REWARD"` | WB_UC1.6_01, 08 | WB_UC1.6_02 |
+| 15 | `dup` | WB_UC1.6_08 | WB_UC1.6_01 |
 
-| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca (bổ sung cho C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.7_01 | start → 1a → 3 → 4 → 6 → 8 → 9 → 10 → 11 → end | `id` = id `cb004` (đang `active`), `status` = "locked" | `{ id, status: "locked" }`; xóa phiên | Đúng như mong đợi |
-| WB_UC1.7_02 | start → 1a → 1b → 2 → end | `id` = id `cb001`, `status` = "locked" | Lỗi "Không thể khóa tài khoản đang sử dụng" | Đúng như mong đợi |
-| WB_UC1.7_03 | start → 1a → 3 → 4 → 5 → end | `id` = "00000000-…" (không có), `status` = "locked" | Lỗi "Không tìm thấy tài khoản" | Đúng như mong đợi |
-| WB_UC1.7_05 | start → 1a → 3 → 4 → 6 → 8 → 9 → 11 → end | `id` = id `cb005` (đang `locked`), `status` = "active" | `{ id, status: "active" }`; không xóa phiên | Đúng như mong đợi |
-| WB_UC1.7_06 | start → 1a → 1b → 3 → 4 → 6 → 7 → end | `id` = id `cb001` (đang `active`), `status` = "active" | Lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi |
+| WB_UC1.6_09 | start → 1 → 2 → 4 → 6a → 6b → 7 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "", `decisionNo` = "QĐ-KT-03/2026" | Lỗi "Thiếu thông tin khen thưởng bắt buộc" | Đúng như mong đợi |
+| WB_UC1.6_10 | start → 1 → 2 → 4 → 6a → 8a → 8b → 9 → end | `employeeId` = `CB001`, `evalType` = "DISCIPLINE", `disciplineName` = "", `reason` = "Vi phạm nội quy" | Lỗi "Thiếu thông tin kỷ luật bắt buộc" | Đúng như mong đợi |
 
-**Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (1a, 1b, 4, 6, 9 đều nhận cả Đ và S).
+*(Kết hợp với 8 ca `WB_UC1.6_01 … WB_UC1.6_08` ở mục c.)*
 
-*Kết luận C3:* bộ ca **{WB_UC1.7_01, WB_UC1.7_02, WB_UC1.7_03, WB_UC1.7_05, WB_UC1.7_06}** (5 ca) đạt C3 = 100%.
+**Độ bao phủ C3 = 22/22 giá trị điều kiện con = 100%.**
+
+*Kết luận C3:* bộ 10 ca **{WB_UC1.6_01 … WB_UC1.6_10}** đạt C3 = 100%.
 
 **g) Kiểm thử dòng dữ liệu**
 
-*Đồ thị dòng dữ liệu:* mỗi câu lệnh là một đỉnh (không gộp); đỉnh 1 là def của ba tham số `id`, `status`, `actorId`; đỉnh `if` không def, không c-use, biến trong điều kiện ghi ở p-use của cạnh ra. Đỉnh kết thúc là 3, 6, 8 (`throw`) và 12 (`return`). Hàm không có vòng lặp nên không có kiểm thử vòng lặp.
+*Đồ thị dòng dữ liệu:* mỗi câu lệnh một đỉnh (không gộp); đỉnh 1 là def của 3 tham số `employeeId`, `data`, `actorUserId`; các đỉnh `if` là đỉnh `Null`. Đỉnh kết thúc là 4, 6, 8, 10, 12, 17 (`throw`) và 20 (`return`).
 
 | Đỉnh | Câu lệnh (số ở mục a) |
 | :---: | :--- |
-| 1 | `id`, `status`, `actorId` – def tham số |
-| 2 | `if (id === actorId && status === "locked")` (câu 1) |
-| 3 | `throw new Error("Không thể khóa tài khoản đang sử dụng")` (câu 2) |
-| 4 | `const user = await db.findUser(id)` (câu 3) |
-| 5 | `if (!user)` (câu 4) |
-| 6 | `throw new Error("Không tìm thấy tài khoản")` (câu 5) |
-| 7 | `if (user.status === status)` (câu 6) |
-| 8 | `throw new Error("Tài khoản đã ở trạng thái này")` (câu 7) |
-| 9 | `await db.updateStatus(id, status)` (câu 8) |
-| 10 | `if (status === "locked")` (câu 9) |
-| 11 | `await db.deleteSessions(id)` (câu 10) |
-| 12 | `return { id, status }` (câu 11) |
+| 1 | `employeeId, data, actorUserId` – def tham số |
+| 2 | `const employee = await db.findEmployeeById(employeeId)` (câu 1) |
+| 3 | `if (!employee)` (câu 2) |
+| 4 | `throw new Error("Không tìm thấy nhân sự")` (câu 3) |
+| 5 | `if (employee.workStatus === "terminated")` (câu 4) |
+| 6 | `throw new Error("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc.")` (câu 5) |
+| 7 | `if (data.evalType === "REWARD" && (!data.rewardName \|\| !data.decisionNo))` (câu 6) |
+| 8 | `throw new Error("Thiếu thông tin khen thưởng bắt buộc")` (câu 7) |
+| 9 | `if (data.evalType === "DISCIPLINE" && (!data.disciplineName \|\| !data.reason))` (câu 8) |
+| 10 | `throw new Error("Thiếu thông tin kỷ luật bắt buộc")` (câu 9) |
+| 11 | `if (data.decisionOn > db.today())` (câu 10) |
+| 12 | `throw new Error("Ngày quyết định không được sau ngày hiện tại")` (câu 11) |
+| 13 | `if (data.evalType === "REWARD")` (câu 12) |
+| 14 | `const year = data.decisionOn.slice(0, 4)` (câu 13) |
+| 15 | `const dup = await db.findEvaluationByDecision(employeeId, data.decisionNo, year)` (câu 14) |
+| 16 | `if (dup)` (câu 15) |
+| 17 | `throw new Error(...)` (câu 16) |
+| 18 | `const saved = await db.insertEvaluation(employeeId, data)` (câu 17) |
+| 19 | `await db.insertAuditLog(actorUserId, "CREATE", saved.id)` (câu 18) |
+| 20 | `return { id: saved.id, evalType: data.evalType, message: ... }` (câu 19) |
 
 ```mermaid
 flowchart TD
-    n1["1: id, status, actorId"] --> n2{"2: Null"}
-    n2 -->|"id = actorId AND status = locked"| n3(["3: throw"])
-    n2 -->|"~(id = actorId AND status = locked)"| n4["4: user = findUser(id)"]
-    n4 --> n5{"5: Null"}
-    n5 -->|"!user"| n6(["6: throw"])
-    n5 -->|"~(!user)"| n7{"7: Null"}
-    n7 -->|"user.status = status"| n8(["8: throw"])
-    n7 -->|"~(user.status = status)"| n9["9: updateStatus(id, status)"]
-    n9 --> n10{"10: Null"}
-    n10 -->|"status = locked"| n11["11: deleteSessions(id)"]
-    n10 -->|"~(status = locked)"| n12(["12: return id, status"])
-    n11 --> n12
+    n1["1: employeeId, data, actorUserId"] --> n2["2: employee = findEmployeeById(employeeId)"]
+    n2 --> n3{"3: Null"}
+    n3 -->|"!employee"| n4(["4: throw"])
+    n3 -->|"employee"| n5{"5: Null"}
+    n5 -->|"terminated"| n6(["6: throw"])
+    n5 -->|"~terminated"| n7{"7: Null"}
+    n7 -->|"REWARD thiếu"| n8(["8: throw"])
+    n7 -->|"~REWARD thiếu"| n9{"9: Null"}
+    n9 -->|"DISCIPLINE thiếu"| n10(["10: throw"])
+    n9 -->|"~DISCIPLINE thiếu"| n11{"11: Null"}
+    n11 -->|"decisionOn > today"| n12(["12: throw"])
+    n11 -->|"decisionOn <= today"| n13{"13: Null"}
+    n13 -->|"REWARD"| n14["14: year = slice(0,4)"]
+    n14 --> n15["15: dup = findEvaluationByDecision(employeeId, decisionNo, year)"]
+    n15 --> n16{"16: Null"}
+    n16 -->|"dup"| n17(["17: throw"])
+    n16 -->|"~dup"| n18["18: saved = insertEvaluation(employeeId, data)"]
+    n13 -->|"~REWARD"| n18
+    n18 --> n19["19: insertAuditLog(actorUserId, saved.id)"]
+    n19 --> n20(["20: return"])
 ```
 
 *Bảng 1 – def và c-use của các đỉnh:*
 
 | Đỉnh i | def(i) | c-use(i) |
 | :---: | :--- | :--- |
-| 1 | {id, status, actorId} | {} |
-| 2 | {} | {} |
-| 3 | {} | {} |
-| 4 | {user} | {id} |
-| 5 | {} | {} |
-| 6 | {} | {} |
-| 7 | {} | {} |
-| 8 | {} | {} |
-| 9 | {} | {id, status} |
-| 10 | {} | {} |
-| 11 | {} | {id} |
-| 12 | {} | {id, status} |
+| 1 | {employeeId, data, actorUserId} | {} |
+| 2 | {employee} | {employeeId} |
+| 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 | {} | {} |
+| 14 | {year} | {data} |
+| 15 | {dup} | {employeeId, data, year} |
+| 16, 17 | {} | {} |
+| 18 | {saved} | {employeeId, data} |
+| 19 | {} | {actorUserId, saved} |
+| 20 | {} | {saved, data} |
 
-*Bảng 2 – điều kiện và p-use của các cạnh* (cạnh còn lại `1→2`, `4→5`, `9→10`, `11→12` là `True`, p-use = {}):
+*Bảng 2 – điều kiện và p-use của các cạnh* (các cạnh tuần tự còn lại là `True`, p-use = {}):
 
 | Cạnh (i, j) | Điều kiện | p-use(i, j) |
 | :---: | :--- | :--- |
-| (2, 3) | `id === actorId && status === "locked"` | {id, actorId, status} |
-| (2, 4) | `~(id === actorId && status === "locked")` | {id, actorId, status} |
-| (5, 6) | `!user` | {user} |
-| (5, 7) | `~(!user)` | {user} |
-| (7, 8) | `user.status === status` | {user, status} |
-| (7, 9) | `~(user.status === status)` | {user, status} |
-| (10, 11) | `status === "locked"` | {status} |
-| (10, 12) | `~(status === "locked")` | {status} |
+| (3, 4) | `!employee` | {employee} |
+| (3, 5) | `~(!employee)` | {employee} |
+| (5, 6) | `employee.workStatus === "terminated"` | {employee} |
+| (5, 7) | `~(employee.workStatus === "terminated")` | {employee} |
+| (7, 8) | `data.evalType === "REWARD" && (!data.rewardName \|\| !data.decisionNo)` | {data} |
+| (7, 9) | `~(...)` | {data} |
+| (9, 10) | `data.evalType === "DISCIPLINE" && (!data.disciplineName \|\| !data.reason)` | {data} |
+| (9, 11) | `~(...)` | {data} |
+| (11, 12) | `data.decisionOn > db.today()` | {data} |
+| (11, 13) | `~(data.decisionOn > db.today())` | {data} |
+| (13, 14) | `data.evalType === "REWARD"` | {data} |
+| (13, 18) | `~(data.evalType === "REWARD")` | {data} |
+| (16, 17) | `dup` | {dup} |
+| (16, 18) | `~dup` | {dup} |
 
-*Các biến:* hàm có **4 biến** – `id`, `status`, `actorId` (tham số, def tại đỉnh 1) và `user` (def tại đỉnh 4).
+*Các biến:* hàm có **7 biến** – `employeeId`, `data`, `actorUserId` (đỉnh 1), `employee` (đỉnh 2), `year` (đỉnh 14), `dup` (đỉnh 15), `saved` (đỉnh 18).
 
-*Các cặp def – use và du-path theo từng biến:*
+*Complete-path* (từ đỉnh 1 tới đỉnh kết thúc):
+- **P1** = 1-2-3-5-7-9-11-13-14-15-16-18-19-20 (Khen thưởng hợp lệ)
+- **P2** = 1-2-3-5-7-9-11-13-18-19-20 (Kỷ luật hợp lệ)
+- **P3** = 1-2-3-4 (`!employee`)
+- **P4** = 1-2-3-5-6 (`terminated`)
+- **P5** = 1-2-3-5-7-8 (Khen thưởng thiếu thông tin)
+- **P6** = 1-2-3-5-7-9-10 (Kỷ luật thiếu thông tin)
+- **P7** = 1-2-3-5-7-9-11-12 (Ngày quyết định sau hôm nay)
+- **P8** = 1-2-3-5-7-9-11-13-14-15-16-17 (Trùng số quyết định)
 
-| # | Biến | Def tại | Use | Du-path |
-| :---: | :--- | :---: | :--- | :--- |
-| 1 | id | 1 | p-use cạnh (2, 3) | 1-2-3 |
-| 2 | id | 1 | p-use cạnh (2, 4) | 1-2-4 |
-| 3 | id | 1 | c-use đỉnh 4 | 1-2-4 |
-| 4 | id | 1 | c-use đỉnh 9 | 1-2-4-5-7-9 |
-| 5 | id | 1 | c-use đỉnh 11 | 1-2-4-5-7-9-10-11 |
-| 6 | id | 1 | c-use đỉnh 12 | 1-2-4-5-7-9-10-11-12; 1-2-4-5-7-9-10-12 |
-| 7 | status | 1 | p-use cạnh (2, 3) | 1-2-3 |
-| 8 | status | 1 | p-use cạnh (2, 4) | 1-2-4 |
-| 9 | status | 1 | p-use cạnh (7, 8) | 1-2-4-5-7-8 |
-| 10 | status | 1 | p-use cạnh (7, 9) | 1-2-4-5-7-9 |
-| 11 | status | 1 | c-use đỉnh 9 | 1-2-4-5-7-9 |
-| 12 | status | 1 | p-use cạnh (10, 11) | 1-2-4-5-7-9-10-11 |
-| 13 | status | 1 | p-use cạnh (10, 12) | 1-2-4-5-7-9-10-12 |
-| 14 | status | 1 | c-use đỉnh 12 | 1-2-4-5-7-9-10-11-12; 1-2-4-5-7-9-10-12 |
-| 15 | actorId | 1 | p-use cạnh (2, 3) | 1-2-3 |
-| 16 | actorId | 1 | p-use cạnh (2, 4) | 1-2-4 |
-| 17 | user | 4 | p-use cạnh (5, 6) | 4-5-6 |
-| 18 | user | 4 | p-use cạnh (5, 7) | 4-5-7 |
-| 19 | user | 4 | p-use cạnh (7, 8) | 4-5-7-8 |
-| 20 | user | 4 | p-use cạnh (7, 9) | 4-5-7-9 |
+*Các cặp def – use, du-path và bộ đường đạt độ đo theo từng biến:* (mỗi biến chỉ def 1 lần nên mọi đường đều def-clear)
 
-Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đường trong bảng đều là def-clear; không có bất thường dòng dữ liệu (biến nào cũng được gán trước khi dùng và được dùng sau khi gán).
+| Biến | Def tại | Các Use và Du-path | All-defs | All-c-uses | All-p-uses | All-du-paths |
+| :--- | :---: | :--- | :--- | :--- | :--- | :--- |
+| `employeeId` | 1 | c-use 2 (`1-2`), c-use 15 (`1-..-13-14-15`), c-use 18 (qua nhánh 13→14→15→16→18 và 13→18) | {P1} | {P1, P2} | không có p-use | {P1, P2} |
+| `data` | 1 | p-use (7,8), (7,9), (9,10), (9,11), (11,12), (11,13), (13,14), (13,18); c-use 14, 15, 18 (qua P1 & P2), 20 (qua P1 & P2) | {P1} | {P1, P2} | {P1, P2, P5, P6, P7} | {P1, P2, P5, P6, P7} |
+| `actorUserId` | 1 | c-use 19 (qua nhánh 13→14→15→16→18→19 và nhánh 13→18→19) | {P1} | {P1, P2} | không có p-use | {P1, P2} |
+| `employee` | 2 | p-use (3,4), (3,5), (5,6), (5,7) | {P1} | không có c-use | {P1, P3, P4} | {P1, P3, P4} |
+| `year` | 14 | c-use 15 (`14-15`) | {P1} | {P1} | không có p-use | {P1} |
+| `dup` | 15 | p-use (16,17), (16,18) | {P1} | không có c-use | {P1, P8} | {P1, P8} |
+| `saved` | 18 | c-use 19 (`18-19`), c-use 20 (`18-19-20`) | {P1} | {P1} | không có p-use | {P1} |
 
-*Complete-path* (từ đỉnh 1 tới một đỉnh kết thúc):
+*Bảng ca kiểm thử dòng dữ liệu:* (mỗi đường P1 … P8 ứng với hệ điều kiện nhánh tương ứng như ở mục c)
 
-- **P1** = 1-2-4-5-7-9-10-11-12 (khóa thành công, xóa phiên)
-- **P2** = 1-2-3 (khóa chính tài khoản đang sử dụng)
-- **P3** = 1-2-4-5-6 (không tìm thấy tài khoản)
-- **P4** = 1-2-4-5-7-8 (tài khoản đã ở trạng thái này)
-- **P5** = 1-2-4-5-7-9-10-12 (mở khóa thành công)
-
-*Xét từng biến – đạt độ đo nào, vì sao:*
-
-| Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | {P1}: P1 chứa 1-2-4 (def tại 1 → c-use tại 4) | {P1}: P1 tới cả 4 c-use (đỉnh 4, 9, 11, 12) | {P1, P2}: cạnh (2, 4) ở P1, (2, 3) ở P2 | {P1, P2, P5}: c-use đỉnh 12 có 2 du-path, đường qua 10-12 chỉ có ở P5 |
-| `status` | {P1} (1-2-4-5-7-9) | {P1}: P1 tới c-use đỉnh 9, 12 | {P1, P2, P4, P5}: (2, 4), (7, 9), (10, 11) ở P1; (2, 3) ở P2; (7, 8) ở P4; (10, 12) ở P5 | {P1, P2, P4, P5} |
-| `actorId` | {P1} (1-2-4) | không áp dụng – không có c-use | {P1, P2}: (2, 4) ở P1, (2, 3) ở P2 | {P1, P2} |
-| `user` | {P1} (4-5-7-9) | không áp dụng – `user.status` nằm trong điều kiện nên là p-use | {P1, P3, P4}: (5, 7), (7, 9) ở P1; (5, 6) ở P3; (7, 8) ở P4 | {P1, P3, P4} |
-
-*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:*
-
-| Đường | Hệ điều kiện | Nghiệm (đầu vào) |
-| :--- | :--- | :--- |
-| P1 | `~(id = actorId ∧ status = locked)` ∧ `user` ∧ `user.status ≠ status` ∧ `status = locked` | `id` = `cb004` (đang `active`), `status` = `locked` |
-| P2 | `id = actorId` ∧ `status = locked` | `id` = `cb001` (= `actorId`), `status` = `locked` |
-| P3 | `~(id = actorId ∧ status = locked)` ∧ `!user` | `id` không có trong CSDL, `status` = `locked` |
-| P4 | `~(id = actorId ∧ status = locked)` ∧ `user` ∧ `user.status = status` | `id` = `cb004` (đã `locked`), `status` = `locked` |
-| P5 | `~(id = actorId ∧ status = locked)` ∧ `user` ∧ `user.status ≠ status` ∧ `status ≠ locked` | `id` = `cb005` (đang `locked`), `status` = `active` |
-
-| Mã ca | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
+| Mã ca | Đường đi | Đầu vào chính | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| DF_UC1.7_01 | P1 | `id` = id `cb004` (đang `active`), `status` = "locked" | `{ id, status: "locked" }`; xóa phiên | Đúng như mong đợi | All-defs của cả 4 biến; All-c-uses của `id`, `status`; p-use (2, 4), (5, 7), (7, 9), (10, 11) |
-| DF_UC1.7_02 | P2 | `id` = id `cb001` (= `actorId`), `status` = "locked" | Lỗi "Không thể khóa tài khoản đang sử dụng" | Đúng như mong đợi | All-p-uses của `id`, `status`, `actorId` (cạnh (2, 3)) |
-| DF_UC1.7_03 | P3 | `id` = "00000000-…" (không có), `status` = "locked" | Lỗi "Không tìm thấy tài khoản" | Đúng như mong đợi | All-p-uses của `user` (cạnh (5, 6)) |
-| DF_UC1.7_04 | P4 | `id` = id `cb004` (đã `locked`), `status` = "locked" | Lỗi "Tài khoản đã ở trạng thái này" | Đúng như mong đợi | All-p-uses của `user`, `status` (cạnh (7, 8)) |
-| DF_UC1.7_05 | P5 | `id` = id `cb005` (đang `locked`), `status` = "active" | `{ id, status: "active" }`; không xóa phiên | Đúng như mong đợi | All-p-uses của `status` (cạnh (10, 12)); du-path thứ hai 1-…-10-12 của `id`, `status` |
+| DF_UC1.6_01 | P1 | `CB001`, `REWARD`, `QĐ-KT-02/2026`, `2026-10-15` | "Ghi nhận khen thưởng thành công" | Đúng như mong đợi | All-defs cả 7 biến; c-use `year`, `saved`; p-use (16,18) |
+| DF_UC1.6_02 | P2 | `CB001`, `DISCIPLINE`, "Khiển trách", `2026-10-15` | "Ghi nhận kỷ luật thành công" | Đúng như mong đợi | Du-path nhánh 13→18 của `employeeId`, `data`, `actorUserId`; p-use (13,18) |
+| DF_UC1.6_03 | P3 | `CB999` (không tồn tại) | Lỗi "Không tìm thấy nhân sự" | Đúng như mong đợi | p-use (3,4) của `employee` |
+| DF_UC1.6_04 | P4 | `CB005` (`terminated`) | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đúng như mong đợi | All-p-uses còn lại của `employee` (5,6) |
+| DF_UC1.6_05 | P5 | `CB001`, `REWARD`, thiếu `decisionNo` | Lỗi "Thiếu thông tin khen thưởng bắt buộc" | Đúng như mong đợi | p-use (7,8) của `data` |
+| DF_UC1.6_06 | P6 | `CB001`, `DISCIPLINE`, thiếu `reason` | Lỗi "Thiếu thông tin kỷ luật bắt buộc" | Đúng như mong đợi | p-use (9,10) của `data` |
+| DF_UC1.6_07 | P7 | `CB001`, `REWARD`, `decisionOn = 2026-10-21` | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đúng như mong đợi | p-use (11,12) của `data` |
+| DF_UC1.6_08 | P8 | `CB001`, `REWARD`, `QĐ-KT-01/2026` (trùng năm 2026) | Lỗi trùng số quyết định | Đúng như mong đợi | All-p-uses của `dup` (16,17) |
 
-*Kết luận dòng dữ liệu:* bộ 5 ca **{DF_UC1.7_01 … DF_UC1.7_05}** (trùng WB_UC1.7_01 … 05) đạt **All-du-paths** cho cả 4 biến `id`, `status`, `actorId`, `user`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
+*Kết luận dòng dữ liệu:* bộ 8 ca **{DF_UC1.6_01 … DF_UC1.6_08}** (trùng WB_UC1.6_01 … 08) đạt **All-du-paths** cho cả 7 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
 ---
 
-**Tổng hợp kiểm thử hộp trắng – Nguyễn Hồng Phúc (2351170611)**
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.7: BỔ NHIỆM VÀ ĐIỀU CHUYỂN NHÂN SỰ CHO ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-| Use Case | Hàm | Số ca | C1 | C2 | C3 |
-|---|---|---|---|---|---|
-| 1.3 Đổi mật khẩu | `changePassword()` | 6 | 12/12 = 100% | 8/8 = 100% | 10/10 = 100% |
-| 1.5 Thêm mới tài khoản người dùng | `createAccount()` | 6 | 13/13 = 100% | 6/6 = 100% | 8/8 = 100% |
-| 1.7 Thay đổi trạng thái cho tài khoản người dùng | `setStatus()` | 6 | 11/11 = 100% | 8/8 = 100% | 10/10 = 100% |
-| **Tổng** | | **18** | | | |
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `appointEmployee(orgUnitId, data, userId)` – bổ nhiệm hoặc điều chuyển một nhân sự vào đơn vị `orgUnitId`. Điểm cuối API tham chiếu: `POST /api/org-units/:orgUnitId/assignments`
+
+**a) Mã nguồn và đánh số câu lệnh**
+
+```ts
+async function appointEmployee(orgUnitId, data, userId) {
+  const unit = await db.findOrgUnit(orgUnitId);                                // 1
+  if (!unit || unit.status !== "active")                                       // 2
+    throw new Error("Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm"); // 3
+  if (data.startedOn < db.today())                                             // 4
+    throw new Error("Ngày bắt đầu không được ở trong quá khứ");                // 5
+  const employee = await db.findEmployeeById(data.employeeId);                 // 6
+  if (!employee || employee.workStatus === "terminated")                       // 7
+    throw new Error("Nhân sự đã thôi việc, không thể bổ nhiệm");               // 8
+  if (employee.contractStatus !== "valid" && employee.contractStatus !== "renewal_wait") // 9
+    throw new Error("Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"); // 10
+  const active = await db.findActiveAssignments(data.employeeId);              // 11
+  if (active.some((a) => a.orgUnitId === orgUnitId))                           // 12
+    throw new Error("Nhân sự đã được bổ nhiệm tại đơn vị này");                // 13
+  if (data.sourceOrgUnitId) {                                                  // 14
+    if (data.sourceOrgUnitId === orgUnitId || !active.some((a) => a.orgUnitId === data.sourceOrgUnitId)) // 15
+      throw new Error("Nhân sự không đang công tác tại đơn vị nguồn đã chọn"); // 16
+    await db.endAssignment(data.employeeId, data.sourceOrgUnitId, data.startedOn); // 17
+  } else if (employee.workStatus !== "pending" || active.length > 0) {         // 18
+    throw new Error("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"); // 19
+  }
+  const created = await db.insertAssignment(orgUnitId, data, userId);          // 20
+  await db.updateEmployeeUnit(data.employeeId, orgUnitId, data.positionTitle); // 21
+  return { id: created.id, message: "Bổ nhiệm thành công" };                   // 22
+}
+```
+
+*Ghi chú:* `db.today()` trả về `2026-10-20`. Nếu `data.sourceOrgUnitId` rỗng nghĩa là bổ nhiệm nhân sự ở chế độ "Nhân sự chờ xét"; nếu có `sourceOrgUnitId` nghĩa là "Điều chuyển từ đơn vị khác". Tiền đề dữ liệu mẫu: `KHOA_CNTT` (`active`), `KHOA_CO_KHI` (`active`), `P_THIET_BI` (`dissolved`); `CB010` (`pending`, HĐ `valid`, chưa phân công); `CB001` (`working`, HĐ `valid`, đang phân công ở `KHOA_CNTT`); `CB011` (`pending`, HĐ `renewal_wait`); `CB005` (`terminated`); `CB004` (`working`, HĐ `no_contract`).
+
+**b) Đồ thị dòng điều khiển ứng với C1 và C2**
+
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TD
+    S((start)) --> n1[1]
+    n1 --> n2{2}
+    n2 -->|"Đ: đơn vị không hoạt động"| n3[3]
+    n2 -->|"S: đang hoạt động"| n4{4}
+    n4 -->|"Đ: ngày bắt đầu < hôm nay"| n5[5]
+    n4 -->|"S: >= hôm nay"| n6[6]
+    n6 --> n7{7}
+    n7 -->|"Đ: thôi việc / không có"| n8[8]
+    n7 -->|"S: hợp lệ"| n9{9}
+    n9 -->|"Đ: thiếu HĐ hiệu lực"| n10[10]
+    n9 -->|"S: có HĐ hợp lệ"| n11[11]
+    n11 --> n12{12}
+    n12 -->|"Đ: đã ở đơn vị đích"| n13[13]
+    n12 -->|"S: chưa ở đơn vị đích"| n14{14}
+    n14 -->|"Đ: có đơn vị nguồn"| n15{15}
+    n14 -->|"S: chờ xét"| n18{18}
+    n15 -->|"Đ: sai đơn vị nguồn"| n16[16]
+    n15 -->|"S: đúng nguồn"| n17[17]
+    n18 -->|"Đ: không phải chờ xét"| n19[19]
+    n18 -->|"S: đúng chờ xét"| n2022["20,21,22"]
+    n17 --> n2022
+    n3 --> E(((end)))
+    n5 --> E
+    n8 --> E
+    n10 --> E
+    n13 --> E
+    n16 --> E
+    n19 --> E
+    n2022 --> E
+```
+
+**c) Độ đo C1 – bao phủ câu lệnh**
+
+*Cách sinh ca kiểm thử:* hàm có 7 lệnh `throw` (3, 5, 8, 10, 13, 16, 19) và 2 nhánh thực thi ghi dữ liệu (nhánh Điều chuyển qua câu `17` và nhánh Chờ xét đi thẳng qua `18` Sai xuống `20, 21, 22`). Với 9 đường đi tương ứng V(G) = 9, mọi câu lệnh `1 … 22` đều được thực thi.
+
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.7_01 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 14 → 18 → 20 → 21 → 22 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB010` (chờ xét, HĐ `valid`), `positionTitle` = "Giảng viên", `startedOn` = "2026-10-20" | "Bổ nhiệm thành công", lưu phân công và cập nhật đơn vị cho `CB010` | Đúng như mong đợi |
+| WB_UC1.7_02 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 14 → 15 → 17 → 20 → 21 → 22 → end | `orgUnitId` = `KHOA_CO_KHI`, `employeeId` = `CB001` (đang ở `KHOA_CNTT`), `sourceOrgUnitId` = `KHOA_CNTT`, `startedOn` = "2026-10-25" | "Bổ nhiệm thành công", đóng phân công cũ ở `KHOA_CNTT` và tạo phân công mới ở `KHOA_CO_KHI` | Đúng như mong đợi |
+| WB_UC1.7_03 | start → 1 → 2 → 3 → end | `orgUnitId` = `P_THIET_BI` (đã giải thể), `employeeId` = `CB010`, `startedOn` = "2026-10-20" | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đúng như mong đợi |
+| WB_UC1.7_04 | start → 1 → 2 → 4 → 5 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB010`, `startedOn` = "2026-10-19" | Lỗi "Ngày bắt đầu không được ở trong quá khứ" | Đúng như mong đợi |
+| WB_UC1.7_05 | start → 1 → 2 → 4 → 6 → 7 → 8 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB005` (`terminated`), `startedOn` = "2026-10-20" | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đúng như mong đợi |
+| WB_UC1.7_06 | start → 1 → 2 → 4 → 6 → 7 → 9 → 10 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB004` (`no_contract`), `startedOn` = "2026-10-20" | Lỗi "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm" | Đúng như mong đợi |
+| WB_UC1.7_07 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 13 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB001` (đang ở `KHOA_CNTT`), `startedOn` = "2026-10-20" | Lỗi "Nhân sự đã được bổ nhiệm tại đơn vị này" | Đúng như mong đợi |
+| WB_UC1.7_08 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 14 → 15 → 16 → end | `orgUnitId` = `KHOA_CO_KHI`, `employeeId` = `CB001` (đang ở `KHOA_CNTT`), `sourceOrgUnitId` = `P_HANH_CHINH`, `startedOn` = "2026-10-20" | Lỗi "Nhân sự không đang công tác tại đơn vị nguồn đã chọn" | Đúng như mong đợi |
+| WB_UC1.7_09 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 14 → 18 → 19 → end | `orgUnitId` = `KHOA_CO_KHI`, `employeeId` = `CB001` (đang công tác tại `KHOA_CNTT`), không truyền `sourceOrgUnitId`, `startedOn` = "2026-10-20" | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đúng như mong đợi |
+
+**Độ bao phủ C1 = 22/22 câu lệnh = 100%.**
+
+*Kết luận C1:* bộ 9 ca **{WB_UC1.7_01 … WB_UC1.7_09}** đạt C1 = 100%.
+
+**d) Độ đo C2 – bao phủ nhánh**
+
+*Cách sinh ca kiểm thử:* hàm có 8 điểm quyết định (2, 4, 7, 9, 12, 14, 15, 18) tương ứng 16 nhánh. Bộ 9 ca `WB_UC1.7_01 … 09` ở mục c đã đi qua đủ cả hai nhánh Đúng và Sai của mọi điểm quyết định.
+
+| Điểm quyết định | Điều kiện | Đúng | Sai |
+|---|---|---|---|
+| 2 | `!unit \|\| unit.status !== "active"` | WB_UC1.7_03 | WB_UC1.7_01, 02, 04..09 |
+| 4 | `data.startedOn < db.today()` | WB_UC1.7_04 | WB_UC1.7_01, 02, 05..09 |
+| 7 | `!employee \|\| employee.workStatus === "terminated"` | WB_UC1.7_05 | WB_UC1.7_01, 02, 06..09 |
+| 9 | `contractStatus !== "valid" && contractStatus !== "renewal_wait"` | WB_UC1.7_06 | WB_UC1.7_01, 02, 07..09 |
+| 12 | `active.some(a => a.orgUnitId === orgUnitId)` | WB_UC1.7_07 | WB_UC1.7_01, 02, 08, 09 |
+| 14 | `data.sourceOrgUnitId` | WB_UC1.7_02, 08 | WB_UC1.7_01, 09 |
+| 15 | `source === orgUnitId \|\| !active.some(source)` | WB_UC1.7_08 | WB_UC1.7_02 |
+| 18 | `workStatus !== "pending" \|\| active.length > 0` | WB_UC1.7_09 | WB_UC1.7_01 |
+
+Bảng ca kiểm thử C2 trùng với 9 ca `WB_UC1.7_01 … WB_UC1.7_09` ở mục c.
+
+**Độ bao phủ C2 = 16/16 nhánh = 100%.**
+
+*Độ phức tạp cyclomatic:* đồ thị ở mục b có N = 22 đỉnh (kể cả `start`, `end`), E = 29 cạnh, P = 8 điểm quyết định ⇒ V(G) = E − N + 2 = 29 − 22 + 2 = 9 = P + 1, khớp đúng 9 đường cơ sở `WB_UC1.7_01 … WB_UC1.7_09`.
+
+*Kết luận C2:* bộ 9 ca **{WB_UC1.7_01 … WB_UC1.7_09}** đạt C2 = 100%.
+
+**e) Đồ thị dòng điều khiển ứng với C3**
+
+5 điểm quyết định phức hợp được tách theo đánh giá tắt:
+- Câu 2: **2a** `!unit`, **2b** `unit.status !== "active"` (`||`).
+- Câu 7: **7a** `!employee`, **7b** `employee.workStatus === "terminated"` (`||`).
+- Câu 9: **9a** `contractStatus !== "valid"`, **9b** `contractStatus !== "renewal_wait"` (`&&`).
+- Câu 15: **15a** `sourceOrgUnitId === orgUnitId`, **15b** `!active.some(sourceOrgUnitId)` (`||`).
+- Câu 18: **18a** `workStatus !== "pending"`, **18b** `active.length > 0` (`||`).
+
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TD
+    S((start)) --> n1[1]
+    n1 --> n2a{"2a: !unit"}
+    n2a -->|Đ| n3[3]
+    n2a -->|S| n2b{"2b: !active"}
+    n2b -->|Đ| n3
+    n2b -->|S| n4{4}
+    n4 -->|Đ| n5[5]
+    n4 -->|S| n6[6]
+    n6 --> n7a{"7a: !employee"}
+    n7a -->|Đ| n8[8]
+    n7a -->|S| n7b{"7b: terminated"}
+    n7b -->|Đ| n8
+    n7b -->|S| n9a{"9a: != valid"}
+    n9a -->|Đ| n9b{"9b: != renewal_wait"}
+    n9a -->|S| n11[11]
+    n9b -->|Đ| n10[10]
+    n9b -->|S| n11
+    n11 --> n12{12}
+    n12 -->|Đ| n13[13]
+    n12 -->|S| n14{14}
+    n14 -->|Đ| n15a{"15a: source==target"}
+    n15a -->|Đ| n16[16]
+    n15a -->|S| n15b{"15b: !active source"}
+    n15b -->|Đ| n16
+    n15b -->|S| n17[17]
+    n14 -->|S| n18a{"18a: != pending"}
+    n18a -->|Đ| n19[19]
+    n18a -->|S| n18b{"18b: active>0"}
+    n18b -->|Đ| n19
+    n18b -->|S| n2022["20,21,22"]
+    n17 --> n2022
+    n3 --> E(((end)))
+    n5 --> E
+    n8 --> E
+    n10 --> E
+    n13 --> E
+    n16 --> E
+    n19 --> E
+    n2022 --> E
+```
+
+**f) Độ đo C3 – bao phủ điều kiện con**
+
+*Cách sinh ca kiểm thử:* bổ sung 5 ca để mỗi điều kiện con bên trái/phải của các biểu thức ngắn mạch đều nhận đủ Đúng và Sai: **WB_UC1.7_10** (`2a = Đ`: đơn vị không tồn tại), **WB_UC1.7_11** (`7a = Đ`: nhân sự không tồn tại), **WB_UC1.7_12** (`9a = Đ, 9b = S`: nhân sự có hợp đồng `"Chờ gia hạn"` vẫn hợp lệ), **WB_UC1.7_13** (`15a = Đ`: đơn vị nguồn trùng đơn vị đích dù chưa ở đơn vị đích), **WB_UC1.7_14** (`18a = S, 18b = Đ`: dữ liệu lệch trạng thái `pending` nhưng đã có phân công hoạt động).
+
+| Điều kiện con | Biểu thức | Đúng | Sai |
+|---|---|---|---|
+| 2a | `!unit` | WB_UC1.7_10 | WB_UC1.7_01..09, 11..14 |
+| 2b | `unit.status !== "active"` | WB_UC1.7_03 | WB_UC1.7_01, 02, 04..09, 11..14 |
+| 4 | `data.startedOn < db.today()` | WB_UC1.7_04 | WB_UC1.7_01, 02, 05..09, 11..14 |
+| 7a | `!employee` | WB_UC1.7_11 | WB_UC1.7_01, 02, 05..09, 12..14 |
+| 7b | `employee.workStatus === "terminated"` | WB_UC1.7_05 | WB_UC1.7_01, 02, 06..09, 12..14 |
+| 9a | `contractStatus !== "valid"` | WB_UC1.7_06, 12 | WB_UC1.7_01 |
+| 9b | `contractStatus !== "renewal_wait"` | WB_UC1.7_06 | WB_UC1.7_12 |
+| 12 | `active.some(a => a.orgUnitId === orgUnitId)` | WB_UC1.7_07 | WB_UC1.7_01, 02, 08, 09, 12, 13, 14 |
+| 14 | `data.sourceOrgUnitId` | WB_UC1.7_02, 08, 13 | WB_UC1.7_01, 09, 14 |
+| 15a | `data.sourceOrgUnitId === orgUnitId` | WB_UC1.7_13 | WB_UC1.7_02, 08 |
+| 15b | `!active.some(a => a.orgUnitId === source)` | WB_UC1.7_08 | WB_UC1.7_02 |
+| 18a | `employee.workStatus !== "pending"` | WB_UC1.7_09 | WB_UC1.7_01, 14 |
+| 18b | `active.length > 0` | WB_UC1.7_14 | WB_UC1.7_01 |
+
+| Mã ca (bổ sung cho C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| WB_UC1.7_10 | start → 1 → 2a → 3 → end | `orgUnitId` = `u-404` (không tồn tại) | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đúng như mong đợi |
+| WB_UC1.7_11 | start → 1 → 2a → 2b → 4 → 6 → 7a → 8 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB999` (không tồn tại) | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đúng như mong đợi |
+| WB_UC1.7_12 | start → 1 → 2a → 2b → 4 → 6 → 7a → 7b → 9a → 9b → 11 → 12 → 14 → 18a → 18b → 20 → 21 → 22 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB011` (`pending`, HĐ `renewal_wait`), `startedOn` = "2026-10-20" | "Bổ nhiệm thành công" | Đúng như mong đợi |
+| WB_UC1.7_13 | start → 1 → 2a → 2b → 4 → 6 → 7a → 7b → 9a → 11 → 12 → 14 → 15a → 16 → end | `orgUnitId` = `KHOA_CO_KHI`, `employeeId` = `CB001` (đang ở `KHOA_CNTT`), `sourceOrgUnitId` = `KHOA_CO_KHI` | Lỗi "Nhân sự không đang công tác tại đơn vị nguồn đã chọn" | Đúng như mong đợi |
+| WB_UC1.7_14 | start → 1 → 2a → 2b → 4 → 6 → 7a → 7b → 9a → 11 → 12 → 14 → 18a → 18b → 19 → end | `orgUnitId` = `KHOA_CO_KHI`, `employee` có `workStatus = "pending"` nhưng `active` có phân công ở `KHOA_CNTT`, không truyền `sourceOrgUnitId` | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đúng như mong đợi |
+
+*(Kết hợp với 9 ca `WB_UC1.7_01 … WB_UC1.7_09` ở mục c.)*
+
+**Độ bao phủ C3 = 26/26 giá trị điều kiện con = 100%.**
+
+*Kết luận C3:* bộ 14 ca **{WB_UC1.7_01 … WB_UC1.7_14}** đạt C3 = 100%.
+
+**g) Kiểm thử dòng dữ liệu**
+
+*Đồ thị dòng dữ liệu:* mỗi câu lệnh là một đỉnh (23 đỉnh); đỉnh 1 là def 3 tham số `orgUnitId, data, userId`; các đỉnh `if` là đỉnh `Null`.
+
+| Đỉnh | Câu lệnh (số ở mục a) |
+| :---: | :--- |
+| 1 | `orgUnitId, data, userId` – def tham số |
+| 2 | `const unit = await db.findOrgUnit(orgUnitId)` (câu 1) |
+| 3 | `if (!unit \|\| unit.status !== "active")` (câu 2) |
+| 4 | `throw ...` (câu 3) |
+| 5 | `if (data.startedOn < db.today())` (câu 4) |
+| 6 | `throw ...` (câu 5) |
+| 7 | `const employee = await db.findEmployeeById(data.employeeId)` (câu 6) |
+| 8 | `if (!employee \|\| employee.workStatus === "terminated")` (câu 7) |
+| 9 | `throw ...` (câu 8) |
+| 10 | `if (employee.contractStatus !== "valid" && employee.contractStatus !== "renewal_wait")` (câu 9) |
+| 11 | `throw ...` (câu 10) |
+| 12 | `const active = await db.findActiveAssignments(data.employeeId)` (câu 11) |
+| 13 | `if (active.some((a) => a.orgUnitId === orgUnitId))` (câu 12) |
+| 14 | `throw ...` (câu 13) |
+| 15 | `if (data.sourceOrgUnitId)` (câu 14) |
+| 16 | `if (data.sourceOrgUnitId === orgUnitId \|\| !active.some(...))` (câu 15) |
+| 17 | `throw ...` (câu 16) |
+| 18 | `await db.endAssignment(data.employeeId, data.sourceOrgUnitId, data.startedOn)` (câu 17) |
+| 19 | `else if (employee.workStatus !== "pending" \|\| active.length > 0)` (câu 18) |
+| 20 | `throw ...` (câu 19) |
+| 21 | `const created = await db.insertAssignment(orgUnitId, data, userId)` (câu 20) |
+| 22 | `await db.updateEmployeeUnit(data.employeeId, orgUnitId, data.positionTitle)` (câu 21) |
+| 23 | `return { id: created.id, message: "Bổ nhiệm thành công" }` (câu 22) |
+
+```mermaid
+flowchart TD
+    n1["1: orgUnitId, data, userId"] --> n2["2: unit = findOrgUnit(orgUnitId)"]
+    n2 --> n3{"3: Null"}
+    n3 -->|"không hoạt động"| n4(["4: throw"])
+    n3 -->|"active"| n5{"5: Null"}
+    n5 -->|"startedOn < today"| n6(["6: throw"])
+    n5 -->|"startedOn >= today"| n7["7: employee = findEmployeeById(data.employeeId)"]
+    n7 --> n8{"8: Null"}
+    n8 -->|"thôi việc/null"| n9(["9: throw"])
+    n8 -->|"hợp lệ"| n10{"10: Null"}
+    n10 -->|"thiếu HĐ"| n11(["11: throw"])
+    n10 -->|"có HĐ"| n12["12: active = findActiveAssignments(data.employeeId)"]
+    n12 --> n13{"13: Null"}
+    n13 -->|"đã ở đơn vị đích"| n14(["14: throw"])
+    n13 -->|"chưa ở đích"| n15{"15: Null"}
+    n15 -->|"có nguồn"| n16{"16: Null"}
+    n16 -->|"sai nguồn"| n17(["17: throw"])
+    n16 -->|"đúng nguồn"| n18["18: endAssignment(employeeId, sourceOrgUnitId, startedOn)"]
+    n18 --> n21["21: created = insertAssignment(orgUnitId, data, userId)"]
+    n15 -->|"chờ xét"| n19{"19: Null"}
+    n19 -->|"không chờ xét"| n20(["20: throw"])
+    n19 -->|"đúng chờ xét"| n21
+    n21 --> n22["22: updateEmployeeUnit(employeeId, orgUnitId, positionTitle)"]
+    n22 --> n23(["23: return"])
+```
+
+*Bảng 1 – def và c-use của các đỉnh:*
+
+| Đỉnh i | def(i) | c-use(i) |
+| :---: | :--- | :--- |
+| 1 | {orgUnitId, data, userId} | {} |
+| 2 | {unit} | {orgUnitId} |
+| 3..6, 8..11, 13..17, 19..20 | {} | {} |
+| 7 | {employee} | {data} |
+| 12 | {active} | {data} |
+| 18 | {} | {data} |
+| 21 | {created} | {orgUnitId, data, userId} |
+| 22 | {} | {data, orgUnitId} |
+| 23 | {} | {created} |
+
+*Bảng 2 – điều kiện và p-use của các cạnh* (các cạnh tuần tự còn lại là `True`, p-use = {}):
+
+| Cạnh (i, j) | Điều kiện | p-use(i, j) |
+| :---: | :--- | :--- |
+| (3, 4) | `!unit \|\| unit.status !== "active"` | {unit} |
+| (3, 5) | `~(...)` | {unit} |
+| (5, 6) | `data.startedOn < db.today()` | {data} |
+| (5, 7) | `~(data.startedOn < db.today())` | {data} |
+| (8, 9) | `!employee \|\| employee.workStatus === "terminated"` | {employee} |
+| (8, 10) | `~(...)` | {employee} |
+| (10, 11) | `contractStatus !== "valid" && contractStatus !== "renewal_wait"` | {employee} |
+| (10, 12) | `~(...)` | {employee} |
+| (13, 14) | `active.some(a => a.orgUnitId === orgUnitId)` | {active, orgUnitId} |
+| (13, 15) | `~(...)` | {active, orgUnitId} |
+| (15, 16) | `data.sourceOrgUnitId` | {data} |
+| (15, 19) | `!data.sourceOrgUnitId` | {data} |
+| (16, 17) | `source === orgUnitId \|\| !active.some(...)` | {data, orgUnitId, active} |
+| (16, 18) | `~(...)` | {data, orgUnitId, active} |
+| (19, 20) | `employee.workStatus !== "pending" \|\| active.length > 0` | {employee, active} |
+| (19, 21) | `~(...)` | {employee, active} |
+
+*Các biến:* hàm có **7 biến** – `orgUnitId`, `data`, `userId` (đỉnh 1), `unit` (đỉnh 2), `employee` (đỉnh 7), `active` (đỉnh 12), `created` (đỉnh 21).
+
+*Complete-path* (từ đỉnh 1 tới đỉnh kết thúc):
+- **P1** = 1-2-3-5-7-8-10-12-13-15-19-21-22-23 (Bổ nhiệm chờ xét hợp lệ)
+- **P2** = 1-2-3-5-7-8-10-12-13-15-16-18-21-22-23 (Điều chuyển hợp lệ)
+- **P3** = 1-2-3-4 (`!unit || !active`)
+- **P4** = 1-2-3-5-6 (`startedOn < today`)
+- **P5** = 1-2-3-5-7-8-9 (`!employee || terminated`)
+- **P6** = 1-2-3-5-7-8-10-11 (thiếu HĐ)
+- **P7** = 1-2-3-5-7-8-10-12-13-14 (đã ở đơn vị đích)
+- **P8** = 1-2-3-5-7-8-10-12-13-15-16-17 (sai đơn vị nguồn)
+- **P9** = 1-2-3-5-7-8-10-12-13-15-19-20 (không phải chờ xét)
+
+*Các cặp def – use, du-path và bộ đường đạt độ đo theo từng biến:* (mỗi biến chỉ def 1 lần nên mọi đường đều def-clear)
+
+| Biến | Def tại | Use chính | All-defs | All-c-uses | All-p-uses | All-du-paths |
+| :--- | :---: | :--- | :--- | :--- | :--- | :--- |
+| `orgUnitId` | 1 | c-use 2, 21, 22 (qua P1 & P2); p-use (13,14), (13,15), (16,17), (16,18) | {P1} | {P1, P2} | {P1, P2, P7, P8} | {P1, P2, P7, P8} |
+| `data` | 1 | c-use 7, 12, 18, 21, 22 (qua P1 & P2); p-use (5,6), (5,7), (15,16), (15,19), (16,17), (16,18) | {P1} | {P1, P2} | {P1, P2, P4, P8} | {P1, P2, P4, P8} |
+| `userId` | 1 | c-use 21 (qua 15→19→21 ở P1 và 15→16→18→21 ở P2) | {P1} | {P1, P2} | không có p-use | {P1, P2} |
+| `unit` | 2 | p-use (3,4), (3,5) | {P1} | không có c-use | {P1, P3} | {P1, P3} |
+| `employee` | 7 | p-use (8,9), (8,10), (10,11), (10,12), (19,20), (19,21) | {P1} | không có c-use | {P1, P5, P6, P9} | {P1, P5, P6, P9} |
+| `active` | 12 | p-use (13,14), (13,15), (16,17), (16,18), (19,20), (19,21) | {P1} | không có c-use | {P1, P2, P7, P8, P9} | {P1, P2, P7, P8, P9} |
+| `created` | 21 | c-use 23 (`21-22-23`) | {P1} | {P1} | không có p-use | {P1} |
+
+*Bảng ca kiểm thử dòng dữ liệu:*
+
+| Mã ca | Đường đi | Đầu vào chính | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| DF_UC1.7_01 | P1 | `KHOA_CNTT`, `CB010` (chờ xét, `valid`), `2026-10-20` | "Bổ nhiệm thành công" | Đúng như mong đợi | All-defs cả 7 biến; c-use `created`; p-use (19,21) |
+| DF_UC1.7_02 | P2 | `KHOA_CO_KHI`, `CB001`, nguồn `KHOA_CNTT`, `2026-10-25` | "Bổ nhiệm thành công" | Đúng như mong đợi | Du-path nhánh 15→16→18→21 của `orgUnitId`, `data`, `userId`; p-use (16,18) |
+| DF_UC1.7_03 | P3 | `P_THIET_BI` (`dissolved`), `CB010` | Lỗi đơn vị không hoạt động | Đúng như mong đợi | All-p-uses của `unit` (3,4) |
+| DF_UC1.7_04 | P4 | `KHOA_CNTT`, `CB010`, `startedOn = 2026-10-19` | Lỗi ngày bắt đầu quá khứ | Đúng như mong đợi | p-use (5,6) của `data` |
+| DF_UC1.7_05 | P5 | `KHOA_CNTT`, `CB005` (`terminated`) | Lỗi nhân sự đã thôi việc | Đúng như mong đợi | p-use (8,9) của `employee` |
+| DF_UC1.7_06 | P6 | `KHOA_CNTT`, `CB004` (`no_contract`) | Lỗi thiếu hợp đồng hiệu lực | Đúng như mong đợi | p-use (10,11) của `employee` |
+| DF_UC1.7_07 | P7 | `KHOA_CNTT`, `CB001` (đang ở `KHOA_CNTT`) | Lỗi đã bổ nhiệm tại đơn vị này | Đúng như mong đợi | p-use (13,14) của `active`, `orgUnitId` |
+| DF_UC1.7_08 | P8 | `KHOA_CO_KHI`, `CB001`, nguồn `P_HANH_CHINH` | Lỗi sai đơn vị nguồn | Đúng như mong đợi | p-use (16,17) của `data`, `orgUnitId`, `active` |
+| DF_UC1.7_09 | P9 | `KHOA_CO_KHI`, `CB001`, không có nguồn | Lỗi phải chọn điều chuyển | Đúng như mong đợi | All-p-uses còn lại của `employee`, `active` (19,20) |
+
+*Kết luận dòng dữ liệu:* bộ 9 ca **{DF_UC1.7_01 … DF_UC1.7_09}** (trùng WB_UC1.7_01 … 09) đạt **All-du-paths** cho cả 7 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.

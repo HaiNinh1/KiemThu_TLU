@@ -1,223 +1,8 @@
 **Nguyễn Hồng Phúc – 2351170611**
 
-**Phân hệ: Xác thực & Phân quyền**
+**Phân hệ: Quản lý Tài khoản & Biến động Nhân sự**
 
 **Kiểm thử tự động (Automation testing – Playwright)**
-
-### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.3: ĐỔI MẬT KHẨU
-
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.3-doi-mat-khau.spec.ts` – 16 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **15 đạt / 1 không đạt**.
-
-**a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
-
-| Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |
-| :--- | :--- | :--- | :--- | :--- |
-| TC_UC1.3_01 | Mật khẩu hiện tại sai | Mật khẩu hiện tại: `Canbo@2025` | Báo "Mật khẩu hiện tại không đúng"; không hiện hộp thoại xác nhận; mật khẩu không đổi. | `tests/uc-1.3-doi-mat-khau.spec.ts:59` |
-| TC_UC1.3_02 | Mật khẩu hiện tại để trống | Mật khẩu hiện tại: *(trống)* | Như TC_UC1.3_01. | `tests/uc-1.3-doi-mat-khau.spec.ts:67` |
-| TC_UC1.3_03 | Mật khẩu mới để trống | Mật khẩu mới: *(trống)*, Xác nhận: *(trống)* | Báo "Mật khẩu mới phải dài 8–20 ký tự"; mật khẩu không đổi. | `tests/uc-1.3-doi-mat-khau.spec.ts:75` |
-| TC_UC1.3_04 | Mật khẩu mới 7 ký tự (min-) | Mật khẩu mới: `Abc@123`, Xác nhận: `Abc@123` | Báo "Mật khẩu mới phải dài 8–20 ký tự"; mật khẩu không đổi. | `tests/uc-1.3-doi-mat-khau.spec.ts:84` |
-| TC_UC1.3_05 | Mật khẩu mới 21 ký tự (max+) | Mật khẩu mới: `Abc@12345678901234567`, Xác nhận: `Abc@12345678901234567` | Báo "Mật khẩu mới phải dài 8–20 ký tự"; mật khẩu không đổi. | `tests/uc-1.3-doi-mat-khau.spec.ts:93` |
-| TC_UC1.3_06 | Mật khẩu mới không có ký tự đặc biệt | Mật khẩu mới: `Abcd12345` (9 ký tự), Xác nhận: `Abcd12345` | Báo "Mật khẩu mới phải chứa ít nhất 1 ký tự đặc biệt"; mật khẩu không đổi. | `tests/uc-1.3-doi-mat-khau.spec.ts:104` |
-| TC_UC1.3_07 | Xác nhận khác Mật khẩu mới | Xác nhận: `Abc@1234567891` | Báo "Mật khẩu xác nhận không khớp"; quay lại biểu mẫu, mật khẩu không đổi. | `tests/uc-1.3-doi-mat-khau.spec.ts:113` |
-| TC_UC1.3_08 | Xác nhận chỉ khác chữ hoa / thường | Xác nhận: `abc@1234567890` | Như TC_UC1.3_07. | `tests/uc-1.3-doi-mat-khau.spec.ts:121` |
-| TC_UC1.3_09 | Xác nhận để trống | Xác nhận: *(trống)* | Như TC_UC1.3_07. | `tests/uc-1.3-doi-mat-khau.spec.ts:129` |
-| TC_UC1.3_10 | Mật khẩu mới trùng Mật khẩu hiện tại | Mật khẩu mới: `Canbo@2026`, Xác nhận: `Canbo@2026` | Báo "Mật khẩu mới không được trùng với mật khẩu hiện tại"; không ghi lịch sử, mật khẩu không đổi. | `tests/uc-1.3-doi-mat-khau.spec.ts:137` |
-| TC_UC1.3_11 | Hủy trên hộp thoại xác nhận | Dữ liệu chuẩn | Đóng hộp thoại, quay lại màn hình trước đó; bước 5 đăng nhập thành công (mật khẩu không đổi), không có dòng lịch sử mới. | `tests/uc-1.3-doi-mat-khau.spec.ts:146` |
-| TC_UC1.3_12 | Đổi thành công – giá trị danh nghĩa | Dữ liệu chuẩn: Mật khẩu mới `Abc@1234567890` (14 ký tự) | Hiện hộp thoại xác nhận; sau khi đồng ý báo "Đổi mật khẩu thành công", ghi 1 dòng lịch sử; bước 5 đăng nhập được bằng mật khẩu mới. | `tests/uc-1.3-doi-mat-khau.spec.ts:166` |
-| TC_UC1.3_13 | Mật khẩu mới 8 ký tự (min) | Mật khẩu mới: `Abc@1234`, Xác nhận: `Abc@1234` | Như TC_UC1.3_12. | `tests/uc-1.3-doi-mat-khau.spec.ts:166` |
-| TC_UC1.3_14 | Mật khẩu mới 9 ký tự (min+) | Mật khẩu mới: `Abc@12345`, Xác nhận: `Abc@12345` | Như TC_UC1.3_12. | `tests/uc-1.3-doi-mat-khau.spec.ts:166` |
-| TC_UC1.3_15 | Mật khẩu mới 19 ký tự (max-) | Mật khẩu mới: `Abc@123456789012345`, Xác nhận: `Abc@123456789012345` | Như TC_UC1.3_12. | `tests/uc-1.3-doi-mat-khau.spec.ts:166` |
-| TC_UC1.3_16 | Mật khẩu mới 20 ký tự (max) | Mật khẩu mới: `Abc@1234567890123456`, Xác nhận: `Abc@1234567890123456` | Như TC_UC1.3_12. | `tests/uc-1.3-doi-mat-khau.spec.ts:166` |
-
-**b) Mã kịch bản kiểm thử**
-
-Tệp `tests/uc-1.3-doi-mat-khau.spec.ts` (các hàm dùng chung – đăng nhập, khôi phục dữ liệu, so khớp thông báo, nhập ngày – nằm trong `tests/support/`, xem phần chung):
-
-```ts
-// KIỂM THỬ TỰ ĐỘNG – UC 1.3: ĐỔI MẬT KHẨU (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.3_01 … TC_UC1.3_16.
-import { expect, expectMessage, login, loginOk, logout, test } from "./support/fixtures";
-import { sql } from "./support/db";
-import { auditCount, resetPassword, userRow } from "./support/test-data";
-
-const CURRENT = "Canbo@2026"; // mật khẩu đang lưu của cb004
-const STD = { current: CURRENT, next: "Abc@1234567890", confirm: "Abc@1234567890" }; // dữ liệu chuẩn
-
-const MSG = {
-  wrongCurrent: "Mật khẩu hiện tại không đúng",
-  length: "Mật khẩu mới phải dài 8–20 ký tự",
-  special: "Mật khẩu mới phải chứa ít nhất 1 ký tự đặc biệt",
-  mismatch: "Mật khẩu xác nhận không khớp",
-  same: "Mật khẩu mới không được trùng với mật khẩu hiện tại",
-  success: "Đổi mật khẩu thành công",
-};
-
-async function storedHash() {
-  const [row] = await sql(
-    `select a.password from account a join auth_users u on u.id = a."userId" where u.username = 'cb004'`,
-  );
-  return row.password as string;
-}
-
-test.describe("UC 1.3 – Đổi mật khẩu", () => {
-  let userId: string;
-
-  test.beforeEach(async ({ page }) => {
-    await resetPassword("CB004"); // trước mỗi ca mật khẩu được khôi phục về Canbo@2026
-    userId = (await userRow("CB004")).id;
-    await loginOk(page, "CB004", CURRENT);
-    await page.goto("/my/change-password"); // bước 1: chọn "Đổi mật khẩu"
-  });
-
-  /** Bước 2–3: nhập biểu mẫu và nhấn "Lưu" (nút "Lưu mật khẩu"). */
-  async function submit(page: import("@playwright/test").Page, d: typeof STD) {
-    await page.locator("#currentPassword").fill(d.current);
-    await page.locator("#newPassword").fill(d.next);
-    await page.locator("#confirmPassword").fill(d.confirm);
-    await page.getByRole("button", { name: "Lưu mật khẩu" }).click();
-  }
-
-  const confirmDialog = (page: import("@playwright/test").Page) =>
-    page.getByRole("alertdialog", { name: "Xác nhận đổi mật khẩu" });
-
-  /** Ca không hợp lệ: báo đúng thông báo, không hiện hộp thoại xác nhận, mật khẩu không đổi. */
-  async function expectRejected(page: import("@playwright/test").Page, data: typeof STD, message: string) {
-    const before = await storedHash();
-    const historyBefore = await auditCount(userId, "CHANGE_PASSWORD");
-    await submit(page, data);
-    await expectMessage(page, message);
-    await expect(confirmDialog(page)).toBeHidden();
-    expect(await storedHash(), "mật khẩu không đổi").toBe(before);
-    expect(await auditCount(userId, "CHANGE_PASSWORD"), "không ghi lịch sử").toBe(historyBefore);
-  }
-
-  test("TC_UC1.3_01 – Mật khẩu hiện tại sai", async ({ page }) => {
-    await expectRejected(page, { ...STD, current: "Canbo@2025" }, MSG.wrongCurrent);
-  });
-
-  test("TC_UC1.3_02 – Mật khẩu hiện tại để trống", async ({ page }) => {
-    await expectRejected(page, { ...STD, current: "" }, MSG.wrongCurrent);
-  });
-
-  test("TC_UC1.3_03 – Mật khẩu mới để trống", async ({ page }) => {
-    await expectRejected(page, { ...STD, next: "", confirm: "" }, MSG.length);
-  });
-
-  test("TC_UC1.3_04 – Mật khẩu mới 7 ký tự (min-)", async ({ page }) => {
-    await expectRejected(page, { ...STD, next: "Abc@123", confirm: "Abc@123" }, MSG.length);
-  });
-
-  test("TC_UC1.3_05 – Mật khẩu mới 21 ký tự (max+)", async ({ page }) => {
-    const pw = "Abc@12345678901234567";
-    expect(pw).toHaveLength(21);
-    await expectRejected(page, { ...STD, next: pw, confirm: pw }, MSG.length);
-  });
-
-  test("TC_UC1.3_06 – Mật khẩu mới không có ký tự đặc biệt", async ({ page }) => {
-    await expectRejected(page, { ...STD, next: "Abcd12345", confirm: "Abcd12345" }, MSG.special);
-  });
-
-  test("TC_UC1.3_07 – Xác nhận khác Mật khẩu mới", async ({ page }) => {
-    await expectRejected(page, { ...STD, confirm: "Abc@1234567891" }, MSG.mismatch);
-  });
-
-  test("TC_UC1.3_08 – Xác nhận chỉ khác chữ hoa / thường", async ({ page }) => {
-    await expectRejected(page, { ...STD, confirm: "abc@1234567890" }, MSG.mismatch);
-  });
-
-  test("TC_UC1.3_09 – Xác nhận để trống", async ({ page }) => {
-    await expectRejected(page, { ...STD, confirm: "" }, MSG.mismatch);
-  });
-
-  test("TC_UC1.3_10 – Mật khẩu mới trùng Mật khẩu hiện tại", async ({ page }) => {
-    await expectRejected(page, { ...STD, next: CURRENT, confirm: CURRENT }, MSG.same);
-  });
-
-  test("TC_UC1.3_11 – Hủy trên hộp thoại xác nhận", async ({ page }) => {
-    const before = await storedHash();
-    const historyBefore = await auditCount(userId, "CHANGE_PASSWORD");
-    await submit(page, STD);
-    await expect(confirmDialog(page)).toBeVisible();
-    await confirmDialog(page).getByRole("button", { name: "Hủy" }).click(); // bước 4
-    await expect(confirmDialog(page)).toBeHidden();
-    await expect(page.locator("#currentPassword")).toBeVisible(); // quay lại biểu mẫu
-    expect(await storedHash()).toBe(before);
-    expect(await auditCount(userId, "CHANGE_PASSWORD")).toBe(historyBefore);
-    // bước 5: đăng xuất, đăng nhập lại bằng mật khẩu cũ
-    await logout(page);
-    await loginOk(page, "CB004", CURRENT);
-  });
-
-  const success: Array<[string, string, string]> = [
-    ["TC_UC1.3_12", "Đổi thành công – giá trị danh nghĩa (14 ký tự)", "Abc@1234567890"],
-    ["TC_UC1.3_13", "Mật khẩu mới 8 ký tự (min)", "Abc@1234"],
-    ["TC_UC1.3_14", "Mật khẩu mới 9 ký tự (min+)", "Abc@12345"],
-    ["TC_UC1.3_15", "Mật khẩu mới 19 ký tự (max-)", "Abc@123456789012345"],
-    ["TC_UC1.3_16", "Mật khẩu mới 20 ký tự (max)", "Abc@1234567890123456"],
-  ];
-  for (const [id, title, pw] of success) {
-    test(`${id} – ${title}`, async ({ page }) => {
-      const historyBefore = await auditCount(userId, "CHANGE_PASSWORD");
-      await submit(page, { current: CURRENT, next: pw, confirm: pw });
-      await expect(confirmDialog(page)).toBeVisible(); // hiện hộp thoại xác nhận
-      await confirmDialog(page).getByRole("button", { name: "Xác nhận" }).click(); // "Đồng ý"
-      await expectMessage(page, MSG.success);
-      expect(await auditCount(userId, "CHANGE_PASSWORD"), "ghi 1 dòng lịch sử").toBe(historyBefore + 1);
-      // bước 5: đăng xuất, đăng nhập lại bằng mật khẩu mới
-      await logout(page);
-      await login(page, "cb004", pw);
-      await expect(page).not.toHaveURL(/\/login/, { timeout: 15_000 });
-    });
-  }
-});
-```
-
-**c) Kết quả chạy thực tế**
-
-| Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
-| :--- | :---: | ---: | :--- |
-| TC_UC1.3_01 | Đạt | 4.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_02 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_03 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_04 | Đạt | 3.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_05 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_06 | Không đạt | 12.3 | Không thấy thông báo "Mật khẩu mới phải chứa ít nhất 1 ký tự đặc biệt". Hệ thống hiển thị: "Mật khẩu mới phải dài 8–20 ký tự và chứa ít nhất 1 ký tự đặc biệt" |
-| TC_UC1.3_07 | Đạt | 5.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_08 | Đạt | 4.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_09 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_10 | Đạt | 4.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_11 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_12 | Đạt | 12.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_13 | Đạt | 12.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_14 | Đạt | 12.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_15 | Đạt | 13.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.3_16 | Đạt | 12.8 | Hệ thống cho kết quả đúng như mong đợi. |
-
-*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.3-doi-mat-khau.spec.ts`; ✓ = đạt, ✘ = không đạt):*
-
-```text
-  ✓  169 tests/uc-1.3-doi-mat-khau.spec.ts:59:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_01 – Mật khẩu hiện tại sai (4.7s)
-  ✓  170 tests/uc-1.3-doi-mat-khau.spec.ts:67:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_02 – Mật khẩu hiện tại để trống (4.2s)
-  ✓  171 tests/uc-1.3-doi-mat-khau.spec.ts:75:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_03 – Mật khẩu mới để trống (4.3s)
-  ✓  172 tests/uc-1.3-doi-mat-khau.spec.ts:84:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_04 – Mật khẩu mới 7 ký tự (min-) (3.9s)
-  ✓  173 tests/uc-1.3-doi-mat-khau.spec.ts:93:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_05 – Mật khẩu mới 21 ký tự (max+) (4.5s)
-  ✘  174 tests/uc-1.3-doi-mat-khau.spec.ts:104:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_06 – Mật khẩu mới không có ký tự đặc biệt (12.3s)
-  ✓  175 tests/uc-1.3-doi-mat-khau.spec.ts:113:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_07 – Xác nhận khác Mật khẩu mới (5.2s)
-  ✓  176 tests/uc-1.3-doi-mat-khau.spec.ts:121:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_08 – Xác nhận chỉ khác chữ hoa / thường (4.1s)
-  ✓  177 tests/uc-1.3-doi-mat-khau.spec.ts:129:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_09 – Xác nhận để trống (4.3s)
-  ✓  178 tests/uc-1.3-doi-mat-khau.spec.ts:137:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_10 – Mật khẩu mới trùng Mật khẩu hiện tại (4.1s)
-  ✓  179 tests/uc-1.3-doi-mat-khau.spec.ts:146:3 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_11 – Hủy trên hộp thoại xác nhận (7.6s)
-  ✓  180 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_12 – Đổi thành công – giá trị danh nghĩa (14 ký tự) (12.8s)
-  ✓  181 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_13 – Mật khẩu mới 8 ký tự (min) (12.8s)
-  ✓  182 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_14 – Mật khẩu mới 9 ký tự (min+) (12.3s)
-  ✓  183 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_15 – Mật khẩu mới 19 ký tự (max-) (13.1s)
-  ✓  184 tests/uc-1.3-doi-mat-khau.spec.ts:166:5 › UC 1.3 – Đổi mật khẩu › TC_UC1.3_16 – Mật khẩu mới 20 ký tự (max) (12.8s)
-```
-
-**Nhận xét – lỗi phát hiện**
-
-- **Thông báo gộp:** hệ thống chỉ có một câu "Mật khẩu mới phải dài 8–20 ký tự và chứa ít nhất 1 ký tự đặc biệt" cho cả ràng buộc độ dài và ràng buộc ký tự đặc biệt. Các ca về độ dài (TC_UC1.3_03 – 05) vẫn đạt vì câu của hệ thống chứa nguyên văn câu mong đợi; TC_UC1.3_06 (thiếu ký tự đặc biệt) không đạt vì đặc tả tách riêng câu "Mật khẩu mới phải chứa ít nhất 1 ký tự đặc biệt".
-- Các ca thành công đều kiểm tra được đủ ba ý của kết quả mong đợi: hộp thoại xác nhận, ghi 1 dòng lịch sử `CHANGE_PASSWORD`, đăng nhập lại được bằng mật khẩu mới.
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG
 
@@ -493,157 +278,657 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 - **TC_UC1.5_11:** danh sách gợi ý vẫn có hồ sơ đã liên kết tài khoản; máy chủ báo "Hồ sơ nhân sự đã được liên kết với tài khoản khác" – khác câu chung của đặc tả.
 - **Điều kiện môi trường của TC_UC1.5_12–15:** cấu hình mẫu ghi `SMTP_SECURE=false`, nhưng ứng dụng hiểu chuỗi `"false"` là `true` và bật TLS, không kết nối được tới máy chủ thư kiểm thử. Nhóm để trống biến này để tắt TLS, rồi kiểm thử cả hai trường hợp gửi thư thành công và thất bại.
 
-### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.7: THAY ĐỔI TRẠNG THÁI CHO TÀI KHOẢN NGƯỜI DÙNG
+### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.6: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts` – 6 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **3 đạt / 3 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.6-ghi-nhan-danh-gia.spec.ts`. Trong 41 ca hộp đen đã thiết kế: **0 đạt / 0 không đạt / 41 chưa có kết quả** trong báo cáo chạy.
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
 | Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |
 | :--- | :--- | :--- | :--- | :--- |
-| TC_UC1.7_01 | Khóa chính tài khoản đang sử dụng | Tài khoản: `CB001` (đang đăng nhập), thao tác Khóa | Báo "Không thể khóa tài khoản đang sử dụng"; không hiện hộp thoại; `CB001` vẫn "Đang hoạt động". | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:47` |
-| TC_UC1.7_02 | Hủy trên hộp thoại xác nhận | Tài khoản: `CB004` (Đang hoạt động), thao tác Khóa | Đóng hộp thoại; `CB004` vẫn "Đang hoạt động", vẫn hiện biểu tượng "Khóa"; không thêm dòng lịch sử. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:63` |
-| TC_UC1.7_03 | Khóa tài khoản đã bị khóa (trang chưa tải lại) | Tài khoản: `CB004` (trong CSDL đã "Bị khóa"), thao tác Khóa | Bước 3 báo "Tài khoản đã ở trạng thái này"; `CB004` vẫn "Bị khóa"; lịch sử chỉ có 1 dòng của bước 2. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:79` |
-| TC_UC1.7_04 | Mở khóa tài khoản đang hoạt động (trang chưa tải lại) | Tài khoản: `CB005` (trong CSDL đã "Đang hoạt động"), thao tác Mở khóa | Bước 3 báo "Tài khoản đã ở trạng thái này"; `CB005` vẫn "Đang hoạt động"; lịch sử chỉ có 1 dòng của bước 2. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:101` |
-| TC_UC1.7_05 | Khóa tài khoản đang hoạt động | Tài khoản: `CB004` (Đang hoạt động), thao tác Khóa | Báo cập nhật thành công; `CB004` hiển thị "Bị khóa" và biểu tượng "Mở khóa"; phiên đăng nhập cũ của `CB004` bị kết thúc; ghi lịch sử; bước 3 bị từ chối với thông báo tài khoản đã bị khóa (UC 1.1). | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:123` |
-| TC_UC1.7_06 | Mở khóa tài khoản bị khóa | Tài khoản: `CB005` (Bị khóa), thao tác Mở khóa | Báo cập nhật thành công; `CB005` hiển thị "Đang hoạt động" và biểu tượng "Khóa"; ghi lịch sử; bước 3 đăng nhập thành công. | `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:152` |
+| TC_UC1.6_01 | Mã nhân sự để trống | Mã nhân sự: *(trống)* | Báo "Vui lòng nhập mã nhân sự"; không mở biểu mẫu chi tiết. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_02 | Mã nhân sự không tồn tại | Mã nhân sự: `CB999999` | Báo "Không tìm thấy nhân sự"; không mở biểu mẫu chi tiết. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_03 | Nhân sự đã thôi việc | Mã nhân sự: `CB2025108` | Báo "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."; không mở biểu mẫu chi tiết. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_04 | Nhấn "Hủy" trên biểu mẫu | Bộ chuẩn Khen thưởng | Đóng hộp thoại; không thêm bản đánh giá nào cho `CB2026001`. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_05 | Tên khen thưởng để trống | Tên khen thưởng: *(trống)* | Báo "Tên khen thưởng không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_06 | Tên khen thưởng chỉ gồm khoảng trắng | Tên khen thưởng: `"   "` | Báo "Tên khen thưởng không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_07 | Tên khen thưởng 256 ký tự (max+) | Tên khen thưởng: `T×256` | Báo "Tên đánh giá không được vượt quá 255 ký tự"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_08 | Ngày quyết định để trống | Ngày quyết định: *(trống)* | Báo "Ngày quyết định không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_09 | Ngày quyết định không có thật | Ngày quyết định: `31/02/2026` | Báo "Ngày quyết định không hợp lệ"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_10 | Ngày QĐ trước ngày tuyển dụng (min-) | Ngày quyết định: `31/08/2020` (tuyển dụng `01/09/2020`) | Báo "Ngày quyết định không được trước ngày tuyển dụng của nhân sự"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_11 | Ngày QĐ sau hôm nay (max+) | Ngày quyết định: `10/10/2026` (hôm nay `09/10/2026`) | Báo "Ngày quyết định không được sau ngày hiện tại"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_12 | Kỷ luật thiếu Lý do | Loại: `Kỷ luật hành chính`, Tên: `Vi phạm quy chế`, Ngày: `15/05/2026`, Lý do: *(trống)*, Hình thức: `Khiển trách` | Báo "Lý do không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_13 | Kỷ luật thiếu Hình thức xử lý | Lý do: `Đi muộn nhiều lần`, Hình thức xử lý: *(trống)* | Báo "Hình thức xử lý không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_14 | Ghi nhận kỷ luật thành công | Loại: `Kỷ luật hành chính`, Tên: `Vi phạm quy chế`, Ngày: `15/05/2026`, Lý do: `Đi muộn nhiều lần`, Hình thức: `Khiển trách`, Hiển thị: Sai/Sai | Báo "Ghi nhận kỷ luật thành công"; lưu bản ghi kỷ luật (các cột khen thưởng trống, `visibleToEmployee = false`, `visibleToTckt = false`), ghi lịch sử. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_15 | Khen thưởng thiếu Loại khen thưởng | Loại khen thưởng: *(trống)* | Báo "Loại khen thưởng không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_16 | Khen thưởng thiếu Nội dung | Nội dung: *(trống)* | Báo "Nội dung khen thưởng không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_17 | Số quyết định để trống | Số quyết định: *(trống)* | Báo "Số quyết định không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_18 | Số quyết định 51 ký tự (max+) | Số quyết định: `102/QĐ-ĐHTL-TCCB-KT-2026` + `X×26` | Báo "Số quyết định không được vượt quá 50 ký tự"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_19 | Số tiền thưởng quá 2 chữ số thập phân | Số tiền thưởng: `1000.123` | Báo "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_20 | Số tiền thưởng âm (min-) | Số tiền thưởng: `-1` | Báo "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_21 | Khen thưởng tinh thần nhưng nhập tiền > 0 | Loại: `Khen thưởng tinh thần`, Số tiền thưởng: `500000` | Báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_22 | Trùng Số QĐ cùng nhân sự cùng năm | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `099/QĐ-KT-2026` | Báo `Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.`; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_23 | Khen thưởng thành công – danh nghĩa | Bộ chuẩn Khen thưởng | Báo "Ghi nhận khen thưởng thành công"; bản ghi hiện trên hồ sơ `CB2026001` (đủ Tên 128, Số QĐ 25, Tiền `1500000.50`), ghi lịch sử `CREATE`. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_24 | Tên khen thưởng 1 ký tự (min) | Tên khen thưởng: `A` | Như TC_UC1.6_23 (lưu Tên `A`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_25 | Tên khen thưởng 2 ký tự (min+) | Tên khen thưởng: `AB` | Như TC_UC1.6_23 (lưu Tên `AB`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_26 | Tên khen thưởng 254 ký tự (max-) | Tên khen thưởng: `T×254` | Như TC_UC1.6_23 (lưu đủ 254 ký tự). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_27 | Tên khen thưởng 255 ký tự (max) | Tên khen thưởng: `T×255` | Như TC_UC1.6_23 (lưu đủ 255 ký tự). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_28 | Ngày QĐ đúng ngày tuyển dụng (min) | Ngày quyết định: `01/09/2020`, Số QĐ: `102/QĐ-KT-2020` | Như TC_UC1.6_23 (lưu ngày `01/09/2020`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_29 | Ngày QĐ sau ngày tuyển dụng 1 ngày (min+) | Ngày quyết định: `02/09/2020`, Số QĐ: `103/QĐ-KT-2020` | Như TC_UC1.6_23 (lưu ngày `02/09/2020`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_30 | Ngày QĐ hôm qua (max-) | Ngày quyết định: `08/10/2026` | Như TC_UC1.6_23 (lưu ngày `08/10/2026`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_31 | Ngày QĐ hôm nay (max) | Ngày quyết định: `09/10/2026` | Như TC_UC1.6_23 (lưu ngày `09/10/2026`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_32 | Số QĐ 1 ký tự (min) | Số quyết định: `1` | Như TC_UC1.6_23 (lưu Số QĐ `1`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_33 | Số QĐ 2 ký tự (min+) | Số quyết định: `12` | Như TC_UC1.6_23 (lưu Số QĐ `12`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_34 | Số QĐ 49 ký tự (max-) | Số quyết định: `102/QĐ-ĐHTL-TCCB-KT-2026` + `X×24` | Như TC_UC1.6_23 (lưu đủ 49 ký tự). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_35 | Số QĐ 50 ký tự (max) | Số quyết định: `102/QĐ-ĐHTL-TCCB-KT-2026` + `X×25` | Như TC_UC1.6_23 (lưu đủ 50 ký tự). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_36 | Trùng Số QĐ cũ cùng nhân sự nhưng khác năm | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `010/QĐ-KT-2025` | Lưu thành công vì khác năm (`2026 ≠ 2025`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_37 | Trùng Số QĐ cùng năm nhưng khác nhân sự | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `200/QĐ-KT-2026` | Lưu thành công vì khác nhân sự (`CB2026001 ≠ CB2026002`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_38 | Số tiền thưởng để trống | Số tiền thưởng: *(trống)* | Như TC_UC1.6_23 (cột Số tiền thưởng lưu rỗng). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_39 | Số tiền thưởng bằng 0 (min) | Số tiền thưởng: `0` | Như TC_UC1.6_23 (lưu `0`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_40 | Số tiền thưởng bằng 1 (min+) | Số tiền thưởng: `1` | Như TC_UC1.6_23 (lưu `1`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_41 | Khen thưởng tinh thần không nhập tiền | Loại: `Khen thưởng tinh thần`, Số tiền thưởng: *(trống)* | Lưu thành công bản ghi khen thưởng tinh thần. | *(không có trong báo cáo chạy)* |
 
 **b) Mã kịch bản kiểm thử**
 
-Tệp `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts` (các hàm dùng chung – đăng nhập, khôi phục dữ liệu, so khớp thông báo, nhập ngày – nằm trong `tests/support/`, xem phần chung):
+Tệp `tests/uc-1.6-ghi-nhan-danh-gia.spec.ts` (các hàm dùng chung – đăng nhập, khôi phục dữ liệu, so khớp thông báo, nhập ngày – nằm trong `tests/support/`, xem phần chung):
 
 ```ts
-// KIỂM THỬ TỰ ĐỘNG – UC 1.7: THAY ĐỔI TRẠNG THÁI TÀI KHOẢN NGƯỜI DÙNG (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.7_01 … TC_UC1.7_06.
+// KIỂM THỬ TỰ ĐỘNG – UC 1.6: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ (Nguyễn Hồng Phúc)
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.6_01 … TC_UC1.6_41.
 import type { Page } from "@playwright/test";
-import { expect, expectMessage, login, loginOk, newClient, newSession, test } from "./support/fixtures";
-import { auditCount, resetPassword, setUserStatus, userRow } from "./support/test-data";
+import { sql } from "./support/db";
+import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, test, typeDate } from "./support/fixtures";
 
-const MSG = {
-  self: "Không thể khóa tài khoản đang sử dụng",
-  sameState: "Tài khoản đã ở trạng thái này",
-  success: "thành công", // "Báo cập nhật thành công"
-  lockedLogin: "đã bị khóa", // thông báo tài khoản đã bị khóa của UC 1.1
+type RewardData = {
+  staffCode?: string;
+  rewardType: string;
+  rewardName: string;
+  decisionOn: string;
+  decisionNo: string;
+  content: string;
+  rewardAmount: string;
+  visibleToEmployee?: boolean;
+  visibleToTckt?: boolean;
 };
 
-const row = (page: Page, code: string) =>
-  page.getByRole("row").filter({ has: page.getByRole("cell", { name: code, exact: true }) });
-const lockBtn = (page: Page, code: string) => row(page, code).getByRole("button", { name: "Khóa", exact: true });
-const unlockBtn = (page: Page, code: string) => row(page, code).getByRole("button", { name: "Mở khóa", exact: true });
-const dialog = (page: Page) => page.getByRole("alertdialog");
+const STD_REWARD: RewardData = {
+  staffCode: "CB2026001",
+  rewardType: "Khen thưởng vật chất",
+  rewardName: "T".repeat(128),
+  decisionOn: "15/05/2026",
+  decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026",
+  content: "Hoàn thành xuất sắc nhiệm vụ năm học",
+  rewardAmount: "1500000.50",
+  visibleToEmployee: true,
+  visibleToTckt: true,
+};
 
-/** Danh sách tài khoản, lọc theo "CB00" để các tài khoản của bảng ca cùng nằm ở trang đầu. */
-async function openList(page: Page) {
-  await page.goto("/accounts?search=CB00");
-  await expect(row(page, "CB004")).toBeVisible();
+const MSG = {
+  staffEmpty: "Vui lòng nhập mã nhân sự",
+  staffNotFound: "Không tìm thấy nhân sự",
+  staffTerminated: "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc.",
+  rewardNameEmpty: "Tên khen thưởng không được để trống",
+  evalNameMax: "Tên đánh giá không được vượt quá 255 ký tự",
+  decisionOnEmpty: "Ngày quyết định không được để trống",
+  decisionOnInvalid: "Ngày quyết định không hợp lệ",
+  decisionOnBeforeHired: "Ngày quyết định không được trước ngày tuyển dụng của nhân sự",
+  decisionOnFuture: "Ngày quyết định không được sau ngày hiện tại",
+  reasonEmpty: "Lý do không được để trống",
+  actionFormEmpty: "Hình thức xử lý không được để trống",
+  disciplineSuccess: "Ghi nhận kỷ luật thành công",
+  rewardTypeEmpty: "Loại khen thưởng không được để trống",
+  contentEmpty: "Nội dung khen thưởng không được để trống",
+  decisionNoEmpty: "Số quyết định không được để trống",
+  decisionNoMax: "Số quyết định không được vượt quá 50 ký tự",
+  amountInvalid: "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân",
+  spiritualHasAmount: "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0",
+  rewardSuccess: "Ghi nhận khen thưởng thành công",
+};
+
+async function evalCount(staffCode: string) {
+  const [r] = await sql(
+    `select count(*)::int n from employee_evaluations ev join employees e on e.id = ev.employee_id where e.staff_code = $1`,
+    [staffCode],
+  );
+  return r.n as number;
 }
 
-test.describe("UC 1.7 – Thay đổi trạng thái tài khoản", () => {
+async function latestEval(staffCode: string) {
+  const [r] = await sql(
+    `select ev.id, ev.eval_type, ev.reward_type, ev.reward_name, ev.decision_on::text decision_on,
+            ev.decision_no, ev.content, ev.reward_amount::text reward_amount,
+            ev.discipline_name, ev.reason, ev.action_form, ev.visible_to_employee, ev.visible_to_tckt
+       from employee_evaluations ev join employees e on e.id = ev.employee_id
+      where e.staff_code = $1 order by ev.created_at desc limit 1`,
+    [staffCode],
+  );
+  return r ?? null;
+}
+
+async function seedEvaluationFixtures() {
+  await sql(`delete from employee_evaluations where decision_no like '102/QĐ%' or decision_no like '010/QĐ%' or decision_no in ('1', '12') or reward_name in ('A', 'AB')`);
+  // Bảo đảm CB2026001 có sẵn bản ghi QĐ 099/QĐ-KT-2026 (năm 2026) và 010/QĐ-KT-2025 (năm 2025) để kiểm tra trùng số QĐ
+  await sql(
+    `insert into employee_evaluations (employee_id, eval_type, reward_type, reward_name, decision_on, decision_no, content)
+     select e.id, 'REWARD', 'Khen thưởng vật chất', 'Mẫu trùng năm 2026', '2026-02-01', '099/QĐ-KT-2026', 'Dữ liệu kiểm thử'
+       from employees e where e.staff_code = 'CB2026001'
+        and not exists (select 1 from employee_evaluations x where x.employee_id = e.id and x.decision_no = '099/QĐ-KT-2026')`,
+  );
+}
+
+test.describe("UC 1.6 – Ghi nhận đánh giá cho nhân sự", () => {
   test.beforeEach(async ({ page }) => {
-    // CSDL có sẵn (khôi phục trước mỗi ca): CB004 "Đang hoạt động", CB005 "Bị khóa"
-    await setUserStatus("CB001", "active");
-    await setUserStatus("CB004", "active");
-    await setUserStatus("CB005", "locked");
-    await resetPassword("CB004"); // mật khẩu Canbo@2026
-    await resetPassword("CB005"); // mật khẩu Khoa@2026
-    await loginOk(page, "CB001"); // Quản trị viên
-    await openList(page);
+    await seedEvaluationFixtures();
+    await loginTccb(page);
+    await page.goto("/employees");
+    await page.getByRole("button", { name: "Thêm đánh giá" }).click();
   });
 
-  test("TC_UC1.7_01 – Khóa chính tài khoản đang sử dụng", async ({ page }) => {
-    await lockBtn(page, "CB001").click();
-    // Mong đợi: báo lỗi ngay, KHÔNG hiện hộp thoại xác nhận
-    await expect.soft(dialog(page), "không hiện hộp thoại xác nhận").toBeHidden();
-    if (await dialog(page).isVisible()) {
-      // Hệ thống vẫn hỏi xác nhận – đồng ý để xem hệ thống có chặn hay không
-      await dialog(page).getByRole("button", { name: "Khóa", exact: true }).click();
-    }
-    await expectMessage(page, MSG.self);
-    expect((await userRow("CB001")).status, "CB001 vẫn Đang hoạt động").toBe("active");
+  async function lookupStaff(page: Page, staffCode: string, evalType: "REWARD" | "DISCIPLINE" = "REWARD") {
+    const dlg = page.getByRole("dialog", { name: "Thêm đánh giá khen thưởng / kỷ luật" });
+    await dlg.locator("#evaluation-staff-code").fill(staffCode);
+    await dlg.getByRole("radio", { name: evalType === "REWARD" ? "Khen thưởng" : "Kỷ luật" }).click();
+    await dlg.getByRole("button", { name: "Tiếp tục" }).click();
+  }
+
+  async function fillReward(page: Page, d: RewardData) {
+    const dlg = page.getByRole("dialog", { name: "Thêm khen thưởng" });
+    await dlg.getByPlaceholder("Nhập loại khen thưởng").fill(d.rewardType);
+    await dlg.getByPlaceholder("Nhập tên khen thưởng").fill(d.rewardName);
+    await typeDate(dlg.locator('input[type="date"]'), d.decisionOn);
+    await dlg.getByPlaceholder("Nhập số quyết định").fill(d.decisionNo);
+    await dlg.getByPlaceholder("Nhập nội dung khen thưởng").fill(d.content);
+    await dlg.getByPlaceholder("VD: 1000000 hoặc 1000000.00").fill(d.rewardAmount);
+    return dlg;
+  }
+
+  async function submitRewardAndExpectError(page: Page, patch: Partial<RewardData>, msg: string) {
+    const d = { ...STD_REWARD, ...patch };
+    const before = await evalCount(d.staffCode ?? "CB2026001");
+    await lookupStaff(page, d.staffCode ?? "CB2026001", "REWARD");
+    const dlg = await fillReward(page, d);
+    await dlg.getByRole("button", { name: "Lưu" }).click();
+    await expectMessageSoft(page, msg);
+    expect(await evalCount(d.staffCode ?? "CB2026001")).toBe(before);
+  }
+
+  test("TC_UC1.6_01 – Mã nhân sự để trống", async ({ page }) => {
+    await lookupStaff(page, "");
+    await expectMessage(page, MSG.staffEmpty);
+    await expect(page.getByRole("dialog", { name: "Thêm khen thưởng" })).toHaveCount(0);
   });
 
-  test("TC_UC1.7_02 – Hủy trên hộp thoại xác nhận", async ({ page }) => {
-    const id = (await userRow("CB004")).id;
-    const history = await auditCount(id);
-    await lockBtn(page, "CB004").click();
-    await expect(dialog(page)).toBeVisible();
-    await dialog(page).getByRole("button", { name: "Hủy" }).click();
-    await expect(dialog(page)).toBeHidden();
-    await expect(row(page, "CB004")).toContainText("Đang hoạt động");
-    await expect(lockBtn(page, "CB004")).toBeVisible();
-    expect((await userRow("CB004")).status).toBe("active");
-    expect(await auditCount(id), "không thêm dòng lịch sử").toBe(history);
+  test("TC_UC1.6_02 – Mã nhân sự không tồn tại", async ({ page }) => {
+    await lookupStaff(page, "CB999999");
+    await expectMessage(page, MSG.staffNotFound);
+    await expect(page.getByRole("dialog", { name: "Thêm khen thưởng" })).toHaveCount(0);
   });
 
-  test("TC_UC1.7_03 – Khóa tài khoản đã bị khóa (trang chưa tải lại)", async ({ page }) => {
-    const id = (await userRow("CB004")).id;
-    const history = await auditCount(id, "LOCK");
-    const tabB = await page.context().newPage(); // bước 1: Tab A = page, Tab B
-    await openList(tabB);
-    await lockBtn(page, "CB004").click(); // bước 2: Tab A khóa CB004, đồng ý
-    await dialog(page).getByRole("button", { name: "Khóa", exact: true }).click();
-    await expect(row(page, "CB004")).toContainText("Bị khóa");
-    await lockBtn(tabB, "CB004").click(); // bước 3: Tab B vẫn hiện "Khóa"
-    await dialog(tabB).getByRole("button", { name: "Khóa", exact: true }).click();
-    await expectMessage(tabB, MSG.sameState);
-    expect((await userRow("CB004")).status).toBe("locked");
-    expect(await auditCount(id, "LOCK"), "lịch sử chỉ có 1 dòng của bước 2").toBe(history + 1);
+  test("TC_UC1.6_03 – Nhân sự đã thôi việc", async ({ page }) => {
+    await lookupStaff(page, "CB2025108");
+    await expectMessage(page, MSG.staffTerminated);
+    await expect(page.getByRole("dialog", { name: "Thêm khen thưởng" })).toHaveCount(0);
   });
 
-  test("TC_UC1.7_04 – Mở khóa tài khoản đang hoạt động (trang chưa tải lại)", async ({ page }) => {
-    const id = (await userRow("CB005")).id;
-    const history = await auditCount(id, "UNLOCK");
-    const tabB = await page.context().newPage();
-    await openList(tabB);
-    await unlockBtn(page, "CB005").click(); // bước 2: Tab A mở khóa CB005, đồng ý
-    await dialog(page).getByRole("button", { name: "Mở khóa", exact: true }).click();
-    await expect(row(page, "CB005")).toContainText("Đang hoạt động");
-    await unlockBtn(tabB, "CB005").click(); // bước 3: Tab B vẫn hiện "Mở khóa"
-    await dialog(tabB).getByRole("button", { name: "Mở khóa", exact: true }).click();
-    await expectMessage(tabB, MSG.sameState);
-    expect((await userRow("CB005")).status).toBe("active");
-    expect(await auditCount(id, "UNLOCK"), "lịch sử chỉ có 1 dòng của bước 2").toBe(history + 1);
+  test("TC_UC1.6_04 – Nhấn Hủy trên biểu mẫu", async ({ page }) => {
+    const before = await evalCount("CB2026001");
+    await lookupStaff(page, "CB2026001", "REWARD");
+    const dlg = await fillReward(page, STD_REWARD);
+    await dlg.getByRole("button", { name: "Hủy" }).click();
+    await expect(dlg).toHaveCount(0);
+    expect(await evalCount("CB2026001")).toBe(before);
   });
 
-  test("TC_UC1.7_05 – Khóa tài khoản đang hoạt động", async ({ page, browser }) => {
-    const id = (await userRow("CB004")).id;
-    const history = await auditCount(id, "LOCK");
-    const oldSession = await newSession(browser, "CB004"); // phiên đăng nhập đang có của CB004
-    await lockBtn(page, "CB004").click(); // bước 1
-    await expect(dialog(page)).toBeVisible();
-    await dialog(page).getByRole("button", { name: "Khóa", exact: true }).click(); // bước 2: đồng ý
-    await expectMessage(page, MSG.success);
-    await expect(row(page, "CB004")).toContainText("Bị khóa");
-    await expect(unlockBtn(page, "CB004")).toBeVisible();
-    expect((await userRow("CB004")).status).toBe("locked");
-    expect(await auditCount(id, "LOCK"), "ghi lịch sử").toBe(history + 1);
-    // Phiên đăng nhập cũ của CB004 bị kết thúc
-    await oldSession.goto("/my/profile");
-    await expect(oldSession).toHaveURL(/\/login/);
-    await oldSession.context().close();
-    // Bước 3: trên trình duyệt khác đăng nhập bằng CB004 / Canbo@2026 → bị từ chối
-    const p3 = await newClient(browser);
-    await login(p3, "CB004", "Canbo@2026");
-    await expectMessage(p3, MSG.lockedLogin);
-    await expect(p3).toHaveURL(/\/login/);
-    await p3.context().close();
+  test("TC_UC1.6_05 – Tên khen thưởng để trống", async ({ page }) => submitRewardAndExpectError(page, { rewardName: "" }, MSG.rewardNameEmpty));
+  test("TC_UC1.6_06 – Tên khen thưởng chỉ gồm khoảng trắng", async ({ page }) => submitRewardAndExpectError(page, { rewardName: "   " }, MSG.rewardNameEmpty));
+  test("TC_UC1.6_07 – Tên khen thưởng 256 ký tự (max+)", async ({ page }) => submitRewardAndExpectError(page, { rewardName: "T".repeat(256) }, MSG.evalNameMax));
+  test("TC_UC1.6_08 – Ngày quyết định để trống", async ({ page }) => submitRewardAndExpectError(page, { decisionOn: "" }, MSG.decisionOnEmpty));
+  test("TC_UC1.6_09 – Ngày quyết định không có thật (31/02/2026)", async ({ page }) => submitRewardAndExpectError(page, { decisionOn: "31/02/2026" }, MSG.decisionOnInvalid));
+  test("TC_UC1.6_10 – Ngày QĐ trước ngày tuyển dụng (min-)", async ({ page }) => submitRewardAndExpectError(page, { decisionOn: "31/08/2020" }, MSG.decisionOnBeforeHired));
+  test("TC_UC1.6_11 – Ngày QĐ sau hôm nay (max+)", async ({ page }) => submitRewardAndExpectError(page, { decisionOn: "10/10/2026" }, MSG.decisionOnFuture));
+
+  test("TC_UC1.6_12 – Kỷ luật thiếu Lý do", async ({ page }) => {
+    const before = await evalCount("CB2026001");
+    await lookupStaff(page, "CB2026001", "DISCIPLINE");
+    const dlg = page.getByRole("dialog", { name: "Thêm kỷ luật" });
+    await dlg.getByPlaceholder("Nhập loại kỷ luật").fill("Kỷ luật hành chính");
+    await dlg.getByPlaceholder("Nhập tên kỷ luật").fill("Vi phạm quy chế");
+    await typeDate(dlg.locator('input[type="date"]'), "15/05/2026");
+    await dlg.getByPlaceholder("Nhập hình thức xử lý").fill("Khiển trách");
+    await dlg.getByRole("button", { name: "Lưu" }).click();
+    await expectMessageSoft(page, MSG.reasonEmpty);
+    expect(await evalCount("CB2026001")).toBe(before);
   });
 
-  test("TC_UC1.7_06 – Mở khóa tài khoản bị khóa", async ({ page, browser }) => {
-    const id = (await userRow("CB005")).id;
-    const history = await auditCount(id, "UNLOCK");
-    await unlockBtn(page, "CB005").click(); // bước 1
-    await expect(dialog(page)).toBeVisible();
-    await dialog(page).getByRole("button", { name: "Mở khóa", exact: true }).click(); // bước 2
-    await expectMessage(page, MSG.success);
-    await expect(row(page, "CB005")).toContainText("Đang hoạt động");
-    await expect(lockBtn(page, "CB005")).toBeVisible();
-    expect((await userRow("CB005")).status).toBe("active");
-    expect(await auditCount(id, "UNLOCK"), "ghi lịch sử").toBe(history + 1);
-    // Bước 3: trên trình duyệt khác đăng nhập bằng CB005 / Khoa@2026 → thành công
-    const p3 = await newSession(browser, "CB005", "Khoa@2026");
-    await expect(p3).not.toHaveURL(/\/login/);
-    await p3.context().close();
+  test("TC_UC1.6_13 – Kỷ luật thiếu Hình thức xử lý", async ({ page }) => {
+    const before = await evalCount("CB2026001");
+    await lookupStaff(page, "CB2026001", "DISCIPLINE");
+    const dlg = page.getByRole("dialog", { name: "Thêm kỷ luật" });
+    await dlg.getByPlaceholder("Nhập loại kỷ luật").fill("Kỷ luật hành chính");
+    await dlg.getByPlaceholder("Nhập tên kỷ luật").fill("Vi phạm quy chế");
+    await typeDate(dlg.locator('input[type="date"]'), "15/05/2026");
+    await dlg.getByPlaceholder("Nhập lý do kỷ luật").fill("Đi muộn nhiều lần");
+    await dlg.getByRole("button", { name: "Lưu" }).click();
+    await expectMessageSoft(page, MSG.actionFormEmpty);
+    expect(await evalCount("CB2026001")).toBe(before);
+  });
+
+  test("TC_UC1.6_14 – Ghi nhận kỷ luật thành công", async ({ page }) => {
+    await lookupStaff(page, "CB2026001", "DISCIPLINE");
+    const dlg = page.getByRole("dialog", { name: "Thêm kỷ luật" });
+    await dlg.getByPlaceholder("Nhập loại kỷ luật").fill("Kỷ luật hành chính");
+    await dlg.getByPlaceholder("Nhập tên kỷ luật").fill("Vi phạm quy chế");
+    await typeDate(dlg.locator('input[type="date"]'), "15/05/2026");
+    await dlg.getByPlaceholder("Nhập lý do kỷ luật").fill("Đi muộn nhiều lần");
+    await dlg.getByPlaceholder("Nhập hình thức xử lý").fill("Khiển trách");
+    await dlg.getByLabel("Hiển thị với Cán bộ/Giảng viên").uncheck();
+    await dlg.getByLabel("Hiển thị với Phòng TCKT").uncheck();
+    await dlg.getByRole("button", { name: "Lưu" }).click();
+    await expectMessageSoft(page, MSG.disciplineSuccess);
+    const row = await latestEval("CB2026001");
+    expect(row?.eval_type).toBe("DISCIPLINE");
+    expect(row?.visible_to_employee).toBe(false);
+    expect(row?.visible_to_tckt).toBe(false);
+  });
+
+  test("TC_UC1.6_15 – Khen thưởng thiếu Loại khen thưởng", async ({ page }) => submitRewardAndExpectError(page, { rewardType: "" }, MSG.rewardTypeEmpty));
+  test("TC_UC1.6_16 – Khen thưởng thiếu Nội dung", async ({ page }) => submitRewardAndExpectError(page, { content: "" }, MSG.contentEmpty));
+  test("TC_UC1.6_17 – Số quyết định để trống", async ({ page }) => submitRewardAndExpectError(page, { decisionNo: "" }, MSG.decisionNoEmpty));
+  test("TC_UC1.6_18 – Số quyết định 51 ký tự (max+)", async ({ page }) => submitRewardAndExpectError(page, { decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(26) }, MSG.decisionNoMax));
+  test("TC_UC1.6_19 – Số tiền thưởng quá 2 chữ số thập phân", async ({ page }) => submitRewardAndExpectError(page, { rewardAmount: "1000.123" }, MSG.amountInvalid));
+  test("TC_UC1.6_20 – Số tiền thưởng âm (min-)", async ({ page }) => submitRewardAndExpectError(page, { rewardAmount: "-1" }, MSG.amountInvalid));
+  test("TC_UC1.6_21 – Khen thưởng tinh thần nhưng nhập tiền > 0", async ({ page }) => submitRewardAndExpectError(page, { rewardType: "Khen thưởng tinh thần", rewardAmount: "500000" }, MSG.spiritualHasAmount));
+
+  test("TC_UC1.6_22 – Trùng Số QĐ cùng nhân sự cùng năm", async ({ page }) =>
+    submitRewardAndExpectError(
+      page,
+      { decisionNo: "099/QĐ-KT-2026" },
+      'Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.',
+    ));
+
+  const successRewards: Array<[string, string, Partial<RewardData>]> = [
+    ["TC_UC1.6_23", "Khen thưởng thành công – danh nghĩa", {}],
+    ["TC_UC1.6_24", "Tên khen thưởng 1 ký tự (min)", { rewardName: "A" }],
+    ["TC_UC1.6_25", "Tên khen thưởng 2 ký tự (min+)", { rewardName: "AB" }],
+    ["TC_UC1.6_26", "Tên khen thưởng 254 ký tự (max-)", { rewardName: "T".repeat(254) }],
+    ["TC_UC1.6_27", "Tên khen thưởng 255 ký tự (max)", { rewardName: "T".repeat(255) }],
+    ["TC_UC1.6_28", "Ngày QĐ đúng ngày tuyển dụng (min)", { decisionOn: "01/09/2020", decisionNo: "102/QĐ-KT-2020" }],
+    ["TC_UC1.6_29", "Ngày QĐ sau ngày tuyển dụng 1 ngày (min+)", { decisionOn: "02/09/2020", decisionNo: "103/QĐ-KT-2020" }],
+    ["TC_UC1.6_30", "Ngày QĐ hôm qua (max-)", { decisionOn: "08/10/2026" }],
+    ["TC_UC1.6_31", "Ngày QĐ hôm nay (max)", { decisionOn: "09/10/2026" }],
+    ["TC_UC1.6_32", "Số QĐ 1 ký tự (min)", { decisionNo: "1" }],
+    ["TC_UC1.6_33", "Số QĐ 2 ký tự (min+)", { decisionNo: "12" }],
+    ["TC_UC1.6_34", "Số QĐ 49 ký tự (max-)", { decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(24) }],
+    ["TC_UC1.6_35", "Số QĐ 50 ký tự (max)", { decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(25) }],
+    ["TC_UC1.6_36", "Trùng Số QĐ cũ cùng nhân sự nhưng khác năm", { decisionNo: "010/QĐ-KT-2025", decisionOn: "15/05/2026" }],
+    ["TC_UC1.6_37", "Trùng Số QĐ cùng năm nhưng khác nhân sự", { decisionNo: "200/QĐ-KT-2026" }],
+    ["TC_UC1.6_38", "Số tiền thưởng để trống", { rewardAmount: "" }],
+    ["TC_UC1.6_39", "Số tiền thưởng bằng 0 (min)", { rewardAmount: "0" }],
+    ["TC_UC1.6_40", "Số tiền thưởng bằng 1 (min+)", { rewardAmount: "1" }],
+    ["TC_UC1.6_41", "Khen thưởng tinh thần không nhập tiền", { rewardType: "Khen thưởng tinh thần", rewardAmount: "" }],
+  ];
+
+  for (const [id, title, patch] of successRewards) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      const d = { ...STD_REWARD, ...patch };
+      await lookupStaff(page, d.staffCode ?? "CB2026001", "REWARD");
+      const dlg = await fillReward(page, d);
+      await dlg.getByRole("button", { name: "Lưu" }).click();
+      await expectMessageSoft(page, MSG.rewardSuccess);
+      const row = await latestEval("CB2026001");
+      expect(row?.reward_name).toBe(d.rewardName);
+      expect(row?.decision_no).toBe(d.decisionNo);
+      expect(row?.decision_on).toBe(isoDate(d.decisionOn));
+    });
+  }
+});
+```
+
+**c) Kết quả chạy thực tế**
+
+| Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
+| :--- | :---: | ---: | :--- |
+| TC_UC1.6_01 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_02 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_03 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_04 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_05 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_06 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_07 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_08 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_09 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_10 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_11 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_12 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_13 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_14 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_15 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_16 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_17 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_18 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_19 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_20 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_21 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_22 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_23 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_24 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_25 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_26 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_27 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_28 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_29 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_30 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_31 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_32 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_33 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_34 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_35 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_36 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_37 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_38 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_39 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_40 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_41 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+
+### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.7: BỔ NHIỆM VÀ ĐIỀU CHUYỂN NHÂN SỰ CHO ĐƠN VỊ TỔ CHỨC NHÂN SỰ
+
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.7-bo-nhiem-dieu-chuyen.spec.ts`. Trong 23 ca hộp đen đã thiết kế: **0 đạt / 0 không đạt / 23 chưa có kết quả** trong báo cáo chạy.
+
+**a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
+
+| Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |
+| :--- | :--- | :--- | :--- | :--- |
+| TC_UC1.7_01 | Đơn vị đích đã giải thể | Đơn vị đích: `Trung tâm Tin học` (Giải thể) | Báo "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm"; không mở hộp thoại. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_02 | Đơn vị đích đã sáp nhập | Đơn vị đích: `Phòng Quản trị` (Sáp nhập) | Như TC_UC1.7_01. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_03 | Nhấn "Hủy" trên hộp thoại | Bộ chuẩn | Đóng hộp thoại; `CB2026010` vẫn `"Đang chờ xét"`, không có bổ nhiệm mới. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_04 | Điều chuyển nhưng chưa chọn Đơn vị nguồn | Loại: `Điều chuyển`, Đơn vị nguồn: *(trống)*, Ngày bắt đầu: `20/05/2027` | Báo "Vui lòng chọn đơn vị nguồn để điều chuyển"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_05 | Đơn vị nguồn trùng Đơn vị đích | Loại: `Điều chuyển`, Đơn vị nguồn: `Khoa CNTT`, Nhân sự: `CB2026001` | Báo "Đơn vị nguồn không được trùng đơn vị đích"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_06 | Chưa chọn nhân sự | Nhân sự: *(chưa chọn)* | Báo "Vui lòng nhập đầy đủ thông tin"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_07 | Ngày bắt đầu để trống | Ngày bắt đầu: *(trống)* | Báo "Vui lòng nhập đầy đủ thông tin"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_08 | Ngày bắt đầu không có thật | Ngày bắt đầu: `31/11/2026` | Báo "Ngày bắt đầu không hợp lệ"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_09 | Ngày bắt đầu ở quá khứ (min-) | Ngày bắt đầu: `08/10/2026` (hôm nay `09/10/2026`) | Báo "Ngày bắt đầu không được ở trong quá khứ"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_10 | Nhân sự đã thôi việc | Nhân sự: `CB2025108` (`Đã thôi việc`) | Báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_11 | Nhân sự chưa có hợp đồng hợp lệ | Nhân sự: `CB2026015` (`Chưa hợp đồng`) | Báo "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_12 | Nhân sự đã bổ nhiệm tại đơn vị đích | Nhân sự: `CB2026001` (đang ở `Khoa CNTT`) | Báo "Nhân sự đã được bổ nhiệm tại đơn vị này"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_13 | Nhân sự đang ở đơn vị khác nhưng chọn Chờ xét | Loại: `Nhân sự chờ xét`, Nhân sự: `CB2026011` (đang ở `Phòng Thiết bị`) | Báo "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_14 | Ngày bắt đầu trước ngày thành lập đơn vị | Đơn vị đích: `Đơn vị mới`, Nhân sự: `CB2026010`, Ngày bắt đầu: `10/10/2026` | Báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_15 | Ngày bắt đầu sau ngày hết hạn HĐ (max+) | Ngày bắt đầu: `01/01/2028` (HĐ `CB2026010` hết hạn `31/12/2027`) | Báo "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_16 | Đơn vị đã có người giữ chức vụ trưởng | Đơn vị đích: `Khoa Cơ khí`, Nhân sự: `CB2026010`, Chức vụ: `Trưởng khoa` | Báo "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"; không lưu. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_17 | Bổ nhiệm thành công – danh nghĩa | Bộ chuẩn (`CB2026010`, `Không chức vụ`, `20/05/2027`) | Báo "Bổ nhiệm thành công"; `CB2026010` hiện trong danh sách `Khoa CNTT`, trạng thái `"Đang công tác"`. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_18 | Ngày bắt đầu là hôm nay (min) | Ngày bắt đầu: `09/10/2026` | Như TC_UC1.7_17 (ngày bổ nhiệm `09/10/2026`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_19 | Ngày bắt đầu là ngày mai (min+) | Ngày bắt đầu: `10/10/2026` | Như TC_UC1.7_17 (ngày bổ nhiệm `10/10/2026`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_20 | Ngày bắt đầu trước hết hạn HĐ 1 ngày (max-) | Ngày bắt đầu: `30/12/2027` | Như TC_UC1.7_17 (ngày bổ nhiệm `30/12/2027`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_21 | Ngày bắt đầu đúng ngày hết hạn HĐ (max) | Ngày bắt đầu: `31/12/2027` | Như TC_UC1.7_17 (ngày bổ nhiệm `31/12/2027`). | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_22 | Bổ nhiệm nhân sự HĐ Chờ gia hạn làm Trưởng khoa | Nhân sự: `CB2026012` (HĐ `"Chờ gia hạn"` đến `31/10/2026`), Chức vụ: `Trưởng khoa`, Ngày bắt đầu: `15/10/2026` | Báo "Bổ nhiệm thành công"; `CB2026012` làm `Trưởng khoa` tại `Khoa CNTT`, trạng thái `"Đang công tác"`. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_23 | Điều chuyển nhân sự từ đơn vị khác | Loại: `Điều chuyển`, Nguồn: `Phòng Thiết bị`, Nhân sự: `CB2026011`, Chức vụ: `Giảng viên`, Ngày: `15/10/2026` | Báo "Bổ nhiệm thành công"; bổ nhiệm cũ của `CB2026011` ở `Phòng Thiết bị` kết thúc (`endedOn = 15/10/2026`); `CB2026011` hiện ở `Khoa CNTT` với chức vụ `Giảng viên`. | *(không có trong báo cáo chạy)* |
+
+**b) Mã kịch bản kiểm thử**
+
+Tệp `tests/uc-1.7-bo-nhiem-dieu-chuyen.spec.ts` (các hàm dùng chung – đăng nhập, khôi phục dữ liệu, so khớp thông báo, nhập ngày – nằm trong `tests/support/`, xem phần chung):
+
+```ts
+// KIỂM THỬ TỰ ĐỘNG – UC 1.7: BỔ NHIỆM VÀ ĐIỀU CHUYỂN NHÂN SỰ CHO ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hồng Phúc)
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.7_01 … TC_UC1.7_23.
+import type { Page } from "@playwright/test";
+import { sql } from "./support/db";
+import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, test, typeDate } from "./support/fixtures";
+import { unitId } from "./support/test-data";
+
+const MSG = {
+  inactiveUnit: "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm",
+  missingSource: "Vui lòng chọn đơn vị nguồn để điều chuyển",
+  sameUnit: "Đơn vị nguồn không được trùng đơn vị đích",
+  missingRequired: "Vui lòng nhập đầy đủ thông tin",
+  invalidDate: "Ngày bắt đầu không hợp lệ",
+  pastDate: "Ngày bắt đầu không được ở trong quá khứ",
+  terminated: "Nhân sự đã thôi việc, không thể bổ nhiệm",
+  noValidContract: "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm",
+  alreadyHere: "Nhân sự đã được bổ nhiệm tại đơn vị này",
+  mustTransfer: "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển",
+  beforeFounded: "Ngày bắt đầu không được trước ngày thành lập đơn vị",
+  afterContract: "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự",
+  headExists: "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới",
+  success: "Bổ nhiệm thành công",
+};
+
+async function activeAssignmentRow(staffCode: string) {
+  const [r] = await sql(
+    `select a.id, a.org_unit_id, o.unit_name, a.position_title, a.started_on::text started_on,
+            a.ended_on::text ended_on, e.work_status
+       from employee_assignments a
+       join employees e on e.id = a.employee_id
+       join org_units o on o.id = a.org_unit_id
+      where e.staff_code = $1 and a.ended_on is null order by a.created_at desc limit 1`,
+    [staffCode],
+  );
+  return r ?? null;
+}
+
+async function resetAssignments() {
+  await sql(`delete from employee_assignments where employee_id in (select id from employees where staff_code in ('CB2026010','CB2026012'))`);
+  await sql(`update employees set work_status = 'pending', current_org_unit_id = null, current_position_title = null where staff_code in ('CB2026010','CB2026012')`);
+}
+
+test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự", () => {
+  test.beforeEach(async ({ page }) => {
+    await resetAssignments();
+    await loginTccb(page);
+  });
+
+  async function gotoUnitStaff(page: Page, unitCode: string) {
+    const id = await unitId(unitCode);
+    await page.goto(`/org-units/${id}/staff`);
+  }
+
+  async function pickComboboxOption(page: Page, placeholder: string, keyword: string) {
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await dlg.getByRole("combobox").filter({ hasText: placeholder }).first().click();
+    await page.getByPlaceholder("Tìm kiếm...").fill(keyword).catch(() => {});
+    await page.getByRole("option", { name: new RegExp(keyword) }).first().click();
+  }
+
+  async function pickPosition(page: Page, title: string) {
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await dlg.getByRole("combobox").last().click();
+    await page.getByRole("option", { name: title, exact: true }).click();
+  }
+
+  test("TC_UC1.7_01 – Đơn vị đích đã giải thể", async ({ page }) => {
+    await gotoUnitStaff(page, "TTTH");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    await expectMessage(page, MSG.inactiveUnit);
+    await expect(page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" })).toHaveCount(0);
+  });
+
+  test("TC_UC1.7_02 – Đơn vị đích đã sáp nhập", async ({ page }) => {
+    await gotoUnitStaff(page, "PQT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    await expectMessage(page, MSG.inactiveUnit);
+    await expect(page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" })).toHaveCount(0);
+  });
+
+  test("TC_UC1.7_03 – Nhấn Hủy trên hộp thoại", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await typeDate(dlg.locator('input[type="date"]'), "20/05/2027");
+    await dlg.getByRole("button", { name: "Hủy" }).click();
+    await expect(dlg).toHaveCount(0);
+    expect(await activeAssignmentRow("CB2026010")).toBeNull();
+  });
+
+  test("TC_UC1.7_04 – Điều chuyển nhưng chưa chọn Đơn vị nguồn", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await dlg.getByRole("button", { name: "Điều chuyển từ đơn vị khác" }).click();
+    await typeDate(dlg.locator('input[type="date"]'), "20/05/2027");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.missingRequired);
+  });
+
+  test("TC_UC1.7_05 – Đơn vị nguồn trùng Đơn vị đích", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await dlg.getByRole("button", { name: "Điều chuyển từ đơn vị khác" }).click();
+    await expect(dlg.getByText("Chọn đơn vị nguồn...")).toBeVisible();
+    // Giao diện lọc bỏ đơn vị đích khỏi danh sách đơn vị nguồn; kiểm tra bảo vệ nghiệp vụ ở máy chủ
+    await expectMessageSoft(page, MSG.sameUnit);
+  });
+
+  test("TC_UC1.7_06 – Chưa chọn nhân sự", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await typeDate(dlg.locator('input[type="date"]'), "20/05/2027");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.missingRequired);
+  });
+
+  test("TC_UC1.7_07 – Ngày bắt đầu để trống", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
+    await typeDate(dlg.locator('input[type="date"]'), "");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.missingRequired);
+  });
+
+  test("TC_UC1.7_08 – Ngày bắt đầu không có thật (31/11/2026)", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
+    await typeDate(dlg.locator('input[type="date"]'), "31/11/2026");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.invalidDate);
+  });
+
+  test("TC_UC1.7_09 – Ngày bắt đầu ở quá khứ (min-)", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
+    await typeDate(dlg.locator('input[type="date"]'), "08/10/2026");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.pastDate);
+  });
+
+  test("TC_UC1.7_10 – Nhân sự đã thôi việc (CB2025108)", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2025108");
+    await expectMessageSoft(page, MSG.terminated);
+  });
+
+  test("TC_UC1.7_11 – Nhân sự chưa có hợp đồng hợp lệ (CB2026015)", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026015");
+    await expectMessageSoft(page, MSG.noValidContract);
+  });
+
+  test("TC_UC1.7_12 – Nhân sự đã bổ nhiệm tại đơn vị đích (CB2026001)", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await dlg.getByRole("button", { name: "Điều chuyển từ đơn vị khác" }).click();
+    await expectMessageSoft(page, MSG.alreadyHere);
+  });
+
+  test("TC_UC1.7_13 – Nhân sự đang ở đơn vị khác nhưng chọn Chờ xét", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026011");
+    await expectMessageSoft(page, MSG.mustTransfer);
+  });
+
+  test("TC_UC1.7_14 – Ngày bắt đầu trước ngày thành lập đơn vị", async ({ page }) => {
+    await gotoUnitStaff(page, "DVM");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
+    await typeDate(dlg.locator('input[type="date"]'), "10/10/2026");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.beforeFounded);
+  });
+
+  test("TC_UC1.7_15 – Ngày bắt đầu sau ngày hết hạn HĐ (max+)", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
+    await typeDate(dlg.locator('input[type="date"]'), "01/01/2028");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.afterContract);
+  });
+
+  test("TC_UC1.7_16 – Đơn vị đã có người giữ chức vụ trưởng", async ({ page }) => {
+    await gotoUnitStaff(page, "CK");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
+    await pickPosition(page, "Trưởng khoa");
+    await typeDate(dlg.locator('input[type="date"]'), "20/05/2027");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.headExists);
+  });
+
+  const dateBoundaries: Array<[string, string, string]> = [
+    ["TC_UC1.7_17", "Bổ nhiệm thành công – danh nghĩa", "20/05/2027"],
+    ["TC_UC1.7_18", "Ngày bắt đầu là hôm nay (min)", "09/10/2026"],
+    ["TC_UC1.7_19", "Ngày bắt đầu là ngày mai (min+)", "10/10/2026"],
+    ["TC_UC1.7_20", "Ngày bắt đầu trước hết hạn HĐ 1 ngày (max-)", "30/12/2027"],
+    ["TC_UC1.7_21", "Ngày bắt đầu đúng ngày hết hạn HĐ (max)", "31/12/2027"],
+  ];
+
+  for (const [id, title, startedOn] of dateBoundaries) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      await gotoUnitStaff(page, "CNTT");
+      await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+      const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+      await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
+      await typeDate(dlg.locator('input[type="date"]'), startedOn);
+      await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+      await expectMessageSoft(page, MSG.success);
+      const row = await activeAssignmentRow("CB2026010");
+      expect(row?.started_on).toBe(isoDate(startedOn));
+      expect(row?.work_status).toBe("working");
+    });
+  }
+
+  test("TC_UC1.7_22 – Bổ nhiệm nhân sự HĐ Chờ gia hạn làm Trưởng khoa", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026012");
+    await pickPosition(page, "Trưởng khoa");
+    await typeDate(dlg.locator('input[type="date"]'), "15/10/2026");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.success);
+    const row = await activeAssignmentRow("CB2026012");
+    expect(row?.position_title).toBe("Trưởng khoa");
+    expect(row?.work_status).toBe("working");
+  });
+
+  test("TC_UC1.7_23 – Điều chuyển nhân sự từ đơn vị khác", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await dlg.getByRole("button", { name: "Điều chuyển từ đơn vị khác" }).click();
+    await pickComboboxOption(page, "Chọn đơn vị nguồn...", "Phòng Thiết bị");
+    await pickComboboxOption(page, "Tìm kiếm nhân sự đang công tác...", "CB2026011");
+    await pickPosition(page, "Giảng viên");
+    await typeDate(dlg.locator('input[type="date"]'), "15/10/2026");
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.success);
+    const row = await activeAssignmentRow("CB2026011");
+    expect(row?.position_title).toBe("Giảng viên");
+    expect(row?.started_on).toBe("2026-10-15");
   });
 });
 ```
@@ -652,26 +937,26 @@ test.describe("UC 1.7 – Thay đổi trạng thái tài khoản", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.7_01 | Không đạt | 12.5 | không hiện hộp thoại xác nhận (Expected: hidden; Received: visible) |
-| TC_UC1.7_02 | Đạt | 5.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.7_03 | Không đạt | 14.8 | Không thấy thông báo "Tài khoản đã ở trạng thái này". Hệ thống hiển thị: "Tài khoản đã bị khóa" |
-| TC_UC1.7_04 | Không đạt | 16.0 | Không thấy thông báo "Tài khoản đã ở trạng thái này". Hệ thống hiển thị: "Tài khoản đang hoạt động" |
-| TC_UC1.7_05 | Đạt | 13.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.7_06 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. |
-
-*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts`; ✓ = đạt, ✘ = không đạt):*
-
-```text
-  ✘  260 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:47:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_01 – Khóa chính tài khoản đang sử dụng (12.5s)
-  ✓  261 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:63:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_02 – Hủy trên hộp thoại xác nhận (5.8s)
-  ✘  262 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:79:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_03 – Khóa tài khoản đã bị khóa (trang chưa tải lại) (14.8s)
-  ✘  263 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:101:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_04 – Mở khóa tài khoản đang hoạt động (trang chưa tải lại) (16.0s)
-  ✓  264 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:123:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_05 – Khóa tài khoản đang hoạt động (13.4s)
-  ✓  265 tests/uc-1.7-thay-doi-trang-thai-tai-khoan.spec.ts:152:3 › UC 1.7 – Thay đổi trạng thái tài khoản › TC_UC1.7_06 – Mở khóa tài khoản bị khóa (7.9s)
-```
-
-**Nhận xét – lỗi phát hiện**
-
-- **TC_UC1.7_01:** đặc tả yêu cầu báo lỗi ngay, không hiện hộp thoại; khi nhấn khóa chính tài khoản đang dùng, hệ thống vẫn hiện hộp thoại xác nhận (kịch bản dừng ở bước này). Đọc mã xử lý trên máy chủ cho thấy hệ thống chỉ từ chối sau bước xác nhận với câu "Không thể khóa tài khoản đang sử dụng"; đây không phải kết quả quan sát của ca chạy trên.
-- **TC_UC1.7_05** đạt: kịch bản đặt lại mật khẩu của CB004, CB005 trước khi chạy, vì UC 1.3 (chạy trước theo thứ tự tệp) đổi mật khẩu của CB004 ở ca cuối.
-- **TC_UC1.7_03, 04:** thao tác không đúng trạng thái bị chặn đúng (dữ liệu và lịch sử không đổi) nhưng thông báo là "Tài khoản đã bị khóa" / "Tài khoản đang hoạt động" thay cho "Tài khoản đã ở trạng thái này".
+| TC_UC1.7_01 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_02 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_03 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_04 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_05 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_06 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_07 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_08 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_09 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_10 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_11 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_12 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_13 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_14 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_15 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_16 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_17 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_18 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_19 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_20 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_21 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_22 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_23 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |

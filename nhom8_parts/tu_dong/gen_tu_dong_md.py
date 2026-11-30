@@ -24,7 +24,7 @@ SPECS = [
 ]
 
 MEMBERS = [
-    ('NguyenHongPhuc', 'Nguyễn Hồng Phúc – 2351170611', 'Xác thực & Phân quyền', ['1.3', '1.5', '1.7']),
+    ('NguyenHongPhuc', 'Nguyễn Hồng Phúc – 2351170611', 'Quản lý Tài khoản & Biến động Nhân sự', ['1.5', '1.6', '1.7']),
     ('NguyenHaiNinh', 'Nguyễn Hải Ninh – 2351170609', 'Cơ cấu Tổ chức, Bổ nhiệm & Bãi nhiệm', ['1.8', '1.10', '1.12']),
     ('NgoQuangTung', 'Ngô Quang Tùng – 2351170631', 'Hồ sơ Nhân sự & Thôi việc', ['1.29', '1.31', '1.33']),
     ('NgoDucNamKhanh', 'Ngô Đức Nam Khánh – 2351060452', 'Hợp đồng Lao động & Khen thưởng - Kỷ luật', ['1.25', '1.27', '1.28']),
@@ -98,7 +98,7 @@ def results():
         t = spec['tests'][0]
         r = t['results'][-1] if t['results'] else {}
         notes = [a.get('description', '') for a in (t.get('annotations', []) + r.get('annotations', [])) if a.get('description')]
-        out[m.group(1)] = {
+        out[(os.path.basename(spec['file']), m.group(1))] = {
             'title': spec['title'], 'file': spec['file'], 'line': spec['line'],
             'ok': r.get('status') == 'passed', 'status': r.get('status'),
             'duration': r.get('duration', 0) / 1000, 'reason': summarize(r.get('errors', [])),
@@ -134,11 +134,11 @@ def verdict(result):
     return 'Chưa có kết quả'
 
 
-def count_verdicts(cases, res):
+def count_verdicts(cases, res, spec_base=None):
     labels = ('Đạt', 'Không đạt', 'Chưa có kết quả')
     counts = dict.fromkeys(labels, 0)
     for cid, *_ in cases:
-        counts[verdict(res.get(cid))] += 1
+        counts[verdict(res.get((spec_base, cid)))] += 1
     return tuple(counts[label] for label in labels)
 
 
@@ -147,9 +147,10 @@ def uc_section(uc, bb, res, notes):
     cases = bb[uc]['cases']
     spec_files = glob.glob(os.path.join(CODE, 'tests', f'uc-{uc}-*.spec.ts'))
     spec = spec_files[0]
-    rel = 'tests/' + os.path.basename(spec)
+    spec_base = os.path.basename(spec)
+    rel = 'tests/' + spec_base
     out = [f'### KIỂM THỬ TỰ ĐỘNG - USE CASE {uc}: {name.upper()}', '']
-    passed, failed, pending = count_verdicts(cases, res)
+    passed, failed, pending = count_verdicts(cases, res, spec_base)
     out.append(f'*Tệp kịch bản:* `tu_dong/code/{rel}`. Trong {len(cases)} ca hộp đen đã thiết kế: '
                f'**{passed} đạt / {failed} không đạt / {pending} chưa có kết quả** trong báo cáo chạy.')
     out.append('')
@@ -159,7 +160,7 @@ def uc_section(uc, bb, res, notes):
     out.append('| Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |')
     out.append('| :--- | :--- | :--- | :--- | :--- |')
     for cid, title, data, exp in cases:
-        r = res.get(cid)
+        r = res.get((spec_base, cid))
         where = f'`{rel}:{r["line"]}`' if r else '*(không có trong báo cáo chạy)*'
         out.append(f'| {cid} | {md_escape(title)} | {md_escape(data)} | {md_escape(exp)} | {where} |')
     out.append('')
@@ -178,7 +179,7 @@ def uc_section(uc, bb, res, notes):
     out.append('| Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |')
     out.append('| :--- | :---: | ---: | :--- |')
     for cid, *_ in cases:
-        r = res.get(cid)
+        r = res.get((spec_base, cid))
         label = verdict(r)
         if label == 'Chưa có kết quả':
             detail = r['status'] if r and r.get('status') else 'Không có kết quả trong báo cáo chạy.'
@@ -213,7 +214,9 @@ def summary(bb, res, stats):
     for _, who, _, ucs in MEMBERS:
         for uc in ucs:
             cases = bb[uc]['cases']
-            p, f, n = count_verdicts(cases, res)
+            spec_files = glob.glob(os.path.join(CODE, 'tests', f'uc-{uc}-*.spec.ts'))
+            spec_base = os.path.basename(spec_files[0]) if spec_files else None
+            p, f, n = count_verdicts(cases, res, spec_base)
             total += len(cases)
             passed += p
             failed += f

@@ -337,8 +337,11 @@ def char_w(ch, bold, mono):
     """Bề rộng một ký tự (twip)."""
     key = (ch, bold, mono)
     if key not in _chars:
-        from PIL import ImageFont
         name, pt = FONTS[bold, mono]
+        if FONT_DIR is None:
+            _chars[key] = 0 if ch == ZWSP else pt * 11
+            return _chars[key]
+        from PIL import ImageFont
         if name not in _fonts:
             _fonts[name] = ImageFont.truetype(os.path.join(FONT_DIR, name), 1000)
         _chars[key] = 0 if ch == ZWSP else _fonts[name].getlength(ch) / 1000 * pt * 20

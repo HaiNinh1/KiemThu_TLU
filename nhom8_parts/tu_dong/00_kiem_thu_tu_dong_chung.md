@@ -10,7 +10,7 @@ Mỗi mục **Kiểm thử tự động** trong báo cáo trình bày dữ liệ
 
 | Thành viên | Use Case | Tệp tài liệu |
 | :--- | :--- | :--- |
-| **Nguyễn Hồng Phúc** | UC 1.3, 1.5, 1.7 | `NguyenHongPhuc_KiemThuTuDong.md` |
+| **Nguyễn Hồng Phúc** | UC 1.5, 1.6, 1.7 | `NguyenHongPhuc_KiemThuTuDong.md` |
 | **Nguyễn Hải Ninh** | UC 1.8, 1.10, 1.12 | `NguyenHaiNinh_KiemThuTuDong.md` |
 | **Ngô Quang Tùng** | UC 1.29, 1.31, 1.33 | `NgoQuangTung_KiemThuTuDong.md` |
 | **Ngô Đức Nam Khánh** | UC 1.25, 1.27, 1.28 | `NgoDucNamKhanh_KiemThuTuDong.md` |
@@ -105,7 +105,7 @@ test.describe("UC 1.N – <Tên chức năng>", () => {
 8. **Nhãn giao diện khác tên gọi trong đặc tả** (ví dụ "Thêm mới người dùng" ↔ nút "Thêm tài khoản", "Lưu" ↔ "Tạo tài khoản" / "Lưu đơn vị" / "Lưu xác nhận", "Đồng ý" ↔ "Xác nhận", vai trò "Cán bộ nhân sự" ↔ "Cán bộ") không bị coi là lỗi: kịch bản dùng nhãn thật của hệ thống.
 9. **Giới hạn đăng nhập.** Hệ thống chỉ cho 5 lần đăng nhập / phút / địa chỉ IP (chống dò mật khẩu). Mỗi ca đăng nhập lại từ đầu nên mỗi trình duyệt được gán một địa chỉ IP giả riêng (header `X-Forwarded-For`, hệ thống đặt `trust proxy`) – tương đương mỗi ca chạy trên một máy khác.
 10. **Nút bị đẩy ra ngoài màn hình** (chuỗi dài liền không dấu cách, lý do 1000 ký tự) được chọn bằng bàn phím như người dùng (hàm `pressButton`), có ghi chú trong kết quả.
-11. **Tài khoản dùng khi chạy:** Quản trị viên `CB001` / `Admin@2026` (UC 1.5, 1.7, 1.8, 1.10, 1.12); Phòng TCCB `tccb_user` / `tccb1234` (UC 1.25 – 1.33); Phòng TCKT `tckt_user` / `tckt1234` (TC_UC1.29_07); cán bộ `cb004` / `Canbo@2026` (UC 1.3).
+11. **Tài khoản dùng khi chạy:** Quản trị viên `CB001` / `Admin@2026` (UC 1.5, 1.8, 1.10, 1.12); Phòng TCCB `tccb_user` / `tccb1234` (UC 1.6, 1.7, 1.25 – 1.33); Phòng TCKT `tckt_user` / `tckt1234` (TC_UC1.29_07).
 
 **5. Khảo sát giao diện của 12 Use Case**
 
@@ -144,38 +144,38 @@ Khi chỉ chạy một vài ca, lưu JSON riêng (biến `PLAYWRIGHT_JSON_OUTPUT
 # Tổng hợp kết quả kiểm thử tự động
 
 <!-- TONG_HOP -->
-Lần chạy toàn bộ từ 09:36 27/11/2026 đến 10:34 27/11/2026 mất 57 phút (Chromium, 1 worker). Kết quả tổng hợp của 12 UC: **293 ca**, **169 đạt**, **124 không đạt**.
+Lần chạy toàn bộ ngày 27/11/2026 (09:36 – 10:34, Chromium, 1 worker) đã thực thi 10 UC còn giữ từ bộ gốc (tổng 271 ca: 151 đạt, 120 không đạt); riêng **UC 1.6** (41 ca) và **UC 1.7** (23 ca) mới bổ sung thay cho UC 1.3 và UC 1.7 cũ đã viết đầy đủ kịch bản Playwright và đang chờ thực thi trên môi trường HRMS.
 
-| UC | Chức năng | Thành viên | Số ca | Đạt | Không đạt |
-| :--- | :--- | :--- | ---: | ---: | ---: |
-| 1.3 | Đổi mật khẩu | Nguyễn Hồng Phúc | 16 | 15 | 1 |
-| 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 15 | 10 | 5 |
-| 1.7 | Thay đổi trạng thái cho tài khoản người dùng | Nguyễn Hồng Phúc | 6 | 3 | 3 |
-| 1.8 | Tạo mới đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 28 | 10 | 18 |
-| 1.10 | Giải thể đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 36 | 26 | 10 |
-| 1.12 | Sáp nhập đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 35 | 25 | 10 |
-| 1.29 | Tìm kiếm hồ sơ nhân sự | Ngô Quang Tùng | 7 | 6 | 1 |
-| 1.31 | Thêm mới Hồ sơ nhân sự | Ngô Quang Tùng | 37 | 12 | 25 |
-| 1.33 | Đánh dấu thôi việc nhân sự | Ngô Quang Tùng | 23 | 19 | 4 |
-| 1.25 | Thêm mới hợp đồng lao động | Ngô Đức Nam Khánh | 38 | 11 | 27 |
-| 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 36 | 25 | 11 |
-| 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 16 | 7 | 9 |
-| **Tổng** | | | **293** | **169** | **124** |
+| UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
+| 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 15 | 10 | 5 | 0 |
+| 1.6 | Ghi nhận đánh giá cho nhân sự | Nguyễn Hồng Phúc | 41 | 0 | 0 | 41 |
+| 1.7 | Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự | Nguyễn Hồng Phúc | 23 | 0 | 0 | 23 |
+| 1.8 | Tạo mới đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 28 | 10 | 18 | 0 |
+| 1.10 | Giải thể đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 36 | 26 | 10 | 0 |
+| 1.12 | Sáp nhập đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 35 | 25 | 10 | 0 |
+| 1.29 | Tìm kiếm hồ sơ nhân sự | Ngô Quang Tùng | 7 | 6 | 1 | 0 |
+| 1.31 | Thêm mới Hồ sơ nhân sự | Ngô Quang Tùng | 37 | 12 | 25 | 0 |
+| 1.33 | Đánh dấu thôi việc nhân sự | Ngô Quang Tùng | 23 | 19 | 4 | 0 |
+| 1.25 | Thêm mới hợp đồng lao động | Ngô Đức Nam Khánh | 38 | 11 | 27 | 0 |
+| 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 36 | 25 | 11 | 0 |
+| 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 16 | 7 | 9 | 0 |
+| **Tổng** | | | **335** | **151** | **120** | **64** |
 <!-- /TONG_HOP -->
 
-**Lần chạy bổ sung ngày 30/11/2026:** chạy riêng hai ca RB5 trên Chromium, HRMS và PostgreSQL kiểm thử cục bộ (Windows, 1 worker, khoảng 30 giây): **1 đạt, 1 không đạt**. Cả hai thao tác đều lưu được hợp đồng với ngày hiệu lực sau ngày chấm dứt và trước ngày hết hạn ban đầu của hợp đồng trước. `TC_UC1.27_37` đạt; `TC_UC1.25_39` không đạt do câu thông báo khác đặc tả, dù kiểm tra dữ liệu đều đạt.
+**Lần chạy bổ sung ngày 30/11/2026:** chạy riêng hai ca RB5 của UC 1.25 và UC 1.27 trên Chromium, HRMS và PostgreSQL kiểm thử cục bộ (Windows, 1 worker, khoảng 30 giây): **1 đạt, 1 không đạt**. Cả hai thao tác đều lưu được hợp đồng với ngày hiệu lực sau ngày chấm dứt và trước ngày hết hạn ban đầu của hợp đồng trước. `TC_UC1.27_37` đạt; `TC_UC1.25_39` không đạt do câu thông báo khác đặc tả, dù kiểm tra dữ liệu đều đạt.
 
-**Tổng hợp qua hai đợt:** **295 mã ca có kết quả, 170 đạt và 125 không đạt**. Đây là số liệu gộp từ bảng lịch sử 27/11 và lần chạy bổ sung 30/11, không phải một lần chạy toàn bộ 295 ca.
+**Tổng hợp qua hai đợt trên 12 UC hiện hành (tổng 337 ca thiết kế):** **273 ca đã có kết quả thực thi (152 đạt, 121 không đạt)** và **64 ca (UC 1.6, UC 1.7) đã hoàn tất kịch bản, chưa chạy thực tế**. Đây là số liệu gộp từ bảng lịch sử 27/11 và lần chạy bổ sung 30/11.
 
 Bảng tổng hợp dùng kết quả chạy lại của `TC_UC1.27_21` (Đạt). Ca này bị ngắt kết nối khi tải tệp trong lần chạy toàn bộ (`ECONNRESET`), nên lần chạy đó không được dùng để kết luận lỗi chức năng.
 
 **Các nhóm lỗi chính phát hiện được**
 
-- **Thông báo khác nguyên văn đặc tả** – nhóm lớn nhất. Nhiều ca thành công lưu dữ liệu đúng hoàn toàn nhưng câu thông báo khác ("Thêm đơn vị thành công" / "Thêm mới đơn vị thành công"; "Thêm hợp đồng thành công (…)" / "Thêm mới hợp đồng thành công"; "Đã chấm dứt hợp đồng trước hạn"; "Thêm nhân sự thành công"); nhiều câu báo lỗi trường cũng khác (UC 1.3, 1.5, 1.7, 1.10, 1.12, 1.25, 1.27, 1.31).
+- **Thông báo khác nguyên văn đặc tả** – nhóm lớn nhất. Nhiều ca thành công lưu dữ liệu đúng hoàn toàn nhưng câu thông báo khác ("Thêm đơn vị thành công" / "Thêm mới đơn vị thành công"; "Thêm hợp đồng thành công (…)" / "Thêm mới hợp đồng thành công"; "Đã chấm dứt hợp đồng trước hạn"; "Thêm nhân sự thành công"); nhiều câu báo lỗi trường cũng khác (UC 1.5, 1.10, 1.12, 1.25, 1.27, 1.31).
 - **Thiếu kiểm tra loại ký tự** của Tên / Mã đơn vị (UC 1.8), Số quyết định (UC 1.10, 1.12), Số hợp đồng (UC 1.25, 1.27), Họ tên (UC 1.31): dữ liệu sai được lưu.
 - **Ô ngày là bộ chọn ngày của trình duyệt**: ngày không có thật bị chặn bằng thông báo tiếng Anh của trình duyệt thay cho thông báo của hệ thống; chuỗi sai định dạng hoặc ngày `00`, `32` bị tự sửa thành một ngày hợp lệ khác và **được lưu** (UC 1.10, 1.12).
 - **Tệp sai loại** (`.docx`) bị từ chối lúc tải lên nhưng bản ghi vẫn được lưu không kèm tệp (UC 1.25, 1.27, 1.31).
-- **Ẩn chức năng thay vì báo lỗi**: loại HĐ ngừng sử dụng bị ẩn (UC 1.25), nút chấm dứt chỉ có trên HĐ "Còn hiệu lực" (UC 1.28), câu "đã thôi việc trước đó" chỉ nằm trong `title` của nút bị vô hiệu hóa (UC 1.33); khóa chính tài khoản đang dùng vẫn hỏi xác nhận trước khi báo lỗi (UC 1.7). Ngược lại, nút "Sửa hợp đồng" vẫn bấm được với HĐ đã có hiệu lực thay vì bị ẩn / vô hiệu hóa (UC 1.27), và khi xác nhận thiếu Lý do thanh lý không hiện lại cảnh báo thanh lý (UC 1.33).
+- **Ẩn chức năng thay vì báo lỗi**: loại HĐ ngừng sử dụng bị ẩn (UC 1.25), nút chấm dứt chỉ có trên HĐ "Còn hiệu lực" (UC 1.28), câu "đã thôi việc trước đó" chỉ nằm trong `title` của nút bị vô hiệu hóa (UC 1.33). Ngược lại, nút "Sửa hợp đồng" vẫn bấm được với HĐ đã có hiệu lực thay vì bị ẩn / vô hiệu hóa (UC 1.27), và khi xác nhận thiếu Lý do thanh lý không hiện lại cảnh báo thanh lý (UC 1.33).
 - **Biểu mẫu thiếu trường so với đặc tả** (UC 1.31: ngày cấp / hết hạn chứng chỉ, đơn vị công tác, lương & phụ cấp); Loại đơn vị không để trống được (UC 1.8).
 - **"Hủy" không quay về màn hình đặc tả nêu** (UC 1.8, 1.10, 1.12, 1.25).
 - **Cấu hình:** `SMTP_SECURE=false` bị hiểu là `true`, làm môi trường kiểm thử không gửi được thư trước khi điều chỉnh cấu hình.
