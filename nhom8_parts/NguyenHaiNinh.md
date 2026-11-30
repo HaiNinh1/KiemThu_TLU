@@ -730,7 +730,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 28 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **10 đạt / 18 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.8-tao-don-vi.spec.ts`. Trong 37 ca hộp đen đã thiết kế: **13 đạt / 24 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 35,1%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -764,6 +764,15 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.8_26 | Ngày thành lập hôm qua (max-) | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-006`, Ngày thành lập: `24/10/2026` (Loại `Khoa` và các trường khác như dữ liệu chuẩn) | Như TC_UC1.8_17. | `TC_UC1.8_26` (mục b) |
 | TC_UC1.8_27 | Ngày thành lập hôm nay (max) | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-007`, Ngày thành lập: `25/10/2026` (Loại `Khoa` và các trường khác như dữ liệu chuẩn) | Như TC_UC1.8_17. | `TC_UC1.8_27` (mục b) |
 | TC_UC1.8_28 | Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút | Tên: `Phòng thí nghiệm Mạng`, Mã: `PTN-MANG`, Loại: `Phòng thí nghiệm`, Đơn vị nút: Có | Lưu thành công; đơn vị hiện dưới `Khoa CNTT`, được đánh dấu đơn vị nút (về sau nút "Thêm mới đơn vị" của đơn vị này bị vô hiệu hóa). | `TC_UC1.8_28` (mục b) |
+| TC_UC1.8_29 | Tên chỉ gồm khoảng trắng | Tên: `   ` (3 khoảng trắng) | Báo "Tên đơn vị không được để trống"; đánh dấu trường Tên; không tạo đơn vị. | `TC_UC1.8_29` (mục b) |
+| TC_UC1.8_30 | Tên có khoảng trắng đầu/cuối được bỏ | Tên: `"  Q  "` (2 khoảng trắng + `Q` + 2 khoảng trắng), Mã: `TT-DAO-TAO-QUOC-TE-HN-008` | Như TC_UC1.8_17; Tên được lưu là `Q` (không còn khoảng trắng đầu/cuối). | `TC_UC1.8_30` (mục b) |
+| TC_UC1.8_31 | Mã trùng với đơn vị đã giải thể | Mã: `TTTH` (mã của `Trung tâm Tin học`, đã giải thể) | Báo "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; quay lại biểu mẫu, không tạo đơn vị. | `TC_UC1.8_31` (mục b) |
+| TC_UC1.8_32 | Ngày thành lập sai định dạng | Ngày thành lập: `2020-02-01` | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | `TC_UC1.8_32` (mục b) |
+| TC_UC1.8_33 | Ngày thành lập 29/02 năm không nhuận | Ngày thành lập: `29/02/2023` | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | `TC_UC1.8_33` (mục b) |
+| TC_UC1.8_34 | Ngày thành lập 29/02 năm nhuận | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-009`, Ngày thành lập: `29/02/2024` | Như TC_UC1.8_17; Ngày thành lập lưu `29/02/2024`. | `TC_UC1.8_34` (mục b) |
+| TC_UC1.8_35 | Email có hai dấu `@` | Email: `kt@@tlu.edu.vn` | Báo "Email không hợp lệ"; không tạo đơn vị. | `TC_UC1.8_35` (mục b) |
+| TC_UC1.8_36 | Email không có dấu `.` sau `@` | Email: `kt@tlu` | Báo "Email không hợp lệ"; không tạo đơn vị. | `TC_UC1.8_36` (mục b) |
+| TC_UC1.8_37 | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | Tên: *(trống)*, Mã: `kt 01` (các trường khác như dữ liệu chuẩn) | Chỉ báo "Tên đơn vị không được để trống" (trường sai đầu tiên theo RB2); **không** báo lỗi Mã; các giá trị đã nhập (Mã `kt 01`, Loại, Ngày thành lập, Email, SĐT) vẫn được giữ trên biểu mẫu; không tạo đơn vị. | `TC_UC1.8_37` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -771,7 +780,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.8: TẠO MỚI ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.8_01 … TC_UC1.8_28.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.8_01 … TC_UC1.8_37.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { invalidField, expect, expectMessage, expectMessageSoft, isoDate, loginOk, pressButton, test, typeDate } from "./support/fixtures";
@@ -831,7 +840,7 @@ const MSG = {
 const CREATED = [
   "KT", "kt 01", M(51), "TT-DAO-TAO-QUOC-TE-HN-001", "TT-DAO-TAO-QUOC-TE-HN-002", "TT-DAO-TAO-QUOC-TE-HN-003",
   "TT-DAO-TAO-QUOC-TE-HN-004", "TT-DAO-TAO-QUOC-TE-HN-005", "TT-DAO-TAO-QUOC-TE-HN-006", "TT-DAO-TAO-QUOC-TE-HN-007",
-  "Q", "QT", M(49), M(50), "PTN-MANG",
+  "Q", "QT", M(49), M(50), "PTN-MANG", "TT-DAO-TAO-QUOC-TE-HN-008", "TT-DAO-TAO-QUOC-TE-HN-009",
 ];
 
 const nodeRow = (page: Page, name: string) =>
@@ -912,6 +921,11 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
     ["TC_UC1.8_12", "Ngày thành lập sau hôm nay (max+)", { founded: day(+1) }, MSG.dateFuture],
     ["TC_UC1.8_13", "Email sai định dạng", { email: "luat.tlu.edu.vn" }, MSG.email],
     ["TC_UC1.8_14", "Số điện thoại có ký tự không phải số", { phone: "0243-852202" }, MSG.phone],
+    ["TC_UC1.8_29", "Tên chỉ gồm khoảng trắng", { name: "   " }, MSG.nameEmpty],
+    ["TC_UC1.8_32", "Ngày thành lập sai định dạng", { founded: "2020-02-01" }, MSG.dateInvalid],
+    ["TC_UC1.8_33", "Ngày thành lập 29/02 năm không nhuận", { founded: "29/02/2023" }, MSG.dateInvalid],
+    ["TC_UC1.8_35", "Email có hai dấu @", { email: "kt@@tlu.edu.vn" }, MSG.email],
+    ["TC_UC1.8_36", "Email không có dấu . sau @", { email: "kt@tlu" }, MSG.email],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -926,7 +940,7 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       await fill(page, data);
       await save(page);
       await expectMessage(page, message);
-      if (id === "TC_UC1.8_04") {
+      if (id === "TC_UC1.8_04" || id === "TC_UC1.8_29") {
         await expect.soft(invalidField(page, 'input[name="unitName"]'), "đánh dấu trường Tên").toHaveCount(1);
       }
       await expect(confirmDialog(page)).toBeHidden();
@@ -980,7 +994,8 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       "TC_UC1.8_28",
       "Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút",
       { parent: "Khoa CNTT", name: "Phòng thí nghiệm Mạng", code: "PTN-MANG", type: "Phòng thí nghiệm", founded: "", email: "", phone: "", leaf: true },
-    ],
+    ],    ["TC_UC1.8_30", "Tên có khoảng trắng đầu/cuối được bỏ", { name: "  Q  ", code: "TT-DAO-TAO-QUOC-TE-HN-008" }],
+    ["TC_UC1.8_34", "Ngày thành lập 29/02 năm nhuận", { name: B(128), code: "TT-DAO-TAO-QUOC-TE-HN-009", founded: "29/02/2024" }],
   ];
   for (const [id, title, change] of ok) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -1000,18 +1015,51 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       expect(row, "đã thêm bản ghi đơn vị").not.toBeNull();
       expect(row.parent_code).toBe(data.parent === STD.parent ? "TRUONG" : "CNTT");
       expect(row.status).toBe("active");
-      expect(row.unit_name).toBe(data.name);
+      expect(row.unit_name, "Tên lưu đủ, bỏ khoảng trắng đầu/cuối").toBe(data.name.trim());
       expect(row.unit_code).toBe(data.code);
       expect(row.founded_on).toBe(data.founded ? isoDate(data.founded) : null);
       expect(row.is_leaf_confirmed).toBe(data.leaf);
       expect(row.history, "ghi lịch sử thay đổi").toBeGreaterThanOrEqual(1);
-      await expect(nodeRow(page, data.name).first()).toBeVisible();
+      await expect(nodeRow(page, data.name.trim()).first()).toBeVisible();
       if (data.leaf) {
         // Về sau nút "Thêm mới đơn vị" của đơn vị này bị vô hiệu hóa
         await expect(addChildBtn(page, data.name)).toBeDisabled();
       }
     });
   }
+
+  // ---------------------------------------------------------------- R9: mã trùng đơn vị đã giải thể
+  test("TC_UC1.8_31 – Mã trùng với đơn vị đã giải thể", async ({ page }) => {
+    await openForm(page, STD.parent);
+    await fill(page, { ...STD, code: "TTTH" });
+    await save(page);
+    await expect.soft(confirmDialog(page), "báo mã trùng trước khi hỏi xác nhận").toBeHidden();
+    if (await confirmDialog(page).isVisible()) {
+      await confirmDialog(page).getByRole("button", { name: "Xác nhận" }).click();
+    }
+    await expectMessage(page, MSG.codeExists);
+    await expect(form(page), "quay lại biểu mẫu").toBeVisible();
+    const units = await sql("select unit_name, status from org_units where unit_code = 'TTTH'");
+    expect(units, "không tạo đơn vị").toEqual([{ unit_name: "Trung tâm Tin học", status: "dissolved" }]);
+  });
+
+  // ---------------------------------------------------------------- RB2: nhiều trường sai – chỉ báo trường đầu tiên
+  test("TC_UC1.8_37 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    const data = { ...STD, name: "", code: "kt 01" };
+    await openForm(page, data.parent);
+    await fill(page, data);
+    await save(page);
+    await expectMessage(page, MSG.nameEmpty);
+    await expect(page.getByText(MSG.codeChars), "không báo lỗi Mã").toHaveCount(0);
+    const f = form(page);
+    await expect(f, "giữ biểu mẫu").toBeVisible();
+    await expect(f.locator('input[name="unitCode"]')).toHaveValue("kt 01");
+    await expect(f.locator('button[role="combobox"]').first()).toHaveText(new RegExp(STD.type!));
+    await expect(f.locator('input[name="foundedOn"]')).toHaveValue(isoDate(STD.founded));
+    await expect(f.locator('input[name="email"]')).toHaveValue(STD.email);
+    await expect(f.locator('input[name="phone"]')).toHaveValue(STD.phone);
+    expect(await orgUnitRow("kt 01"), "không tạo đơn vị").toBeNull();
+  });
 });
 ```
 
@@ -1019,66 +1067,113 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.8_01 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_02 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_03 | Đạt | 4.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_04 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_05 | Không đạt | 14.0 | Không thấy thông báo "Tên đơn vị chỉ được chứa chữ cái, chữ số và khoảng trắng". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.8_06 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_07 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_08 | Không đạt | 14.1 | Không thấy thông báo "Mã đơn vị chỉ gồm chữ in hoa, chữ số và dấu -". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.8_09 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_10 | Không đạt | 20.7 | Loại đơn vị ban đầu chưa được chọn (Expected pattern: /Chọn loại đơn vị/; Received string:  "Khoa") • Không thấy thông báo "Vui lòng chọn loại đơn vị". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.8_11 | Không đạt | 16.1 | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.8_12 | Không đạt | 16.3 | Không thấy thông báo "Ngày thành lập không được sau ngày hiện tại". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.8_13 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_14 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_15 | Không đạt | 15.0 | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
-| TC_UC1.8_16 | Không đạt | 14.9 | quay lại cây tổ chức (Expected: hidden; Received: visible) |
-| TC_UC1.8_17 | Không đạt | 15.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_18 | Không đạt | 16.0 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
-| TC_UC1.8_19 | Không đạt | 15.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
-| TC_UC1.8_20 | Không đạt | 15.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_21 | Không đạt | 15.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_22 | Không đạt | 15.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_23 | Không đạt | 16.7 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_24 | Không đạt | 15.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_25 | Không đạt | 15.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_26 | Không đạt | 15.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_27 | Không đạt | 15.9 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_28 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.8_01 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_02 | Đạt | 3.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_03 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_04 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_05 | Không đạt | 12.0 | Không thấy thông báo "Tên đơn vị chỉ được chứa chữ cái, chữ số và khoảng trắng". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_06 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_07 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_08 | Không đạt | 12.4 | Không thấy thông báo "Mã đơn vị chỉ gồm chữ in hoa, chữ số và dấu -". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_09 | Đạt | 5.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_10 | Không đạt | 19.1 | Loại đơn vị ban đầu chưa được chọn (Expected pattern: /Chọn loại đơn vị/; Received string:  "Khoa") • Không thấy thông báo "Vui lòng chọn loại đơn vị". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_11 | Không đạt | 12.3 | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.8_12 | Không đạt | 12.0 | Không thấy thông báo "Ngày thành lập không được sau ngày hiện tại". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_13 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_14 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_15 | Không đạt | 12.4 | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.8_16 | Không đạt | 12.2 | quay lại cây tổ chức (Expected: hidden; Received: visible) |
+| TC_UC1.8_17 | Không đạt | 12.7 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_18 | Không đạt | 12.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_19 | Không đạt | 12.2 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_20 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_21 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_22 | Không đạt | 12.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_23 | Không đạt | 12.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_24 | Không đạt | 12.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_25 | Không đạt | 12.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_26 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_27 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_28 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_29 | Không đạt | 11.9 | Không thấy thông báo "Tên đơn vị không được để trống". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_30 | Không đạt | 12.2 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) • Tên lưu đủ, bỏ khoảng trắng đầu/cuối (Expected: "Q"; Received: "  Q  ") |
+| TC_UC1.8_31 | Không đạt | 12.6 | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.8_32 | Không đạt | 11.8 | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_33 | Không đạt | 12.2 | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.8_34 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_35 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_36 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_37 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (24 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.8_05 | Báo "Tên đơn vị chỉ được chứa chữ cái, chữ số và khoảng trắng"; không tạo đơn vị. | Không thấy thông báo "Tên đơn vị chỉ được chứa chữ cái, chữ số và khoảng trắng". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_08 | Báo "Mã đơn vị chỉ gồm chữ in hoa, chữ số và dấu -"; không tạo đơn vị. | Không thấy thông báo "Mã đơn vị chỉ gồm chữ in hoa, chữ số và dấu -". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_10 | Báo "Vui lòng chọn loại đơn vị"; không tạo đơn vị. | Loại đơn vị ban đầu chưa được chọn (Expected pattern: /Chọn loại đơn vị/; Received string:  "Khoa") • Không thấy thông báo "Vui lòng chọn loại đơn vị". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_11 | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.8_12 | Báo "Ngày thành lập không được sau ngày hiện tại"; không tạo đơn vị. | Không thấy thông báo "Ngày thành lập không được sau ngày hiện tại". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_15 | Báo "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; quay lại biểu mẫu, không tạo đơn vị. | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.8_16 | Quay lại cây tổ chức; không có đơn vị `KT`. | quay lại cây tổ chức (Expected: hidden; Received: visible) |
+| TC_UC1.8_17 | Báo "Thêm mới đơn vị thành công"; đơn vị "Đang hoạt động" hiện dưới `Trường Đại học Thủy Lợi`; Tên, Mã lưu đủ độ dài; ghi lịch sử thay đổi. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_18 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_19 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_20 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_21 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_22 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_23 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_24 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_25 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_26 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_27 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_29 | Báo "Tên đơn vị không được để trống"; đánh dấu trường Tên; không tạo đơn vị. | Không thấy thông báo "Tên đơn vị không được để trống". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_30 | Như TC_UC1.8_17; Tên được lưu là `Q` (không còn khoảng trắng đầu/cuối). | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) • Tên lưu đủ, bỏ khoảng trắng đầu/cuối (Expected: "Q"; Received: "  Q  ") |
+| TC_UC1.8_31 | Báo "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; quay lại biểu mẫu, không tạo đơn vị. | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.8_32 | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_33 | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.8_34 | Như TC_UC1.8_17; Ngày thành lập lưu `29/02/2024`. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✓  266 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_01 – Đơn vị cha đã giải thể (4.3s)
-  ✓  267 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_02 – Đơn vị cha đã sáp nhập (4.2s)
-  ✓  268 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_03 – Đơn vị cha là đơn vị nút (4.9s)
-  ✓  269 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_04 – Tên để trống (6.8s)
-  ✘  270 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_05 – Tên có ký tự đặc biệt (14.0s)
-  ✓  271 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_06 – Tên dài 256 ký tự (max+) (7.6s)
-  ✓  272 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_07 – Mã để trống (6.7s)
-  ✘  273 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_08 – Mã có chữ thường, khoảng trắng (14.1s)
-  ✓  274 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_09 – Mã dài 51 ký tự (max+) (7.4s)
-  ✘  275 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_10 – Chưa chọn loại đơn vị (20.7s)
-  ✘  276 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_11 – Ngày thành lập không có thật (16.1s)
-  ✘  277 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_12 – Ngày thành lập sau hôm nay (max+) (16.3s)
-  ✓  278 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_13 – Email sai định dạng (7.6s)
-  ✓  279 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_14 – Số điện thoại có ký tự không phải số (6.6s)
-  ✘  280 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_15 – Mã đã tồn tại (15.0s)
-  ✘  281 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_16 – Hủy ở hộp xác nhận (14.9s)
-  ✘  282 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_17 – Tạo thành công – giá trị danh nghĩa (15.5s)
-  ✘  283 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_18 – Tên 1 ký tự (min) (16.0s)
-  ✘  284 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_19 – Tên 2 ký tự (min+) (15.5s)
-  ✘  285 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_20 – Tên 254 ký tự (max-) (15.3s)
-  ✘  286 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_21 – Tên 255 ký tự (max) (15.4s)
-  ✘  287 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_22 – Mã 1 ký tự (min) (15.4s)
-  ✘  288 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_23 – Mã 2 ký tự (min+) (16.7s)
-  ✘  289 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_24 – Mã 49 ký tự (max-) (15.4s)
-  ✘  290 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_25 – Mã 50 ký tự (max) (15.3s)
-  ✘  291 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_26 – Ngày thành lập hôm qua (max-) (15.3s)
-  ✘  292 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_27 – Ngày thành lập hôm nay (max) (15.9s)
-  ✓  293 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_28 – Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút (7.4s)
+  ✓  410 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_01 – Đơn vị cha đã giải thể (3.3s)
+  ✓  411 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_02 – Đơn vị cha đã sáp nhập (3.1s)
+  ✓  412 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_03 – Đơn vị cha là đơn vị nút (3.3s)
+  ✓  413 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_04 – Tên để trống (4.5s)
+  ✘  414 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_05 – Tên có ký tự đặc biệt (12.0s)
+  ✓  415 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_06 – Tên dài 256 ký tự (max+) (4.9s)
+  ✓  416 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_07 – Mã để trống (5.0s)
+  ✘  417 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_08 – Mã có chữ thường, khoảng trắng (12.4s)
+  ✓  418 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_09 – Mã dài 51 ký tự (max+) (5.1s)
+  ✘  419 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_10 – Chưa chọn loại đơn vị (19.1s)
+  ✘  420 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_11 – Ngày thành lập không có thật (12.3s)
+  ✘  421 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_12 – Ngày thành lập sau hôm nay (max+) (12.0s)
+  ✓  422 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_13 – Email sai định dạng (4.8s)
+  ✓  423 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_14 – Số điện thoại có ký tự không phải số (4.7s)
+  ✘  424 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_29 – Tên chỉ gồm khoảng trắng (11.9s)
+  ✘  425 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_32 – Ngày thành lập sai định dạng (11.8s)
+  ✘  426 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_33 – Ngày thành lập 29/02 năm không nhuận (12.2s)
+  ✓  427 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_35 – Email có hai dấu @ (4.9s)
+  ✓  428 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_36 – Email không có dấu . sau @ (4.8s)
+  ✘  429 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_15 – Mã đã tồn tại (12.4s)
+  ✘  430 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_16 – Hủy ở hộp xác nhận (12.2s)
+  ✘  431 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_17 – Tạo thành công – giá trị danh nghĩa (12.7s)
+  ✘  432 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_18 – Tên 1 ký tự (min) (12.4s)
+  ✘  433 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_19 – Tên 2 ký tự (min+) (12.2s)
+  ✘  434 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_20 – Tên 254 ký tự (max-) (12.5s)
+  ✘  435 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_21 – Tên 255 ký tự (max) (12.5s)
+  ✘  436 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_22 – Mã 1 ký tự (min) (12.4s)
+  ✘  437 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_23 – Mã 2 ký tự (min+) (12.3s)
+  ✘  438 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_24 – Mã 49 ký tự (max-) (12.3s)
+  ✘  439 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_25 – Mã 50 ký tự (max) (12.4s)
+  ✘  440 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_26 – Ngày thành lập hôm qua (max-) (12.5s)
+  ✘  441 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_27 – Ngày thành lập hôm nay (max) (12.5s)
+  ✓  442 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_28 – Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút (4.6s)
+  ✘  443 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_30 – Tên có khoảng trắng đầu/cuối được bỏ (12.2s)
+  ✘  444 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_34 – Ngày thành lập 29/02 năm nhuận (12.5s)
+  ✘  445 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_31 – Mã trùng với đơn vị đã giải thể (12.6s)
+  ✓  446 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_37 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên (4.8s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -1090,6 +1185,7 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
 - **TC_UC1.8_16:** chọn "Hủy" ở hộp xác nhận chỉ đóng hộp xác nhận, biểu mẫu vẫn mở – không "quay lại cây tổ chức".
 - **Các ca thành công (TC_UC1.8_17 – 27):** dữ liệu lưu đúng hết (đơn vị "Đang hoạt động", đúng đơn vị cha, Tên / Mã đủ độ dài biên, ngày thành lập, lịch sử) nhưng thông báo là "Thêm đơn vị thành công" thay cho "Thêm mới đơn vị thành công". TC_UC1.8_28 (đặc tả chỉ ghi "Lưu thành công") đạt.
 - Ghi chú giao diện: với Tên dài liền không dấu cách (B×128 trở lên) hộp xác nhận bị kéo rộng, nút "Xác nhận" nằm ngoài màn hình; kịch bản chọn nút bằng bàn phím.
+- **Ca bổ sung (TC_UC1.8_29–37):** Tên chỉ gồm khoảng trắng được chấp nhận, không báo lỗi (TC_29); tên `"  Q  "` được lưu nguyên khoảng trắng (TC_30); mã trùng đơn vị đã giải thể (`TTTH`) chỉ báo sau bước xác nhận (TC_31); ngày `2020-02-01` và `29/02/2023` không có thông báo "Ngày thành lập không hợp lệ" (TC_32, 33). TC_34 lưu đúng 29/02/2024, chỉ sai câu thông báo thành công. Email `kt@@tlu.edu.vn`, `kt@tlu` bị chặn đúng; TC_37 chỉ báo lỗi Tên, giữ dữ liệu đã nhập (đạt).
 
 ### Giải thể đơn vị tổ chức nhân sự (UC 1.10)
 
@@ -1890,7 +1986,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 36 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **26 đạt / 10 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.10-giai-the-don-vi.spec.ts`. Trong 42 ca hộp đen đã thiết kế: **29 đạt / 13 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 69,0%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -1917,7 +2013,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.10_19 | Tìm đơn vị nút trong danh sách đơn vị cha mới | Tìm: `Phòng thí nghiệm Phần mềm` | `Phòng thí nghiệm Phần mềm` không có trong danh sách, không chọn được. | `TC_UC1.10_19` (mục b) |
 | TC_UC1.10_20 | Tìm chính đơn vị cần giải thể trong danh sách đơn vị cha mới | Tìm: `Khoa Môi trường` | `Khoa Môi trường` (và 2 bộ môn trực thuộc) không có trong danh sách, không chọn được. | `TC_UC1.10_20` (mục b) |
 | TC_UC1.10_21 | Đơn vị còn nhân sự giữ chức vụ quản lý | Đơn vị: `Khoa Lý luận chính trị` (có "Trưởng khoa") | Báo "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể."; đơn vị và nhân sự không đổi. | `TC_UC1.10_21` (mục b) |
-| TC_UC1.10_22 | Giải thể thành công – giá trị danh nghĩa | Bộ D | Báo "Giải thể thành công"; `Bộ môn Tin học ứng dụng` "Giải thể"; 2 nhân sự: hợp đồng "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", mất liên kết đơn vị công tác; lịch sử lưu đúng Số QĐ, Ngày QĐ, Ngày hiệu lực đã nhập. | `TC_UC1.10_22` (mục b) |
+| TC_UC1.10_22 | Giải thể thành công – giá trị danh nghĩa | Bộ D | Biểu mẫu **không hiện** trường "Phương án xử lý đơn vị con" (X7-V1, đơn vị không có đơn vị con); báo "Giải thể thành công"; `Bộ môn Tin học ứng dụng` "Giải thể"; 2 nhân sự: hợp đồng "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", mất liên kết đơn vị công tác; lịch sử lưu đúng Số QĐ, Ngày QĐ, Ngày hiệu lực đã nhập. | `TC_UC1.10_22` (mục b) |
 | TC_UC1.10_23 | Ngày hiệu lực 01/02/2026 (min) | Ngày hiệu lực: `01/02/2026` | Như TC_UC1.10_22. | `TC_UC1.10_23` (mục b) |
 | TC_UC1.10_24 | Ngày hiệu lực 02/02/2026 (min+) | Ngày hiệu lực: `02/02/2026` | Như TC_UC1.10_22. | `TC_UC1.10_24` (mục b) |
 | TC_UC1.10_25 | Ngày hiệu lực 27/02/2026 (max-) | Ngày hiệu lực: `27/02/2026` | Như TC_UC1.10_22. | `TC_UC1.10_25` (mục b) |
@@ -1932,6 +2028,12 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.10_34 | Ngày quyết định 31/01/2026 (max) | Ngày quyết định: `31/01/2026` | Như TC_UC1.10_22. | `TC_UC1.10_34` (mục b) |
 | TC_UC1.10_35 | Giải thể đơn vị có đơn vị con – Tùy chọn A | Đơn vị: `Khoa Môi trường`; Phương án: `Tùy chọn A`; Lý do: `Tái cơ cấu` | Báo "Giải thể thành công"; `Khoa Môi trường` và 2 bộ môn trực thuộc đều "Giải thể"; nhân sự của khoa và 2 bộ môn được cập nhật như TC_UC1.10_22. | `TC_UC1.10_35` (mục b) |
 | TC_UC1.10_36 | Giải thể đơn vị có đơn vị con – Tùy chọn B | Đơn vị: `Khoa Môi trường`; Phương án: `Tùy chọn B`; Đơn vị cha mới: `Khoa Kỹ thuật tài nguyên nước`; Lý do: `Khác` | Báo "Giải thể thành công"; `Khoa Môi trường` "Giải thể"; 2 bộ môn vẫn "Đang hoạt động", hiển thị dưới `Khoa Kỹ thuật tài nguyên nước` trên cây. | `TC_UC1.10_36` (mục b) |
+| TC_UC1.10_37 | Số quyết định chỉ gồm khoảng trắng | Số quyết định: `   ` (3 khoảng trắng) | Báo "Số quyết định không được để trống"; đơn vị vẫn "Đang hoạt động". | `TC_UC1.10_37` (mục b) |
+| TC_UC1.10_38 | Số quyết định có khoảng trắng ở giữa | Số quyết định: `1250/QĐ ĐHTL` | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | `TC_UC1.10_38` (mục b) |
+| TC_UC1.10_39 | Tùy chọn A – đơn vị con còn chức vụ quản lý | Đơn vị: `Viện Kỹ thuật biển` (viện không ai giữ chức vụ quản lý; `Bộ môn Công trình biển` có "Trưởng bộ môn"); Phương án: `Tùy chọn A` | Báo "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể."; `Viện Kỹ thuật biển` và `Bộ môn Công trình biển` vẫn "Đang hoạt động"; nhân sự, chức vụ không đổi. | `TC_UC1.10_39` (mục b) |
+| TC_UC1.10_40 | Tùy chọn B – đối chứng của TC_UC1.10_39 | Đơn vị: `Viện Kỹ thuật biển`; Phương án: `Tùy chọn B`; Đơn vị cha mới: `Khoa Kỹ thuật tài nguyên nước` | Báo "Giải thể thành công"; `Viện Kỹ thuật biển` "Giải thể"; `Bộ môn Công trình biển` vẫn "Đang hoạt động", hiển thị dưới `Khoa Kỹ thuật tài nguyên nước`; "Trưởng bộ môn" giữ nguyên chức vụ. | `TC_UC1.10_40` (mục b) |
+| TC_UC1.10_41 | Phương án đơn vị con mặc định là Tùy chọn B | Đơn vị: `Khoa Môi trường`; Phương án: *(giữ mặc định)*; Đơn vị cha mới: *(trống)* | Trường "Phương án xử lý đơn vị con" hiện, Tùy chọn B được chọn sẵn; báo "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể."; `Khoa Môi trường` và 2 bộ môn vẫn "Đang hoạt động". | `TC_UC1.10_41` (mục b) |
+| TC_UC1.10_42 | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | Ngày hiệu lực: *(trống)*, Số quyết định: *(trống)* (các trường khác như bộ D) | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Số quyết định; Ngày quyết định, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". | `TC_UC1.10_42` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -1939,8 +2041,9 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.10: GIẢI THỂ ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.10_01 … TC_UC1.10_36.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.10_01 … TC_UC1.10_42.
 import type { Page } from "@playwright/test";
+import { sql } from "./support/db";
 import { invalidField, expect, expectMessage, isoDate, loginOk, test } from "./support/fixtures";
 import {
   type StatusForm,
@@ -2055,6 +2158,8 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
     ["TC_UC1.10_14", "Ngày quyết định 32/01/2026 (max+)", { decisionOn: "32/01/2026" }, MSG.decInvalid],
     ["TC_UC1.10_15", "Chưa đính kèm file quyết định", { file: null }, MSG.file],
     ["TC_UC1.10_16", "Chưa chọn lý do", { reason: null }, MSG.reason],
+    ["TC_UC1.10_37", "Số quyết định chỉ gồm khoảng trắng", { decisionNo: "   " }, MSG.noEmpty],
+    ["TC_UC1.10_38", "Số quyết định có khoảng trắng ở giữa", { decisionNo: "1250/QĐ ĐHTL" }, MSG.noChars],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -2177,6 +2282,63 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
     await expect(page.getByText("Khoa Kỹ thuật tài nguyên nước", { exact: true })).toBeVisible();
     await expect(page.getByText("Bộ môn Kỹ thuật môi trường", { exact: true })).toBeVisible();
   });
+
+  /** Chức vụ hiện tại của nhân sự. */
+  const position = async (code: string) =>
+    (await sql("select current_position_title p from employees where staff_code = $1", [code]))[0]?.p;
+
+  test("TC_UC1.10_39 – Tùy chọn A – đơn vị con còn chức vụ quản lý", async ({ page }) => {
+    await openDissolve(page, "Viện Kỹ thuật biển");
+    await expect(statusDialog(page, TITLE).getByText("Bộ môn Công trình biển"), "cảnh báo danh sách đơn vị con").toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, childAction: "A" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.manager);
+    for (const c of ["V_KTB", "BM-CTB"]) expect((await unitStatus(c)).status, `${c} vẫn "Đang hoạt động"`).toBe("active");
+    await expectUnchanged("V_KTB", ["CB2026006"]);
+    expect(await position("CB2026006"), "chức vụ không đổi").toBe("Trưởng bộ môn");
+  });
+
+  test("TC_UC1.10_40 – Tùy chọn B – đối chứng của TC_UC1.10_39", async ({ page }) => {
+    await openDissolve(page, "Viện Kỹ thuật biển");
+    await expect(statusDialog(page, TITLE).getByText("Bộ môn Công trình biển")).toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, childAction: "B", newParent: "Khoa Kỹ thuật tài nguyên nước" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus("V_KTB")).status, '"Viện Kỹ thuật biển" Giải thể').toBe("dissolved");
+    const u = await unitStatus("BM-CTB");
+    expect(u.status, 'Bộ môn Công trình biển vẫn "Đang hoạt động"').toBe("active");
+    expect(u.parent, "trực thuộc Khoa Kỹ thuật tài nguyên nước").toBe("KTTNN");
+    expect(await position("CB2026006"), "Trưởng bộ môn giữ nguyên chức vụ").toBe("Trưởng bộ môn");
+    await page.goto("/org-units");
+    await page.getByPlaceholder("Tìm kiếm đơn vị...").fill("Bộ môn Công trình biển");
+    await expect(page.getByText("Khoa Kỹ thuật tài nguyên nước", { exact: true })).toBeVisible();
+    await expect(page.getByText("Bộ môn Công trình biển", { exact: true })).toBeVisible();
+  });
+
+  test("TC_UC1.10_41 – Phương án đơn vị con mặc định là Tùy chọn B", async ({ page }) => {
+    await openDissolve(page, "Khoa Môi trường");
+    const reassign = statusDialog(page, TITLE).locator("#child-reassign");
+    await expect(reassign, 'trường "Phương án xử lý đơn vị con" hiện').toBeVisible();
+    await expect(reassign, "Tùy chọn B được chọn sẵn").toHaveAttribute("data-state", "checked");
+    await fillStatusForm(page, TITLE, { ...D, newParent: null }); // không đổi phương án
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.newParent);
+    await expectUnchanged("K_MT", ["CB2026003", "CB2026004"]);
+    for (const c of ["BM-KTMT", "BM-QLMT"]) expect((await unitStatus(c)).status).toBe("active");
+  });
+
+  test("TC_UC1.10_42 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    await openDissolve(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, effectiveOn: "", decisionNo: "" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.effEmpty);
+    await expect(page.getByText(MSG.noEmpty), "không báo lỗi Số quyết định").toHaveCount(0);
+    const dlg = statusDialog(page, TITLE);
+    await expect(dlg.locator('input[name="decisionOn"]'), "giữ Ngày quyết định").toHaveValue(isoDate(D.decisionOn));
+    await expect(dlg.getByText(D.file!), "giữ File").toBeVisible();
+    await expect(dlg.locator('button[role="combobox"]'), "giữ Lý do").toHaveText(new RegExp(D.reason!));
+    await expectUnchanged();
+  });
 });
 ```
 
@@ -2184,82 +2346,112 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.10_01 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.10_02 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.10_03 | Không đạt | 16.0 | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/88887e98-0fc2-4a03-a93e-c98f35469d85") |
-| TC_UC1.10_04 | Đạt | 7.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_05 | Không đạt | 13.9 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_06 | Không đạt | 14.7 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_07 | Không đạt | 15.4 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_08 | Đạt | 8.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_09 | Không đạt | 13.8 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_10 | Đạt | 8.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_11 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "" |
-| TC_UC1.10_12 | Không đạt | 13.5 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_13 | Không đạt | 14.9 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
-| TC_UC1.10_14 | Không đạt | 14.9 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
-| TC_UC1.10_15 | Đạt | 7.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_16 | Không đạt | 13.8 | Không thấy thông báo "Vui lòng chọn lý do giải thể". Hệ thống hiển thị: "Vui lòng chọn lý do" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_17 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_18 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.10_19 | Không đạt | 6.6 | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
-| TC_UC1.10_20 | Đạt | 7.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.10_21 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_22 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_23 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_24 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-02", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_25 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-27", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_26 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-28", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_27 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_28 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_29 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_30 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_31 | Đạt | 10.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
-| TC_UC1.10_32 | Đạt | 9.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-02" |
-| TC_UC1.10_33 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-30" |
-| TC_UC1.10_34 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
-| TC_UC1.10_35 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_36 | Đạt | 9.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_01 | Đạt | 3.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.10_02 | Đạt | 3.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.10_03 | Không đạt | 12.7 | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/62aae60d-1b93-44e5-862d-974c175ea65e") |
+| TC_UC1.10_04 | Đạt | 5.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_05 | Không đạt | 12.5 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-12-02", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_06 | Không đạt | 12.8 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_07 | Không đạt | 13.2 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_08 | Đạt | 5.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_09 | Không đạt | 13.4 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_10 | Đạt | 6.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_11 | Đạt | 5.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "" |
+| TC_UC1.10_12 | Không đạt | 12.7 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-12-01" |
+| TC_UC1.10_13 | Không đạt | 12.8 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
+| TC_UC1.10_14 | Không đạt | 12.5 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
+| TC_UC1.10_15 | Đạt | 5.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_16 | Không đạt | 12.2 | Không thấy thông báo "Vui lòng chọn lý do giải thể". Hệ thống hiển thị: "Vui lòng chọn lý do" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_17 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_18 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.10_19 | Không đạt | 6.5 | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
+| TC_UC1.10_20 | Đạt | 7.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.10_21 | Đạt | 6.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_22 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_23 | Đạt | 5.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_24 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-02", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_25 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-27", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_26 | Đạt | 5.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-28", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_27 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_28 | Đạt | 6.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_29 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_30 | Đạt | 6.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_31 | Đạt | 7.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
+| TC_UC1.10_32 | Đạt | 6.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-02" |
+| TC_UC1.10_33 | Đạt | 6.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-30" |
+| TC_UC1.10_34 | Đạt | 6.3 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
+| TC_UC1.10_35 | Đạt | 8.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_36 | Đạt | 9.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_37 | Đạt | 5.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_38 | Không đạt | 12.7 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_39 | Đạt | 6.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_40 | Đạt | 9.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_41 | Không đạt | 11.7 | Tùy chọn B được chọn sẵn (Expected string: "checked"; Received string: "unchecked") |
+| TC_UC1.10_42 | Không đạt | 13.5 | không báo lỗi Số quyết định (Expected: 0; Received: 1) *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (13 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.10_03 | Quay lại sơ đồ cơ cấu tổ chức; `Bộ môn Tin học ứng dụng` vẫn "Đang hoạt động", nhân sự không đổi. | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/62aae60d-1b93-44e5-862d-974c175ea65e") |
+| TC_UC1.10_05 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_06 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_07 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.10_09 | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_12 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_13 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_14 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_16 | Báo "Vui lòng chọn lý do giải thể"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Vui lòng chọn lý do giải thể". Hệ thống hiển thị: "Vui lòng chọn lý do" |
+| TC_UC1.10_19 | `Phòng thí nghiệm Phần mềm` không có trong danh sách, không chọn được. | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
+| TC_UC1.10_38 | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_41 | Trường "Phương án xử lý đơn vị con" hiện, Tùy chọn B được chọn sẵn; báo "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể."; `Khoa Môi trường` và 2 bộ môn vẫn "Đang hoạt động". | Tùy chọn B được chọn sẵn (Expected string: "checked"; Received string: "unchecked") |
+| TC_UC1.10_42 | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Số quyết định; Ngày quyết định, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". | không báo lỗi Số quyết định (Expected: 0; Received: 1) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✓    1 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_01 – Đơn vị đã giải thể (7.6s)
-  ✓    2 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_02 – Đơn vị đã sáp nhập (7.1s)
-  ✘    3 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_03 – Nhấn "Hủy" trên biểu mẫu (16.0s)
-  ✓    4 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_04 – Ngày hiệu lực để trống (7.8s)
-  ✘    5 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_05 – Ngày hiệu lực sai định dạng (13.9s)
-  ✘    6 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_06 – Ngày hiệu lực ngày 00 (min-) (14.7s)
-  ✘    7 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_07 – Ngày hiệu lực 29/02/2026 (max+) (15.4s)
-  ✓    8 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_08 – Số quyết định để trống (8.3s)
-  ✘    9 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_09 – Số quyết định có ký tự đặc biệt (13.8s)
-  ✓   10 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_10 – Số quyết định 51 ký tự (max+) (8.4s)
-  ✓   11 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_11 – Ngày quyết định để trống (6.4s)
-  ✘   12 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_12 – Ngày quyết định sai định dạng (13.5s)
-  ✘   13 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_13 – Ngày quyết định ngày 00 (min-) (14.9s)
-  ✘   14 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_14 – Ngày quyết định 32/01/2026 (max+) (14.9s)
-  ✓   15 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_15 – Chưa đính kèm file quyết định (7.5s)
-  ✘   16 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_16 – Chưa chọn lý do (13.8s)
-  ✓   17 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_17 – Tùy chọn B nhưng chưa chọn đơn vị cha mới (7.9s)
-  ✓   18 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_18 – Tìm đơn vị đã giải thể trong danh sách đơn vị cha mới (5.7s)
-  ✘   19 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_19 – Tìm đơn vị nút trong danh sách đơn vị cha mới (6.6s)
-  ✓   20 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_20 – Tìm chính đơn vị cần giải thể trong danh sách đơn vị cha mới (7.5s)
-  ✓   21 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_21 – Đơn vị còn nhân sự giữ chức vụ quản lý (7.0s)
-  ✓   22 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_22 – Giải thể thành công – giá trị danh nghĩa (6.9s)
-  ✓   23 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_23 – Ngày hiệu lực 01/02/2026 (min) (6.4s)
-  ✓   24 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_24 – Ngày hiệu lực 02/02/2026 (min+) (6.7s)
-  ✓   25 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_25 – Ngày hiệu lực 27/02/2026 (max-) (6.8s)
-  ✓   26 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_26 – Ngày hiệu lực 28/02/2026 (max) (6.9s)
-  ✓   27 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_27 – Số quyết định 1 ký tự (min) (7.4s)
-  ✓   28 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_28 – Số quyết định 2 ký tự (min+) (6.8s)
-  ✓   29 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_29 – Số quyết định 49 ký tự (max-) (6.5s)
-  ✓   30 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_30 – Số quyết định 50 ký tự (max) (6.5s)
-  ✓   31 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_31 – Ngày quyết định 01/01/2026 (min) (10.1s)
-  ✓   32 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_32 – Ngày quyết định 02/01/2026 (min+) (9.1s)
-  ✓   33 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_33 – Ngày quyết định 30/01/2026 (max-) (6.7s)
-  ✓   34 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_34 – Ngày quyết định 31/01/2026 (max) (7.0s)
-  ✓   35 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_35 – Giải thể đơn vị có đơn vị con – Tùy chọn A (7.6s)
-  ✓   36 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_36 – Giải thể đơn vị có đơn vị con – Tùy chọn B (9.1s)
+  ✓   1 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_01 – Đơn vị đã giải thể (3.5s)
+  ✓   2 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_02 – Đơn vị đã sáp nhập (3.4s)
+  ✘   3 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_03 – Nhấn "Hủy" trên biểu mẫu (12.7s)
+  ✓   4 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_04 – Ngày hiệu lực để trống (5.1s)
+  ✘   5 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_05 – Ngày hiệu lực sai định dạng (12.5s)
+  ✘   6 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_06 – Ngày hiệu lực ngày 00 (min-) (12.8s)
+  ✘   7 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_07 – Ngày hiệu lực 29/02/2026 (max+) (13.2s)
+  ✓   8 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_08 – Số quyết định để trống (5.8s)
+  ✘   9 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_09 – Số quyết định có ký tự đặc biệt (13.4s)
+  ✓  10 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_10 – Số quyết định 51 ký tự (max+) (6.1s)
+  ✓  11 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_11 – Ngày quyết định để trống (5.5s)
+  ✘  12 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_12 – Ngày quyết định sai định dạng (12.7s)
+  ✘  13 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_13 – Ngày quyết định ngày 00 (min-) (12.8s)
+  ✘  14 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_14 – Ngày quyết định 32/01/2026 (max+) (12.5s)
+  ✓  15 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_15 – Chưa đính kèm file quyết định (5.5s)
+  ✘  16 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_16 – Chưa chọn lý do (12.2s)
+  ✓  17 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_37 – Số quyết định chỉ gồm khoảng trắng (5.6s)
+  ✘  18 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_38 – Số quyết định có khoảng trắng ở giữa (12.7s)
+  ✓  19 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_17 – Tùy chọn B nhưng chưa chọn đơn vị cha mới (6.0s)
+  ✓  20 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_18 – Tìm đơn vị đã giải thể trong danh sách đơn vị cha mới (4.5s)
+  ✘  21 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_19 – Tìm đơn vị nút trong danh sách đơn vị cha mới (6.5s)
+  ✓  22 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_20 – Tìm chính đơn vị cần giải thể trong danh sách đơn vị cha mới (7.4s)
+  ✓  23 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_21 – Đơn vị còn nhân sự giữ chức vụ quản lý (6.1s)
+  ✓  24 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_22 – Giải thể thành công – giá trị danh nghĩa (5.0s)
+  ✓  25 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_23 – Ngày hiệu lực 01/02/2026 (min) (5.8s)
+  ✓  26 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_24 – Ngày hiệu lực 02/02/2026 (min+) (6.2s)
+  ✓  27 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_25 – Ngày hiệu lực 27/02/2026 (max-) (5.7s)
+  ✓  28 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_26 – Ngày hiệu lực 28/02/2026 (max) (5.5s)
+  ✓  29 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_27 – Số quyết định 1 ký tự (min) (6.2s)
+  ✓  30 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_28 – Số quyết định 2 ký tự (min+) (6.9s)
+  ✓  31 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_29 – Số quyết định 49 ký tự (max-) (6.2s)
+  ✓  32 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_30 – Số quyết định 50 ký tự (max) (6.8s)
+  ✓  33 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_31 – Ngày quyết định 01/01/2026 (min) (7.8s)
+  ✓  34 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_32 – Ngày quyết định 02/01/2026 (min+) (6.4s)
+  ✓  35 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_33 – Ngày quyết định 30/01/2026 (max-) (6.1s)
+  ✓  36 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_34 – Ngày quyết định 31/01/2026 (max) (6.3s)
+  ✓  37 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_35 – Giải thể đơn vị có đơn vị con – Tùy chọn A (8.4s)
+  ✓  38 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_36 – Giải thể đơn vị có đơn vị con – Tùy chọn B (9.0s)
+  ✓  39 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_39 – Tùy chọn A – đơn vị con còn chức vụ quản lý (6.6s)
+  ✓  40 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_40 – Tùy chọn B – đối chứng của TC_UC1.10_39 (9.1s)
+  ✘  41 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_41 – Phương án đơn vị con mặc định là Tùy chọn B (11.7s)
+  ✘  42 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_42 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên (13.5s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -2270,6 +2462,8 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
 - **TC_UC1.10_19:** danh sách đơn vị cha mới vẫn có đơn vị nút `Phòng thí nghiệm Phần mềm`.
 - **TC_UC1.10_03:** "Hủy" đóng hộp thoại nhưng ở lại trang chi tiết đơn vị, không quay lại sơ đồ cơ cấu tổ chức.
 - Các ca thành công (TC_UC1.10_22 – 36) đều đạt: trạng thái đơn vị, xử lý nhân sự (hợp đồng "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", gỡ khỏi đơn vị), lịch sử lưu đủ Số QĐ (kể cả 49, 50 ký tự), xử lý đơn vị con theo Tùy chọn A / B.
+- **Ca bổ sung (TC_UC1.10_37–42):** Số quyết định có khoảng trắng ở giữa (`1250/QĐ ĐHTL`) vẫn giải thể thành công (TC_38); phương án đơn vị con **không** chọn sẵn Tùy chọn B (TC_41); Ngày hiệu lực và Số QĐ cùng trống thì báo cả hai lỗi (TC_42). Đạt: Số QĐ chỉ khoảng trắng; Tùy chọn A bị chặn khi đơn vị con còn "Trưởng bộ môn" và Tùy chọn B đối chứng giải thể thành công, bộ môn chuyển sang Khoa Kỹ thuật tài nguyên nước (TC_39, 40).
+- *Dữ liệu:* hệ thống không có loại đơn vị "Viện" – `Viện Kỹ thuật biển` được dựng với loại Trung tâm.
 
 ### Sáp nhập đơn vị tổ chức nhân sự (UC 1.12)
 
@@ -3228,7 +3422,7 @@ Cả 2 ca không đạt đều do **lỗi trong mã nguồn**, không phải l�
 
 #### Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 35 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **25 đạt / 10 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.12-sap-nhap-don-vi.spec.ts`. Trong 41 ca hộp đen đã thiết kế: **29 đạt / 12 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 70,7%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -3269,6 +3463,12 @@ Cả 2 ca không đạt đều do **lỗi trong mã nguồn**, không phải l�
 | TC_UC1.12_33 | Ngày quyết định 30/01/2026 (max-) | Ngày quyết định: `30/01/2026` | Như TC_UC1.12_22. | `TC_UC1.12_33` (mục b) |
 | TC_UC1.12_34 | Ngày quyết định 31/01/2026 (max) | Ngày quyết định: `31/01/2026` | Như TC_UC1.12_22. | `TC_UC1.12_34` (mục b) |
 | TC_UC1.12_35 | Sáp nhập đơn vị có đơn vị con | Đơn vị: `Khoa Cơ khí`; Đơn vị nhận: `Khoa Điện - Điện tử`; Lý do: `Khác` | Báo "Sáp nhập thành công"; `Khoa Cơ khí` "Sáp nhập"; `Bộ môn Kỹ thuật cơ khí`, `Bộ môn Ô tô` vẫn "Đang hoạt động", hiển thị dưới `Khoa Điện - Điện tử` trên cây; nhân sự của 2 bộ môn vẫn thuộc bộ môn đó (khoa không có nhân sự trực tiếp nên không có nhân sự nào được chuyển). | `TC_UC1.12_35` (mục b) |
+| TC_UC1.12_36 | Tìm đơn vị con của đơn vị cần sáp nhập trong danh sách Đơn vị nhận | Đơn vị: `Khoa Cơ khí`; tìm: `Bộ môn Ô tô` | `Bộ môn Ô tô` (và `Bộ môn Kỹ thuật cơ khí`, `Khoa Cơ khí`) không có trong danh sách, không chọn được. | `TC_UC1.12_36` (mục b) |
+| TC_UC1.12_37 | Sáp nhập đơn vị có cả nhân sự và đơn vị con | Đơn vị: `Viện Thủy điện và Năng lượng tái tạo`; Đơn vị nhận: `Khoa Điện - Điện tử`; Lý do: `Tái cơ cấu` | Báo "Sáp nhập thành công"; viện "Sáp nhập"; 2 nhân sự `CB2026021`, `CB2026022` chuyển sang `Khoa Điện - Điện tử`, giữ nguyên trạng thái hợp đồng và "Đang công tác"; `Phòng thí nghiệm Thủy lực` vẫn "Đang hoạt động", hiển thị dưới `Khoa Điện - Điện tử`; `CB2026023` vẫn thuộc `Phòng thí nghiệm Thủy lực`. | `TC_UC1.12_37` (mục b) |
+| TC_UC1.12_38 | Số quyết định chỉ gồm khoảng trắng | Số quyết định: `   ` (3 khoảng trắng) | Báo "Số quyết định không được để trống"; đơn vị vẫn "Đang hoạt động". | `TC_UC1.12_38` (mục b) |
+| TC_UC1.12_39 | Số quyết định có khoảng trắng ở giữa | Số quyết định: `2150/QĐ ĐHTL` | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | `TC_UC1.12_39` (mục b) |
+| TC_UC1.12_40 | Số quyết định có khoảng trắng đầu/cuối được bỏ | Số quyết định: `"  85  "` (2 khoảng trắng + `85` + 2 khoảng trắng) | Như TC_UC1.12_22; lịch sử lưu Số QĐ `85` (không còn khoảng trắng đầu/cuối). | `TC_UC1.12_40` (mục b) |
+| TC_UC1.12_41 | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | Ngày hiệu lực: *(trống)*, Đơn vị nhận: *(trống)* (các trường khác như bộ D) | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Đơn vị nhận; Số QĐ, Ngày QĐ, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". | `TC_UC1.12_41` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -3276,7 +3476,7 @@ Cả 2 ca không đạt đều do **lỗi trong mã nguồn**, không phải l�
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.12_01 … TC_UC1.12_35.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.12_01 … TC_UC1.12_41.
 import type { Page } from "@playwright/test";
 import { invalidField, expect, expectMessage, isoDate, loginOk, test } from "./support/fixtures";
 import {
@@ -3384,6 +3584,8 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     ["TC_UC1.12_15", "Chưa đính kèm file quyết định", { file: null }, MSG.file],
     ["TC_UC1.12_16", "Chưa chọn lý do", { reason: null }, MSG.reason],
     ["TC_UC1.12_17", "Đơn vị nhận để trống", { target: null }, MSG.target],
+    ["TC_UC1.12_38", "Số quyết định chỉ gồm khoảng trắng", { decisionNo: "   " }, MSG.noEmpty],
+    ["TC_UC1.12_39", "Số quyết định có khoảng trắng ở giữa", { decisionNo: "2150/QĐ ĐHTL" }, MSG.noChars],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -3468,7 +3670,7 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     await submitStatusForm(page, TITLE);
     await expectMessage(page, MSG.success);
     expect((await unitStatus("K_CK")).status, '"Khoa Cơ khí" Sáp nhập').toBe("merged");
-    for (const [unit, staff] of [["BM-KTCK", "CB2026023"], ["BM-OTO", "CB2026024"]] as const) {
+    for (const [unit, staff] of [["BM-KTCK", "CB2026025"], ["BM-OTO", "CB2026024"]] as const) {
       const u = await unitStatus(unit);
       expect(u.status, `${unit} vẫn "Đang hoạt động"`).toBe("active");
       expect(u.parent, `${unit} hiển thị dưới Khoa Điện - Điện tử`).toBe("K_DDT");
@@ -3482,6 +3684,59 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     await expect(page.getByText("Khoa Điện - Điện tử", { exact: true })).toBeVisible();
     await expect(page.getByText("Bộ môn Ô tô", { exact: true })).toBeVisible();
   });
+
+  test("TC_UC1.12_36 – Tìm đơn vị con của đơn vị cần sáp nhập trong danh sách Đơn vị nhận", async ({ page }) => {
+    await openMerge(page, "Khoa Cơ khí");
+    await fillStatusForm(page, TITLE, { ...D, target: null });
+    for (const name of ["Bộ môn Ô tô", "Bộ môn Kỹ thuật cơ khí", "Khoa Cơ khí"]) {
+      const options = await searchUnitOptions(page, TARGET_PH, name);
+      expect.soft(options, `"${name}" không có trong danh sách, không chọn được`).not.toContain(name);
+    }
+  });
+
+  test("TC_UC1.12_37 – Sáp nhập đơn vị có cả nhân sự và đơn vị con", async ({ page }) => {
+    await openMerge(page, "Viện Thủy điện và Năng lượng tái tạo");
+    await expect(statusDialog(page, TITLE).getByText("Phòng thí nghiệm Thủy lực"), "danh sách đơn vị con").toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, target: "Khoa Điện - Điện tử", reason: "Tái cơ cấu" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus("V_TDNL")).status, "viện Sáp nhập").toBe("merged");
+    for (const code of ["CB2026021", "CB2026022"]) {
+      const r = await staffRow(code);
+      expect(r.unit, `${code} chuyển sang Khoa Điện - Điện tử`).toBe("K_DDT");
+      expect(r.contracts, `${code} giữ nguyên trạng thái hợp đồng`).toBe("valid");
+      expect(r.work_status, `${code} "Đang công tác"`).toBe("working");
+    }
+    const u = await unitStatus("PTN-TL");
+    expect(u.status, 'Phòng thí nghiệm Thủy lực vẫn "Đang hoạt động"').toBe("active");
+    expect(u.parent, "hiển thị dưới Khoa Điện - Điện tử").toBe("K_DDT");
+    expect((await staffRow("CB2026023")).unit, "CB2026023 vẫn thuộc Phòng thí nghiệm Thủy lực").toBe("PTN-TL");
+  });
+
+  test("TC_UC1.12_40 – Số quyết định có khoảng trắng đầu/cuối được bỏ", async ({ page }) => {
+    await openMerge(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, decisionNo: "  85  " });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus(UNIT.code)).status).toBe("merged");
+    for (const s of UNIT.staff) expect((await staffRow(s)).unit, `${s} chuyển sang Phòng Hành chính`).toBe("PHC");
+    const ev = await lastEvent(UNIT.code, "MERGE");
+    expect(ev?.decision_no, "lịch sử lưu Số QĐ đã bỏ khoảng trắng").toBe("85");
+  });
+
+  test("TC_UC1.12_41 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    await openMerge(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, effectiveOn: "", target: null });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.effEmpty);
+    await expect(page.getByText(MSG.target), "không báo lỗi Đơn vị nhận").toHaveCount(0);
+    const dlg = statusDialog(page, TITLE);
+    await expect(dlg.locator('input[name="decisionNo"]'), "giữ Số QĐ").toHaveValue(D.decisionNo);
+    await expect(dlg.locator('input[name="decisionOn"]'), "giữ Ngày QĐ").toHaveValue(isoDate(D.decisionOn));
+    await expect(dlg.getByText(D.file!), "giữ File").toBeVisible();
+    await expect(dlg.locator('button[role="combobox"]'), "giữ Lý do").toHaveText(new RegExp(D.reason!));
+    await expectUnchanged();
+  });
 });
 ```
 
@@ -3489,83 +3744,114 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.12_01 | Đạt | 5.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.12_02 | Đạt | 5.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.12_03 | Không đạt | 17.7 | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/43871acf-5b79-48be-9fd4-8878dab80d2a") |
-| TC_UC1.12_04 | Đạt | 8.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_05 | Không đạt | 14.7 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_06 | Không đạt | 16.1 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_07 | Không đạt | 16.5 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_08 | Đạt | 8.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_09 | Không đạt | 15.2 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_10 | Đạt | 9.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_11 | Đạt | 7.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "" |
-| TC_UC1.12_12 | Không đạt | 14.3 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_13 | Không đạt | 15.6 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
-| TC_UC1.12_14 | Không đạt | 15.6 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
-| TC_UC1.12_15 | Đạt | 8.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_16 | Không đạt | 14.2 | Không thấy thông báo "Vui lòng chọn lý do sáp nhập". Hệ thống hiển thị: "Vui lòng chọn lý do" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_17 | Đạt | 8.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_18 | Đạt | 5.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.12_19 | Không đạt | 6.2 | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
-| TC_UC1.12_20 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.12_21 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_22 | Đạt | 7.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_23 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_24 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-02", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_25 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-27", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_26 | Đạt | 7.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-28", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_27 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_28 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_29 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_30 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_31 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
-| TC_UC1.12_32 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-02" |
-| TC_UC1.12_33 | Đạt | 11.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-30" |
-| TC_UC1.12_34 | Đạt | 10.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
-| TC_UC1.12_35 | Đạt | 9.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_01 | Đạt | 3.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_02 | Đạt | 3.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_03 | Không đạt | 13.7 | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/465799c8-41f8-40fb-8fb4-c10dd594066f") |
+| TC_UC1.12_04 | Đạt | 5.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_05 | Không đạt | 12.9 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-12-02", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_06 | Không đạt | 13.0 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_07 | Không đạt | 13.5 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_08 | Đạt | 6.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_09 | Không đạt | 13.0 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_10 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_11 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "" |
+| TC_UC1.12_12 | Không đạt | 12.9 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-12-01" |
+| TC_UC1.12_13 | Không đạt | 13.1 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
+| TC_UC1.12_14 | Không đạt | 13.0 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
+| TC_UC1.12_15 | Đạt | 5.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_16 | Không đạt | 13.4 | Không thấy thông báo "Vui lòng chọn lý do sáp nhập". Hệ thống hiển thị: "Vui lòng chọn lý do" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_17 | Đạt | 5.3 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_18 | Đạt | 4.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_19 | Không đạt | 4.4 | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
+| TC_UC1.12_20 | Đạt | 4.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_21 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_22 | Đạt | 6.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_23 | Đạt | 7.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_24 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-02", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_25 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-27", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_26 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-28", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_27 | Đạt | 6.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_28 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_29 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_30 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_31 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
+| TC_UC1.12_32 | Đạt | 6.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-02" |
+| TC_UC1.12_33 | Đạt | 9.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-30" |
+| TC_UC1.12_34 | Đạt | 7.3 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
+| TC_UC1.12_35 | Đạt | 7.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_36 | Đạt | 8.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_37 | Đạt | 6.3 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_38 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_39 | Không đạt | 12.7 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_40 | Đạt | 6.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_41 | Không đạt | 13.0 | không báo lỗi Đơn vị nhận (Expected: 0; Received: 1) *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (12 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.12_03 | Quay lại sơ đồ cơ cấu tổ chức; `Phòng Thiết bị` vẫn "Đang hoạt động", 2 nhân sự vẫn thuộc `Phòng Thiết bị`. | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/465799c8-41f8-40fb-8fb4-c10dd594066f") |
+| TC_UC1.12_05 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_06 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_07 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.12_09 | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_12 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_13 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_14 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_16 | Báo "Vui lòng chọn lý do sáp nhập"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Vui lòng chọn lý do sáp nhập". Hệ thống hiển thị: "Vui lòng chọn lý do" |
+| TC_UC1.12_19 | `Phòng thí nghiệm Phần mềm` không có trong danh sách, không chọn được. | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
+| TC_UC1.12_39 | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_41 | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Đơn vị nhận; Số QĐ, Ngày QĐ, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". | không báo lỗi Đơn vị nhận (Expected: 0; Received: 1) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✓   37 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_01 – Đơn vị đã giải thể (5.5s)
-  ✓   38 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_02 – Đơn vị đã sáp nhập (5.4s)
-  ✘   39 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_03 – Nhấn "Hủy" trên biểu mẫu (17.7s)
-  ✓   40 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_04 – Ngày hiệu lực để trống (8.2s)
-  ✘   41 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_05 – Ngày hiệu lực sai định dạng (14.7s)
-  ✘   42 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_06 – Ngày hiệu lực ngày 00 (min-) (16.1s)
-  ✘   43 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_07 – Ngày hiệu lực 29/02/2026 (max+) (16.5s)
-  ✓   44 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_08 – Số quyết định để trống (8.4s)
-  ✘   45 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_09 – Số quyết định có ký tự đặc biệt (15.2s)
-  ✓   46 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_10 – Số quyết định 51 ký tự (max+) (9.0s)
-  ✓   47 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_11 – Ngày quyết định để trống (7.3s)
-  ✘   48 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_12 – Ngày quyết định sai định dạng (14.3s)
-  ✘   49 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_13 – Ngày quyết định ngày 00 (min-) (15.6s)
-  ✘   50 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_14 – Ngày quyết định 32/01/2026 (max+) (15.6s)
-  ✓   51 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_15 – Chưa đính kèm file quyết định (8.1s)
-  ✘   52 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_16 – Chưa chọn lý do (14.2s)
-  ✓   53 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_17 – Đơn vị nhận để trống (8.0s)
-  ✓   54 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_18 – Tìm đơn vị đã giải thể trong danh sách Đơn vị nhận (5.3s)
-  ✘   55 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_19 – Tìm đơn vị nút trong danh sách Đơn vị nhận (6.2s)
-  ✓   56 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_20 – Tìm chính đơn vị cần sáp nhập trong danh sách Đơn vị nhận (6.7s)
-  ✓   57 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_21 – Đơn vị còn nhân sự giữ chức vụ quản lý (7.9s)
-  ✓   58 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_22 – Sáp nhập thành công – giá trị danh nghĩa (7.3s)
-  ✓   59 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_23 – Ngày hiệu lực 01/02/2026 (min) (7.2s)
-  ✓   60 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_24 – Ngày hiệu lực 02/02/2026 (min+) (7.1s)
-  ✓   61 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_25 – Ngày hiệu lực 27/02/2026 (max-) (7.4s)
-  ✓   62 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_26 – Ngày hiệu lực 28/02/2026 (max) (7.5s)
-  ✓   63 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_27 – Số quyết định 1 ký tự (min) (7.6s)
-  ✓   64 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_28 – Số quyết định 2 ký tự (min+) (7.1s)
-  ✓   65 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_29 – Số quyết định 49 ký tự (max-) (7.2s)
-  ✓   66 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_30 – Số quyết định 50 ký tự (max) (7.2s)
-  ✓   67 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_31 – Ngày quyết định 01/01/2026 (min) (7.4s)
-  ✓   68 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_32 – Ngày quyết định 02/01/2026 (min+) (7.1s)
-  ✓   69 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_33 – Ngày quyết định 30/01/2026 (max-) (11.2s)
-  ✓   70 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_34 – Ngày quyết định 31/01/2026 (max) (10.0s)
-  ✓   71 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_35 – Sáp nhập đơn vị có đơn vị con (9.3s)
+  ✓  43 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_01 – Đơn vị đã giải thể (3.4s)
+  ✓  44 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_02 – Đơn vị đã sáp nhập (3.2s)
+  ✘  45 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_03 – Nhấn "Hủy" trên biểu mẫu (13.7s)
+  ✓  46 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_04 – Ngày hiệu lực để trống (5.4s)
+  ✘  47 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_05 – Ngày hiệu lực sai định dạng (12.9s)
+  ✘  48 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_06 – Ngày hiệu lực ngày 00 (min-) (13.0s)
+  ✘  49 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_07 – Ngày hiệu lực 29/02/2026 (max+) (13.5s)
+  ✓  50 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_08 – Số quyết định để trống (6.4s)
+  ✘  51 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_09 – Số quyết định có ký tự đặc biệt (13.0s)
+  ✓  52 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_10 – Số quyết định 51 ký tự (max+) (5.9s)
+  ✓  53 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_11 – Ngày quyết định để trống (5.7s)
+  ✘  54 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_12 – Ngày quyết định sai định dạng (12.9s)
+  ✘  55 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_13 – Ngày quyết định ngày 00 (min-) (13.1s)
+  ✘  56 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_14 – Ngày quyết định 32/01/2026 (max+) (13.0s)
+  ✓  57 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_15 – Chưa đính kèm file quyết định (5.6s)
+  ✘  58 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_16 – Chưa chọn lý do (13.4s)
+  ✓  59 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_17 – Đơn vị nhận để trống (5.3s)
+  ✓  60 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_38 – Số quyết định chỉ gồm khoảng trắng (5.7s)
+  ✘  61 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_39 – Số quyết định có khoảng trắng ở giữa (12.7s)
+  ✓  62 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_18 – Tìm đơn vị đã giải thể trong danh sách Đơn vị nhận (4.3s)
+  ✘  63 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_19 – Tìm đơn vị nút trong danh sách Đơn vị nhận (4.4s)
+  ✓  64 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_20 – Tìm chính đơn vị cần sáp nhập trong danh sách Đơn vị nhận (4.2s)
+  ✓  65 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_21 – Đơn vị còn nhân sự giữ chức vụ quản lý (6.0s)
+  ✓  66 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_22 – Sáp nhập thành công – giá trị danh nghĩa (6.5s)
+  ✓  67 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_23 – Ngày hiệu lực 01/02/2026 (min) (7.6s)
+  ✓  68 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_24 – Ngày hiệu lực 02/02/2026 (min+) (5.9s)
+  ✓  69 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_25 – Ngày hiệu lực 27/02/2026 (max-) (6.0s)
+  ✓  70 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_26 – Ngày hiệu lực 28/02/2026 (max) (5.7s)
+  ✓  71 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_27 – Số quyết định 1 ký tự (min) (6.1s)
+  ✓  72 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_28 – Số quyết định 2 ký tự (min+) (5.9s)
+  ✓  73 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_29 – Số quyết định 49 ký tự (max-) (5.7s)
+  ✓  74 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_30 – Số quyết định 50 ký tự (max) (6.0s)
+  ✓  75 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_31 – Ngày quyết định 01/01/2026 (min) (5.9s)
+  ✓  76 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_32 – Ngày quyết định 02/01/2026 (min+) (6.9s)
+  ✓  77 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_33 – Ngày quyết định 30/01/2026 (max-) (9.2s)
+  ✓  78 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_34 – Ngày quyết định 31/01/2026 (max) (7.3s)
+  ✓  79 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_35 – Sáp nhập đơn vị có đơn vị con (7.5s)
+  ✓  80 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_36 – Tìm đơn vị con của đơn vị cần sáp nhập trong danh sách Đơn vị nhận (8.0s)
+  ✓  81 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_37 – Sáp nhập đơn vị có cả nhân sự và đơn vị con (6.3s)
+  ✓  82 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_40 – Số quyết định có khoảng trắng đầu/cuối được bỏ (6.4s)
+  ✘  83 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_41 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên (13.0s)
 ```
 
 **Nhận xét – lỗi phát hiện**
 
 - Cùng hộp thoại với UC 1.10 nên có cùng nhóm lỗi: ô ngày (TC_UC1.12_05, 06, 07, 12, 13, 14), Số quyết định có ký tự đặc biệt được chấp nhận (TC_UC1.12_09), thông báo "Vui lòng chọn lý do" thay cho "Vui lòng chọn lý do sáp nhập" (TC_UC1.12_16), danh sách Đơn vị nhận có đơn vị nút (TC_UC1.12_19), "Hủy" không quay lại sơ đồ (TC_UC1.12_03).
 - Các ca thành công đều đạt: đơn vị "Sáp nhập", nhân sự chuyển sang đơn vị nhận và giữ nguyên trạng thái, đơn vị con chuyển về đơn vị nhận (TC_UC1.12_35), lịch sử lưu đúng.
+- **Ca bổ sung (TC_UC1.12_36–41):** đơn vị con của chính đơn vị cần sáp nhập không có trong danh sách Đơn vị nhận (TC_36, đạt); sáp nhập viện có cả nhân sự và đơn vị con chuyển đúng nhân sự và Phòng thí nghiệm Thủy lực (TC_37, đạt); Số QĐ `"  85  "` lưu `85` (TC_40, đạt). Không đạt: Số QĐ có khoảng trắng ở giữa vẫn sáp nhập (TC_39); hai trường sai cùng lúc báo cả hai lỗi (TC_41).
+- *Dữ liệu:* bảng hộp đen dùng `CB2026023` cho Phòng thí nghiệm Thủy lực, nên nhân sự Bộ môn Kỹ thuật cơ khí của TC_UC1.12_35 dùng mã `CB2026025`.

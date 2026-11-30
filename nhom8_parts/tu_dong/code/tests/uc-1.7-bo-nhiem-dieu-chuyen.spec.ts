@@ -111,12 +111,16 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
 
   /** Gõ từ khóa vào ô chọn; chọn gợi ý nếu có. Trả về false khi hệ thống không gợi ý (ô vẫn trống). */
   async function tryPick(page: Page, placeholder: string, keyword: string) {
-    const box = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" }).getByPlaceholder(placeholder);
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    const box = dlg.getByPlaceholder(placeholder);
     await box.click();
     await box.fill(keyword);
+    // Chờ danh sách gợi ý tải xong (Combobox gọi API theo từ khóa)
+    await page.waitForTimeout(500);
+    await expect(page.locator("[cmdk-list] svg.animate-spin")).toHaveCount(0, { timeout: 10_000 });
     const option = page.getByRole("option", { name: new RegExp(keyword) });
-    if (!(await option.first().isVisible({ timeout: 3_000 }).catch(() => false))) {
-      await page.keyboard.press("Escape");
+    if (!(await option.first().isVisible({ timeout: 5_000 }).catch(() => false))) {
+      await dlg.getByRole("heading", { name: "Bổ nhiệm nhân sự" }).click(); // đóng danh sách, giữ hộp thoại
       return false;
     }
     await option.first().click();

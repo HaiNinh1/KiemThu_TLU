@@ -58,8 +58,23 @@ export async function resetOrgStatusData() {
   for (const s of ORG_STAFF) {
     const id = await ensureEmployee({ code: s.code, name: s.name, unitCode: s.unit, position: s.position });
     await sql("delete from employee_assignments where employee_id = $1", [id]);
+    // Bỏ hợp đồng do UC khác tạo cho cùng mã nhân sự (ví dụ UC 1.7) – mỗi nhân sự chỉ có 1 HĐ "Còn hiệu lực"
+    await sql("delete from employment_contracts where employee_id = $1 and contract_no <> $2", [id, `HD-N8-${s.code}`]);
     await ensureContract({ contractNo: `HD-N8-${s.code}`, employeeId: id, unitCode: s.unit });
   }
+  // Gỡ nhân sự ngoài danh sách khỏi các đơn vị của hai UC (ví dụ Trưởng khoa Cơ khí của UC 1.7)
+  const codes = ORG_STAFF.map((s) => s.code);
+  const units = [...new Set(ORG_STAFF.map((s) => s.unit)), "K_MT", "KTTNN", "V_KTB", "V_TDNL", "K_CK", "PHC", "K_DDT"];
+  await sql(
+    `delete from employee_assignments a using employees e, org_units u
+      where e.id = a.employee_id and u.id = a.org_unit_id and u.unit_code = any($1) and e.staff_code <> all($2)`,
+    [units, codes],
+  );
+  await sql(
+    `update employees e set current_org_unit_id = null, current_position_title = null
+       from org_units u where u.id = e.current_org_unit_id and u.unit_code = any($1) and e.staff_code <> all($2)`,
+    [units, codes],
+  );
 }
 
 export async function unitStatus(code: string) {

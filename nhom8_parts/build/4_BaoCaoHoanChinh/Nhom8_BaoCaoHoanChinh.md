@@ -804,7 +804,7 @@ Ca UT_UC1.5_07 được thiết kế theo đặc tả UC 1.5 (ràng buộc đị
 
 #### 1.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 15 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **10 đạt / 5 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.5-them-tai-khoan.spec.ts`. Trong 18 ca hộp đen đã thiết kế: **12 đạt / 6 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 66,7%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -822,9 +822,12 @@ Ca UT_UC1.5_07 được thiết kế theo đặc tả UC 1.5 (ràng buộc đị
 | TC_UC1.5_10 | Hồ sơ nhân sự không tồn tại | Hồ sơ: `CB998` | Báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"; không tạo tài khoản. | `TC_UC1.5_10` (mục b) |
 | TC_UC1.5_11 | Hồ sơ đã có tài khoản | Hồ sơ: `CB004 - Phạm Thị Dung` | Như TC_UC1.5_10; hồ sơ `CB004` vẫn chỉ liên kết tài khoản `cb004`. | `TC_UC1.5_11` (mục b) |
 | TC_UC1.5_12 | Gửi email mật khẩu tạm thời thất bại | Dữ liệu chuẩn | Báo "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau."; tài khoản `cb010` vẫn được lưu và liên kết hồ sơ `CB010`; không có email gửi đi. | `TC_UC1.5_12` (mục b) |
-| TC_UC1.5_13 | Thêm thành công – giá trị danh nghĩa | Email: `long.dv@tlu.edu.vn` (18 ký tự), Hồ sơ `CB010`, Vai trò `Cán bộ nhân sự` | Báo "Tạo tài khoản thành công"; tài khoản `cb010` hiện trong danh sách, vai trò Cán bộ nhân sự, liên kết hồ sơ `CB010`; ghi lịch sử; hộp thư nhận email chứa mật khẩu tạm thời. | `TC_UC1.5_13` (mục b) |
+| TC_UC1.5_13 | Thêm thành công – giá trị danh nghĩa | Email: `long.dv@tlu.edu.vn` (18 ký tự), Hồ sơ `CB010`, Vai trò `Cán bộ nhân sự` | Báo "Tạo tài khoản thành công"; tài khoản `cb010` hiện trong danh sách, trạng thái khởi tạo "Đang hoạt động", vai trò Cán bộ nhân sự, liên kết hồ sơ `CB010`; ghi lịch sử; hộp thư nhận email chứa mật khẩu tạm thời. | `TC_UC1.5_13` (mục b) |
 | TC_UC1.5_14 | Email dài 254 ký tự (max-) | Email: `E(58)` (254 ký tự), các trường khác như dữ liệu chuẩn | Như TC_UC1.5_13; Email được lưu đủ 254 ký tự (không bị cắt). | `TC_UC1.5_14` (mục b) |
 | TC_UC1.5_15 | Email dài 255 ký tự (max) | Email: `E(59)` (255 ký tự), các trường khác như dữ liệu chuẩn | Như TC_UC1.5_13; Email được lưu đủ 255 ký tự (không bị cắt). | `TC_UC1.5_15` (mục b) |
+| TC_UC1.5_16 | Email có khoảng trắng đầu/cuối và chữ hoa | Email: `"  Long.DV@TLU.edu.vn "` (2 khoảng trắng đầu, 1 khoảng trắng cuối), các trường khác như dữ liệu chuẩn | Như TC_UC1.5_13; Email được lưu là `long.dv@tlu.edu.vn` (đã bỏ khoảng trắng, chữ thường); email mật khẩu gửi tới `long.dv@tlu.edu.vn`. | `TC_UC1.5_16` (mục b) |
+| TC_UC1.5_17 | Email chỉ gồm khoảng trắng | Email: `"   "` (3 khoảng trắng) | Báo "Vui lòng nhập Email"; không tạo tài khoản. | `TC_UC1.5_17` (mục b) |
+| TC_UC1.5_18 | Hai trường sai cùng lúc – chỉ báo lỗi đầu tiên | Email: *(trống)*, Hồ sơ: `CB010 - Đỗ Văn Long`, Vai trò: *(chưa chọn)* | Chỉ báo "Vui lòng nhập Email" (không báo "Vui lòng chọn vai trò"); biểu mẫu vẫn giữ Hồ sơ `CB010` đã chọn; không tạo tài khoản. | `TC_UC1.5_18` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -832,7 +835,7 @@ Ca UT_UC1.5_07 được thiết kế theo đặc tả UC 1.5 (ràng buộc đị
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_15.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_18.
 import type { Locator, Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, loginOk, test } from "./support/fixtures";
@@ -1025,6 +1028,27 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
       expect(decodeMail(sink.mailsTo(email)[0]!.data)).toContain(password);
     });
   }
+
+  test("TC_UC1.5_16 – Email có khoảng trắng đầu/cuối và chữ hoa", async ({ page }) => {
+    const mailsBefore = sink.mailsTo(STD.email).length;
+    await fill(page, { ...STD, email: "  Long.DV@TLU.edu.vn " });
+    await save(page);
+    await expectMessage(page, MSG.success);
+    const row = await userRow("CB010");
+    expect(row, "tạo tài khoản cb010").not.toBeNull();
+    expect(row.email, "Email đã bỏ khoảng trắng, chữ thường").toBe(STD.email);
+    await expect.poll(() => sink.mailsTo(STD.email).length, "email mật khẩu gửi tới long.dv@tlu.edu.vn").toBe(mailsBefore + 1);
+  });
+
+  test("TC_UC1.5_17 – Email chỉ gồm khoảng trắng", async ({ page }) => {
+    await expectRejected(page, { ...STD, email: "   " }, MSG.emailEmpty);
+  });
+
+  test("TC_UC1.5_18 – Hai trường sai cùng lúc – chỉ báo lỗi đầu tiên", async ({ page }) => {
+    await expectRejected(page, { ...STD, email: "", role: null }, MSG.emailEmpty);
+    await expect(page.getByText(MSG.roleEmpty), "không báo lỗi Vai trò").toHaveCount(0);
+    await expect(dialog(page).getByText(/CB010/).first(), "vẫn giữ Hồ sơ CB010").toBeVisible();
+  });
 });
 ```
 
@@ -1032,40 +1056,57 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.5_01 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_02 | Đạt | 5.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_03 | Đạt | 5.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_04 | Đạt | 5.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_05 | Không đạt | 12.9 | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please include an '@' in the email address. 'long.dvtlu.edu.vn' is missing an '@'." |
-| TC_UC1.5_06 | Không đạt | 14.5 | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.dv@' is incomplete." |
-| TC_UC1.5_07 | Không đạt | 13.6 | Không thấy thông báo "Email không được vượt quá 255 ký tự". Hệ thống hiển thị: "Không thể tạo tài khoản" |
-| TC_UC1.5_08 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_09 | Đạt | 5.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_10 | Không đạt | 12.9 | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Vui lòng chọn hồ sơ nhân sự" |
-| TC_UC1.5_11 | Không đạt | 13.9 | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Hồ sơ nhân sự đã được liên kết với tài khoản khác" |
-| TC_UC1.5_12 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_13 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_14 | Đạt | 6.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.5_15 | Đạt | 5.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.5_01 | Đạt | 4.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_02 | Đạt | 4.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_03 | Đạt | 3.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_04 | Đạt | 3.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_05 | Không đạt | 11.8 | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please include an '@' in the email address. 'long.dvtlu.edu.vn' is missing an '@'." |
+| TC_UC1.5_06 | Không đạt | 13.7 | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.dv@' is incomplete." |
+| TC_UC1.5_07 | Không đạt | 13.3 | Không thấy thông báo "Email không được vượt quá 255 ký tự". Hệ thống hiển thị: "Không thể tạo tài khoản" |
+| TC_UC1.5_08 | Đạt | 5.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_09 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_10 | Không đạt | 14.4 | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Vui lòng chọn hồ sơ nhân sự" |
+| TC_UC1.5_11 | Không đạt | 12.4 | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Hồ sơ nhân sự đã được liên kết với tài khoản khác" |
+| TC_UC1.5_12 | Đạt | 6.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_13 | Đạt | 7.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_14 | Đạt | 6.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_15 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_16 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_17 | Đạt | 4.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.5_18 | Không đạt | 11.3 | không báo lỗi Vai trò (Expected: 0; Received: 1) |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (6 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.5_05 | Báo "Email không đúng định dạng"; không tạo tài khoản. | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please include an '@' in the email address. 'long.dvtlu.edu.vn' is missing an '@'." |
+| TC_UC1.5_06 | Báo "Email không đúng định dạng"; không tạo tài khoản. | Không thấy thông báo "Email không đúng định dạng". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.dv@' is incomplete." |
+| TC_UC1.5_07 | Báo "Email không được vượt quá 255 ký tự"; không tạo tài khoản. | Không thấy thông báo "Email không được vượt quá 255 ký tự". Hệ thống hiển thị: "Không thể tạo tài khoản" |
+| TC_UC1.5_10 | Báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"; không tạo tài khoản. | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Vui lòng chọn hồ sơ nhân sự" |
+| TC_UC1.5_11 | Như TC_UC1.5_10; hồ sơ `CB004` vẫn chỉ liên kết tài khoản `cb004`. | Không thấy thông báo "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác". Hệ thống hiển thị: "Hồ sơ nhân sự đã được liên kết với tài khoản khác" |
+| TC_UC1.5_18 | Chỉ báo "Vui lòng nhập Email" (không báo "Vui lòng chọn vai trò"); biểu mẫu vẫn giữ Hồ sơ `CB010` đã chọn; không tạo tài khoản. | không báo lỗi Vai trò (Expected: 0; Received: 1) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✓  245 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_01 – Nhấn "Hủy" trên biểu mẫu (6.1s)
-  ✓  246 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_02 – Email để trống (5.8s)
-  ✓  247 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_03 – Chưa chọn hồ sơ nhân sự (5.2s)
-  ✓  248 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_04 – Chưa chọn vai trò (5.4s)
-  ✘  249 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_05 – Email thiếu ký tự @ (12.9s)
-  ✘  250 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_06 – Email thiếu tên miền sau @ (14.5s)
-  ✘  251 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_07 – Email dài 256 ký tự (max+) (13.6s)
-  ✓  252 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_08 – Email trùng email đã có (7.2s)
-  ✓  253 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_09 – Email trùng nhưng khác chữ hoa / thường (5.9s)
-  ✘  254 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_10 – Hồ sơ nhân sự không tồn tại (12.9s)
-  ✘  255 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_11 – Hồ sơ đã có tài khoản (13.9s)
-  ✓  256 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_12 – Gửi email mật khẩu tạm thời thất bại (7.1s)
-  ✓  257 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_13 – Thêm thành công – giá trị danh nghĩa (7.2s)
-  ✓  258 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_14 – Email dài 254 ký tự (max-) (6.0s)
-  ✓  259 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_15 – Email dài 255 ký tự (max) (5.9s)
+  ✓  306 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_01 – Nhấn "Hủy" trên biểu mẫu (4.0s)
+  ✓  307 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_02 – Email để trống (4.1s)
+  ✓  308 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_03 – Chưa chọn hồ sơ nhân sự (3.5s)
+  ✓  309 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_04 – Chưa chọn vai trò (3.8s)
+  ✘  310 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_05 – Email thiếu ký tự @ (11.8s)
+  ✘  311 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_06 – Email thiếu tên miền sau @ (13.7s)
+  ✘  312 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_07 – Email dài 256 ký tự (max+) (13.3s)
+  ✓  313 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_08 – Email trùng email đã có (5.6s)
+  ✓  314 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_09 – Email trùng nhưng khác chữ hoa / thường (5.7s)
+  ✘  315 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_10 – Hồ sơ nhân sự không tồn tại (14.4s)
+  ✘  316 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_11 – Hồ sơ đã có tài khoản (12.4s)
+  ✓  317 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_12 – Gửi email mật khẩu tạm thời thất bại (6.3s)
+  ✓  318 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_13 – Thêm thành công – giá trị danh nghĩa (7.4s)
+  ✓  319 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_14 – Email dài 254 ký tự (max-) (6.8s)
+  ✓  320 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_15 – Email dài 255 ký tự (max) (5.9s)
+  ✓  321 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_16 – Email có khoảng trắng đầu/cuối và chữ hoa (4.9s)
+  ✓  322 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_17 – Email chỉ gồm khoảng trắng (4.2s)
+  ✘  323 UC 1.5 – Thêm mới tài khoản người dùng › TC_UC1.5_18 – Hai trường sai cùng lúc – chỉ báo lỗi đầu tiên (11.3s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -1075,6 +1116,7 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 - **TC_UC1.5_10:** ô chọn hồ sơ chỉ gợi ý hồ sơ có thật; gõ `CB998` không có gì để chọn nên hệ thống báo "Vui lòng chọn hồ sơ nhân sự" thay cho thông báo của đặc tả.
 - **TC_UC1.5_11:** danh sách gợi ý vẫn có hồ sơ đã liên kết tài khoản; máy chủ báo "Hồ sơ nhân sự đã được liên kết với tài khoản khác" – khác câu chung của đặc tả.
 - **Điều kiện môi trường của TC_UC1.5_12–15:** cấu hình mẫu ghi `SMTP_SECURE=false`, nhưng ứng dụng hiểu chuỗi `"false"` là `true` và bật TLS, không kết nối được tới máy chủ thư kiểm thử. Nhóm để trống biến này để tắt TLS, rồi kiểm thử cả hai trường hợp gửi thư thành công và thất bại.
+- **Ca bổ sung (TC_UC1.5_16–18):** Email có khoảng trắng hai đầu và chữ hoa được chuẩn hóa về `long.dv@tlu.edu.vn` (đạt); Email chỉ gồm khoảng trắng bị chặn đúng (đạt). TC_18 không đạt: Email trống và chưa chọn Vai trò thì hệ thống báo **cả hai** lỗi cùng lúc, không theo RB2 "chỉ báo lỗi đầu tiên".
 
 ### 2. Ghi nhận đánh giá cho nhân sự (UC 1.6)
 
@@ -1861,53 +1903,68 @@ describe("createEvaluation – UC 1.6 Ghi nhận đánh giá cho nhân sự", ()
 
 #### 2.5. Kiểm thử tự động
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.6-ghi-nhan-danh-gia.spec.ts`. Trong 56 ca hộp đen đã thiết kế (41 ca TC_UC1.6_01–41 đã có kịch bản Playwright; 15 ca bổ sung TC_UC1.6_42–56 chưa cài đặt kịch bản): **0 đạt / 0 không đạt / 56 chưa có kết quả** trong báo cáo chạy.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.6-ghi-nhan-danh-gia.spec.ts`. Trong 56 ca hộp đen đã thiết kế: **42 đạt / 14 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 75,0%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
 | Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |
 | :--- | :--- | :--- | :--- | :--- |
-| TC_UC1.6_01 | Mã nhân sự để trống | Mã nhân sự: *(trống)* | Báo "Vui lòng nhập mã nhân sự"; không mở biểu mẫu chi tiết. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_02 | Mã nhân sự không tồn tại | Mã nhân sự: `CB999999` | Báo "Không tìm thấy nhân sự"; không mở biểu mẫu chi tiết. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_03 | Nhân sự đã thôi việc | Mã nhân sự: `CB2025108` | Báo "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."; không mở biểu mẫu chi tiết. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_04 | Nhấn "Hủy" trên biểu mẫu | Bộ chuẩn Khen thưởng | Đóng hộp thoại; không thêm bản đánh giá nào cho `CB2026001`. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_05 | Tên khen thưởng để trống | Tên khen thưởng: *(trống)* | Báo "Tên khen thưởng không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_06 | Tên khen thưởng chỉ gồm khoảng trắng | Tên khen thưởng: `"   "` | Báo "Tên khen thưởng không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_07 | Tên khen thưởng 256 ký tự (max+) | Tên khen thưởng: `T×256` | Báo "Tên đánh giá không được vượt quá 255 ký tự"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_08 | Ngày quyết định để trống | Ngày quyết định: *(trống)* | Báo "Ngày quyết định không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_09 | Ngày quyết định không có thật | Ngày quyết định: `31/02/2026` | Báo "Ngày quyết định không hợp lệ"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_10 | Ngày QĐ trước ngày tuyển dụng (min-) | Ngày quyết định: `31/08/2020` (tuyển dụng `01/09/2020`) | Báo "Ngày quyết định không được trước ngày tuyển dụng của nhân sự"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_11 | Ngày QĐ sau hôm nay (max+) | Ngày quyết định: `10/10/2026` (hôm nay `09/10/2026`) | Báo "Ngày quyết định không được sau ngày hiện tại"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_12 | Kỷ luật thiếu Lý do | Loại: `Kỷ luật hành chính`, Tên: `Vi phạm quy chế`, Ngày: `15/05/2026`, Lý do: *(trống)*, Hình thức: `Khiển trách` | Báo "Lý do không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_13 | Kỷ luật thiếu Hình thức xử lý | Lý do: `Đi muộn nhiều lần`, Hình thức xử lý: *(trống)* | Báo "Hình thức xử lý không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_14 | Ghi nhận kỷ luật thành công | Loại: `Kỷ luật hành chính`, Tên: `Vi phạm quy chế`, Ngày: `15/05/2026`, Lý do: `Đi muộn nhiều lần`, Hình thức: `Khiển trách`, Hiển thị: Sai/Sai | Báo "Ghi nhận kỷ luật thành công"; lưu bản ghi kỷ luật (các cột khen thưởng trống, `visibleToEmployee = false`, `visibleToTckt = false`), ghi lịch sử. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_15 | Khen thưởng thiếu Loại khen thưởng | Loại khen thưởng: *(trống)* | Báo "Loại khen thưởng không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_16 | Khen thưởng thiếu Nội dung | Nội dung: *(trống)* | Báo "Nội dung không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_17 | Số quyết định để trống | Số quyết định: *(trống)* | Báo "Số quyết định không được để trống"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_18 | Số quyết định 51 ký tự (max+) | Số quyết định: `1020/QĐ-ĐHTL-TCCB-KT-2026` + `X×26` | Báo "Số quyết định không được vượt quá 50 ký tự"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_19 | Số tiền thưởng quá 2 chữ số thập phân | Số tiền thưởng: `1000.123` | Báo "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_20 | Số tiền thưởng âm (min-) | Số tiền thưởng: `-0.01` | Báo "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_21 | Khen thưởng tinh thần nhưng nhập tiền > 0 | Loại: `Khen thưởng tinh thần`, Số tiền thưởng: `500000` | Báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_22 | Trùng Số QĐ cùng nhân sự cùng năm | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `099/QĐ-KT-2026` | Báo `Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.`; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_23 | Khen thưởng thành công – danh nghĩa | Bộ chuẩn Khen thưởng | Báo "Ghi nhận khen thưởng thành công"; bản ghi hiện trên hồ sơ `CB2026001` (đủ Tên 128, Số QĐ 25, Tiền `1500000.50`), ghi lịch sử `CREATE`. | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_24 | Tên khen thưởng 1 ký tự (min) | Tên khen thưởng: `A` | Như TC_UC1.6_23 (lưu Tên `A`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_25 | Tên khen thưởng 2 ký tự (min+) | Tên khen thưởng: `AB` | Như TC_UC1.6_23 (lưu Tên `AB`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_26 | Tên khen thưởng 254 ký tự (max-) | Tên khen thưởng: `T×254` | Như TC_UC1.6_23 (lưu đủ 254 ký tự). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_27 | Tên khen thưởng 255 ký tự (max) | Tên khen thưởng: `T×255` | Như TC_UC1.6_23 (lưu đủ 255 ký tự). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_28 | Ngày QĐ đúng ngày tuyển dụng (min) | Ngày quyết định: `01/09/2020`, Số QĐ: `102/QĐ-KT-2020` | Như TC_UC1.6_23 (lưu ngày `01/09/2020`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_29 | Ngày QĐ sau ngày tuyển dụng 1 ngày (min+) | Ngày quyết định: `02/09/2020`, Số QĐ: `103/QĐ-KT-2020` | Như TC_UC1.6_23 (lưu ngày `02/09/2020`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_30 | Ngày QĐ hôm qua (max-) | Ngày quyết định: `08/10/2026` | Như TC_UC1.6_23 (lưu ngày `08/10/2026`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_31 | Ngày QĐ hôm nay (max) | Ngày quyết định: `09/10/2026` | Như TC_UC1.6_23 (lưu ngày `09/10/2026`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_32 | Số QĐ 1 ký tự (min) | Số quyết định: `1` | Như TC_UC1.6_23 (lưu Số QĐ `1`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_33 | Số QĐ 2 ký tự (min+) | Số quyết định: `12` | Như TC_UC1.6_23 (lưu Số QĐ `12`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_34 | Số QĐ 49 ký tự (max-) | Số quyết định: `1020/QĐ-ĐHTL-TCCB-KT-2026` + `X×24` | Như TC_UC1.6_23 (lưu đủ 49 ký tự). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_35 | Số QĐ 50 ký tự (max) | Số quyết định: `1020/QĐ-ĐHTL-TCCB-KT-2026` + `X×25` | Như TC_UC1.6_23 (lưu đủ 50 ký tự). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_36 | Trùng Số QĐ cũ cùng nhân sự nhưng khác năm | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `010/QĐ-KT-2025` | Lưu thành công vì khác năm (`2026 ≠ 2025`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_37 | Trùng Số QĐ cùng năm nhưng khác nhân sự | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `200/QĐ-KT-2026` | Lưu thành công vì khác nhân sự (`CB2026001 ≠ CB2026002`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_38 | Số tiền thưởng để trống | Số tiền thưởng: *(trống)* | Như TC_UC1.6_23 (cột Số tiền thưởng lưu rỗng). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_39 | Số tiền thưởng bằng 0 (min) | Số tiền thưởng: `0` | Như TC_UC1.6_23 (lưu `0`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_40 | Số tiền thưởng bằng 0.01 (min+) | Số tiền thưởng: `0.01` | Như TC_UC1.6_23 (lưu `0.01`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.6_41 | Khen thưởng tinh thần không nhập tiền | Loại: `Khen thưởng tinh thần`, Số tiền thưởng: *(trống)* | Lưu thành công bản ghi khen thưởng tinh thần. | *(không có trong báo cáo chạy)* |
+| TC_UC1.6_01 | Mã nhân sự để trống | Mã nhân sự: *(trống)* | Báo "Vui lòng nhập mã nhân sự"; không mở biểu mẫu chi tiết. | `TC_UC1.6_01` (mục b) |
+| TC_UC1.6_02 | Mã nhân sự không tồn tại | Mã nhân sự: `CB999999` | Báo "Không tìm thấy nhân sự"; không mở biểu mẫu chi tiết. | `TC_UC1.6_02` (mục b) |
+| TC_UC1.6_03 | Nhân sự đã thôi việc | Mã nhân sự: `CB2025108` | Báo "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."; không mở biểu mẫu chi tiết. | `TC_UC1.6_03` (mục b) |
+| TC_UC1.6_04 | Nhấn "Hủy" trên biểu mẫu | Bộ chuẩn Khen thưởng | Đóng hộp thoại; không thêm bản đánh giá nào cho `CB2026001`. | `TC_UC1.6_04` (mục b) |
+| TC_UC1.6_05 | Tên khen thưởng để trống | Tên khen thưởng: *(trống)* | Báo "Tên khen thưởng không được để trống"; không lưu. | `TC_UC1.6_05` (mục b) |
+| TC_UC1.6_06 | Tên khen thưởng chỉ gồm khoảng trắng | Tên khen thưởng: `"   "` | Báo "Tên khen thưởng không được để trống"; không lưu. | `TC_UC1.6_06` (mục b) |
+| TC_UC1.6_07 | Tên khen thưởng 256 ký tự (max+) | Tên khen thưởng: `T×256` | Báo "Tên đánh giá không được vượt quá 255 ký tự"; không lưu. | `TC_UC1.6_07` (mục b) |
+| TC_UC1.6_08 | Ngày quyết định để trống | Ngày quyết định: *(trống)* | Báo "Ngày quyết định không được để trống"; không lưu. | `TC_UC1.6_08` (mục b) |
+| TC_UC1.6_09 | Ngày quyết định không có thật | Ngày quyết định: `31/02/2026` | Báo "Ngày quyết định không hợp lệ"; không lưu. | `TC_UC1.6_09` (mục b) |
+| TC_UC1.6_10 | Ngày QĐ trước ngày tuyển dụng (min-) | Ngày quyết định: `31/08/2020` (tuyển dụng `01/09/2020`) | Báo "Ngày quyết định không được trước ngày tuyển dụng của nhân sự"; không lưu. | `TC_UC1.6_10` (mục b) |
+| TC_UC1.6_11 | Ngày QĐ sau hôm nay (max+) | Ngày quyết định: `10/10/2026` (hôm nay `09/10/2026`) | Báo "Ngày quyết định không được sau ngày hiện tại"; không lưu. | `TC_UC1.6_11` (mục b) |
+| TC_UC1.6_12 | Kỷ luật thiếu Lý do | Loại: `Kỷ luật hành chính`, Tên: `Vi phạm quy chế`, Ngày: `15/05/2026`, Lý do: *(trống)*, Hình thức: `Khiển trách` | Báo "Lý do không được để trống"; không lưu. | `TC_UC1.6_12` (mục b) |
+| TC_UC1.6_13 | Kỷ luật thiếu Hình thức xử lý | Lý do: `Đi muộn nhiều lần`, Hình thức xử lý: *(trống)* | Báo "Hình thức xử lý không được để trống"; không lưu. | `TC_UC1.6_13` (mục b) |
+| TC_UC1.6_14 | Ghi nhận kỷ luật thành công | Loại: `Kỷ luật hành chính`, Tên: `Vi phạm quy chế`, Ngày: `15/05/2026`, Lý do: `Đi muộn nhiều lần`, Hình thức: `Khiển trách`, Hiển thị: Sai/Sai | Báo "Ghi nhận kỷ luật thành công"; lưu bản ghi kỷ luật (các cột khen thưởng trống, `visibleToEmployee = false`, `visibleToTckt = false`), ghi lịch sử. | `TC_UC1.6_14` (mục b) |
+| TC_UC1.6_15 | Khen thưởng thiếu Loại khen thưởng | Loại khen thưởng: *(trống)* | Báo "Loại khen thưởng không được để trống"; không lưu. | `TC_UC1.6_15` (mục b) |
+| TC_UC1.6_16 | Khen thưởng thiếu Nội dung | Nội dung: *(trống)* | Báo "Nội dung không được để trống"; không lưu. | `TC_UC1.6_16` (mục b) |
+| TC_UC1.6_17 | Số quyết định để trống | Số quyết định: *(trống)* | Báo "Số quyết định không được để trống"; không lưu. | `TC_UC1.6_17` (mục b) |
+| TC_UC1.6_18 | Số quyết định 51 ký tự (max+) | Số quyết định: `1020/QĐ-ĐHTL-TCCB-KT-2026` + `X×26` | Báo "Số quyết định không được vượt quá 50 ký tự"; không lưu. | `TC_UC1.6_18` (mục b) |
+| TC_UC1.6_19 | Số tiền thưởng quá 2 chữ số thập phân | Số tiền thưởng: `1000.123` | Báo "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"; không lưu. | `TC_UC1.6_19` (mục b) |
+| TC_UC1.6_20 | Số tiền thưởng âm (min-) | Số tiền thưởng: `-0.01` | Báo "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"; không lưu. | `TC_UC1.6_20` (mục b) |
+| TC_UC1.6_21 | Khen thưởng tinh thần nhưng nhập tiền > 0 | Loại: `Khen thưởng tinh thần`, Số tiền thưởng: `500000` | Báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; không lưu. | `TC_UC1.6_21` (mục b) |
+| TC_UC1.6_22 | Trùng Số QĐ cùng nhân sự cùng năm | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `099/QĐ-KT-2026` | Báo `Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.`; không lưu. | `TC_UC1.6_22` (mục b) |
+| TC_UC1.6_23 | Khen thưởng thành công – danh nghĩa | Bộ chuẩn Khen thưởng | Báo "Ghi nhận khen thưởng thành công"; bản ghi hiện trên hồ sơ `CB2026001` (đủ Tên 128, Số QĐ `1020/QĐ-ĐHTL-TCCB-KT-2026` 25 ký tự, Tiền `1500000.50`), ghi lịch sử `CREATE`. | `TC_UC1.6_23` (mục b) |
+| TC_UC1.6_24 | Tên khen thưởng 1 ký tự (min) | Tên khen thưởng: `A` | Như TC_UC1.6_23 (lưu Tên `A`). | `TC_UC1.6_24` (mục b) |
+| TC_UC1.6_25 | Tên khen thưởng 2 ký tự (min+) | Tên khen thưởng: `AB` | Như TC_UC1.6_23 (lưu Tên `AB`). | `TC_UC1.6_25` (mục b) |
+| TC_UC1.6_26 | Tên khen thưởng 254 ký tự (max-) | Tên khen thưởng: `T×254` | Như TC_UC1.6_23 (lưu đủ 254 ký tự). | `TC_UC1.6_26` (mục b) |
+| TC_UC1.6_27 | Tên khen thưởng 255 ký tự (max) | Tên khen thưởng: `T×255` | Như TC_UC1.6_23 (lưu đủ 255 ký tự). | `TC_UC1.6_27` (mục b) |
+| TC_UC1.6_28 | Ngày QĐ đúng ngày tuyển dụng (min) | Ngày quyết định: `01/09/2020`, Số QĐ: `102/QĐ-KT-2020` | Như TC_UC1.6_23 (lưu ngày `01/09/2020`). | `TC_UC1.6_28` (mục b) |
+| TC_UC1.6_29 | Ngày QĐ sau ngày tuyển dụng 1 ngày (min+) | Ngày quyết định: `02/09/2020`, Số QĐ: `103/QĐ-KT-2020` | Như TC_UC1.6_23 (lưu ngày `02/09/2020`). | `TC_UC1.6_29` (mục b) |
+| TC_UC1.6_30 | Ngày QĐ hôm qua (max-) | Ngày quyết định: `08/10/2026` | Như TC_UC1.6_23 (lưu ngày `08/10/2026`). | `TC_UC1.6_30` (mục b) |
+| TC_UC1.6_31 | Ngày QĐ hôm nay (max) | Ngày quyết định: `09/10/2026` | Như TC_UC1.6_23 (lưu ngày `09/10/2026`). | `TC_UC1.6_31` (mục b) |
+| TC_UC1.6_32 | Số QĐ 1 ký tự (min) | Số quyết định: `1` | Như TC_UC1.6_23 (lưu Số QĐ `1`). | `TC_UC1.6_32` (mục b) |
+| TC_UC1.6_33 | Số QĐ 2 ký tự (min+) | Số quyết định: `12` | Như TC_UC1.6_23 (lưu Số QĐ `12`). | `TC_UC1.6_33` (mục b) |
+| TC_UC1.6_34 | Số QĐ 49 ký tự (max-) | Số quyết định: `1020/QĐ-ĐHTL-TCCB-KT-2026` + `X×24` | Như TC_UC1.6_23 (lưu đủ 49 ký tự). | `TC_UC1.6_34` (mục b) |
+| TC_UC1.6_35 | Số QĐ 50 ký tự (max) | Số quyết định: `1020/QĐ-ĐHTL-TCCB-KT-2026` + `X×25` | Như TC_UC1.6_23 (lưu đủ 50 ký tự). | `TC_UC1.6_35` (mục b) |
+| TC_UC1.6_36 | Trùng Số QĐ cũ cùng nhân sự nhưng khác năm | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `010/QĐ-KT-2025` | Lưu thành công vì khác năm (`2026 ≠ 2025`). | `TC_UC1.6_36` (mục b) |
+| TC_UC1.6_37 | Trùng Số QĐ cùng năm nhưng khác nhân sự | Mã NS: `CB2026001`, Ngày QĐ: `15/05/2026`, Số QĐ: `200/QĐ-KT-2026` | Lưu thành công vì khác nhân sự (`CB2026001 ≠ CB2026002`). | `TC_UC1.6_37` (mục b) |
+| TC_UC1.6_38 | Số tiền thưởng để trống | Số tiền thưởng: *(trống)* | Như TC_UC1.6_23 (cột Số tiền thưởng lưu rỗng). | `TC_UC1.6_38` (mục b) |
+| TC_UC1.6_39 | Số tiền thưởng bằng 0 (min) | Số tiền thưởng: `0` | Như TC_UC1.6_23 (lưu `0`). | `TC_UC1.6_39` (mục b) |
+| TC_UC1.6_40 | Số tiền thưởng bằng 0.01 (min+) | Số tiền thưởng: `0.01` | Như TC_UC1.6_23 (lưu `0.01`). | `TC_UC1.6_40` (mục b) |
+| TC_UC1.6_41 | Khen thưởng tinh thần không nhập tiền | Loại: `Khen thưởng tinh thần`, Số tiền thưởng: *(trống)* | Lưu thành công bản ghi khen thưởng tinh thần. | `TC_UC1.6_41` (mục b) |
+| TC_UC1.6_42 | Nhấn "Hủy" ở bước tra cứu | Mã nhân sự: `CB2026001`, Loại: `Khen thưởng` | Đóng hộp thoại; không mở biểu mẫu chi tiết; không thêm bản đánh giá nào cho `CB2026001`. | `TC_UC1.6_42` (mục b) |
+| TC_UC1.6_43 | Kỷ luật – Tên kỷ luật để trống | Tên kỷ luật: *(trống)* | Báo "Tên kỷ luật không được để trống"; không lưu. | `TC_UC1.6_43` (mục b) |
+| TC_UC1.6_44 | Kỷ luật – Ngày QĐ sau hôm nay (max+) | Ngày quyết định: `10/10/2026` (hôm nay `09/10/2026`) | Báo "Ngày quyết định không được sau ngày hiện tại"; không lưu. | `TC_UC1.6_44` (mục b) |
+| TC_UC1.6_45 | Kỷ luật thiếu Loại kỷ luật | Loại kỷ luật: *(trống)* | Báo "Loại kỷ luật không được để trống"; không lưu. | `TC_UC1.6_45` (mục b) |
+| TC_UC1.6_46 | Hình thức xử lý 256 ký tự (max+) | Hình thức xử lý: `H×256` | Báo "Hình thức xử lý không được vượt quá 255 ký tự"; không lưu. | `TC_UC1.6_46` (mục b) |
+| TC_UC1.6_47 | Hình thức xử lý 1 ký tự (min) | Hình thức xử lý: `K` | Báo "Ghi nhận kỷ luật thành công"; lưu Hình thức xử lý `K`, ghi lịch sử. | `TC_UC1.6_47` (mục b) |
+| TC_UC1.6_48 | Hình thức xử lý 2 ký tự (min+) | Hình thức xử lý: `KT` | Như TC_UC1.6_47 (lưu `KT`). | `TC_UC1.6_48` (mục b) |
+| TC_UC1.6_49 | Hình thức xử lý 254 ký tự (max-) | Hình thức xử lý: `H×254` | Như TC_UC1.6_47 (lưu đủ 254 ký tự). | `TC_UC1.6_49` (mục b) |
+| TC_UC1.6_50 | Hình thức xử lý 255 ký tự (max) | Hình thức xử lý: `H×255` | Như TC_UC1.6_47 (lưu đủ 255 ký tự, không bị cắt). | `TC_UC1.6_50` (mục b) |
+| TC_UC1.6_51 | Số quyết định chỉ gồm khoảng trắng | Số quyết định: `"   "` (3 khoảng trắng) | Báo "Số quyết định không được để trống"; không lưu. | `TC_UC1.6_51` (mục b) |
+| TC_UC1.6_52 | Số tiền thưởng không phải là số | Số tiền thưởng: `abc` | Báo "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"; không lưu. | `TC_UC1.6_52` (mục b) |
+| TC_UC1.6_53 | Khen thưởng tinh thần, tiền 0.01 (biên RB5) | Loại: `Khen thưởng tinh thần`, Số tiền thưởng: `0.01` | Báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; không lưu. | `TC_UC1.6_53` (mục b) |
+| TC_UC1.6_54 | Ngày QĐ 29/02 năm không nhuận | Ngày quyết định: `29/02/2026` | Báo "Ngày quyết định không hợp lệ"; không lưu. | `TC_UC1.6_54` (mục b) |
+| TC_UC1.6_55 | Ngày QĐ 29/02 năm nhuận | Ngày quyết định: `29/02/2024` | Như TC_UC1.6_23 (lưu ngày `29/02/2024`; Số QĐ `1020/QĐ-ĐHTL-TCCB-KT-2026` chưa có trong năm 2024 nên không trùng). | `TC_UC1.6_55` (mục b) |
+| TC_UC1.6_56 | Khen thưởng tinh thần, tiền 0 (biên RB5) | Loại: `Khen thưởng tinh thần`, Số tiền thưởng: `0` | Lưu thành công bản ghi khen thưởng tinh thần với tiền thưởng `0`. | `TC_UC1.6_56` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -1915,7 +1972,7 @@ describe("createEvaluation – UC 1.6 Ghi nhận đánh giá cho nhân sự", ()
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.6: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.6_01 … TC_UC1.6_41.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.6_01 … TC_UC1.6_56.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, test, typeDate } from "./support/fixtures";
@@ -2162,6 +2219,103 @@ test.describe("UC 1.6 – Ghi nhận đánh giá cho nhân sự", () => {
       expect(row?.decision_on).toBe(isoDate(d.decisionOn));
     });
   }
+
+  test("TC_UC1.6_42 – Nhấn \"Hủy\" ở bước tra cứu", async ({ page }) => {
+    const before = await evalCount("CB2026001");
+    const dlg = page.getByRole("dialog", { name: "Thêm đánh giá khen thưởng / kỷ luật" });
+    await dlg.locator("#evaluation-staff-code").fill("CB2026001");
+    await dlg.getByRole("radio", { name: "Khen thưởng" }).click();
+    await dlg.getByRole("button", { name: "Hủy" }).click();
+    await expect(dlg).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Thêm khen thưởng" })).toHaveCount(0);
+    expect(await evalCount("CB2026001")).toBe(before);
+  });
+
+  // Bộ chuẩn Kỷ luật (như TC_UC1.6_14)
+  const STD_DISCIPLINE = {
+    type: "Kỷ luật hành chính",
+    name: "Vi phạm quy chế",
+    decisionOn: "15/05/2026",
+    reason: "Đi muộn nhiều lần",
+    actionForm: "Khiển trách",
+  };
+  type DisciplineData = typeof STD_DISCIPLINE;
+
+  async function submitDiscipline(page: Page, patch: Partial<DisciplineData>) {
+    const d = { ...STD_DISCIPLINE, ...patch };
+    await lookupStaff(page, "CB2026001", "DISCIPLINE");
+    const dlg = page.getByRole("dialog", { name: "Thêm kỷ luật" });
+    await dlg.getByPlaceholder("Nhập loại kỷ luật").fill(d.type);
+    await dlg.getByPlaceholder("Nhập tên kỷ luật").fill(d.name);
+    await typeDate(dlg.locator('input[type="date"]'), d.decisionOn);
+    await dlg.getByPlaceholder("Nhập lý do kỷ luật").fill(d.reason);
+    await dlg.getByPlaceholder("Nhập hình thức xử lý").fill(d.actionForm);
+    await dlg.getByRole("button", { name: "Lưu" }).click();
+  }
+
+  async function disciplineRejected(page: Page, patch: Partial<DisciplineData>, msg: string) {
+    const before = await evalCount("CB2026001");
+    await submitDiscipline(page, patch);
+    await expectMessageSoft(page, msg);
+    expect(await evalCount("CB2026001")).toBe(before);
+  }
+
+  /** Ngày mai (dd/mm/yyyy) – biên max+ của "không sau hôm nay" tính theo ngày chạy. */
+  const tomorrow = () => {
+    const t = new Date(Date.now() + 86_400_000);
+    return `${String(t.getDate()).padStart(2, "0")}/${String(t.getMonth() + 1).padStart(2, "0")}/${t.getFullYear()}`;
+  };
+
+  test("TC_UC1.6_43 – Kỷ luật – Tên kỷ luật để trống", async ({ page }) =>
+    disciplineRejected(page, { name: "" }, "Tên kỷ luật không được để trống"));
+  test("TC_UC1.6_44 – Kỷ luật – Ngày QĐ sau hôm nay (max+)", async ({ page }) =>
+    disciplineRejected(page, { decisionOn: tomorrow() }, MSG.decisionOnFuture));
+  test("TC_UC1.6_45 – Kỷ luật thiếu Loại kỷ luật", async ({ page }) =>
+    disciplineRejected(page, { type: "" }, "Loại kỷ luật không được để trống"));
+  test("TC_UC1.6_46 – Hình thức xử lý 256 ký tự (max+)", async ({ page }) =>
+    disciplineRejected(page, { actionForm: "H".repeat(256) }, "Hình thức xử lý không được vượt quá 255 ký tự"));
+
+  const successDisciplines: Array<[string, string, string]> = [
+    ["TC_UC1.6_47", "Hình thức xử lý 1 ký tự (min)", "K"],
+    ["TC_UC1.6_48", "Hình thức xử lý 2 ký tự (min+)", "KT"],
+    ["TC_UC1.6_49", "Hình thức xử lý 254 ký tự (max-)", "H".repeat(254)],
+    ["TC_UC1.6_50", "Hình thức xử lý 255 ký tự (max)", "H".repeat(255)],
+  ];
+  for (const [id, title, actionForm] of successDisciplines) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      const before = await evalCount("CB2026001");
+      await submitDiscipline(page, { actionForm });
+      await expectMessageSoft(page, MSG.disciplineSuccess);
+      expect(await evalCount("CB2026001")).toBe(before + 1);
+      const row = await latestEval("CB2026001");
+      expect(row?.eval_type).toBe("DISCIPLINE");
+      expect(row?.action_form, "lưu đủ, không bị cắt").toBe(actionForm);
+    });
+  }
+
+  test("TC_UC1.6_51 – Số quyết định chỉ gồm khoảng trắng", async ({ page }) => submitRewardAndExpectError(page, { decisionNo: "   " }, MSG.decisionNoEmpty));
+  test("TC_UC1.6_52 – Số tiền thưởng không phải là số", async ({ page }) => submitRewardAndExpectError(page, { rewardAmount: "abc" }, MSG.amountInvalid));
+  test("TC_UC1.6_53 – Khen thưởng tinh thần, tiền 0.01 (biên RB5)", async ({ page }) =>
+    submitRewardAndExpectError(page, { rewardType: "Khen thưởng tinh thần", rewardAmount: "0.01" }, MSG.spiritualHasAmount));
+  test("TC_UC1.6_54 – Ngày QĐ 29/02 năm không nhuận", async ({ page }) => submitRewardAndExpectError(page, { decisionOn: "29/02/2026" }, MSG.decisionOnInvalid));
+
+  const successRewards2: Array<[string, string, Partial<RewardData>]> = [
+    ["TC_UC1.6_55", "Ngày QĐ 29/02 năm nhuận", { decisionOn: "29/02/2024" }],
+    ["TC_UC1.6_56", "Khen thưởng tinh thần, tiền 0 (biên RB5)", { rewardType: "Khen thưởng tinh thần", rewardAmount: "0" }],
+  ];
+  for (const [id, title, patch] of successRewards2) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      const d = { ...STD_REWARD, ...patch };
+      await lookupStaff(page, "CB2026001", "REWARD");
+      const dlg = await fillReward(page, d);
+      await dlg.getByRole("button", { name: "Lưu" }).click();
+      await expectMessageSoft(page, MSG.rewardSuccess);
+      const row = await latestEval("CB2026001");
+      expect(row?.decision_on).toBe(isoDate(d.decisionOn));
+      expect(row?.reward_type).toBe(d.rewardType);
+      expect(Number(row?.reward_amount)).toBe(Number(d.rewardAmount));
+    });
+  }
 });
 ```
 
@@ -2169,47 +2323,150 @@ test.describe("UC 1.6 – Ghi nhận đánh giá cho nhân sự", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.6_01 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_02 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_03 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_04 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_05 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_06 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_07 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_08 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_09 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_10 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_11 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_12 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_13 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_14 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_15 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_16 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_17 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_18 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_19 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_20 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_21 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_22 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_23 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_24 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_25 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_26 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_27 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_28 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_29 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_30 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_31 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_32 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_33 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_34 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_35 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_36 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_37 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_38 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_39 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_40 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.6_41 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.6_01 | Đạt | 3.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_02 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_03 | Không đạt | 11.2 | Không thấy thông báo "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc.". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.6_04 | Đạt | 5.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_05 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_06 | Không đạt | 12.8 | Không thấy thông báo "Tên khen thưởng không được để trống"; hệ thống hiển thị (Expected value: "Tên khen thưởng không được để trống"; Received array: []) |
+| TC_UC1.6_07 | Không đạt | 12.7 | Không thấy thông báo "Tên đánh giá không được vượt quá 255 ký tự"; hệ thống hiển thị (Expected value: "Tên đánh giá không được vượt quá 255 ký tự"; Received array: ["Too big: expected string to have <=255 characters"]) |
+| TC_UC1.6_08 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_09 | Không đạt | 12.6 | Không thấy thông báo "Ngày quyết định không hợp lệ"; hệ thống hiển thị (Expected value: "Ngày quyết định không hợp lệ"; Received array: ["[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date."]) |
+| TC_UC1.6_10 | Không đạt | 13.9 | Không thấy thông báo "Ngày quyết định không được trước ngày tuyển dụng của nhân sự"; hệ thống hiển thị (Expected value: "Ngày quyết định không được trước ngày tuyển dụng của nhân sự"; Received array: ["Ghi nhận khen thưởng thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 6; Received: 7) |
+| TC_UC1.6_11 | Không đạt | 13.9 | Không thấy thông báo "Ngày quyết định không được sau ngày hiện tại"; hệ thống hiển thị (Expected value: "Ngày quyết định không được sau ngày hiện tại"; Received array: ["Ghi nhận khen thưởng thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 6; Received: 7) |
+| TC_UC1.6_12 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_13 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_14 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_15 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_16 | Không đạt | 13.0 | Không thấy thông báo "Nội dung không được để trống"; hệ thống hiển thị (Expected value: "Nội dung không được để trống"; Received array: ["Nội dung khen thưởng không được để trống"]) |
+| TC_UC1.6_17 | Đạt | 6.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_18 | Không đạt | 12.1 | Không thấy thông báo "Số quyết định không được vượt quá 50 ký tự"; hệ thống hiển thị (Expected value: "Số quyết định không được vượt quá 50 ký tự"; Received array: ["Too big: expected string to have <=50 characters"]) |
+| TC_UC1.6_19 | Đạt | 5.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_20 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_21 | Không đạt | 11.8 | Không thấy thông báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; hệ thống hiển thị (Expected value: "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; Received array: ["Ghi nhận khen thưởng thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 7; Received: 8) |
+| TC_UC1.6_22 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_23 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_24 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_25 | Đạt | 5.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_26 | Đạt | 4.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_27 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_28 | Đạt | 4.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_29 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_30 | Đạt | 4.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_31 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_32 | Đạt | 5.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_33 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_34 | Đạt | 5.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_35 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_36 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_37 | Đạt | 5.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_38 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_39 | Đạt | 4.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_40 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_41 | Đạt | 5.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_42 | Đạt | 3.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_43 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_44 | Không đạt | 12.5 | Không thấy thông báo "Ngày quyết định không được sau ngày hiện tại"; hệ thống hiển thị (Expected value: "Ngày quyết định không được sau ngày hiện tại"; Received array: ["Ghi nhận kỷ luật thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 9; Received: 10) |
+| TC_UC1.6_45 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_46 | Không đạt | 14.0 | Không thấy thông báo "Hình thức xử lý không được vượt quá 255 ký tự"; hệ thống hiển thị (Expected value: "Hình thức xử lý không được vượt quá 255 ký tự"; Received array: ["Too big: expected string to have <=255 characters"]) |
+| TC_UC1.6_47 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_48 | Đạt | 6.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_49 | Đạt | 6.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_50 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_51 | Không đạt | 12.8 | Không thấy thông báo "Số quyết định không được để trống"; hệ thống hiển thị (Expected value: "Số quyết định không được để trống"; Received array: []) |
+| TC_UC1.6_52 | Đạt | 5.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_53 | Không đạt | 14.5 | Không thấy thông báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; hệ thống hiển thị (Expected value: "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; Received array: ["Ghi nhận khen thưởng thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 14; Received: 15) |
+| TC_UC1.6_54 | Không đạt | 15.1 | Không thấy thông báo "Ngày quyết định không hợp lệ"; hệ thống hiển thị (Expected value: "Ngày quyết định không hợp lệ"; Received array: ["[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date."]) |
+| TC_UC1.6_55 | Đạt | 6.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.6_56 | Đạt | 7.2 | Đạt các kiểm tra trong kịch bản. |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (14 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.6_03 | Báo "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."; không mở biểu mẫu chi tiết. | Không thấy thông báo "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc.". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.6_06 | Báo "Tên khen thưởng không được để trống"; không lưu. | Không thấy thông báo "Tên khen thưởng không được để trống"; hệ thống hiển thị (Expected value: "Tên khen thưởng không được để trống"; Received array: []) |
+| TC_UC1.6_07 | Báo "Tên đánh giá không được vượt quá 255 ký tự"; không lưu. | Không thấy thông báo "Tên đánh giá không được vượt quá 255 ký tự"; hệ thống hiển thị (Expected value: "Tên đánh giá không được vượt quá 255 ký tự"; Received array: ["Too big: expected string to have <=255 characters"]) |
+| TC_UC1.6_09 | Báo "Ngày quyết định không hợp lệ"; không lưu. | Không thấy thông báo "Ngày quyết định không hợp lệ"; hệ thống hiển thị (Expected value: "Ngày quyết định không hợp lệ"; Received array: ["[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date."]) |
+| TC_UC1.6_10 | Báo "Ngày quyết định không được trước ngày tuyển dụng của nhân sự"; không lưu. | Không thấy thông báo "Ngày quyết định không được trước ngày tuyển dụng của nhân sự"; hệ thống hiển thị (Expected value: "Ngày quyết định không được trước ngày tuyển dụng của nhân sự"; Received array: ["Ghi nhận khen thưởng thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 6; Received: 7) |
+| TC_UC1.6_11 | Báo "Ngày quyết định không được sau ngày hiện tại"; không lưu. | Không thấy thông báo "Ngày quyết định không được sau ngày hiện tại"; hệ thống hiển thị (Expected value: "Ngày quyết định không được sau ngày hiện tại"; Received array: ["Ghi nhận khen thưởng thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 6; Received: 7) |
+| TC_UC1.6_16 | Báo "Nội dung không được để trống"; không lưu. | Không thấy thông báo "Nội dung không được để trống"; hệ thống hiển thị (Expected value: "Nội dung không được để trống"; Received array: ["Nội dung khen thưởng không được để trống"]) |
+| TC_UC1.6_18 | Báo "Số quyết định không được vượt quá 50 ký tự"; không lưu. | Không thấy thông báo "Số quyết định không được vượt quá 50 ký tự"; hệ thống hiển thị (Expected value: "Số quyết định không được vượt quá 50 ký tự"; Received array: ["Too big: expected string to have <=50 characters"]) |
+| TC_UC1.6_21 | Báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; không lưu. | Không thấy thông báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; hệ thống hiển thị (Expected value: "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; Received array: ["Ghi nhận khen thưởng thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 7; Received: 8) |
+| TC_UC1.6_44 | Báo "Ngày quyết định không được sau ngày hiện tại"; không lưu. | Không thấy thông báo "Ngày quyết định không được sau ngày hiện tại"; hệ thống hiển thị (Expected value: "Ngày quyết định không được sau ngày hiện tại"; Received array: ["Ghi nhận kỷ luật thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 9; Received: 10) |
+| TC_UC1.6_46 | Báo "Hình thức xử lý không được vượt quá 255 ký tự"; không lưu. | Không thấy thông báo "Hình thức xử lý không được vượt quá 255 ký tự"; hệ thống hiển thị (Expected value: "Hình thức xử lý không được vượt quá 255 ký tự"; Received array: ["Too big: expected string to have <=255 characters"]) |
+| TC_UC1.6_51 | Báo "Số quyết định không được để trống"; không lưu. | Không thấy thông báo "Số quyết định không được để trống"; hệ thống hiển thị (Expected value: "Số quyết định không được để trống"; Received array: []) |
+| TC_UC1.6_53 | Báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; không lưu. | Không thấy thông báo "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; hệ thống hiển thị (Expected value: "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"; Received array: ["Ghi nhận khen thưởng thành công"]) • expect(received).toBe(expected) // Object.is equality (Expected: 14; Received: 15) |
+| TC_UC1.6_54 | Báo "Ngày quyết định không hợp lệ"; không lưu. | Không thấy thông báo "Ngày quyết định không hợp lệ"; hệ thống hiển thị (Expected value: "Ngày quyết định không hợp lệ"; Received array: ["[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date."]) |
+
+*Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
+
+```text
+  ✓  324 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_01 – Mã nhân sự để trống (3.4s)
+  ✓  325 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_02 – Mã nhân sự không tồn tại (3.3s)
+  ✘  326 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_03 – Nhân sự đã thôi việc (11.2s)
+  ✓  327 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_04 – Nhấn Hủy trên biểu mẫu (5.2s)
+  ✓  328 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_05 – Tên khen thưởng để trống (4.7s)
+  ✘  329 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_06 – Tên khen thưởng chỉ gồm khoảng trắng (12.8s)
+  ✘  330 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_07 – Tên khen thưởng 256 ký tự (max+) (12.7s)
+  ✓  331 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_08 – Ngày quyết định để trống (4.7s)
+  ✘  332 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_09 – Ngày quyết định không có thật (31/02/2026) (12.6s)
+  ✘  333 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_10 – Ngày QĐ trước ngày tuyển dụng (min-) (13.9s)
+  ✘  334 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_11 – Ngày QĐ sau hôm nay (max+) (13.9s)
+  ✓  335 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_12 – Kỷ luật thiếu Lý do (5.0s)
+  ✓  336 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_13 – Kỷ luật thiếu Hình thức xử lý (5.9s)
+  ✓  337 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_14 – Ghi nhận kỷ luật thành công (5.9s)
+  ✓  338 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_15 – Khen thưởng thiếu Loại khen thưởng (6.2s)
+  ✘  339 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_16 – Khen thưởng thiếu Nội dung (13.0s)
+  ✓  340 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_17 – Số quyết định để trống (6.6s)
+  ✘  341 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_18 – Số quyết định 51 ký tự (max+) (12.1s)
+  ✓  342 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_19 – Số tiền thưởng quá 2 chữ số thập phân (5.4s)
+  ✓  343 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_20 – Số tiền thưởng âm (min-) (4.6s)
+  ✘  344 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_21 – Khen thưởng tinh thần nhưng nhập tiền > 0 (11.8s)
+  ✓  345 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_22 – Trùng Số QĐ cùng nhân sự cùng năm (5.7s)
+  ✓  346 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_23 – Khen thưởng thành công – danh nghĩa (4.8s)
+  ✓  347 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_24 – Tên khen thưởng 1 ký tự (min) (4.8s)
+  ✓  348 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_25 – Tên khen thưởng 2 ký tự (min+) (5.2s)
+  ✓  349 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_26 – Tên khen thưởng 254 ký tự (max-) (4.4s)
+  ✓  350 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_27 – Tên khen thưởng 255 ký tự (max) (4.6s)
+  ✓  351 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_28 – Ngày QĐ đúng ngày tuyển dụng (min) (4.3s)
+  ✓  352 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_29 – Ngày QĐ sau ngày tuyển dụng 1 ngày (min+) (4.5s)
+  ✓  353 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_30 – Ngày QĐ hôm qua (max-) (4.4s)
+  ✓  354 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_31 – Ngày QĐ hôm nay (max) (4.9s)
+  ✓  355 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_32 – Số QĐ 1 ký tự (min) (5.3s)
+  ✓  356 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_33 – Số QĐ 2 ký tự (min+) (4.9s)
+  ✓  357 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_34 – Số QĐ 49 ký tự (max-) (5.2s)
+  ✓  358 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_35 – Số QĐ 50 ký tự (max) (4.5s)
+  ✓  359 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_36 – Trùng Số QĐ cũ cùng nhân sự nhưng khác năm (5.9s)
+  ✓  360 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_37 – Trùng Số QĐ cùng năm nhưng khác nhân sự (5.2s)
+  ✓  361 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_38 – Số tiền thưởng để trống (4.6s)
+  ✓  362 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_39 – Số tiền thưởng bằng 0 (min) (4.4s)
+  ✓  363 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_40 – Số tiền thưởng bằng 0.01 (min+) (5.0s)
+  ✓  364 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_41 – Khen thưởng tinh thần không nhập tiền (5.1s)
+  ✓  365 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_42 – Nhấn "Hủy" ở bước tra cứu (3.6s)
+  ✓  366 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_43 – Kỷ luật – Tên kỷ luật để trống (6.0s)
+  ✘  367 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_44 – Kỷ luật – Ngày QĐ sau hôm nay (max+) (12.5s)
+  ✓  368 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_45 – Kỷ luật thiếu Loại kỷ luật (6.2s)
+  ✘  369 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_46 – Hình thức xử lý 256 ký tự (max+) (14.0s)
+  ✓  370 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_47 – Hình thức xử lý 1 ký tự (min) (6.2s)
+  ✓  371 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_48 – Hình thức xử lý 2 ký tự (min+) (6.6s)
+  ✓  372 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_49 – Hình thức xử lý 254 ký tự (max-) (6.4s)
+  ✓  373 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_50 – Hình thức xử lý 255 ký tự (max) (5.7s)
+  ✘  374 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_51 – Số quyết định chỉ gồm khoảng trắng (12.8s)
+  ✓  375 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_52 – Số tiền thưởng không phải là số (5.4s)
+  ✘  376 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_53 – Khen thưởng tinh thần, tiền 0.01 (biên RB5) (14.5s)
+  ✘  377 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_54 – Ngày QĐ 29/02 năm không nhuận (15.1s)
+  ✓  378 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_55 – Ngày QĐ 29/02 năm nhuận (6.6s)
+  ✓  379 UC 1.6 – Ghi nhận đánh giá cho nhân sự › TC_UC1.6_56 – Khen thưởng tinh thần, tiền 0 (biên RB5) (7.2s)
+```
+
+**Nhận xét – lỗi phát hiện**
+
+- **Môi trường:** trước đây UC 1.6 chưa từng chạy; lần này chạy đủ 56 ca. Dữ liệu `CB2026001` dùng chung với UC 1.10 (được dựng lại trước mỗi ca).
+- **TC_UC1.6_44:** ngày quyết định kỷ luật là **ngày mai** (tính theo ngày chạy) vẫn được lưu – không kiểm tra "không sau ngày hiện tại".
+- **TC_UC1.6_46:** Hình thức xử lý 256 ký tự bị chặn nhưng hiện thông báo kỹ thuật tiếng Anh "Too big: expected string to have <=255 characters".
+- **TC_UC1.6_51:** Số quyết định chỉ gồm khoảng trắng không có thông báo nào; **TC_53:** khen thưởng tinh thần với tiền thưởng `0.01` vẫn được lưu; **TC_54:** ngày 29/02/2026 bị chính ô ngày của trình duyệt chặn (thông báo tiếng Anh).
+- Đạt: Hủy ở bước tra cứu, Tên / Loại kỷ luật trống, biên độ dài Hình thức xử lý 1 / 2 / 254 / 255 ký tự, tiền thưởng `abc`, ngày 29/02/2024, khen thưởng tinh thần tiền 0.
 
 ### 3. Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự (UC 1.7)
 
@@ -3049,35 +3306,42 @@ Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạ
 
 #### 3.5. Kiểm thử tự động
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.7-bo-nhiem-dieu-chuyen.spec.ts`. Trong 23 ca hộp đen đã thiết kế: **0 đạt / 0 không đạt / 23 chưa có kết quả** trong báo cáo chạy.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.7-bo-nhiem-dieu-chuyen.spec.ts`. Trong 30 ca hộp đen đã thiết kế: **16 đạt / 14 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 53,3%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
 | Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |
 | :--- | :--- | :--- | :--- | :--- |
-| TC_UC1.7_01 | Đơn vị đích đã giải thể | Đơn vị đích: `Trung tâm Tin học` (Giải thể) | Báo "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm"; không mở hộp thoại. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_02 | Đơn vị đích đã sáp nhập | Đơn vị đích: `Phòng Quản trị` (Sáp nhập) | Như TC_UC1.7_01. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_03 | Nhấn "Hủy" trên hộp thoại | Bộ chuẩn | Đóng hộp thoại; `CB2026010` vẫn `"Đang chờ xét"`, không có bổ nhiệm mới. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_04 | Điều chuyển nhưng chưa chọn Đơn vị nguồn | Loại: `Điều chuyển`, Đơn vị nguồn: *(trống)*, Ngày bắt đầu: `20/05/2027` | Báo "Vui lòng chọn đơn vị nguồn để điều chuyển"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_05 | Đơn vị nguồn trùng Đơn vị đích | Loại: `Điều chuyển`, Đơn vị nguồn: `Khoa CNTT`, Nhân sự: `CB2026001` | Báo "Đơn vị nguồn không được trùng đơn vị đích"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_06 | Chưa chọn nhân sự | Nhân sự: *(chưa chọn)* | Báo "Vui lòng nhập đầy đủ thông tin"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_07 | Ngày bắt đầu để trống | Ngày bắt đầu: *(trống)* | Báo "Vui lòng nhập đầy đủ thông tin"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_08 | Ngày bắt đầu không có thật | Ngày bắt đầu: `31/11/2026` | Báo "Ngày bắt đầu không hợp lệ"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_09 | Ngày bắt đầu ở quá khứ (min-) | Ngày bắt đầu: `08/10/2026` (hôm nay `09/10/2026`) | Báo "Ngày bắt đầu không được ở trong quá khứ"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_10 | Nhân sự đã thôi việc | Nhân sự: `CB2025108` (`Đã thôi việc`) | Báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_11 | Nhân sự chưa có hợp đồng hợp lệ | Nhân sự: `CB2026015` (`Chưa hợp đồng`) | Báo "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_12 | Nhân sự đã bổ nhiệm tại đơn vị đích | Nhân sự: `CB2026001` (đang ở `Khoa CNTT`) | Báo "Nhân sự đã được bổ nhiệm tại đơn vị này"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_13 | Nhân sự đang ở đơn vị khác nhưng chọn Chờ xét | Loại: `Nhân sự chờ xét`, Nhân sự: `CB2026011` (đang ở `Phòng Thiết bị`) | Báo "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_14 | Ngày bắt đầu trước ngày thành lập đơn vị | Đơn vị đích: `Đơn vị mới`, Nhân sự: `CB2026010`, Ngày bắt đầu: `10/10/2026` | Báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_15 | Ngày bắt đầu sau ngày hết hạn HĐ (max+) | Ngày bắt đầu: `01/01/2028` (HĐ `CB2026010` hết hạn `31/12/2027`) | Báo "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_16 | Đơn vị đã có người giữ chức vụ trưởng | Đơn vị đích: `Khoa Cơ khí`, Nhân sự: `CB2026010`, Chức vụ: `Trưởng khoa` | Báo "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"; không lưu. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_17 | Bổ nhiệm thành công – danh nghĩa | Bộ chuẩn (`CB2026010`, `Không chức vụ`, `20/05/2027`) | Báo "Bổ nhiệm thành công"; `CB2026010` hiện trong danh sách `Khoa CNTT`, trạng thái `"Đang công tác"`. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_18 | Ngày bắt đầu là hôm nay (min) | Ngày bắt đầu: `09/10/2026` | Như TC_UC1.7_17 (ngày bổ nhiệm `09/10/2026`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_19 | Ngày bắt đầu là ngày mai (min+) | Ngày bắt đầu: `10/10/2026` | Như TC_UC1.7_17 (ngày bổ nhiệm `10/10/2026`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_20 | Ngày bắt đầu trước hết hạn HĐ 1 ngày (max-) | Ngày bắt đầu: `30/12/2027` | Như TC_UC1.7_17 (ngày bổ nhiệm `30/12/2027`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_21 | Ngày bắt đầu đúng ngày hết hạn HĐ (max) | Ngày bắt đầu: `31/12/2027` | Như TC_UC1.7_17 (ngày bổ nhiệm `31/12/2027`). | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_22 | Bổ nhiệm nhân sự HĐ Chờ gia hạn làm Trưởng khoa | Nhân sự: `CB2026012` (HĐ `"Chờ gia hạn"` đến `31/10/2026`), Chức vụ: `Trưởng khoa`, Ngày bắt đầu: `15/10/2026` | Báo "Bổ nhiệm thành công"; `CB2026012` làm `Trưởng khoa` tại `Khoa CNTT`, trạng thái `"Đang công tác"`. | *(không có trong báo cáo chạy)* |
-| TC_UC1.7_23 | Điều chuyển nhân sự từ đơn vị khác | Loại: `Điều chuyển`, Nguồn: `Phòng Thiết bị`, Nhân sự: `CB2026011`, Chức vụ: `Giảng viên`, Ngày: `15/10/2026` | Báo "Bổ nhiệm thành công"; bổ nhiệm cũ của `CB2026011` ở `Phòng Thiết bị` kết thúc (`endedOn = 15/10/2026`); `CB2026011` hiện ở `Khoa CNTT` với chức vụ `Giảng viên`. | *(không có trong báo cáo chạy)* |
+| TC_UC1.7_01 | Đơn vị đích đã giải thể | Đơn vị đích: `Trung tâm Tin học` (Giải thể) | Báo "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm"; không mở hộp thoại. | `TC_UC1.7_01` (mục b) |
+| TC_UC1.7_02 | Đơn vị đích đã sáp nhập | Đơn vị đích: `Phòng Quản trị` (Sáp nhập) | Như TC_UC1.7_01. | `TC_UC1.7_02` (mục b) |
+| TC_UC1.7_03 | Nhấn "Hủy" trên hộp thoại | Bộ chuẩn | Đóng hộp thoại; `CB2026010` vẫn `"Đang chờ xét"`, không có bổ nhiệm mới. | `TC_UC1.7_03` (mục b) |
+| TC_UC1.7_04 | Điều chuyển nhưng chưa chọn Đơn vị nguồn | Loại: `Điều chuyển`, Đơn vị nguồn: *(trống)*, Ngày bắt đầu: `20/05/2027` | Báo "Vui lòng chọn đơn vị nguồn để điều chuyển"; không lưu. | `TC_UC1.7_04` (mục b) |
+| TC_UC1.7_05 | Đơn vị nguồn trùng Đơn vị đích | Loại: `Điều chuyển`, Đơn vị nguồn: `Khoa CNTT`, Nhân sự: `CB2026001` | Báo "Đơn vị nguồn không được trùng đơn vị đích"; không lưu. | `TC_UC1.7_05` (mục b) |
+| TC_UC1.7_06 | Chưa chọn nhân sự | Nhân sự: *(chưa chọn)* | Báo "Vui lòng nhập đầy đủ thông tin"; không lưu. | `TC_UC1.7_06` (mục b) |
+| TC_UC1.7_07 | Ngày bắt đầu để trống | Ngày bắt đầu: *(trống)* | Báo "Vui lòng nhập đầy đủ thông tin"; không lưu. | `TC_UC1.7_07` (mục b) |
+| TC_UC1.7_08 | Ngày bắt đầu không có thật | Ngày bắt đầu: `31/11/2026` | Báo "Ngày bắt đầu không hợp lệ"; không lưu. | `TC_UC1.7_08` (mục b) |
+| TC_UC1.7_09 | Ngày bắt đầu ở quá khứ (min-) | Ngày bắt đầu: `08/10/2026` (hôm nay `09/10/2026`) | Báo "Ngày bắt đầu không được ở trong quá khứ"; không lưu. | `TC_UC1.7_09` (mục b) |
+| TC_UC1.7_10 | Nhân sự đã thôi việc | Nhân sự: `CB2025108` (`Đã thôi việc`) | Báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; không lưu. | `TC_UC1.7_10` (mục b) |
+| TC_UC1.7_11 | Nhân sự chưa có hợp đồng hợp lệ | Nhân sự: `CB2026015` (`Chưa hợp đồng`) | Báo "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"; không lưu. | `TC_UC1.7_11` (mục b) |
+| TC_UC1.7_12 | Nhân sự đã bổ nhiệm tại đơn vị đích | Nhân sự: `CB2026001` (đang ở `Khoa CNTT`) | Báo "Nhân sự đã được bổ nhiệm tại đơn vị này"; không lưu. | `TC_UC1.7_12` (mục b) |
+| TC_UC1.7_13 | Nhân sự đang ở đơn vị khác nhưng chọn Chờ xét | Loại: `Nhân sự chờ xét`, Nhân sự: `CB2026011` (đang ở `Phòng Thiết bị`) | Báo "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"; không lưu. | `TC_UC1.7_13` (mục b) |
+| TC_UC1.7_14 | Ngày bắt đầu trước ngày thành lập đơn vị | Đơn vị đích: `Đơn vị mới`, Nhân sự: `CB2026010`, Ngày bắt đầu: `10/10/2026` | Báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; không lưu. | `TC_UC1.7_14` (mục b) |
+| TC_UC1.7_15 | Ngày bắt đầu sau ngày hết hạn HĐ (max+) | Ngày bắt đầu: `01/01/2028` (HĐ `CB2026010` hết hạn `31/12/2027`) | Báo "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"; không lưu. | `TC_UC1.7_15` (mục b) |
+| TC_UC1.7_16 | Đơn vị đã có người giữ chức vụ trưởng | Đơn vị đích: `Khoa Cơ khí`, Nhân sự: `CB2026010`, Chức vụ: `Trưởng khoa` | Báo "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"; không lưu. | `TC_UC1.7_16` (mục b) |
+| TC_UC1.7_17 | Bổ nhiệm thành công – danh nghĩa | Bộ chuẩn (`CB2026010`, `Không chức vụ`, `20/05/2027`) | Báo "Bổ nhiệm thành công"; `CB2026010` hiện trong danh sách `Khoa CNTT`, trạng thái `"Đang công tác"`. | `TC_UC1.7_17` (mục b) |
+| TC_UC1.7_18 | Ngày bắt đầu là hôm nay (min) | Ngày bắt đầu: `09/10/2026` | Như TC_UC1.7_17 (ngày bổ nhiệm `09/10/2026`). | `TC_UC1.7_18` (mục b) |
+| TC_UC1.7_19 | Ngày bắt đầu là ngày mai (min+) | Ngày bắt đầu: `10/10/2026` | Như TC_UC1.7_17 (ngày bổ nhiệm `10/10/2026`). | `TC_UC1.7_19` (mục b) |
+| TC_UC1.7_20 | Ngày bắt đầu trước hết hạn HĐ 1 ngày (max-) | Ngày bắt đầu: `30/12/2027` | Như TC_UC1.7_17 (ngày bổ nhiệm `30/12/2027`). | `TC_UC1.7_20` (mục b) |
+| TC_UC1.7_21 | Ngày bắt đầu đúng ngày hết hạn HĐ (max) | Ngày bắt đầu: `31/12/2027` | Như TC_UC1.7_17 (ngày bổ nhiệm `31/12/2027`). | `TC_UC1.7_21` (mục b) |
+| TC_UC1.7_22 | Bổ nhiệm nhân sự HĐ Chờ gia hạn làm Trưởng khoa | Nhân sự: `CB2026012` (HĐ `"Chờ gia hạn"` đến `31/10/2026`), Chức vụ: `Trưởng khoa`, Ngày bắt đầu: `15/10/2026` | Báo "Bổ nhiệm thành công"; `CB2026012` làm `Trưởng khoa` tại `Khoa CNTT`, trạng thái `"Đang công tác"`. | `TC_UC1.7_22` (mục b) |
+| TC_UC1.7_23 | Điều chuyển nhân sự từ đơn vị khác | Loại: `Điều chuyển`, Nguồn: `Phòng Thiết bị`, Nhân sự: `CB2026011`, Chức vụ: `Giảng viên`, Ngày: `15/10/2026` | Báo "Bổ nhiệm thành công"; bổ nhiệm cũ của `CB2026011` ở `Phòng Thiết bị` kết thúc (`endedOn = 15/10/2026`); `CB2026011` hiện ở `Khoa CNTT` với chức vụ `Giảng viên`. | `TC_UC1.7_23` (mục b) |
+| TC_UC1.7_24 | Điều chuyển sai đơn vị nguồn | Đơn vị nguồn: `Khoa Cơ khí` (`CB2026011` đang ở `Phòng Thiết bị`) | Báo "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; không lưu; `CB2026011` vẫn ở `Phòng Thiết bị`. | `TC_UC1.7_24` (mục b) |
+| TC_UC1.7_25 | Đơn vị nguồn đã giải thể | Đơn vị nguồn: `Trung tâm Tin học` (Giải thể) | Ô Đơn vị nguồn không gợi ý `Trung tâm Tin học` (chỉ có đơn vị đang hoạt động), ô vẫn trống; nhấn "Bổ nhiệm" báo "Vui lòng chọn đơn vị nguồn để điều chuyển"; không lưu. | `TC_UC1.7_25` (mục b) |
+| TC_UC1.7_26 | Nhân sự chờ xét nhưng còn bổ nhiệm mở | Nhân sự: `CB2026013` (`Đang chờ xét`, còn bổ nhiệm mở ở `Phòng Thiết bị`) | Báo "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" *(giả định, bảng b)*; không lưu; không tạo bổ nhiệm thứ hai đang mở. | `TC_UC1.7_26` (mục b) |
+| TC_UC1.7_27 | Ngày bắt đầu trước ngày thành lập 1 ngày (min- của ngày thành lập) | Đơn vị đích: `Đơn vị mới` (thành lập `15/10/2026`), Nhân sự: `CB2026010`, Ngày bắt đầu: `14/10/2026` | Báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; không lưu. | `TC_UC1.7_27` (mục b) |
+| TC_UC1.7_28 | Ngày bắt đầu đúng ngày thành lập (min của ngày thành lập) | Đơn vị đích: `Đơn vị mới`, Nhân sự: `CB2026010`, Ngày bắt đầu: `15/10/2026` | Báo "Bổ nhiệm thành công"; `CB2026010` hiện trong danh sách `Đơn vị mới`, trạng thái `"Đang công tác"`, ngày bổ nhiệm `15/10/2026`. | `TC_UC1.7_28` (mục b) |
+| TC_UC1.7_29 | Điều chuyển nhân sự đang chờ xét | Nhân sự: `CB2026010` (`Đang chờ xét`) | Báo "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; không lưu; `CB2026010` vẫn `"Đang chờ xét"`. | `TC_UC1.7_29` (mục b) |
+| TC_UC1.7_30 | Điều chuyển nhân sự đã thôi việc | Nhân sự: `CB2025108` (`Đã thôi việc`) | Báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; không lưu. | `TC_UC1.7_30` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -3085,11 +3349,13 @@ Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạ
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.7: BỔ NHIỆM VÀ ĐIỀU CHUYỂN NHÂN SỰ CHO ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.7_01 … TC_UC1.7_23.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.7_01 … TC_UC1.7_30.
+// sd() dời các ngày hợp lệ cùng số ngày chênh giữa ngày chạy và ngày mốc 09/10/2026.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
-import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, test, typeDate } from "./support/fixtures";
-import { unitId } from "./support/test-data";
+import { expect, expectMessage, expectMessageSoft, loginTccb, test, typeDate } from "./support/fixtures";
+import { ensureContractTypes, sd, sdIso, setupStaff } from "./support/contracts";
+import { ensureUnit, unitId } from "./support/test-data";
 
 const MSG = {
   inactiveUnit: "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm",
@@ -3121,9 +3387,56 @@ async function activeAssignmentRow(staffCode: string) {
   return r ?? null;
 }
 
+/** Mở một bổ nhiệm đang hiệu lực (chưa có ngày kết thúc) cho nhân sự tại đơn vị. */
+async function openAssignment(code: string, unitCode: string, position: string, startedOn: string) {
+  await sql(
+    `insert into employee_assignments (employee_id, org_unit_id, position_title, event_type, started_on)
+     select e.id, u.id, $3, 'APPOINT', $4 from employees e, org_units u where e.staff_code = $1 and u.unit_code = $2`,
+    [code, unitCode, position, sdIso(startedOn)],
+  );
+}
+
+/** Đặt trạng thái công tác / đơn vị / chức vụ hiện tại của nhân sự (không qua giao diện). */
+async function setWork(code: string, workStatus: string, unitCode: string | null, position: string | null) {
+  await sql(
+    `update employees set work_status = $2, current_org_unit_id = (select id from org_units where unit_code = $3),
+            current_position_title = $4 where staff_code = $1`,
+    [code, workStatus, unitCode, position],
+  );
+}
+
+/** CSDL có sẵn của UC 1.7 (khôi phục trước mỗi ca), ngày đã dời theo "hôm nay" (sd). */
 async function resetAssignments() {
-  await sql(`delete from employee_assignments where employee_id in (select id from employees where staff_code in ('CB2026010','CB2026012'))`);
-  await sql(`update employees set work_status = 'pending', current_org_unit_id = null, current_position_title = null where staff_code in ('CB2026010','CB2026012')`);
+  await ensureContractTypes();
+  await ensureUnit({ code: "CNTT", name: "Khoa CNTT", type: "KHOA", parent: "TRUONG" });
+  await ensureUnit({ code: "K_CK", name: "Khoa Cơ khí", type: "KHOA", parent: null });
+  await ensureUnit({ code: "PTB", name: "Phòng Thiết bị", type: "PHONG", parent: "TRUONG" });
+  await ensureUnit({ code: "DVM", name: "Đơn vị mới", type: "PHONG", parent: "TRUONG" });
+  for (const [code, founded] of [["CNTT", "01/09/2000"], ["K_CK", "01/09/2005"], ["PTB", "01/01/2010"], ["DVM", "15/10/2026"]]) {
+    await sql("update org_units set founded_on = $2 where unit_code = $1", [code, sdIso(founded!)]);
+  }
+  const valid = { from: "01/01/2026", to: "31/12/2027", status: "valid" };
+  await setupStaff("CB2026010", "Tạ Thị Uyên", "valid", [{ no: "HĐ-2026-010", ...valid }]);
+  await setupStaff("CB2026012", "Lâm Văn Bảo", "renewal_wait", [{ no: "HĐ-2024-012", from: "01/11/2024", to: "31/10/2026", status: "renewal_wait" }]);
+  await setupStaff("CB2026011", "Đặng Văn Tú", "valid", [{ no: "HĐ-2026-011", ...valid }]);
+  await setupStaff("CB2026013", "Hồ Thị Mai", "valid", [{ no: "HĐ-2026-013", ...valid }]);
+  await setupStaff("CB2026001", "Lê Thị Hoa", "valid", [{ no: "HĐ-2025-001", from: "01/09/2025", to: "31/08/2028", status: "valid" }]);
+  await setupStaff("CB2026015", "Phan Văn Long", "none", []);
+  await setupStaff("CB2026016", "Kha Văn Cường", "valid", [{ no: "HĐ-2025-016", from: "01/09/2025", to: "31/08/2028", status: "valid" }]);
+  const codes = ["CB2026010", "CB2026011", "CB2026012", "CB2026013", "CB2026001", "CB2026015", "CB2026016", "CB2025108"];
+  await sql("delete from employee_assignments where employee_id in (select id from employees where staff_code = any($1))", [codes]);
+  await setWork("CB2026010", "pending", null, null);
+  await setWork("CB2026012", "pending", null, null);
+  await setWork("CB2026015", "pending", null, null);
+  await setWork("CB2026011", "working", "PTB", "Chuyên viên");
+  await openAssignment("CB2026011", "PTB", "Chuyên viên", "01/01/2026");
+  await setWork("CB2026013", "pending", null, null); // "Đang chờ xét" nhưng còn bổ nhiệm mở ở Phòng Thiết bị
+  await openAssignment("CB2026013", "PTB", "Chuyên viên", "01/01/2026");
+  await setWork("CB2026001", "working", "CNTT", "Giảng viên");
+  await openAssignment("CB2026001", "CNTT", "Giảng viên", "01/09/2025");
+  await setWork("CB2026016", "working", "K_CK", "Trưởng khoa"); // Khoa Cơ khí đã có Trưởng khoa
+  await openAssignment("CB2026016", "K_CK", "Trưởng khoa", "01/09/2025");
+  await setWork("CB2025108", "terminated", null, null);
 }
 
 test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự", () => {
@@ -3137,11 +3450,31 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await page.goto(`/org-units/${id}/staff`);
   }
 
+  /** Gõ từ khóa vào ô chọn (Combobox có ô nhập) và chọn gợi ý. Không có gợi ý → ghi chú, ô vẫn trống. */
   async function pickComboboxOption(page: Page, placeholder: string, keyword: string) {
+    const picked = await tryPick(page, placeholder, keyword);
+    if (!picked) {
+      test.info().annotations.push({ type: "Ghi chú", description: `Ô "${placeholder}" không gợi ý "${keyword}" – không chọn được` });
+    }
+    return picked;
+  }
+
+  /** Gõ từ khóa vào ô chọn; chọn gợi ý nếu có. Trả về false khi hệ thống không gợi ý (ô vẫn trống). */
+  async function tryPick(page: Page, placeholder: string, keyword: string) {
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
-    await dlg.getByRole("combobox").filter({ hasText: placeholder }).first().click();
-    await page.getByPlaceholder("Tìm kiếm...").fill(keyword).catch(() => {});
-    await page.getByRole("option", { name: new RegExp(keyword) }).first().click();
+    const box = dlg.getByPlaceholder(placeholder);
+    await box.click();
+    await box.fill(keyword);
+    // Chờ danh sách gợi ý tải xong (Combobox gọi API theo từ khóa)
+    await page.waitForTimeout(500);
+    await expect(page.locator("[cmdk-list] svg.animate-spin")).toHaveCount(0, { timeout: 10_000 });
+    const option = page.getByRole("option", { name: new RegExp(keyword) });
+    if (!(await option.first().isVisible({ timeout: 5_000 }).catch(() => false))) {
+      await dlg.getByRole("heading", { name: "Bổ nhiệm nhân sự" }).click(); // đóng danh sách, giữ hộp thoại
+      return false;
+    }
+    await option.first().click();
+    return true;
   }
 
   async function pickPosition(page: Page, title: string) {
@@ -3168,7 +3501,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await gotoUnitStaff(page, "CNTT");
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
-    await typeDate(dlg.locator('input[type="date"]'), "20/05/2027");
+    await typeDate(dlg.locator('input[type="date"]'), sd("20/05/2027"));
     await dlg.getByRole("button", { name: "Hủy" }).click();
     await expect(dlg).toHaveCount(0);
     expect(await activeAssignmentRow("CB2026010")).toBeNull();
@@ -3179,7 +3512,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await dlg.getByRole("button", { name: "Điều chuyển từ đơn vị khác" }).click();
-    await typeDate(dlg.locator('input[type="date"]'), "20/05/2027");
+    await typeDate(dlg.locator('input[type="date"]'), sd("20/05/2027"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.missingRequired);
   });
@@ -3189,7 +3522,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await dlg.getByRole("button", { name: "Điều chuyển từ đơn vị khác" }).click();
-    await expect(dlg.getByText("Chọn đơn vị nguồn...")).toBeVisible();
+    await expect(dlg.getByPlaceholder("Chọn đơn vị nguồn...")).toBeVisible();
     // Giao diện lọc bỏ đơn vị đích khỏi danh sách đơn vị nguồn; kiểm tra bảo vệ nghiệp vụ ở máy chủ
     await expectMessageSoft(page, MSG.sameUnit);
   });
@@ -3198,7 +3531,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await gotoUnitStaff(page, "CNTT");
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
-    await typeDate(dlg.locator('input[type="date"]'), "20/05/2027");
+    await typeDate(dlg.locator('input[type="date"]'), sd("20/05/2027"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.missingRequired);
   });
@@ -3208,7 +3541,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
-    await typeDate(dlg.locator('input[type="date"]'), "");
+    await typeDate(dlg.locator('input[type="date"]'), sd(""));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.missingRequired);
   });
@@ -3218,7 +3551,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
-    await typeDate(dlg.locator('input[type="date"]'), "31/11/2026");
+    await typeDate(dlg.locator('input[type="date"]'), sd("31/11/2026"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.invalidDate);
   });
@@ -3228,7 +3561,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
-    await typeDate(dlg.locator('input[type="date"]'), "08/10/2026");
+    await typeDate(dlg.locator('input[type="date"]'), sd("08/10/2026"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.pastDate);
   });
@@ -3269,7 +3602,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
-    await typeDate(dlg.locator('input[type="date"]'), "10/10/2026");
+    await typeDate(dlg.locator('input[type="date"]'), sd("10/10/2026"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.beforeFounded);
   });
@@ -3279,18 +3612,18 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
-    await typeDate(dlg.locator('input[type="date"]'), "01/01/2028");
+    await typeDate(dlg.locator('input[type="date"]'), sd("01/01/2028"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.afterContract);
   });
 
   test("TC_UC1.7_16 – Đơn vị đã có người giữ chức vụ trưởng", async ({ page }) => {
-    await gotoUnitStaff(page, "CK");
+    await gotoUnitStaff(page, "K_CK");
     await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
     await pickPosition(page, "Trưởng khoa");
-    await typeDate(dlg.locator('input[type="date"]'), "20/05/2027");
+    await typeDate(dlg.locator('input[type="date"]'), sd("20/05/2027"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.headExists);
   });
@@ -3309,11 +3642,11 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
       await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
       const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
       await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
-      await typeDate(dlg.locator('input[type="date"]'), startedOn);
+      await typeDate(dlg.locator('input[type="date"]'), sd(startedOn));
       await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
       await expectMessageSoft(page, MSG.success);
       const row = await activeAssignmentRow("CB2026010");
-      expect(row?.started_on).toBe(isoDate(startedOn));
+      expect(row?.started_on).toBe(sdIso(startedOn));
       expect(row?.work_status).toBe("working");
     });
   }
@@ -3324,7 +3657,7 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
     await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026012");
     await pickPosition(page, "Trưởng khoa");
-    await typeDate(dlg.locator('input[type="date"]'), "15/10/2026");
+    await typeDate(dlg.locator('input[type="date"]'), sd("15/10/2026"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.success);
     const row = await activeAssignmentRow("CB2026012");
@@ -3340,12 +3673,98 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
     await pickComboboxOption(page, "Chọn đơn vị nguồn...", "Phòng Thiết bị");
     await pickComboboxOption(page, "Tìm kiếm nhân sự đang công tác...", "CB2026011");
     await pickPosition(page, "Giảng viên");
-    await typeDate(dlg.locator('input[type="date"]'), "15/10/2026");
+    await typeDate(dlg.locator('input[type="date"]'), sd("15/10/2026"));
     await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
     await expectMessageSoft(page, MSG.success);
     const row = await activeAssignmentRow("CB2026011");
     expect(row?.position_title).toBe("Giảng viên");
-    expect(row?.started_on).toBe("2026-10-15");
+    expect(row?.started_on).toBe(sdIso("15/10/2026"));
+  });
+
+  /** Bộ chuẩn Điều chuyển (như TC_UC1.7_23) với đơn vị nguồn / nhân sự thay theo cột Dữ liệu. */
+  async function transfer(page: Page, source: string, staffCode: string) {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await dlg.getByRole("button", { name: "Điều chuyển từ đơn vị khác" }).click();
+    await tryPick(page, "Chọn đơn vị nguồn...", source);
+    const picked = await tryPick(page, "Tìm kiếm nhân sự đang công tác...", staffCode);
+    if (picked) await pickPosition(page, "Giảng viên");
+    await typeDate(dlg.locator('input[type="date"]'), sd("15/10/2026"));
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    return picked;
+  }
+
+  test("TC_UC1.7_24 – Điều chuyển sai đơn vị nguồn", async ({ page }) => {
+    const before = await activeAssignmentRow("CB2026011");
+    await transfer(page, "Khoa Cơ khí", "CB2026011");
+    await expectMessageSoft(page, "Nhân sự không đang công tác tại đơn vị nguồn đã chọn");
+    expect((await activeAssignmentRow("CB2026011"))?.unit_name, "vẫn ở Phòng Thiết bị").toBe(before?.unit_name ?? "Phòng Thiết bị");
+  });
+
+  test("TC_UC1.7_25 – Đơn vị nguồn đã giải thể", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await dlg.getByRole("button", { name: "Điều chuyển từ đơn vị khác" }).click();
+    expect(await tryPick(page, "Chọn đơn vị nguồn...", "Trung tâm Tin học"), "không gợi ý đơn vị đã giải thể").toBe(false);
+    await expect(dlg.getByPlaceholder("Chọn đơn vị nguồn..."), "ô vẫn trống").toHaveValue("");
+    await typeDate(dlg.locator('input[type="date"]'), sd("15/10/2026"));
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.missingSource);
+  });
+
+  test("TC_UC1.7_26 – Nhân sự chờ xét nhưng còn bổ nhiệm mở", async ({ page }) => {
+    await gotoUnitStaff(page, "CNTT");
+    await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+    const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+    await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026013");
+    await typeDate(dlg.locator('input[type="date"]'), sd("20/05/2027"));
+    await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+    await expectMessageSoft(page, MSG.mustTransfer);
+    const [{ n }] = await sql(
+      `select count(*)::int n from employee_assignments a join employees e on e.id = a.employee_id
+        where e.staff_code = 'CB2026013' and a.ended_on is null`,
+    );
+    expect(n, "không tạo bổ nhiệm thứ hai đang mở").toBe(1);
+  });
+
+  for (const [id, title, startedOn, ok] of [
+    ["TC_UC1.7_27", "Ngày bắt đầu trước ngày thành lập 1 ngày (min-)", "14/10/2026", false],
+    ["TC_UC1.7_28", "Ngày bắt đầu đúng ngày thành lập (min)", "15/10/2026", true],
+  ] as const) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      await gotoUnitStaff(page, "DVM");
+      await page.getByRole("button", { name: "Bổ nhiệm nhân sự" }).click();
+      const dlg = page.getByRole("dialog", { name: "Bổ nhiệm nhân sự" });
+      await pickComboboxOption(page, "Tìm nhân sự đang chờ xét", "CB2026010");
+      await typeDate(dlg.locator('input[type="date"]'), sd(startedOn));
+      await dlg.getByRole("button", { name: "Bổ nhiệm", exact: true }).click();
+      if (!ok) {
+        await expectMessageSoft(page, MSG.beforeFounded);
+        expect(await activeAssignmentRow("CB2026010")).toBeNull();
+        return;
+      }
+      await expectMessageSoft(page, MSG.success);
+      const row = await activeAssignmentRow("CB2026010");
+      expect(row?.unit_name).toBe("Đơn vị mới");
+      expect(row?.started_on).toBe(sdIso(startedOn));
+      expect(row?.work_status).toBe("working");
+    });
+  }
+
+  test("TC_UC1.7_29 – Điều chuyển nhân sự đang chờ xét", async ({ page }) => {
+    await transfer(page, "Phòng Thiết bị", "CB2026010");
+    await expectMessageSoft(page, "Nhân sự không đang công tác tại đơn vị nguồn đã chọn");
+    expect(await activeAssignmentRow("CB2026010")).toBeNull();
+    const [e] = await sql(`select work_status from employees where staff_code = 'CB2026010'`);
+    expect(e?.work_status, "vẫn Đang chờ xét").toBe("pending");
+  });
+
+  test("TC_UC1.7_30 – Điều chuyển nhân sự đã thôi việc", async ({ page }) => {
+    await transfer(page, "Phòng Thiết bị", "CB2025108");
+    await expectMessageSoft(page, MSG.terminated);
+    expect(await activeAssignmentRow("CB2025108")).toBeNull();
   });
 });
 ```
@@ -3354,29 +3773,98 @@ test.describe("UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.7_01 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_02 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_03 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_04 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_05 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_06 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_07 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_08 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_09 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_10 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_11 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_12 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_13 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_14 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_15 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_16 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_17 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_18 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_19 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_20 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_21 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_22 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
-| TC_UC1.7_23 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy. |
+| TC_UC1.7_01 | Đạt | 3.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_02 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_03 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_04 | Đạt | 7.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_05 | Không đạt | 12.2 | Không thấy thông báo "Đơn vị nguồn không được trùng đơn vị đích"; hệ thống hiển thị (Expected value: "Đơn vị nguồn không được trùng đơn vị đích"; Received array: []) |
+| TC_UC1.7_06 | Đạt | 5.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_07 | Đạt | 4.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_08 | Không đạt | 12.4 | Không thấy thông báo "Ngày bắt đầu không hợp lệ"; hệ thống hiển thị (Expected value: "Ngày bắt đầu không hợp lệ"; Received array: ["Vui lòng nhập đầy đủ thông tin", "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date."]) |
+| TC_UC1.7_09 | Đạt | 6.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_10 | Không đạt | 12.3 | Không thấy thông báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; hệ thống hiển thị (Expected value: "Nhân sự đã thôi việc, không thể bổ nhiệm"; Received array: []) *Ghi chú:* Ô "Tìm nhân sự đang chờ xét" không gợi ý "CB2025108" – không chọn được |
+| TC_UC1.7_11 | Không đạt | 11.8 | Không thấy thông báo "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"; hệ thống hiển thị (Expected value: "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"; Received array: []) *Ghi chú:* Ô "Tìm nhân sự đang chờ xét" không gợi ý "CB2026015" – không chọn được |
+| TC_UC1.7_12 | Không đạt | 11.7 | Không thấy thông báo "Nhân sự đã được bổ nhiệm tại đơn vị này"; hệ thống hiển thị (Expected value: "Nhân sự đã được bổ nhiệm tại đơn vị này"; Received array: []) |
+| TC_UC1.7_13 | Không đạt | 11.3 | Không thấy thông báo "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"; hệ thống hiển thị (Expected value: "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"; Received array: []) *Ghi chú:* Ô "Tìm nhân sự đang chờ xét" không gợi ý "CB2026011" – không chọn được |
+| TC_UC1.7_14 | Không đạt | 12.3 | Không thấy thông báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; hệ thống hiển thị (Expected value: "Ngày bắt đầu không được trước ngày thành lập đơn vị"; Received array: ["Bổ nhiệm thành công"]) |
+| TC_UC1.7_15 | Không đạt | 12.3 | Không thấy thông báo "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"; hệ thống hiển thị (Expected value: "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"; Received array: ["Bổ nhiệm thành công"]) |
+| TC_UC1.7_16 | Không đạt | 12.1 | Không thấy thông báo "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"; hệ thống hiển thị (Expected value: "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"; Received array: ["Bổ nhiệm thành công"]) |
+| TC_UC1.7_17 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_18 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_19 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_20 | Đạt | 5.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_21 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_22 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_23 | Đạt | 5.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_24 | Không đạt | 12.8 | Không thấy thông báo "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; hệ thống hiển thị (Expected value: "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; Received array: ["Vui lòng nhập đầy đủ thông tin"]) |
+| TC_UC1.7_25 | Không đạt | 12.1 | Không thấy thông báo "Vui lòng chọn đơn vị nguồn để điều chuyển"; hệ thống hiển thị (Expected value: "Vui lòng chọn đơn vị nguồn để điều chuyển"; Received array: ["Vui lòng nhập đầy đủ thông tin"]) |
+| TC_UC1.7_26 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_27 | Không đạt | 11.6 | Không thấy thông báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; hệ thống hiển thị (Expected value: "Ngày bắt đầu không được trước ngày thành lập đơn vị"; Received array: ["Bổ nhiệm thành công"]) • expect(received).toBeNull() (Received: {"ended_on": null, "id": "2d98d281-4f39-4b58-adfe-15048996916c", "org_unit_id": "ec63a211-8c22-4fe8-abd5-749492272821", "position_title": null, "started_on": "2026-12-05", "unit_name": "Đơn vị mới", "work_status": "working"}) |
+| TC_UC1.7_28 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.7_29 | Không đạt | 13.3 | Không thấy thông báo "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; hệ thống hiển thị (Expected value: "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; Received array: ["Vui lòng nhập đầy đủ thông tin"]) |
+| TC_UC1.7_30 | Không đạt | 13.2 | Không thấy thông báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; hệ thống hiển thị (Expected value: "Nhân sự đã thôi việc, không thể bổ nhiệm"; Received array: ["Vui lòng nhập đầy đủ thông tin"]) |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (14 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.7_05 | Báo "Đơn vị nguồn không được trùng đơn vị đích"; không lưu. | Không thấy thông báo "Đơn vị nguồn không được trùng đơn vị đích"; hệ thống hiển thị (Expected value: "Đơn vị nguồn không được trùng đơn vị đích"; Received array: []) |
+| TC_UC1.7_08 | Báo "Ngày bắt đầu không hợp lệ"; không lưu. | Không thấy thông báo "Ngày bắt đầu không hợp lệ"; hệ thống hiển thị (Expected value: "Ngày bắt đầu không hợp lệ"; Received array: ["Vui lòng nhập đầy đủ thông tin", "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date."]) |
+| TC_UC1.7_10 | Báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; không lưu. | Không thấy thông báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; hệ thống hiển thị (Expected value: "Nhân sự đã thôi việc, không thể bổ nhiệm"; Received array: []) |
+| TC_UC1.7_11 | Báo "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"; không lưu. | Không thấy thông báo "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"; hệ thống hiển thị (Expected value: "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"; Received array: []) |
+| TC_UC1.7_12 | Báo "Nhân sự đã được bổ nhiệm tại đơn vị này"; không lưu. | Không thấy thông báo "Nhân sự đã được bổ nhiệm tại đơn vị này"; hệ thống hiển thị (Expected value: "Nhân sự đã được bổ nhiệm tại đơn vị này"; Received array: []) |
+| TC_UC1.7_13 | Báo "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"; không lưu. | Không thấy thông báo "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"; hệ thống hiển thị (Expected value: "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"; Received array: []) |
+| TC_UC1.7_14 | Báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; không lưu. | Không thấy thông báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; hệ thống hiển thị (Expected value: "Ngày bắt đầu không được trước ngày thành lập đơn vị"; Received array: ["Bổ nhiệm thành công"]) |
+| TC_UC1.7_15 | Báo "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"; không lưu. | Không thấy thông báo "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"; hệ thống hiển thị (Expected value: "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"; Received array: ["Bổ nhiệm thành công"]) |
+| TC_UC1.7_16 | Báo "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"; không lưu. | Không thấy thông báo "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"; hệ thống hiển thị (Expected value: "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"; Received array: ["Bổ nhiệm thành công"]) |
+| TC_UC1.7_24 | Báo "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; không lưu; `CB2026011` vẫn ở `Phòng Thiết bị`. | Không thấy thông báo "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; hệ thống hiển thị (Expected value: "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; Received array: ["Vui lòng nhập đầy đủ thông tin"]) |
+| TC_UC1.7_25 | Ô Đơn vị nguồn không gợi ý `Trung tâm Tin học` (chỉ có đơn vị đang hoạt động), ô vẫn trống; nhấn "Bổ nhiệm" báo "Vui lòng chọn đơn vị nguồn để điều chuyển"; không lưu. | Không thấy thông báo "Vui lòng chọn đơn vị nguồn để điều chuyển"; hệ thống hiển thị (Expected value: "Vui lòng chọn đơn vị nguồn để điều chuyển"; Received array: ["Vui lòng nhập đầy đủ thông tin"]) |
+| TC_UC1.7_27 | Báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; không lưu. | Không thấy thông báo "Ngày bắt đầu không được trước ngày thành lập đơn vị"; hệ thống hiển thị (Expected value: "Ngày bắt đầu không được trước ngày thành lập đơn vị"; Received array: ["Bổ nhiệm thành công"]) • expect(received).toBeNull() (Received: {"ended_on": null, "id": "2d98d281-4f39-4b58-adfe-15048996916c", "org_unit_id": "ec63a211-8c22-4fe8-abd5-749492272821", "position_title": null, "started_on": "2026-12-05", "unit_name": "Đơn vị mới", "work_status": "working"}) |
+| TC_UC1.7_29 | Báo "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; không lưu; `CB2026010` vẫn `"Đang chờ xét"`. | Không thấy thông báo "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; hệ thống hiển thị (Expected value: "Nhân sự không đang công tác tại đơn vị nguồn đã chọn"; Received array: ["Vui lòng nhập đầy đủ thông tin"]) |
+| TC_UC1.7_30 | Báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; không lưu. | Không thấy thông báo "Nhân sự đã thôi việc, không thể bổ nhiệm"; hệ thống hiển thị (Expected value: "Nhân sự đã thôi việc, không thể bổ nhiệm"; Received array: ["Vui lòng nhập đầy đủ thông tin"]) |
+
+*Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
+
+```text
+  ✓  380 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_01 – Đơn vị đích đã giải thể (3.6s)
+  ✓  381 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_02 – Đơn vị đích đã sáp nhập (3.3s)
+  ✓  382 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_03 – Nhấn Hủy trên hộp thoại (4.9s)
+  ✓  383 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_04 – Điều chuyển nhưng chưa chọn Đơn vị nguồn (7.4s)
+  ✘  384 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_05 – Đơn vị nguồn trùng Đơn vị đích (12.2s)
+  ✓  385 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_06 – Chưa chọn nhân sự (5.1s)
+  ✓  386 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_07 – Ngày bắt đầu để trống (4.4s)
+  ✘  387 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_08 – Ngày bắt đầu không có thật (31/11/2026) (12.4s)
+  ✓  388 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_09 – Ngày bắt đầu ở quá khứ (min-) (6.3s)
+  ✘  389 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_10 – Nhân sự đã thôi việc (CB2025108) (12.3s)
+  ✘  390 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_11 – Nhân sự chưa có hợp đồng hợp lệ (CB2026015) (11.8s)
+  ✘  391 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_12 – Nhân sự đã bổ nhiệm tại đơn vị đích (CB2026001) (11.7s)
+  ✘  392 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_13 – Nhân sự đang ở đơn vị khác nhưng chọn Chờ xét (11.3s)
+  ✘  393 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_14 – Ngày bắt đầu trước ngày thành lập đơn vị (12.3s)
+  ✘  394 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_15 – Ngày bắt đầu sau ngày hết hạn HĐ (max+) (12.3s)
+  ✘  395 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_16 – Đơn vị đã có người giữ chức vụ trưởng (12.1s)
+  ✓  396 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_17 – Bổ nhiệm thành công – danh nghĩa (5.9s)
+  ✓  397 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_18 – Ngày bắt đầu là hôm nay (min) (4.7s)
+  ✓  398 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_19 – Ngày bắt đầu là ngày mai (min+) (4.6s)
+  ✓  399 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_20 – Ngày bắt đầu trước hết hạn HĐ 1 ngày (max-) (5.2s)
+  ✓  400 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_21 – Ngày bắt đầu đúng ngày hết hạn HĐ (max) (4.8s)
+  ✓  401 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_22 – Bổ nhiệm nhân sự HĐ Chờ gia hạn làm Trưởng khoa (5.0s)
+  ✓  402 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_23 – Điều chuyển nhân sự từ đơn vị khác (5.8s)
+  ✘  403 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_24 – Điều chuyển sai đơn vị nguồn (12.8s)
+  ✘  404 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_25 – Đơn vị nguồn đã giải thể (12.1s)
+  ✓  405 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_26 – Nhân sự chờ xét nhưng còn bổ nhiệm mở (4.8s)
+  ✘  406 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_27 – Ngày bắt đầu trước ngày thành lập 1 ngày (min-) (11.6s)
+  ✓  407 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_28 – Ngày bắt đầu đúng ngày thành lập (min) (4.7s)
+  ✘  408 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_29 – Điều chuyển nhân sự đang chờ xét (13.3s)
+  ✘  409 UC 1.7 – Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự › TC_UC1.7_30 – Điều chuyển nhân sự đã thôi việc (13.2s)
+```
+
+**Nhận xét – lỗi phát hiện**
+
+- **Sửa kịch bản trước khi chạy:** các ô chọn Đơn vị nguồn / Nhân sự là ô nhập có gợi ý (placeholder), không phải nút; kịch bản chọn theo placeholder và mã cán bộ (nhãn gợi ý `CB… - Họ tên`). CSDL có sẵn (CB2026010, CB2026012, CB2026013, CB2026015, `Đơn vị mới` thành lập 15/10/2026, Khoa Cơ khí đã có Trưởng khoa…) được dựng lại trước mỗi ca; mọi ngày có thật được dời Δ ngày như UC 1.25–1.28.
+- **Danh sách gợi ý ẩn nhân sự không đủ điều kiện:** ô Nhân sự (chờ xét) chỉ gợi ý người "Đang chờ xét" có HĐ "Còn hiệu lực"/"Chờ gia hạn"; ô Nhân sự (điều chuyển) chỉ gợi ý người đang công tác tại đơn vị nguồn. Vì vậy với CB2025108 (đã thôi việc), CB2026015 (chưa hợp đồng), CB2026011 khi chọn "Chờ xét"… người dùng không chọn được, hệ thống chỉ báo chung "Vui lòng nhập đầy đủ thông tin" thay cho thông báo của đặc tả (TC_10, 11, 13, 24, 29, 30).
+- **Thiếu kiểm tra nghiệp vụ:** ngày bắt đầu trước ngày thành lập đơn vị (TC_14, 27), sau ngày hết hạn HĐ (TC_15), đơn vị đã có Trưởng khoa (TC_16) đều được "Bổ nhiệm thành công".
+- **TC_25:** đơn vị đã giải thể không có trong gợi ý Đơn vị nguồn (đúng) nhưng báo "Vui lòng nhập đầy đủ thông tin" thay cho "Vui lòng chọn đơn vị nguồn để điều chuyển".
+- Đạt: Hủy, các biên ngày bắt đầu (hôm nay, ngày mai, max-, max, đúng ngày thành lập), bổ nhiệm nhân sự HĐ "Chờ gia hạn" làm Trưởng khoa, điều chuyển từ Phòng Thiết bị, chặn nhân sự còn bổ nhiệm mở (TC_26).
 
 ## Nguyễn Hải Ninh (2351170609)
 
@@ -4110,7 +4598,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### 4.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 28 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **10 đạt / 18 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.8-tao-don-vi.spec.ts`. Trong 37 ca hộp đen đã thiết kế: **13 đạt / 24 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 35,1%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -4144,6 +4632,15 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.8_26 | Ngày thành lập hôm qua (max-) | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-006`, Ngày thành lập: `24/10/2026` (Loại `Khoa` và các trường khác như dữ liệu chuẩn) | Như TC_UC1.8_17. | `TC_UC1.8_26` (mục b) |
 | TC_UC1.8_27 | Ngày thành lập hôm nay (max) | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-007`, Ngày thành lập: `25/10/2026` (Loại `Khoa` và các trường khác như dữ liệu chuẩn) | Như TC_UC1.8_17. | `TC_UC1.8_27` (mục b) |
 | TC_UC1.8_28 | Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút | Tên: `Phòng thí nghiệm Mạng`, Mã: `PTN-MANG`, Loại: `Phòng thí nghiệm`, Đơn vị nút: Có | Lưu thành công; đơn vị hiện dưới `Khoa CNTT`, được đánh dấu đơn vị nút (về sau nút "Thêm mới đơn vị" của đơn vị này bị vô hiệu hóa). | `TC_UC1.8_28` (mục b) |
+| TC_UC1.8_29 | Tên chỉ gồm khoảng trắng | Tên: `   ` (3 khoảng trắng) | Báo "Tên đơn vị không được để trống"; đánh dấu trường Tên; không tạo đơn vị. | `TC_UC1.8_29` (mục b) |
+| TC_UC1.8_30 | Tên có khoảng trắng đầu/cuối được bỏ | Tên: `"  Q  "` (2 khoảng trắng + `Q` + 2 khoảng trắng), Mã: `TT-DAO-TAO-QUOC-TE-HN-008` | Như TC_UC1.8_17; Tên được lưu là `Q` (không còn khoảng trắng đầu/cuối). | `TC_UC1.8_30` (mục b) |
+| TC_UC1.8_31 | Mã trùng với đơn vị đã giải thể | Mã: `TTTH` (mã của `Trung tâm Tin học`, đã giải thể) | Báo "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; quay lại biểu mẫu, không tạo đơn vị. | `TC_UC1.8_31` (mục b) |
+| TC_UC1.8_32 | Ngày thành lập sai định dạng | Ngày thành lập: `2020-02-01` | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | `TC_UC1.8_32` (mục b) |
+| TC_UC1.8_33 | Ngày thành lập 29/02 năm không nhuận | Ngày thành lập: `29/02/2023` | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | `TC_UC1.8_33` (mục b) |
+| TC_UC1.8_34 | Ngày thành lập 29/02 năm nhuận | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-009`, Ngày thành lập: `29/02/2024` | Như TC_UC1.8_17; Ngày thành lập lưu `29/02/2024`. | `TC_UC1.8_34` (mục b) |
+| TC_UC1.8_35 | Email có hai dấu `@` | Email: `kt@@tlu.edu.vn` | Báo "Email không hợp lệ"; không tạo đơn vị. | `TC_UC1.8_35` (mục b) |
+| TC_UC1.8_36 | Email không có dấu `.` sau `@` | Email: `kt@tlu` | Báo "Email không hợp lệ"; không tạo đơn vị. | `TC_UC1.8_36` (mục b) |
+| TC_UC1.8_37 | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | Tên: *(trống)*, Mã: `kt 01` (các trường khác như dữ liệu chuẩn) | Chỉ báo "Tên đơn vị không được để trống" (trường sai đầu tiên theo RB2); **không** báo lỗi Mã; các giá trị đã nhập (Mã `kt 01`, Loại, Ngày thành lập, Email, SĐT) vẫn được giữ trên biểu mẫu; không tạo đơn vị. | `TC_UC1.8_37` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -4151,7 +4648,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.8: TẠO MỚI ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.8_01 … TC_UC1.8_28.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.8_01 … TC_UC1.8_37.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { invalidField, expect, expectMessage, expectMessageSoft, isoDate, loginOk, pressButton, test, typeDate } from "./support/fixtures";
@@ -4211,7 +4708,7 @@ const MSG = {
 const CREATED = [
   "KT", "kt 01", M(51), "TT-DAO-TAO-QUOC-TE-HN-001", "TT-DAO-TAO-QUOC-TE-HN-002", "TT-DAO-TAO-QUOC-TE-HN-003",
   "TT-DAO-TAO-QUOC-TE-HN-004", "TT-DAO-TAO-QUOC-TE-HN-005", "TT-DAO-TAO-QUOC-TE-HN-006", "TT-DAO-TAO-QUOC-TE-HN-007",
-  "Q", "QT", M(49), M(50), "PTN-MANG",
+  "Q", "QT", M(49), M(50), "PTN-MANG", "TT-DAO-TAO-QUOC-TE-HN-008", "TT-DAO-TAO-QUOC-TE-HN-009",
 ];
 
 const nodeRow = (page: Page, name: string) =>
@@ -4292,6 +4789,11 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
     ["TC_UC1.8_12", "Ngày thành lập sau hôm nay (max+)", { founded: day(+1) }, MSG.dateFuture],
     ["TC_UC1.8_13", "Email sai định dạng", { email: "luat.tlu.edu.vn" }, MSG.email],
     ["TC_UC1.8_14", "Số điện thoại có ký tự không phải số", { phone: "0243-852202" }, MSG.phone],
+    ["TC_UC1.8_29", "Tên chỉ gồm khoảng trắng", { name: "   " }, MSG.nameEmpty],
+    ["TC_UC1.8_32", "Ngày thành lập sai định dạng", { founded: "2020-02-01" }, MSG.dateInvalid],
+    ["TC_UC1.8_33", "Ngày thành lập 29/02 năm không nhuận", { founded: "29/02/2023" }, MSG.dateInvalid],
+    ["TC_UC1.8_35", "Email có hai dấu @", { email: "kt@@tlu.edu.vn" }, MSG.email],
+    ["TC_UC1.8_36", "Email không có dấu . sau @", { email: "kt@tlu" }, MSG.email],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -4306,7 +4808,7 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       await fill(page, data);
       await save(page);
       await expectMessage(page, message);
-      if (id === "TC_UC1.8_04") {
+      if (id === "TC_UC1.8_04" || id === "TC_UC1.8_29") {
         await expect.soft(invalidField(page, 'input[name="unitName"]'), "đánh dấu trường Tên").toHaveCount(1);
       }
       await expect(confirmDialog(page)).toBeHidden();
@@ -4360,7 +4862,8 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       "TC_UC1.8_28",
       "Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút",
       { parent: "Khoa CNTT", name: "Phòng thí nghiệm Mạng", code: "PTN-MANG", type: "Phòng thí nghiệm", founded: "", email: "", phone: "", leaf: true },
-    ],
+    ],    ["TC_UC1.8_30", "Tên có khoảng trắng đầu/cuối được bỏ", { name: "  Q  ", code: "TT-DAO-TAO-QUOC-TE-HN-008" }],
+    ["TC_UC1.8_34", "Ngày thành lập 29/02 năm nhuận", { name: B(128), code: "TT-DAO-TAO-QUOC-TE-HN-009", founded: "29/02/2024" }],
   ];
   for (const [id, title, change] of ok) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -4380,18 +4883,51 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       expect(row, "đã thêm bản ghi đơn vị").not.toBeNull();
       expect(row.parent_code).toBe(data.parent === STD.parent ? "TRUONG" : "CNTT");
       expect(row.status).toBe("active");
-      expect(row.unit_name).toBe(data.name);
+      expect(row.unit_name, "Tên lưu đủ, bỏ khoảng trắng đầu/cuối").toBe(data.name.trim());
       expect(row.unit_code).toBe(data.code);
       expect(row.founded_on).toBe(data.founded ? isoDate(data.founded) : null);
       expect(row.is_leaf_confirmed).toBe(data.leaf);
       expect(row.history, "ghi lịch sử thay đổi").toBeGreaterThanOrEqual(1);
-      await expect(nodeRow(page, data.name).first()).toBeVisible();
+      await expect(nodeRow(page, data.name.trim()).first()).toBeVisible();
       if (data.leaf) {
         // Về sau nút "Thêm mới đơn vị" của đơn vị này bị vô hiệu hóa
         await expect(addChildBtn(page, data.name)).toBeDisabled();
       }
     });
   }
+
+  // ---------------------------------------------------------------- R9: mã trùng đơn vị đã giải thể
+  test("TC_UC1.8_31 – Mã trùng với đơn vị đã giải thể", async ({ page }) => {
+    await openForm(page, STD.parent);
+    await fill(page, { ...STD, code: "TTTH" });
+    await save(page);
+    await expect.soft(confirmDialog(page), "báo mã trùng trước khi hỏi xác nhận").toBeHidden();
+    if (await confirmDialog(page).isVisible()) {
+      await confirmDialog(page).getByRole("button", { name: "Xác nhận" }).click();
+    }
+    await expectMessage(page, MSG.codeExists);
+    await expect(form(page), "quay lại biểu mẫu").toBeVisible();
+    const units = await sql("select unit_name, status from org_units where unit_code = 'TTTH'");
+    expect(units, "không tạo đơn vị").toEqual([{ unit_name: "Trung tâm Tin học", status: "dissolved" }]);
+  });
+
+  // ---------------------------------------------------------------- RB2: nhiều trường sai – chỉ báo trường đầu tiên
+  test("TC_UC1.8_37 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    const data = { ...STD, name: "", code: "kt 01" };
+    await openForm(page, data.parent);
+    await fill(page, data);
+    await save(page);
+    await expectMessage(page, MSG.nameEmpty);
+    await expect(page.getByText(MSG.codeChars), "không báo lỗi Mã").toHaveCount(0);
+    const f = form(page);
+    await expect(f, "giữ biểu mẫu").toBeVisible();
+    await expect(f.locator('input[name="unitCode"]')).toHaveValue("kt 01");
+    await expect(f.locator('button[role="combobox"]').first()).toHaveText(new RegExp(STD.type!));
+    await expect(f.locator('input[name="foundedOn"]')).toHaveValue(isoDate(STD.founded));
+    await expect(f.locator('input[name="email"]')).toHaveValue(STD.email);
+    await expect(f.locator('input[name="phone"]')).toHaveValue(STD.phone);
+    expect(await orgUnitRow("kt 01"), "không tạo đơn vị").toBeNull();
+  });
 });
 ```
 
@@ -4399,66 +4935,113 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.8_01 | Đạt | 4.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_02 | Đạt | 4.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_03 | Đạt | 4.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_04 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_05 | Không đạt | 14.0 | Không thấy thông báo "Tên đơn vị chỉ được chứa chữ cái, chữ số và khoảng trắng". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.8_06 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_07 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_08 | Không đạt | 14.1 | Không thấy thông báo "Mã đơn vị chỉ gồm chữ in hoa, chữ số và dấu -". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.8_09 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_10 | Không đạt | 20.7 | Loại đơn vị ban đầu chưa được chọn (Expected pattern: /Chọn loại đơn vị/; Received string:  "Khoa") • Không thấy thông báo "Vui lòng chọn loại đơn vị". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.8_11 | Không đạt | 16.1 | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.8_12 | Không đạt | 16.3 | Không thấy thông báo "Ngày thành lập không được sau ngày hiện tại". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.8_13 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_14 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.8_15 | Không đạt | 15.0 | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
-| TC_UC1.8_16 | Không đạt | 14.9 | quay lại cây tổ chức (Expected: hidden; Received: visible) |
-| TC_UC1.8_17 | Không đạt | 15.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_18 | Không đạt | 16.0 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
-| TC_UC1.8_19 | Không đạt | 15.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
-| TC_UC1.8_20 | Không đạt | 15.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_21 | Không đạt | 15.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_22 | Không đạt | 15.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_23 | Không đạt | 16.7 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_24 | Không đạt | 15.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_25 | Không đạt | 15.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_26 | Không đạt | 15.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_27 | Không đạt | 15.9 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.8_28 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.8_01 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_02 | Đạt | 3.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_03 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_04 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_05 | Không đạt | 12.0 | Không thấy thông báo "Tên đơn vị chỉ được chứa chữ cái, chữ số và khoảng trắng". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_06 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_07 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_08 | Không đạt | 12.4 | Không thấy thông báo "Mã đơn vị chỉ gồm chữ in hoa, chữ số và dấu -". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_09 | Đạt | 5.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_10 | Không đạt | 19.1 | Loại đơn vị ban đầu chưa được chọn (Expected pattern: /Chọn loại đơn vị/; Received string:  "Khoa") • Không thấy thông báo "Vui lòng chọn loại đơn vị". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_11 | Không đạt | 12.3 | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.8_12 | Không đạt | 12.0 | Không thấy thông báo "Ngày thành lập không được sau ngày hiện tại". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_13 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_14 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_15 | Không đạt | 12.4 | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.8_16 | Không đạt | 12.2 | quay lại cây tổ chức (Expected: hidden; Received: visible) |
+| TC_UC1.8_17 | Không đạt | 12.7 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_18 | Không đạt | 12.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_19 | Không đạt | 12.2 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_20 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_21 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_22 | Không đạt | 12.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_23 | Không đạt | 12.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_24 | Không đạt | 12.3 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_25 | Không đạt | 12.4 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_26 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_27 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_28 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_29 | Không đạt | 11.9 | Không thấy thông báo "Tên đơn vị không được để trống". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_30 | Không đạt | 12.2 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) • Tên lưu đủ, bỏ khoảng trắng đầu/cuối (Expected: "Q"; Received: "  Q  ") |
+| TC_UC1.8_31 | Không đạt | 12.6 | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.8_32 | Không đạt | 11.8 | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_33 | Không đạt | 12.2 | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.8_34 | Không đạt | 12.5 | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.8_35 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_36 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.8_37 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (24 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.8_05 | Báo "Tên đơn vị chỉ được chứa chữ cái, chữ số và khoảng trắng"; không tạo đơn vị. | Không thấy thông báo "Tên đơn vị chỉ được chứa chữ cái, chữ số và khoảng trắng". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_08 | Báo "Mã đơn vị chỉ gồm chữ in hoa, chữ số và dấu -"; không tạo đơn vị. | Không thấy thông báo "Mã đơn vị chỉ gồm chữ in hoa, chữ số và dấu -". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_10 | Báo "Vui lòng chọn loại đơn vị"; không tạo đơn vị. | Loại đơn vị ban đầu chưa được chọn (Expected pattern: /Chọn loại đơn vị/; Received string:  "Khoa") • Không thấy thông báo "Vui lòng chọn loại đơn vị". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_11 | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.8_12 | Báo "Ngày thành lập không được sau ngày hiện tại"; không tạo đơn vị. | Không thấy thông báo "Ngày thành lập không được sau ngày hiện tại". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_15 | Báo "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; quay lại biểu mẫu, không tạo đơn vị. | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.8_16 | Quay lại cây tổ chức; không có đơn vị `KT`. | quay lại cây tổ chức (Expected: hidden; Received: visible) |
+| TC_UC1.8_17 | Báo "Thêm mới đơn vị thành công"; đơn vị "Đang hoạt động" hiện dưới `Trường Đại học Thủy Lợi`; Tên, Mã lưu đủ độ dài; ghi lịch sử thay đổi. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_18 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_19 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_20 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_21 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_22 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_23 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_24 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_25 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_26 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_27 | Như TC_UC1.8_17. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
+| TC_UC1.8_29 | Báo "Tên đơn vị không được để trống"; đánh dấu trường Tên; không tạo đơn vị. | Không thấy thông báo "Tên đơn vị không được để trống". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_30 | Như TC_UC1.8_17; Tên được lưu là `Q` (không còn khoảng trắng đầu/cuối). | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) • Tên lưu đủ, bỏ khoảng trắng đầu/cuối (Expected: "Q"; Received: "  Q  ") |
+| TC_UC1.8_31 | Báo "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; quay lại biểu mẫu, không tạo đơn vị. | báo mã trùng trước khi hỏi xác nhận (Expected: hidden; Received: visible) |
+| TC_UC1.8_32 | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.8_33 | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. | Không thấy thông báo "Ngày thành lập không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.8_34 | Như TC_UC1.8_17; Ngày thành lập lưu `29/02/2024`. | Không thấy thông báo "Thêm mới đơn vị thành công"; hệ thống hiển thị (Expected value: "Thêm mới đơn vị thành công"; Received array: ["Thêm đơn vị thành công"]) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✓  266 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_01 – Đơn vị cha đã giải thể (4.3s)
-  ✓  267 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_02 – Đơn vị cha đã sáp nhập (4.2s)
-  ✓  268 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_03 – Đơn vị cha là đơn vị nút (4.9s)
-  ✓  269 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_04 – Tên để trống (6.8s)
-  ✘  270 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_05 – Tên có ký tự đặc biệt (14.0s)
-  ✓  271 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_06 – Tên dài 256 ký tự (max+) (7.6s)
-  ✓  272 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_07 – Mã để trống (6.7s)
-  ✘  273 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_08 – Mã có chữ thường, khoảng trắng (14.1s)
-  ✓  274 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_09 – Mã dài 51 ký tự (max+) (7.4s)
-  ✘  275 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_10 – Chưa chọn loại đơn vị (20.7s)
-  ✘  276 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_11 – Ngày thành lập không có thật (16.1s)
-  ✘  277 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_12 – Ngày thành lập sau hôm nay (max+) (16.3s)
-  ✓  278 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_13 – Email sai định dạng (7.6s)
-  ✓  279 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_14 – Số điện thoại có ký tự không phải số (6.6s)
-  ✘  280 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_15 – Mã đã tồn tại (15.0s)
-  ✘  281 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_16 – Hủy ở hộp xác nhận (14.9s)
-  ✘  282 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_17 – Tạo thành công – giá trị danh nghĩa (15.5s)
-  ✘  283 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_18 – Tên 1 ký tự (min) (16.0s)
-  ✘  284 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_19 – Tên 2 ký tự (min+) (15.5s)
-  ✘  285 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_20 – Tên 254 ký tự (max-) (15.3s)
-  ✘  286 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_21 – Tên 255 ký tự (max) (15.4s)
-  ✘  287 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_22 – Mã 1 ký tự (min) (15.4s)
-  ✘  288 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_23 – Mã 2 ký tự (min+) (16.7s)
-  ✘  289 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_24 – Mã 49 ký tự (max-) (15.4s)
-  ✘  290 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_25 – Mã 50 ký tự (max) (15.3s)
-  ✘  291 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_26 – Ngày thành lập hôm qua (max-) (15.3s)
-  ✘  292 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_27 – Ngày thành lập hôm nay (max) (15.9s)
-  ✓  293 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_28 – Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút (7.4s)
+  ✓  410 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_01 – Đơn vị cha đã giải thể (3.3s)
+  ✓  411 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_02 – Đơn vị cha đã sáp nhập (3.1s)
+  ✓  412 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_03 – Đơn vị cha là đơn vị nút (3.3s)
+  ✓  413 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_04 – Tên để trống (4.5s)
+  ✘  414 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_05 – Tên có ký tự đặc biệt (12.0s)
+  ✓  415 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_06 – Tên dài 256 ký tự (max+) (4.9s)
+  ✓  416 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_07 – Mã để trống (5.0s)
+  ✘  417 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_08 – Mã có chữ thường, khoảng trắng (12.4s)
+  ✓  418 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_09 – Mã dài 51 ký tự (max+) (5.1s)
+  ✘  419 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_10 – Chưa chọn loại đơn vị (19.1s)
+  ✘  420 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_11 – Ngày thành lập không có thật (12.3s)
+  ✘  421 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_12 – Ngày thành lập sau hôm nay (max+) (12.0s)
+  ✓  422 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_13 – Email sai định dạng (4.8s)
+  ✓  423 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_14 – Số điện thoại có ký tự không phải số (4.7s)
+  ✘  424 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_29 – Tên chỉ gồm khoảng trắng (11.9s)
+  ✘  425 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_32 – Ngày thành lập sai định dạng (11.8s)
+  ✘  426 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_33 – Ngày thành lập 29/02 năm không nhuận (12.2s)
+  ✓  427 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_35 – Email có hai dấu @ (4.9s)
+  ✓  428 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_36 – Email không có dấu . sau @ (4.8s)
+  ✘  429 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_15 – Mã đã tồn tại (12.4s)
+  ✘  430 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_16 – Hủy ở hộp xác nhận (12.2s)
+  ✘  431 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_17 – Tạo thành công – giá trị danh nghĩa (12.7s)
+  ✘  432 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_18 – Tên 1 ký tự (min) (12.4s)
+  ✘  433 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_19 – Tên 2 ký tự (min+) (12.2s)
+  ✘  434 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_20 – Tên 254 ký tự (max-) (12.5s)
+  ✘  435 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_21 – Tên 255 ký tự (max) (12.5s)
+  ✘  436 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_22 – Mã 1 ký tự (min) (12.4s)
+  ✘  437 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_23 – Mã 2 ký tự (min+) (12.3s)
+  ✘  438 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_24 – Mã 49 ký tự (max-) (12.3s)
+  ✘  439 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_25 – Mã 50 ký tự (max) (12.4s)
+  ✘  440 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_26 – Ngày thành lập hôm qua (max-) (12.5s)
+  ✘  441 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_27 – Ngày thành lập hôm nay (max) (12.5s)
+  ✓  442 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_28 – Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút (4.6s)
+  ✘  443 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_30 – Tên có khoảng trắng đầu/cuối được bỏ (12.2s)
+  ✘  444 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_34 – Ngày thành lập 29/02 năm nhuận (12.5s)
+  ✘  445 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_31 – Mã trùng với đơn vị đã giải thể (12.6s)
+  ✓  446 UC 1.8 – Tạo mới đơn vị tổ chức nhân sự › TC_UC1.8_37 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên (4.8s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -4470,6 +5053,7 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
 - **TC_UC1.8_16:** chọn "Hủy" ở hộp xác nhận chỉ đóng hộp xác nhận, biểu mẫu vẫn mở – không "quay lại cây tổ chức".
 - **Các ca thành công (TC_UC1.8_17 – 27):** dữ liệu lưu đúng hết (đơn vị "Đang hoạt động", đúng đơn vị cha, Tên / Mã đủ độ dài biên, ngày thành lập, lịch sử) nhưng thông báo là "Thêm đơn vị thành công" thay cho "Thêm mới đơn vị thành công". TC_UC1.8_28 (đặc tả chỉ ghi "Lưu thành công") đạt.
 - Ghi chú giao diện: với Tên dài liền không dấu cách (B×128 trở lên) hộp xác nhận bị kéo rộng, nút "Xác nhận" nằm ngoài màn hình; kịch bản chọn nút bằng bàn phím.
+- **Ca bổ sung (TC_UC1.8_29–37):** Tên chỉ gồm khoảng trắng được chấp nhận, không báo lỗi (TC_29); tên `"  Q  "` được lưu nguyên khoảng trắng (TC_30); mã trùng đơn vị đã giải thể (`TTTH`) chỉ báo sau bước xác nhận (TC_31); ngày `2020-02-01` và `29/02/2023` không có thông báo "Ngày thành lập không hợp lệ" (TC_32, 33). TC_34 lưu đúng 29/02/2024, chỉ sai câu thông báo thành công. Email `kt@@tlu.edu.vn`, `kt@tlu` bị chặn đúng; TC_37 chỉ báo lỗi Tên, giữ dữ liệu đã nhập (đạt).
 
 ### 5. Giải thể đơn vị tổ chức nhân sự (UC 1.10)
 
@@ -5270,7 +5854,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### 5.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 36 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **26 đạt / 10 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.10-giai-the-don-vi.spec.ts`. Trong 42 ca hộp đen đã thiết kế: **29 đạt / 13 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 69,0%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -5297,7 +5881,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.10_19 | Tìm đơn vị nút trong danh sách đơn vị cha mới | Tìm: `Phòng thí nghiệm Phần mềm` | `Phòng thí nghiệm Phần mềm` không có trong danh sách, không chọn được. | `TC_UC1.10_19` (mục b) |
 | TC_UC1.10_20 | Tìm chính đơn vị cần giải thể trong danh sách đơn vị cha mới | Tìm: `Khoa Môi trường` | `Khoa Môi trường` (và 2 bộ môn trực thuộc) không có trong danh sách, không chọn được. | `TC_UC1.10_20` (mục b) |
 | TC_UC1.10_21 | Đơn vị còn nhân sự giữ chức vụ quản lý | Đơn vị: `Khoa Lý luận chính trị` (có "Trưởng khoa") | Báo "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể."; đơn vị và nhân sự không đổi. | `TC_UC1.10_21` (mục b) |
-| TC_UC1.10_22 | Giải thể thành công – giá trị danh nghĩa | Bộ D | Báo "Giải thể thành công"; `Bộ môn Tin học ứng dụng` "Giải thể"; 2 nhân sự: hợp đồng "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", mất liên kết đơn vị công tác; lịch sử lưu đúng Số QĐ, Ngày QĐ, Ngày hiệu lực đã nhập. | `TC_UC1.10_22` (mục b) |
+| TC_UC1.10_22 | Giải thể thành công – giá trị danh nghĩa | Bộ D | Biểu mẫu **không hiện** trường "Phương án xử lý đơn vị con" (X7-V1, đơn vị không có đơn vị con); báo "Giải thể thành công"; `Bộ môn Tin học ứng dụng` "Giải thể"; 2 nhân sự: hợp đồng "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", mất liên kết đơn vị công tác; lịch sử lưu đúng Số QĐ, Ngày QĐ, Ngày hiệu lực đã nhập. | `TC_UC1.10_22` (mục b) |
 | TC_UC1.10_23 | Ngày hiệu lực 01/02/2026 (min) | Ngày hiệu lực: `01/02/2026` | Như TC_UC1.10_22. | `TC_UC1.10_23` (mục b) |
 | TC_UC1.10_24 | Ngày hiệu lực 02/02/2026 (min+) | Ngày hiệu lực: `02/02/2026` | Như TC_UC1.10_22. | `TC_UC1.10_24` (mục b) |
 | TC_UC1.10_25 | Ngày hiệu lực 27/02/2026 (max-) | Ngày hiệu lực: `27/02/2026` | Như TC_UC1.10_22. | `TC_UC1.10_25` (mục b) |
@@ -5312,6 +5896,12 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.10_34 | Ngày quyết định 31/01/2026 (max) | Ngày quyết định: `31/01/2026` | Như TC_UC1.10_22. | `TC_UC1.10_34` (mục b) |
 | TC_UC1.10_35 | Giải thể đơn vị có đơn vị con – Tùy chọn A | Đơn vị: `Khoa Môi trường`; Phương án: `Tùy chọn A`; Lý do: `Tái cơ cấu` | Báo "Giải thể thành công"; `Khoa Môi trường` và 2 bộ môn trực thuộc đều "Giải thể"; nhân sự của khoa và 2 bộ môn được cập nhật như TC_UC1.10_22. | `TC_UC1.10_35` (mục b) |
 | TC_UC1.10_36 | Giải thể đơn vị có đơn vị con – Tùy chọn B | Đơn vị: `Khoa Môi trường`; Phương án: `Tùy chọn B`; Đơn vị cha mới: `Khoa Kỹ thuật tài nguyên nước`; Lý do: `Khác` | Báo "Giải thể thành công"; `Khoa Môi trường` "Giải thể"; 2 bộ môn vẫn "Đang hoạt động", hiển thị dưới `Khoa Kỹ thuật tài nguyên nước` trên cây. | `TC_UC1.10_36` (mục b) |
+| TC_UC1.10_37 | Số quyết định chỉ gồm khoảng trắng | Số quyết định: `   ` (3 khoảng trắng) | Báo "Số quyết định không được để trống"; đơn vị vẫn "Đang hoạt động". | `TC_UC1.10_37` (mục b) |
+| TC_UC1.10_38 | Số quyết định có khoảng trắng ở giữa | Số quyết định: `1250/QĐ ĐHTL` | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | `TC_UC1.10_38` (mục b) |
+| TC_UC1.10_39 | Tùy chọn A – đơn vị con còn chức vụ quản lý | Đơn vị: `Viện Kỹ thuật biển` (viện không ai giữ chức vụ quản lý; `Bộ môn Công trình biển` có "Trưởng bộ môn"); Phương án: `Tùy chọn A` | Báo "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể."; `Viện Kỹ thuật biển` và `Bộ môn Công trình biển` vẫn "Đang hoạt động"; nhân sự, chức vụ không đổi. | `TC_UC1.10_39` (mục b) |
+| TC_UC1.10_40 | Tùy chọn B – đối chứng của TC_UC1.10_39 | Đơn vị: `Viện Kỹ thuật biển`; Phương án: `Tùy chọn B`; Đơn vị cha mới: `Khoa Kỹ thuật tài nguyên nước` | Báo "Giải thể thành công"; `Viện Kỹ thuật biển` "Giải thể"; `Bộ môn Công trình biển` vẫn "Đang hoạt động", hiển thị dưới `Khoa Kỹ thuật tài nguyên nước`; "Trưởng bộ môn" giữ nguyên chức vụ. | `TC_UC1.10_40` (mục b) |
+| TC_UC1.10_41 | Phương án đơn vị con mặc định là Tùy chọn B | Đơn vị: `Khoa Môi trường`; Phương án: *(giữ mặc định)*; Đơn vị cha mới: *(trống)* | Trường "Phương án xử lý đơn vị con" hiện, Tùy chọn B được chọn sẵn; báo "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể."; `Khoa Môi trường` và 2 bộ môn vẫn "Đang hoạt động". | `TC_UC1.10_41` (mục b) |
+| TC_UC1.10_42 | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | Ngày hiệu lực: *(trống)*, Số quyết định: *(trống)* (các trường khác như bộ D) | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Số quyết định; Ngày quyết định, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". | `TC_UC1.10_42` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -5319,8 +5909,9 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.10: GIẢI THỂ ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.10_01 … TC_UC1.10_36.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.10_01 … TC_UC1.10_42.
 import type { Page } from "@playwright/test";
+import { sql } from "./support/db";
 import { invalidField, expect, expectMessage, isoDate, loginOk, test } from "./support/fixtures";
 import {
   type StatusForm,
@@ -5435,6 +6026,8 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
     ["TC_UC1.10_14", "Ngày quyết định 32/01/2026 (max+)", { decisionOn: "32/01/2026" }, MSG.decInvalid],
     ["TC_UC1.10_15", "Chưa đính kèm file quyết định", { file: null }, MSG.file],
     ["TC_UC1.10_16", "Chưa chọn lý do", { reason: null }, MSG.reason],
+    ["TC_UC1.10_37", "Số quyết định chỉ gồm khoảng trắng", { decisionNo: "   " }, MSG.noEmpty],
+    ["TC_UC1.10_38", "Số quyết định có khoảng trắng ở giữa", { decisionNo: "1250/QĐ ĐHTL" }, MSG.noChars],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -5557,6 +6150,63 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
     await expect(page.getByText("Khoa Kỹ thuật tài nguyên nước", { exact: true })).toBeVisible();
     await expect(page.getByText("Bộ môn Kỹ thuật môi trường", { exact: true })).toBeVisible();
   });
+
+  /** Chức vụ hiện tại của nhân sự. */
+  const position = async (code: string) =>
+    (await sql("select current_position_title p from employees where staff_code = $1", [code]))[0]?.p;
+
+  test("TC_UC1.10_39 – Tùy chọn A – đơn vị con còn chức vụ quản lý", async ({ page }) => {
+    await openDissolve(page, "Viện Kỹ thuật biển");
+    await expect(statusDialog(page, TITLE).getByText("Bộ môn Công trình biển"), "cảnh báo danh sách đơn vị con").toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, childAction: "A" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.manager);
+    for (const c of ["V_KTB", "BM-CTB"]) expect((await unitStatus(c)).status, `${c} vẫn "Đang hoạt động"`).toBe("active");
+    await expectUnchanged("V_KTB", ["CB2026006"]);
+    expect(await position("CB2026006"), "chức vụ không đổi").toBe("Trưởng bộ môn");
+  });
+
+  test("TC_UC1.10_40 – Tùy chọn B – đối chứng của TC_UC1.10_39", async ({ page }) => {
+    await openDissolve(page, "Viện Kỹ thuật biển");
+    await expect(statusDialog(page, TITLE).getByText("Bộ môn Công trình biển")).toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, childAction: "B", newParent: "Khoa Kỹ thuật tài nguyên nước" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus("V_KTB")).status, '"Viện Kỹ thuật biển" Giải thể').toBe("dissolved");
+    const u = await unitStatus("BM-CTB");
+    expect(u.status, 'Bộ môn Công trình biển vẫn "Đang hoạt động"').toBe("active");
+    expect(u.parent, "trực thuộc Khoa Kỹ thuật tài nguyên nước").toBe("KTTNN");
+    expect(await position("CB2026006"), "Trưởng bộ môn giữ nguyên chức vụ").toBe("Trưởng bộ môn");
+    await page.goto("/org-units");
+    await page.getByPlaceholder("Tìm kiếm đơn vị...").fill("Bộ môn Công trình biển");
+    await expect(page.getByText("Khoa Kỹ thuật tài nguyên nước", { exact: true })).toBeVisible();
+    await expect(page.getByText("Bộ môn Công trình biển", { exact: true })).toBeVisible();
+  });
+
+  test("TC_UC1.10_41 – Phương án đơn vị con mặc định là Tùy chọn B", async ({ page }) => {
+    await openDissolve(page, "Khoa Môi trường");
+    const reassign = statusDialog(page, TITLE).locator("#child-reassign");
+    await expect(reassign, 'trường "Phương án xử lý đơn vị con" hiện').toBeVisible();
+    await expect(reassign, "Tùy chọn B được chọn sẵn").toHaveAttribute("data-state", "checked");
+    await fillStatusForm(page, TITLE, { ...D, newParent: null }); // không đổi phương án
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.newParent);
+    await expectUnchanged("K_MT", ["CB2026003", "CB2026004"]);
+    for (const c of ["BM-KTMT", "BM-QLMT"]) expect((await unitStatus(c)).status).toBe("active");
+  });
+
+  test("TC_UC1.10_42 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    await openDissolve(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, effectiveOn: "", decisionNo: "" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.effEmpty);
+    await expect(page.getByText(MSG.noEmpty), "không báo lỗi Số quyết định").toHaveCount(0);
+    const dlg = statusDialog(page, TITLE);
+    await expect(dlg.locator('input[name="decisionOn"]'), "giữ Ngày quyết định").toHaveValue(isoDate(D.decisionOn));
+    await expect(dlg.getByText(D.file!), "giữ File").toBeVisible();
+    await expect(dlg.locator('button[role="combobox"]'), "giữ Lý do").toHaveText(new RegExp(D.reason!));
+    await expectUnchanged();
+  });
 });
 ```
 
@@ -5564,82 +6214,112 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.10_01 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.10_02 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.10_03 | Không đạt | 16.0 | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/88887e98-0fc2-4a03-a93e-c98f35469d85") |
-| TC_UC1.10_04 | Đạt | 7.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_05 | Không đạt | 13.9 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_06 | Không đạt | 14.7 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_07 | Không đạt | 15.4 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_08 | Đạt | 8.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_09 | Không đạt | 13.8 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_10 | Đạt | 8.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_11 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "" |
-| TC_UC1.10_12 | Không đạt | 13.5 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_13 | Không đạt | 14.9 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
-| TC_UC1.10_14 | Không đạt | 14.9 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
-| TC_UC1.10_15 | Đạt | 7.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_16 | Không đạt | 13.8 | Không thấy thông báo "Vui lòng chọn lý do giải thể". Hệ thống hiển thị: "Vui lòng chọn lý do" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_17 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_18 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.10_19 | Không đạt | 6.6 | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
-| TC_UC1.10_20 | Đạt | 7.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.10_21 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_22 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_23 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_24 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-02", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_25 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-27", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_26 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-28", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_27 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_28 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_29 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_30 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_31 | Đạt | 10.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
-| TC_UC1.10_32 | Đạt | 9.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-02" |
-| TC_UC1.10_33 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-30" |
-| TC_UC1.10_34 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
-| TC_UC1.10_35 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.10_36 | Đạt | 9.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_01 | Đạt | 3.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.10_02 | Đạt | 3.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.10_03 | Không đạt | 12.7 | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/62aae60d-1b93-44e5-862d-974c175ea65e") |
+| TC_UC1.10_04 | Đạt | 5.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_05 | Không đạt | 12.5 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-12-02", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_06 | Không đạt | 12.8 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_07 | Không đạt | 13.2 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_08 | Đạt | 5.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_09 | Không đạt | 13.4 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_10 | Đạt | 6.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_11 | Đạt | 5.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "" |
+| TC_UC1.10_12 | Không đạt | 12.7 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-12-01" |
+| TC_UC1.10_13 | Không đạt | 12.8 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
+| TC_UC1.10_14 | Không đạt | 12.5 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
+| TC_UC1.10_15 | Đạt | 5.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_16 | Không đạt | 12.2 | Không thấy thông báo "Vui lòng chọn lý do giải thể". Hệ thống hiển thị: "Vui lòng chọn lý do" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_17 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_18 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.10_19 | Không đạt | 6.5 | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
+| TC_UC1.10_20 | Đạt | 7.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.10_21 | Đạt | 6.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_22 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_23 | Đạt | 5.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_24 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-02", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_25 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-27", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_26 | Đạt | 5.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-28", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_27 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_28 | Đạt | 6.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_29 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_30 | Đạt | 6.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_31 | Đạt | 7.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
+| TC_UC1.10_32 | Đạt | 6.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-02" |
+| TC_UC1.10_33 | Đạt | 6.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-30" |
+| TC_UC1.10_34 | Đạt | 6.3 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
+| TC_UC1.10_35 | Đạt | 8.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_36 | Đạt | 9.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_37 | Đạt | 5.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_38 | Không đạt | 12.7 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_39 | Đạt | 6.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_40 | Đạt | 9.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.10_41 | Không đạt | 11.7 | Tùy chọn B được chọn sẵn (Expected string: "checked"; Received string: "unchecked") |
+| TC_UC1.10_42 | Không đạt | 13.5 | không báo lỗi Số quyết định (Expected: 0; Received: 1) *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (13 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.10_03 | Quay lại sơ đồ cơ cấu tổ chức; `Bộ môn Tin học ứng dụng` vẫn "Đang hoạt động", nhân sự không đổi. | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/62aae60d-1b93-44e5-862d-974c175ea65e") |
+| TC_UC1.10_05 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_06 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_07 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.10_09 | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_12 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_13 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_14 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_16 | Báo "Vui lòng chọn lý do giải thể"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Vui lòng chọn lý do giải thể". Hệ thống hiển thị: "Vui lòng chọn lý do" |
+| TC_UC1.10_19 | `Phòng thí nghiệm Phần mềm` không có trong danh sách, không chọn được. | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
+| TC_UC1.10_38 | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Giải thể thành công" |
+| TC_UC1.10_41 | Trường "Phương án xử lý đơn vị con" hiện, Tùy chọn B được chọn sẵn; báo "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể."; `Khoa Môi trường` và 2 bộ môn vẫn "Đang hoạt động". | Tùy chọn B được chọn sẵn (Expected string: "checked"; Received string: "unchecked") |
+| TC_UC1.10_42 | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Số quyết định; Ngày quyết định, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". | không báo lỗi Số quyết định (Expected: 0; Received: 1) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✓    1 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_01 – Đơn vị đã giải thể (7.6s)
-  ✓    2 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_02 – Đơn vị đã sáp nhập (7.1s)
-  ✘    3 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_03 – Nhấn "Hủy" trên biểu mẫu (16.0s)
-  ✓    4 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_04 – Ngày hiệu lực để trống (7.8s)
-  ✘    5 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_05 – Ngày hiệu lực sai định dạng (13.9s)
-  ✘    6 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_06 – Ngày hiệu lực ngày 00 (min-) (14.7s)
-  ✘    7 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_07 – Ngày hiệu lực 29/02/2026 (max+) (15.4s)
-  ✓    8 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_08 – Số quyết định để trống (8.3s)
-  ✘    9 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_09 – Số quyết định có ký tự đặc biệt (13.8s)
-  ✓   10 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_10 – Số quyết định 51 ký tự (max+) (8.4s)
-  ✓   11 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_11 – Ngày quyết định để trống (6.4s)
-  ✘   12 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_12 – Ngày quyết định sai định dạng (13.5s)
-  ✘   13 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_13 – Ngày quyết định ngày 00 (min-) (14.9s)
-  ✘   14 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_14 – Ngày quyết định 32/01/2026 (max+) (14.9s)
-  ✓   15 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_15 – Chưa đính kèm file quyết định (7.5s)
-  ✘   16 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_16 – Chưa chọn lý do (13.8s)
-  ✓   17 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_17 – Tùy chọn B nhưng chưa chọn đơn vị cha mới (7.9s)
-  ✓   18 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_18 – Tìm đơn vị đã giải thể trong danh sách đơn vị cha mới (5.7s)
-  ✘   19 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_19 – Tìm đơn vị nút trong danh sách đơn vị cha mới (6.6s)
-  ✓   20 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_20 – Tìm chính đơn vị cần giải thể trong danh sách đơn vị cha mới (7.5s)
-  ✓   21 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_21 – Đơn vị còn nhân sự giữ chức vụ quản lý (7.0s)
-  ✓   22 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_22 – Giải thể thành công – giá trị danh nghĩa (6.9s)
-  ✓   23 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_23 – Ngày hiệu lực 01/02/2026 (min) (6.4s)
-  ✓   24 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_24 – Ngày hiệu lực 02/02/2026 (min+) (6.7s)
-  ✓   25 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_25 – Ngày hiệu lực 27/02/2026 (max-) (6.8s)
-  ✓   26 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_26 – Ngày hiệu lực 28/02/2026 (max) (6.9s)
-  ✓   27 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_27 – Số quyết định 1 ký tự (min) (7.4s)
-  ✓   28 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_28 – Số quyết định 2 ký tự (min+) (6.8s)
-  ✓   29 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_29 – Số quyết định 49 ký tự (max-) (6.5s)
-  ✓   30 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_30 – Số quyết định 50 ký tự (max) (6.5s)
-  ✓   31 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_31 – Ngày quyết định 01/01/2026 (min) (10.1s)
-  ✓   32 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_32 – Ngày quyết định 02/01/2026 (min+) (9.1s)
-  ✓   33 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_33 – Ngày quyết định 30/01/2026 (max-) (6.7s)
-  ✓   34 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_34 – Ngày quyết định 31/01/2026 (max) (7.0s)
-  ✓   35 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_35 – Giải thể đơn vị có đơn vị con – Tùy chọn A (7.6s)
-  ✓   36 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_36 – Giải thể đơn vị có đơn vị con – Tùy chọn B (9.1s)
+  ✓   1 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_01 – Đơn vị đã giải thể (3.5s)
+  ✓   2 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_02 – Đơn vị đã sáp nhập (3.4s)
+  ✘   3 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_03 – Nhấn "Hủy" trên biểu mẫu (12.7s)
+  ✓   4 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_04 – Ngày hiệu lực để trống (5.1s)
+  ✘   5 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_05 – Ngày hiệu lực sai định dạng (12.5s)
+  ✘   6 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_06 – Ngày hiệu lực ngày 00 (min-) (12.8s)
+  ✘   7 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_07 – Ngày hiệu lực 29/02/2026 (max+) (13.2s)
+  ✓   8 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_08 – Số quyết định để trống (5.8s)
+  ✘   9 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_09 – Số quyết định có ký tự đặc biệt (13.4s)
+  ✓  10 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_10 – Số quyết định 51 ký tự (max+) (6.1s)
+  ✓  11 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_11 – Ngày quyết định để trống (5.5s)
+  ✘  12 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_12 – Ngày quyết định sai định dạng (12.7s)
+  ✘  13 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_13 – Ngày quyết định ngày 00 (min-) (12.8s)
+  ✘  14 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_14 – Ngày quyết định 32/01/2026 (max+) (12.5s)
+  ✓  15 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_15 – Chưa đính kèm file quyết định (5.5s)
+  ✘  16 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_16 – Chưa chọn lý do (12.2s)
+  ✓  17 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_37 – Số quyết định chỉ gồm khoảng trắng (5.6s)
+  ✘  18 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_38 – Số quyết định có khoảng trắng ở giữa (12.7s)
+  ✓  19 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_17 – Tùy chọn B nhưng chưa chọn đơn vị cha mới (6.0s)
+  ✓  20 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_18 – Tìm đơn vị đã giải thể trong danh sách đơn vị cha mới (4.5s)
+  ✘  21 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_19 – Tìm đơn vị nút trong danh sách đơn vị cha mới (6.5s)
+  ✓  22 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_20 – Tìm chính đơn vị cần giải thể trong danh sách đơn vị cha mới (7.4s)
+  ✓  23 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_21 – Đơn vị còn nhân sự giữ chức vụ quản lý (6.1s)
+  ✓  24 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_22 – Giải thể thành công – giá trị danh nghĩa (5.0s)
+  ✓  25 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_23 – Ngày hiệu lực 01/02/2026 (min) (5.8s)
+  ✓  26 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_24 – Ngày hiệu lực 02/02/2026 (min+) (6.2s)
+  ✓  27 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_25 – Ngày hiệu lực 27/02/2026 (max-) (5.7s)
+  ✓  28 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_26 – Ngày hiệu lực 28/02/2026 (max) (5.5s)
+  ✓  29 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_27 – Số quyết định 1 ký tự (min) (6.2s)
+  ✓  30 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_28 – Số quyết định 2 ký tự (min+) (6.9s)
+  ✓  31 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_29 – Số quyết định 49 ký tự (max-) (6.2s)
+  ✓  32 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_30 – Số quyết định 50 ký tự (max) (6.8s)
+  ✓  33 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_31 – Ngày quyết định 01/01/2026 (min) (7.8s)
+  ✓  34 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_32 – Ngày quyết định 02/01/2026 (min+) (6.4s)
+  ✓  35 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_33 – Ngày quyết định 30/01/2026 (max-) (6.1s)
+  ✓  36 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_34 – Ngày quyết định 31/01/2026 (max) (6.3s)
+  ✓  37 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_35 – Giải thể đơn vị có đơn vị con – Tùy chọn A (8.4s)
+  ✓  38 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_36 – Giải thể đơn vị có đơn vị con – Tùy chọn B (9.0s)
+  ✓  39 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_39 – Tùy chọn A – đơn vị con còn chức vụ quản lý (6.6s)
+  ✓  40 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_40 – Tùy chọn B – đối chứng của TC_UC1.10_39 (9.1s)
+  ✘  41 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_41 – Phương án đơn vị con mặc định là Tùy chọn B (11.7s)
+  ✘  42 UC 1.10 – Giải thể đơn vị tổ chức nhân sự › TC_UC1.10_42 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên (13.5s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -5650,6 +6330,8 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
 - **TC_UC1.10_19:** danh sách đơn vị cha mới vẫn có đơn vị nút `Phòng thí nghiệm Phần mềm`.
 - **TC_UC1.10_03:** "Hủy" đóng hộp thoại nhưng ở lại trang chi tiết đơn vị, không quay lại sơ đồ cơ cấu tổ chức.
 - Các ca thành công (TC_UC1.10_22 – 36) đều đạt: trạng thái đơn vị, xử lý nhân sự (hợp đồng "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", gỡ khỏi đơn vị), lịch sử lưu đủ Số QĐ (kể cả 49, 50 ký tự), xử lý đơn vị con theo Tùy chọn A / B.
+- **Ca bổ sung (TC_UC1.10_37–42):** Số quyết định có khoảng trắng ở giữa (`1250/QĐ ĐHTL`) vẫn giải thể thành công (TC_38); phương án đơn vị con **không** chọn sẵn Tùy chọn B (TC_41); Ngày hiệu lực và Số QĐ cùng trống thì báo cả hai lỗi (TC_42). Đạt: Số QĐ chỉ khoảng trắng; Tùy chọn A bị chặn khi đơn vị con còn "Trưởng bộ môn" và Tùy chọn B đối chứng giải thể thành công, bộ môn chuyển sang Khoa Kỹ thuật tài nguyên nước (TC_39, 40).
+- *Dữ liệu:* hệ thống không có loại đơn vị "Viện" – `Viện Kỹ thuật biển` được dựng với loại Trung tâm.
 
 ### 6. Sáp nhập đơn vị tổ chức nhân sự (UC 1.12)
 
@@ -6608,7 +7290,7 @@ Cả 2 ca không đạt đều do **lỗi trong mã nguồn**, không phải l�
 
 #### 6.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 35 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **25 đạt / 10 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.12-sap-nhap-don-vi.spec.ts`. Trong 41 ca hộp đen đã thiết kế: **29 đạt / 12 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 70,7%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -6649,6 +7331,12 @@ Cả 2 ca không đạt đều do **lỗi trong mã nguồn**, không phải l�
 | TC_UC1.12_33 | Ngày quyết định 30/01/2026 (max-) | Ngày quyết định: `30/01/2026` | Như TC_UC1.12_22. | `TC_UC1.12_33` (mục b) |
 | TC_UC1.12_34 | Ngày quyết định 31/01/2026 (max) | Ngày quyết định: `31/01/2026` | Như TC_UC1.12_22. | `TC_UC1.12_34` (mục b) |
 | TC_UC1.12_35 | Sáp nhập đơn vị có đơn vị con | Đơn vị: `Khoa Cơ khí`; Đơn vị nhận: `Khoa Điện - Điện tử`; Lý do: `Khác` | Báo "Sáp nhập thành công"; `Khoa Cơ khí` "Sáp nhập"; `Bộ môn Kỹ thuật cơ khí`, `Bộ môn Ô tô` vẫn "Đang hoạt động", hiển thị dưới `Khoa Điện - Điện tử` trên cây; nhân sự của 2 bộ môn vẫn thuộc bộ môn đó (khoa không có nhân sự trực tiếp nên không có nhân sự nào được chuyển). | `TC_UC1.12_35` (mục b) |
+| TC_UC1.12_36 | Tìm đơn vị con của đơn vị cần sáp nhập trong danh sách Đơn vị nhận | Đơn vị: `Khoa Cơ khí`; tìm: `Bộ môn Ô tô` | `Bộ môn Ô tô` (và `Bộ môn Kỹ thuật cơ khí`, `Khoa Cơ khí`) không có trong danh sách, không chọn được. | `TC_UC1.12_36` (mục b) |
+| TC_UC1.12_37 | Sáp nhập đơn vị có cả nhân sự và đơn vị con | Đơn vị: `Viện Thủy điện và Năng lượng tái tạo`; Đơn vị nhận: `Khoa Điện - Điện tử`; Lý do: `Tái cơ cấu` | Báo "Sáp nhập thành công"; viện "Sáp nhập"; 2 nhân sự `CB2026021`, `CB2026022` chuyển sang `Khoa Điện - Điện tử`, giữ nguyên trạng thái hợp đồng và "Đang công tác"; `Phòng thí nghiệm Thủy lực` vẫn "Đang hoạt động", hiển thị dưới `Khoa Điện - Điện tử`; `CB2026023` vẫn thuộc `Phòng thí nghiệm Thủy lực`. | `TC_UC1.12_37` (mục b) |
+| TC_UC1.12_38 | Số quyết định chỉ gồm khoảng trắng | Số quyết định: `   ` (3 khoảng trắng) | Báo "Số quyết định không được để trống"; đơn vị vẫn "Đang hoạt động". | `TC_UC1.12_38` (mục b) |
+| TC_UC1.12_39 | Số quyết định có khoảng trắng ở giữa | Số quyết định: `2150/QĐ ĐHTL` | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | `TC_UC1.12_39` (mục b) |
+| TC_UC1.12_40 | Số quyết định có khoảng trắng đầu/cuối được bỏ | Số quyết định: `"  85  "` (2 khoảng trắng + `85` + 2 khoảng trắng) | Như TC_UC1.12_22; lịch sử lưu Số QĐ `85` (không còn khoảng trắng đầu/cuối). | `TC_UC1.12_40` (mục b) |
+| TC_UC1.12_41 | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | Ngày hiệu lực: *(trống)*, Đơn vị nhận: *(trống)* (các trường khác như bộ D) | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Đơn vị nhận; Số QĐ, Ngày QĐ, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". | `TC_UC1.12_41` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -6656,7 +7344,7 @@ Cả 2 ca không đạt đều do **lỗi trong mã nguồn**, không phải l�
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.12_01 … TC_UC1.12_35.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.12_01 … TC_UC1.12_41.
 import type { Page } from "@playwright/test";
 import { invalidField, expect, expectMessage, isoDate, loginOk, test } from "./support/fixtures";
 import {
@@ -6764,6 +7452,8 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     ["TC_UC1.12_15", "Chưa đính kèm file quyết định", { file: null }, MSG.file],
     ["TC_UC1.12_16", "Chưa chọn lý do", { reason: null }, MSG.reason],
     ["TC_UC1.12_17", "Đơn vị nhận để trống", { target: null }, MSG.target],
+    ["TC_UC1.12_38", "Số quyết định chỉ gồm khoảng trắng", { decisionNo: "   " }, MSG.noEmpty],
+    ["TC_UC1.12_39", "Số quyết định có khoảng trắng ở giữa", { decisionNo: "2150/QĐ ĐHTL" }, MSG.noChars],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -6848,7 +7538,7 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     await submitStatusForm(page, TITLE);
     await expectMessage(page, MSG.success);
     expect((await unitStatus("K_CK")).status, '"Khoa Cơ khí" Sáp nhập').toBe("merged");
-    for (const [unit, staff] of [["BM-KTCK", "CB2026023"], ["BM-OTO", "CB2026024"]] as const) {
+    for (const [unit, staff] of [["BM-KTCK", "CB2026025"], ["BM-OTO", "CB2026024"]] as const) {
       const u = await unitStatus(unit);
       expect(u.status, `${unit} vẫn "Đang hoạt động"`).toBe("active");
       expect(u.parent, `${unit} hiển thị dưới Khoa Điện - Điện tử`).toBe("K_DDT");
@@ -6862,6 +7552,59 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     await expect(page.getByText("Khoa Điện - Điện tử", { exact: true })).toBeVisible();
     await expect(page.getByText("Bộ môn Ô tô", { exact: true })).toBeVisible();
   });
+
+  test("TC_UC1.12_36 – Tìm đơn vị con của đơn vị cần sáp nhập trong danh sách Đơn vị nhận", async ({ page }) => {
+    await openMerge(page, "Khoa Cơ khí");
+    await fillStatusForm(page, TITLE, { ...D, target: null });
+    for (const name of ["Bộ môn Ô tô", "Bộ môn Kỹ thuật cơ khí", "Khoa Cơ khí"]) {
+      const options = await searchUnitOptions(page, TARGET_PH, name);
+      expect.soft(options, `"${name}" không có trong danh sách, không chọn được`).not.toContain(name);
+    }
+  });
+
+  test("TC_UC1.12_37 – Sáp nhập đơn vị có cả nhân sự và đơn vị con", async ({ page }) => {
+    await openMerge(page, "Viện Thủy điện và Năng lượng tái tạo");
+    await expect(statusDialog(page, TITLE).getByText("Phòng thí nghiệm Thủy lực"), "danh sách đơn vị con").toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, target: "Khoa Điện - Điện tử", reason: "Tái cơ cấu" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus("V_TDNL")).status, "viện Sáp nhập").toBe("merged");
+    for (const code of ["CB2026021", "CB2026022"]) {
+      const r = await staffRow(code);
+      expect(r.unit, `${code} chuyển sang Khoa Điện - Điện tử`).toBe("K_DDT");
+      expect(r.contracts, `${code} giữ nguyên trạng thái hợp đồng`).toBe("valid");
+      expect(r.work_status, `${code} "Đang công tác"`).toBe("working");
+    }
+    const u = await unitStatus("PTN-TL");
+    expect(u.status, 'Phòng thí nghiệm Thủy lực vẫn "Đang hoạt động"').toBe("active");
+    expect(u.parent, "hiển thị dưới Khoa Điện - Điện tử").toBe("K_DDT");
+    expect((await staffRow("CB2026023")).unit, "CB2026023 vẫn thuộc Phòng thí nghiệm Thủy lực").toBe("PTN-TL");
+  });
+
+  test("TC_UC1.12_40 – Số quyết định có khoảng trắng đầu/cuối được bỏ", async ({ page }) => {
+    await openMerge(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, decisionNo: "  85  " });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus(UNIT.code)).status).toBe("merged");
+    for (const s of UNIT.staff) expect((await staffRow(s)).unit, `${s} chuyển sang Phòng Hành chính`).toBe("PHC");
+    const ev = await lastEvent(UNIT.code, "MERGE");
+    expect(ev?.decision_no, "lịch sử lưu Số QĐ đã bỏ khoảng trắng").toBe("85");
+  });
+
+  test("TC_UC1.12_41 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    await openMerge(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, effectiveOn: "", target: null });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.effEmpty);
+    await expect(page.getByText(MSG.target), "không báo lỗi Đơn vị nhận").toHaveCount(0);
+    const dlg = statusDialog(page, TITLE);
+    await expect(dlg.locator('input[name="decisionNo"]'), "giữ Số QĐ").toHaveValue(D.decisionNo);
+    await expect(dlg.locator('input[name="decisionOn"]'), "giữ Ngày QĐ").toHaveValue(isoDate(D.decisionOn));
+    await expect(dlg.getByText(D.file!), "giữ File").toBeVisible();
+    await expect(dlg.locator('button[role="combobox"]'), "giữ Lý do").toHaveText(new RegExp(D.reason!));
+    await expectUnchanged();
+  });
 });
 ```
 
@@ -6869,86 +7612,117 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.12_01 | Đạt | 5.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.12_02 | Đạt | 5.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.12_03 | Không đạt | 17.7 | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/43871acf-5b79-48be-9fd4-8878dab80d2a") |
-| TC_UC1.12_04 | Đạt | 8.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_05 | Không đạt | 14.7 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_06 | Không đạt | 16.1 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_07 | Không đạt | 16.5 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_08 | Đạt | 8.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_09 | Không đạt | 15.2 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_10 | Đạt | 9.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_11 | Đạt | 7.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "" |
-| TC_UC1.12_12 | Không đạt | 14.3 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_13 | Không đạt | 15.6 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
-| TC_UC1.12_14 | Không đạt | 15.6 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
-| TC_UC1.12_15 | Đạt | 8.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_16 | Không đạt | 14.2 | Không thấy thông báo "Vui lòng chọn lý do sáp nhập". Hệ thống hiển thị: "Vui lòng chọn lý do" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_17 | Đạt | 8.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_18 | Đạt | 5.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.12_19 | Không đạt | 6.2 | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
-| TC_UC1.12_20 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.12_21 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_22 | Đạt | 7.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_23 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_24 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-02", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_25 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-27", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_26 | Đạt | 7.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-28", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_27 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_28 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_29 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_30 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
-| TC_UC1.12_31 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
-| TC_UC1.12_32 | Đạt | 7.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-02" |
-| TC_UC1.12_33 | Đạt | 11.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-30" |
-| TC_UC1.12_34 | Đạt | 10.0 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
-| TC_UC1.12_35 | Đạt | 9.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_01 | Đạt | 3.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_02 | Đạt | 3.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_03 | Không đạt | 13.7 | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/465799c8-41f8-40fb-8fb4-c10dd594066f") |
+| TC_UC1.12_04 | Đạt | 5.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_05 | Không đạt | 12.9 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-12-02", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_06 | Không đạt | 13.0 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_07 | Không đạt | 13.5 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_08 | Đạt | 6.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_09 | Không đạt | 13.0 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_10 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_11 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "" |
+| TC_UC1.12_12 | Không đạt | 12.9 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-12-01" |
+| TC_UC1.12_13 | Không đạt | 13.1 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
+| TC_UC1.12_14 | Không đạt | 13.0 | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
+| TC_UC1.12_15 | Đạt | 5.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_16 | Không đạt | 13.4 | Không thấy thông báo "Vui lòng chọn lý do sáp nhập". Hệ thống hiển thị: "Vui lòng chọn lý do" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_17 | Đạt | 5.3 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_18 | Đạt | 4.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_19 | Không đạt | 4.4 | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
+| TC_UC1.12_20 | Đạt | 4.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_21 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_22 | Đạt | 6.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_23 | Đạt | 7.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-01", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_24 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-02", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_25 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-27", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_26 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-28", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_27 | Đạt | 6.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_28 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_29 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_30 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_31 | Đạt | 5.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-01" |
+| TC_UC1.12_32 | Đạt | 6.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-02" |
+| TC_UC1.12_33 | Đạt | 9.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-30" |
+| TC_UC1.12_34 | Đạt | 7.3 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-31" |
+| TC_UC1.12_35 | Đạt | 7.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_36 | Đạt | 8.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.12_37 | Đạt | 6.3 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_38 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_39 | Không đạt | 12.7 | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_40 | Đạt | 6.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Ngày hiệu lực = "2026-02-14", Ngày quyết định = "2026-01-16" |
+| TC_UC1.12_41 | Không đạt | 13.0 | không báo lỗi Đơn vị nhận (Expected: 0; Received: 1) *Ghi chú:* Ngày hiệu lực = "", Ngày quyết định = "2026-01-16" |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (12 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.12_03 | Quay lại sơ đồ cơ cấu tổ chức; `Phòng Thiết bị` vẫn "Đang hoạt động", 2 nhân sự vẫn thuộc `Phòng Thiết bị`. | quay lại sơ đồ cơ cấu tổ chức (Expected pattern: /\/org-units\/?$/; Received string:  "http://localhost:5173/org-units/465799c8-41f8-40fb-8fb4-c10dd594066f") |
+| TC_UC1.12_05 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_06 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_07 | Báo "Ngày hiệu lực không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.12_09 | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_12 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_13 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_14 | Báo "Ngày quyết định không hợp lệ"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Ngày quyết định không hợp lệ". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_16 | Báo "Vui lòng chọn lý do sáp nhập"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Vui lòng chọn lý do sáp nhập". Hệ thống hiển thị: "Vui lòng chọn lý do" |
+| TC_UC1.12_19 | `Phòng thí nghiệm Phần mềm` không có trong danh sách, không chọn được. | "Phòng thí nghiệm Phần mềm" không có trong danh sách, không chọn được (Expected value: not "Phòng thí nghiệm Phần mềm"; Received array:     ["Phòng thí nghiệm Phần mềm"]) |
+| TC_UC1.12_39 | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". | Không thấy thông báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -". Hệ thống hiển thị: "Sáp nhập thành công" |
+| TC_UC1.12_41 | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Đơn vị nhận; Số QĐ, Ngày QĐ, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". | không báo lỗi Đơn vị nhận (Expected: 0; Received: 1) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✓   37 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_01 – Đơn vị đã giải thể (5.5s)
-  ✓   38 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_02 – Đơn vị đã sáp nhập (5.4s)
-  ✘   39 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_03 – Nhấn "Hủy" trên biểu mẫu (17.7s)
-  ✓   40 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_04 – Ngày hiệu lực để trống (8.2s)
-  ✘   41 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_05 – Ngày hiệu lực sai định dạng (14.7s)
-  ✘   42 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_06 – Ngày hiệu lực ngày 00 (min-) (16.1s)
-  ✘   43 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_07 – Ngày hiệu lực 29/02/2026 (max+) (16.5s)
-  ✓   44 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_08 – Số quyết định để trống (8.4s)
-  ✘   45 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_09 – Số quyết định có ký tự đặc biệt (15.2s)
-  ✓   46 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_10 – Số quyết định 51 ký tự (max+) (9.0s)
-  ✓   47 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_11 – Ngày quyết định để trống (7.3s)
-  ✘   48 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_12 – Ngày quyết định sai định dạng (14.3s)
-  ✘   49 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_13 – Ngày quyết định ngày 00 (min-) (15.6s)
-  ✘   50 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_14 – Ngày quyết định 32/01/2026 (max+) (15.6s)
-  ✓   51 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_15 – Chưa đính kèm file quyết định (8.1s)
-  ✘   52 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_16 – Chưa chọn lý do (14.2s)
-  ✓   53 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_17 – Đơn vị nhận để trống (8.0s)
-  ✓   54 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_18 – Tìm đơn vị đã giải thể trong danh sách Đơn vị nhận (5.3s)
-  ✘   55 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_19 – Tìm đơn vị nút trong danh sách Đơn vị nhận (6.2s)
-  ✓   56 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_20 – Tìm chính đơn vị cần sáp nhập trong danh sách Đơn vị nhận (6.7s)
-  ✓   57 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_21 – Đơn vị còn nhân sự giữ chức vụ quản lý (7.9s)
-  ✓   58 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_22 – Sáp nhập thành công – giá trị danh nghĩa (7.3s)
-  ✓   59 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_23 – Ngày hiệu lực 01/02/2026 (min) (7.2s)
-  ✓   60 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_24 – Ngày hiệu lực 02/02/2026 (min+) (7.1s)
-  ✓   61 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_25 – Ngày hiệu lực 27/02/2026 (max-) (7.4s)
-  ✓   62 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_26 – Ngày hiệu lực 28/02/2026 (max) (7.5s)
-  ✓   63 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_27 – Số quyết định 1 ký tự (min) (7.6s)
-  ✓   64 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_28 – Số quyết định 2 ký tự (min+) (7.1s)
-  ✓   65 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_29 – Số quyết định 49 ký tự (max-) (7.2s)
-  ✓   66 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_30 – Số quyết định 50 ký tự (max) (7.2s)
-  ✓   67 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_31 – Ngày quyết định 01/01/2026 (min) (7.4s)
-  ✓   68 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_32 – Ngày quyết định 02/01/2026 (min+) (7.1s)
-  ✓   69 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_33 – Ngày quyết định 30/01/2026 (max-) (11.2s)
-  ✓   70 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_34 – Ngày quyết định 31/01/2026 (max) (10.0s)
-  ✓   71 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_35 – Sáp nhập đơn vị có đơn vị con (9.3s)
+  ✓  43 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_01 – Đơn vị đã giải thể (3.4s)
+  ✓  44 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_02 – Đơn vị đã sáp nhập (3.2s)
+  ✘  45 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_03 – Nhấn "Hủy" trên biểu mẫu (13.7s)
+  ✓  46 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_04 – Ngày hiệu lực để trống (5.4s)
+  ✘  47 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_05 – Ngày hiệu lực sai định dạng (12.9s)
+  ✘  48 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_06 – Ngày hiệu lực ngày 00 (min-) (13.0s)
+  ✘  49 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_07 – Ngày hiệu lực 29/02/2026 (max+) (13.5s)
+  ✓  50 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_08 – Số quyết định để trống (6.4s)
+  ✘  51 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_09 – Số quyết định có ký tự đặc biệt (13.0s)
+  ✓  52 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_10 – Số quyết định 51 ký tự (max+) (5.9s)
+  ✓  53 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_11 – Ngày quyết định để trống (5.7s)
+  ✘  54 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_12 – Ngày quyết định sai định dạng (12.9s)
+  ✘  55 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_13 – Ngày quyết định ngày 00 (min-) (13.1s)
+  ✘  56 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_14 – Ngày quyết định 32/01/2026 (max+) (13.0s)
+  ✓  57 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_15 – Chưa đính kèm file quyết định (5.6s)
+  ✘  58 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_16 – Chưa chọn lý do (13.4s)
+  ✓  59 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_17 – Đơn vị nhận để trống (5.3s)
+  ✓  60 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_38 – Số quyết định chỉ gồm khoảng trắng (5.7s)
+  ✘  61 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_39 – Số quyết định có khoảng trắng ở giữa (12.7s)
+  ✓  62 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_18 – Tìm đơn vị đã giải thể trong danh sách Đơn vị nhận (4.3s)
+  ✘  63 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_19 – Tìm đơn vị nút trong danh sách Đơn vị nhận (4.4s)
+  ✓  64 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_20 – Tìm chính đơn vị cần sáp nhập trong danh sách Đơn vị nhận (4.2s)
+  ✓  65 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_21 – Đơn vị còn nhân sự giữ chức vụ quản lý (6.0s)
+  ✓  66 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_22 – Sáp nhập thành công – giá trị danh nghĩa (6.5s)
+  ✓  67 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_23 – Ngày hiệu lực 01/02/2026 (min) (7.6s)
+  ✓  68 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_24 – Ngày hiệu lực 02/02/2026 (min+) (5.9s)
+  ✓  69 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_25 – Ngày hiệu lực 27/02/2026 (max-) (6.0s)
+  ✓  70 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_26 – Ngày hiệu lực 28/02/2026 (max) (5.7s)
+  ✓  71 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_27 – Số quyết định 1 ký tự (min) (6.1s)
+  ✓  72 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_28 – Số quyết định 2 ký tự (min+) (5.9s)
+  ✓  73 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_29 – Số quyết định 49 ký tự (max-) (5.7s)
+  ✓  74 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_30 – Số quyết định 50 ký tự (max) (6.0s)
+  ✓  75 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_31 – Ngày quyết định 01/01/2026 (min) (5.9s)
+  ✓  76 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_32 – Ngày quyết định 02/01/2026 (min+) (6.9s)
+  ✓  77 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_33 – Ngày quyết định 30/01/2026 (max-) (9.2s)
+  ✓  78 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_34 – Ngày quyết định 31/01/2026 (max) (7.3s)
+  ✓  79 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_35 – Sáp nhập đơn vị có đơn vị con (7.5s)
+  ✓  80 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_36 – Tìm đơn vị con của đơn vị cần sáp nhập trong danh sách Đơn vị nhận (8.0s)
+  ✓  81 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_37 – Sáp nhập đơn vị có cả nhân sự và đơn vị con (6.3s)
+  ✓  82 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_40 – Số quyết định có khoảng trắng đầu/cuối được bỏ (6.4s)
+  ✘  83 UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự › TC_UC1.12_41 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên (13.0s)
 ```
 
 **Nhận xét – lỗi phát hiện**
 
 - Cùng hộp thoại với UC 1.10 nên có cùng nhóm lỗi: ô ngày (TC_UC1.12_05, 06, 07, 12, 13, 14), Số quyết định có ký tự đặc biệt được chấp nhận (TC_UC1.12_09), thông báo "Vui lòng chọn lý do" thay cho "Vui lòng chọn lý do sáp nhập" (TC_UC1.12_16), danh sách Đơn vị nhận có đơn vị nút (TC_UC1.12_19), "Hủy" không quay lại sơ đồ (TC_UC1.12_03).
 - Các ca thành công đều đạt: đơn vị "Sáp nhập", nhân sự chuyển sang đơn vị nhận và giữ nguyên trạng thái, đơn vị con chuyển về đơn vị nhận (TC_UC1.12_35), lịch sử lưu đúng.
+- **Ca bổ sung (TC_UC1.12_36–41):** đơn vị con của chính đơn vị cần sáp nhập không có trong danh sách Đơn vị nhận (TC_36, đạt); sáp nhập viện có cả nhân sự và đơn vị con chuyển đúng nhân sự và Phòng thí nghiệm Thủy lực (TC_37, đạt); Số QĐ `"  85  "` lưu `85` (TC_40, đạt). Không đạt: Số QĐ có khoảng trắng ở giữa vẫn sáp nhập (TC_39); hai trường sai cùng lúc báo cả hai lỗi (TC_41).
+- *Dữ liệu:* bảng hộp đen dùng `CB2026023` cho Phòng thí nghiệm Thủy lực, nên nhân sự Bộ môn Kỹ thuật cơ khí của TC_UC1.12_35 dùng mã `CB2026025`.
 
 ## Ngô Đức Nam Khánh (2351060452)
 
@@ -7875,7 +8649,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### 7.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 38 ca trong lần chạy ngày 27/11/2026: **11 đạt / 27 không đạt**. Ca RB5 `TC_UC1.25_39` được chạy riêng ngày 30/11/2026.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.25-them-hop-dong.spec.ts`. Trong 55 ca hộp đen đã thiết kế: **13 đạt / 42 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 23,6%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -7905,8 +8679,8 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.25_22 | Số HĐ đã tồn tại | Số HĐ: `HĐ-2025-102` | Báo "Số hợp đồng đã tồn tại"; không tạo HĐ. | `TC_UC1.25_22` (mục b) |
 | TC_UC1.25_23 | Ngày hiệu lực hôm qua – HĐ "Còn hiệu lực" (max-) | Ngày hiệu lực: `08/10/2026`; Ngày hết hạn: `07/10/2028` | Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-101` gắn vào hồ sơ CB2026101, trạng thái "Còn hiệu lực"; trạng thái hợp đồng của nhân sự chuyển "Còn hiệu lực"; số lần ký L1 = 1. | `TC_UC1.25_23` (mục b) |
 | TC_UC1.25_24 | Ngày hiệu lực hôm nay – HĐ "Còn hiệu lực" (max) | Ngày hiệu lực: `09/10/2026`; Ngày hết hạn: `08/10/2028` | Như TC_UC1.25_23. | `TC_UC1.25_24` (mục b) |
-| TC_UC1.25_25 | Tạo thành công – giá trị danh nghĩa | Dữ liệu chuẩn | Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-101` gắn vào hồ sơ CB2026101 kèm tệp PDF, trạng thái "Chưa có hiệu lực"; trạng thái hợp đồng của nhân sự cập nhật theo HĐ mới nhất; số lần ký L1 = 1. | `TC_UC1.25_25` (mục b) |
-| TC_UC1.25_26 | Ký tiếp, HĐ cũ còn 15 ngày (X1 nom, X2 k = 2 max) | Mã: `CB2026102`; Số HĐ `HĐ-2026-102`; Ngày hiệu lực `01/12/2026`; Ngày hết hạn `30/11/2028` | Như TC_UC1.25_25 (HĐ `HĐ-2026-102` của CB2026102, "Chưa có hiệu lực"); `HĐ-2025-102` giữ nguyên; số lần ký L1 = 2. | `TC_UC1.25_26` (mục b) |
+| TC_UC1.25_25 | Tạo thành công – giá trị danh nghĩa | Dữ liệu chuẩn | Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-101` gắn vào hồ sơ CB2026101 kèm tệp PDF, trạng thái "Chưa có hiệu lực"; trạng thái hợp đồng của CB2026101 vẫn "Chưa hợp đồng" (HĐ mới chưa áp dụng – RB7); số lần ký L1 = 1. | `TC_UC1.25_25` (mục b) |
+| TC_UC1.25_26 | Ký tiếp, HĐ cũ còn 15 ngày (X1 nom, X2 k = 2 max) | Mã: `CB2026102`; Số HĐ `HĐ-2026-102`; Ngày hiệu lực `01/12/2026`; Ngày hết hạn `30/11/2028` | Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-102` của CB2026102, "Chưa có hiệu lực"; `HĐ-2025-102` giữ nguyên; trạng thái hợp đồng của nhân sự vẫn "Chờ gia hạn" (HĐ đang áp dụng vẫn là HĐ cũ – RB7); số lần ký L1 = 2. | `TC_UC1.25_26` (mục b) |
 | TC_UC1.25_27 | Ký tiếp, HĐ cũ còn 29 ngày (X1 max-) | Mã: `CB2026107` (`HĐ-2024-107` hết hạn `07/11/2026`); Số HĐ `HĐ-2026-107`; Ngày hiệu lực `01/12/2026`; Ngày hết hạn `30/11/2028` | Như TC_UC1.25_26 (HĐ `HĐ-2026-107` của CB2026107). | `TC_UC1.25_27` (mục b) |
 | TC_UC1.25_28 | Ký tiếp, HĐ cũ còn 30 ngày (X1 max) | Như TC_UC1.25_27 nhưng `HĐ-2024-107` hết hạn `08/11/2026` | Như TC_UC1.25_27. | `TC_UC1.25_28` (mục b) |
 | TC_UC1.25_29 | Ngày ký hôm qua (max-) | Ngày ký: `08/10/2026` | Như TC_UC1.25_25. | `TC_UC1.25_29` (mục b) |
@@ -7919,15 +8693,31 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.25_36 | Thời hạn 36 tháng − 1 ngày (max-) | Ngày hết hạn: `08/10/2029` | Như TC_UC1.25_25. | `TC_UC1.25_36` (mục b) |
 | TC_UC1.25_37 | Thời hạn đúng 36 tháng (max) | Ngày hết hạn: `09/10/2029` | Như TC_UC1.25_25. | `TC_UC1.25_37` (mục b) |
 | TC_UC1.25_38 | Chỉ nhập trường bắt buộc | Nội dung: *(trống)*; File: *(không tải)* | Như TC_UC1.25_25 nhưng HĐ không có nội dung và tệp đính kèm. | `TC_UC1.25_38` (mục b) |
-| TC_UC1.25_39 | Ký tiếp sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu | Theo bảng hộp đen: HĐ trước chấm dứt 07/10/2026, hết hạn ban đầu 24/10/2026; HĐ mới bắt đầu 12/10/2026. | Tạo HĐ chưa có hiệu lực; số lần ký tăng lên 2; HĐ trước giữ nguyên. | `TC_UC1.25_39` (mục b) |
+| TC_UC1.25_39 | Ký tiếp sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu | Số HĐ chưa dùng: `HĐ-2026-108`; Ngày hiệu lực: `12/10/2026`; Ngày hết hạn: `11/10/2028`; các trường khác theo dữ liệu chuẩn. | Báo "Thêm mới hợp đồng thành công"; thêm một HĐ của CB2026108 với ngày đã nhập, trạng thái "Chưa có hiệu lực"; số lần ký L1 = 2; Ngày chấm dứt và Ngày hết hạn ban đầu của `HĐ-2025-108` giữ nguyên. | `TC_UC1.25_39` (mục b) |
+| TC_UC1.25_40 | Loại ngừng sử dụng, đồng thời vượt số lần ký loại đó | Mã: `CB2026109` (đã ký L2 2 lần); Loại: `Hợp đồng theo mùa vụ` (L2) | Báo "Loại hợp đồng đã ngừng sử dụng" (**không** phải "Vui lòng chọn loại hợp đồng khác."); quay lại chọn loại, biểu mẫu thông tin HĐ không mở. | `TC_UC1.25_40` (mục b) |
+| TC_UC1.25_41 | Số HĐ chỉ sai chữ thường | Số HĐ: `hđ-2026-101` | Như TC_UC1.25_08. | `TC_UC1.25_41` (mục b) |
+| TC_UC1.25_42 | Số HĐ chỉ sai khoảng trắng ở giữa | Số HĐ: `HĐ 2026 101` | Như TC_UC1.25_08. | `TC_UC1.25_42` (mục b) |
+| TC_UC1.25_43 | Số HĐ chỉ sai ký tự đặc biệt | Số HĐ: `HĐ-2026#101` | Như TC_UC1.25_08. | `TC_UC1.25_43` (mục b) |
+| TC_UC1.25_44 | Số HĐ chỉ gồm khoảng trắng | Số HĐ: `"   "` (3 khoảng trắng) | Như TC_UC1.25_07 ("Số hợp đồng không được để trống"). | `TC_UC1.25_44` (mục b) |
+| TC_UC1.25_45 | Hai trường cùng sai: Số HĐ trống và Ngày ký sau hôm nay | Số HĐ: *(trống)*; Ngày ký: `10/10/2026` | Bước 4: chỉ báo "Số hợp đồng không được để trống" (trường sai đầu tiên), giữ dữ liệu đã nhập. Bước 5: báo "Ngày ký không được trong tương lai". Không tạo HĐ. | `TC_UC1.25_45` (mục b) |
+| TC_UC1.25_46 | Ngày ký sai định dạng | Ngày ký: `2026-10-01` | Như TC_UC1.25_10. | `TC_UC1.25_46` (mục b) |
+| TC_UC1.25_47 | Ngày hiệu lực không phải ngày | Ngày hiệu lực: `abc` | Như TC_UC1.25_13. | `TC_UC1.25_47` (mục b) |
+| TC_UC1.25_48 | Ngày hết hạn sai định dạng | Ngày hết hạn: `09-10-2028` | Như TC_UC1.25_15. | `TC_UC1.25_48` (mục b) |
+| TC_UC1.25_49 | Ngày hết hạn 29/02 năm không nhuận | Ngày hết hạn: `29/02/2027` | Như TC_UC1.25_15. | `TC_UC1.25_49` (mục b) |
+| TC_UC1.25_50 | Nhân sự chỉ có HĐ "Chưa có hiệu lực", thêm HĐ trùng thời gian | Mã: `CB2026110` ("Chưa hợp đồng", `HĐ-2026-110` `01/11/2026` – `31/10/2028`); Số HĐ `HĐ-2026-111`; Ngày hiệu lực `10/10/2026`; Ngày hết hạn `09/10/2028` | Bước 1–2 qua được (nhân sự không "Còn hiệu lực", k = 2); khi Lưu báo E3 như TC_UC1.25_18; không tạo HĐ; `HĐ-2026-110` giữ nguyên. | `TC_UC1.25_50` (mục b) |
+| TC_UC1.25_51 | Số HĐ có khoảng trắng hai đầu | Số HĐ: `" HĐ-2026-101 "` | Như TC_UC1.25_25; Số HĐ được lưu là `HĐ-2026-101` (đã cắt khoảng trắng). | `TC_UC1.25_51` (mục b) |
+| TC_UC1.25_52 | Ký tiếp, HĐ cũ hết hạn hôm nay (X1 min, r = 0) | Như TC_UC1.25_27 nhưng `HĐ-2024-107` hết hạn `09/10/2026` (nhân sự "Chờ gia hạn") | Như TC_UC1.25_27. | `TC_UC1.25_52` (mục b) |
+| TC_UC1.25_53 | Ký tiếp, HĐ cũ còn 1 ngày (X1 min+, r = 1) | Như TC_UC1.25_27 nhưng `HĐ-2024-107` hết hạn `10/10/2026` | Như TC_UC1.25_27. | `TC_UC1.25_53` (mục b) |
+| TC_UC1.25_54 | Ký tiếp, HĐ cũ vừa hết hạn hôm qua (X1 min-, r = −1) | Như TC_UC1.25_27 nhưng `HĐ-2024-107` hết hạn `08/10/2026` | Bước 0: `HĐ-2024-107` "Hết hiệu lực", nhân sự "Chưa hợp đồng". Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-107` "Chưa có hiệu lực"; nhân sự vẫn "Chưa hợp đồng"; số lần ký L1 = 2. | `TC_UC1.25_54` (mục b) |
+| TC_UC1.25_55 | Ngày hết hạn 29/02 năm nhuận | Ngày hết hạn: `29/02/2028` | Như TC_UC1.25_25 (lưu Ngày hết hạn `29/02/2028`). | `TC_UC1.25_55` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
-Mã kịch bản của 38 ca ban đầu được trích bên dưới.
+Đoạn mã dưới đây dùng các hàm hỗ trợ để đăng nhập, chuẩn bị dữ liệu, nhập ngày và kiểm tra phản hồi.
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG (Ngô Đức Nam Khánh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.25_01 … TC_UC1.25_38.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.25_01 … TC_UC1.25_55.
 // sd() dời các ngày hợp lệ cùng số ngày chênh giữa ngày chạy và ngày mốc 09/10/2026.
 import type { Page } from "@playwright/test";
 import {
@@ -7945,8 +8735,9 @@ import {
   staffContractStatus,
 } from "./support/contracts";
 import { sql } from "./support/db";
-import { expect, expectMessage, expectMessageSoft, loginTccb, test } from "./support/fixtures";
+import { expect, expectMessage, expectMessageSoft, loginTccb, test, typeDate } from "./support/fixtures";
 
+const API = process.env.API_URL ?? "http://localhost:3000";
 type Data = Details & { staff: string; type: string };
 /** Dữ liệu chuẩn. */
 const STD: Required<Omit<Data, "unit" | "file">> & { unit: string | null; file: string | null } = {
@@ -8100,6 +8891,14 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
       MSG.period,
     ],
     ["TC_UC1.25_22", "Số HĐ đã tồn tại", { contractNo: "HĐ-2025-102" }, MSG.exists],
+    ["TC_UC1.25_41", "Số HĐ chỉ sai chữ thường", { contractNo: "hđ-2026-101" }, MSG.noChars],
+    ["TC_UC1.25_42", "Số HĐ chỉ sai khoảng trắng ở giữa", { contractNo: "HĐ 2026 101" }, MSG.noChars],
+    ["TC_UC1.25_43", "Số HĐ chỉ sai ký tự đặc biệt", { contractNo: "HĐ-2026#101" }, MSG.noChars],
+    ["TC_UC1.25_44", "Số HĐ chỉ gồm khoảng trắng", { contractNo: "   " }, MSG.noEmpty],
+    ["TC_UC1.25_46", "Ngày ký sai định dạng", { signedOn: "2026-10-01" }, MSG.signedInvalid],
+    ["TC_UC1.25_47", "Ngày hiệu lực không phải ngày", { effectiveFrom: "abc" }, MSG.effInvalid],
+    ["TC_UC1.25_48", "Ngày hết hạn sai định dạng", { effectiveTo: "09-10-2028" }, MSG.toInvalid],
+    ["TC_UC1.25_49", "Ngày hết hạn 29/02 năm không nhuận", { effectiveTo: "29/02/2027" }, MSG.toInvalid],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -8118,66 +8917,6 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
     });
   }
 
-  // ------------------------------------------------------------------ tạo thành công
-  type Ok = [string, string, Partial<Data>, { status: string; count: number; hd107To?: string }];
-  const NE = "not_effective";
-  const ok: Ok[] = [
-    ["TC_UC1.25_23", "Ngày hiệu lực hôm qua – HĐ \"Còn hiệu lực\" (max-)", { effectiveFrom: "08/10/2026", effectiveTo: "07/10/2028" }, { status: "valid", count: 1 }],
-    ["TC_UC1.25_24", "Ngày hiệu lực hôm nay – HĐ \"Còn hiệu lực\" (max)", { effectiveFrom: "09/10/2026", effectiveTo: "08/10/2028" }, { status: "valid", count: 1 }],
-    ["TC_UC1.25_25", "Tạo thành công – giá trị danh nghĩa", {}, { status: NE, count: 1 }],
-    ["TC_UC1.25_26", "Ký tiếp, HĐ cũ còn 15 ngày (X1 nom, X2 k = 2 max)", { staff: "CB2026102", contractNo: "HĐ-2026-102", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2 }],
-    ["TC_UC1.25_27", "Ký tiếp, HĐ cũ còn 29 ngày (X1 max-)", { staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2, hd107To: "07/11/2026" }],
-    ["TC_UC1.25_28", "Ký tiếp, HĐ cũ còn 30 ngày (X1 max)", { staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2, hd107To: "08/11/2026" }],
-    ["TC_UC1.25_29", "Ngày ký hôm qua (max-)", { signedOn: "08/10/2026" }, { status: NE, count: 1 }],
-    ["TC_UC1.25_30", "Ngày ký hôm nay (max)", { signedOn: "09/10/2026" }, { status: NE, count: 1 }],
-    ["TC_UC1.25_31", "Ngày hiệu lực sau hôm nay 2 ngày (min+)", { effectiveFrom: "11/10/2026", effectiveTo: "10/10/2028" }, { status: NE, count: 1 }],
-    ["TC_UC1.25_32", "Ngày hiệu lực ngay sau ngày hết hạn HĐ cũ (BR5 min)", { staff: "CB2026102", contractNo: "HĐ-2026-102", effectiveFrom: "25/10/2026", effectiveTo: "24/10/2028" }, { status: NE, count: 2 }],
-    ["TC_UC1.25_33", "Ngày hiệu lực sau ngày hết hạn HĐ cũ 2 ngày (BR5 min+)", { staff: "CB2026102", contractNo: "HĐ-2026-102", effectiveFrom: "26/10/2026", effectiveTo: "25/10/2028" }, { status: NE, count: 2 }],
-    ["TC_UC1.25_34", "Thời hạn đúng 12 tháng (min)", { effectiveTo: "09/10/2027" }, { status: NE, count: 1 }],
-    ["TC_UC1.25_35", "Thời hạn 12 tháng + 1 ngày (min+)", { effectiveTo: "10/10/2027" }, { status: NE, count: 1 }],
-    ["TC_UC1.25_36", "Thời hạn 36 tháng − 1 ngày (max-)", { effectiveTo: "08/10/2029" }, { status: NE, count: 1 }],
-    ["TC_UC1.25_37", "Thời hạn đúng 36 tháng (max)", { effectiveTo: "09/10/2029" }, { status: NE, count: 1 }],
-    ["TC_UC1.25_38", "Chỉ nhập trường bắt buộc", { content: "", file: null }, { status: NE, count: 1 }],
-  ];
-  for (const [id, title, change, exp] of ok) {
-    test(`${id} – ${title}`, async ({ page }) => {
-      if (exp.hd107To) await resetData(exp.hd107To); // HĐ-2024-107 hết hạn theo cột Dữ liệu
-      const d = { ...STD, ...change };
-      const oldBefore = await contractRow("HĐ-2025-102");
-      await enterStaff(page, d.staff);
-      await chooseType(page, d.type);
-      await fillAndSave(page, d);
-      await expectMessageSoft(page, MSG.success);
-      await expect(dialog(page)).toBeHidden();
-
-      const row = await contractRow(d.contractNo);
-      expect(row, `HĐ ${d.contractNo} được tạo`).not.toBeNull();
-      expect(row.staff_code, `gắn vào hồ sơ ${d.staff}`).toBe(d.staff);
-      expect(row.status, "trạng thái HĐ").toBe(exp.status);
-      expect([row.signed_on, row.effective_from, row.effective_to]).toEqual([
-        sdIso(d.signedOn), sdIso(d.effectiveFrom), sdIso(d.effectiveTo),
-      ]);
-      expect(row.unit).toBe(UNIT_NAME);
-      if (d.file) expect(row.file_name, "kèm tệp PDF").toBe(d.file);
-      else expect(row.contract_file_id, "không có tệp đính kèm").toBeNull();
-      expect(row.content_html || "", "nội dung HĐ").toBe(d.content);
-      expect((await staffContractStatus(d.staff)).contract_status, "trạng thái HĐ của nhân sự theo HĐ mới nhất").toBe(exp.status);
-      expect(await signedCount(d.staff), "số lần ký L1").toBe(exp.count);
-      if (d.staff === "CB2026102") {
-        const old = await contractRow("HĐ-2025-102");
-        expect([old.status, old.effective_to], "HĐ-2025-102 giữ nguyên").toEqual([oldBefore.status, oldBefore.effective_to]);
-      }
-      if (d.staff === "CB2026101") {
-        await expect(page.getByRole("row").filter({ hasText: d.contractNo }).first(), "HĐ hiện trong tab Hợp đồng").toBeVisible();
-      }
-    });
-  }
-});
-```
-
-**Kịch bản bổ sung `TC_UC1.25_39`:** chuẩn bị HĐ cũ có cả hai mốc ngày, tạo HĐ qua giao diện, rồi kiểm tra ngày đã lưu, trạng thái, số lần ký và dữ liệu HĐ cũ. Kịch bản vẫn kiểm tra nguyên văn thông báo thành công trong đặc tả.
-
-```ts
   test("TC_UC1.25_39 – Ký tiếp sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu", async ({ page }) => {
     const d = { ...STD, staff: "CB2026108", contractNo: "HĐ-2026-108", effectiveFrom: "12/10/2026", effectiveTo: "11/10/2028" };
     const priorNo = "HĐ-2025-108";
@@ -8200,93 +8939,315 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
     expect(await signedCount(d.staff), "số lần ký L1").toBe(2);
     expect(await contractRow(priorNo), "HĐ đã chấm dứt giữ nguyên").toEqual(prior);
   });
+
+  // ------------------------------------------------------------------ tạo thành công
+  type Ok = [string, string, Partial<Data>, { status: string; count: number; hd107To?: string }];
+  const NE = "not_effective";
+  const ok: Ok[] = [
+    ["TC_UC1.25_23", "Ngày hiệu lực hôm qua – HĐ \"Còn hiệu lực\" (max-)", { effectiveFrom: "08/10/2026", effectiveTo: "07/10/2028" }, { status: "valid", count: 1 }],
+    ["TC_UC1.25_24", "Ngày hiệu lực hôm nay – HĐ \"Còn hiệu lực\" (max)", { effectiveFrom: "09/10/2026", effectiveTo: "08/10/2028" }, { status: "valid", count: 1 }],
+    ["TC_UC1.25_25", "Tạo thành công – giá trị danh nghĩa", {}, { status: NE, count: 1 }],
+    ["TC_UC1.25_26", "Ký tiếp, HĐ cũ còn 15 ngày (X1 nom, X2 k = 2 max)", { staff: "CB2026102", contractNo: "HĐ-2026-102", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2 }],
+    ["TC_UC1.25_27", "Ký tiếp, HĐ cũ còn 29 ngày (X1 max-)", { staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2, hd107To: "07/11/2026" }],
+    ["TC_UC1.25_28", "Ký tiếp, HĐ cũ còn 30 ngày (X1 max)", { staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2, hd107To: "08/11/2026" }],
+    ["TC_UC1.25_29", "Ngày ký hôm qua (max-)", { signedOn: "08/10/2026" }, { status: NE, count: 1 }],
+    ["TC_UC1.25_30", "Ngày ký hôm nay (max)", { signedOn: "09/10/2026" }, { status: NE, count: 1 }],
+    ["TC_UC1.25_31", "Ngày hiệu lực sau hôm nay 2 ngày (min+)", { effectiveFrom: "11/10/2026", effectiveTo: "10/10/2028" }, { status: NE, count: 1 }],
+    ["TC_UC1.25_32", "Ngày hiệu lực ngay sau ngày hết hạn HĐ cũ (BR5 min)", { staff: "CB2026102", contractNo: "HĐ-2026-102", effectiveFrom: "25/10/2026", effectiveTo: "24/10/2028" }, { status: NE, count: 2 }],
+    ["TC_UC1.25_33", "Ngày hiệu lực sau ngày hết hạn HĐ cũ 2 ngày (BR5 min+)", { staff: "CB2026102", contractNo: "HĐ-2026-102", effectiveFrom: "26/10/2026", effectiveTo: "25/10/2028" }, { status: NE, count: 2 }],
+    ["TC_UC1.25_34", "Thời hạn đúng 12 tháng (min)", { effectiveTo: "09/10/2027" }, { status: NE, count: 1 }],
+    ["TC_UC1.25_35", "Thời hạn 12 tháng + 1 ngày (min+)", { effectiveTo: "10/10/2027" }, { status: NE, count: 1 }],
+    ["TC_UC1.25_36", "Thời hạn 36 tháng − 1 ngày (max-)", { effectiveTo: "08/10/2029" }, { status: NE, count: 1 }],
+    ["TC_UC1.25_37", "Thời hạn đúng 36 tháng (max)", { effectiveTo: "09/10/2029" }, { status: NE, count: 1 }],
+    ["TC_UC1.25_38", "Chỉ nhập trường bắt buộc", { content: "", file: null }, { status: NE, count: 1 }],
+    ["TC_UC1.25_51", "Số HĐ có khoảng trắng hai đầu", { contractNo: " HĐ-2026-101 " }, { status: NE, count: 1 }],
+    ["TC_UC1.25_52", "Ký tiếp, HĐ cũ hết hạn hôm nay (X1 min, r = 0)", { staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2, hd107To: "09/10/2026" }],
+    ["TC_UC1.25_53", "Ký tiếp, HĐ cũ còn 1 ngày (X1 min+, r = 1)", { staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2, hd107To: "10/10/2026" }],
+  ];
+  for (const [id, title, change, exp] of ok) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      if (exp.hd107To) await resetData(exp.hd107To); // HĐ-2024-107 hết hạn theo cột Dữ liệu
+      const d = { ...STD, ...change };
+      const oldBefore = await contractRow("HĐ-2025-102");
+      await enterStaff(page, d.staff);
+      await chooseType(page, d.type);
+      await fillAndSave(page, d);
+      await expectMessageSoft(page, MSG.success);
+      await expect(dialog(page)).toBeHidden();
+
+      const no = d.contractNo.trim(); // Số HĐ được lưu đã cắt khoảng trắng hai đầu
+      const row = await contractRow(no);
+      expect(row, `HĐ ${no} được tạo`).not.toBeNull();
+      expect(row.staff_code, `gắn vào hồ sơ ${d.staff}`).toBe(d.staff);
+      expect(row.status, "trạng thái HĐ").toBe(exp.status);
+      expect([row.signed_on, row.effective_from, row.effective_to]).toEqual([
+        sdIso(d.signedOn), sdIso(d.effectiveFrom), sdIso(d.effectiveTo),
+      ]);
+      expect(row.unit).toBe(UNIT_NAME);
+      if (d.file) expect(row.file_name, "kèm tệp PDF").toBe(d.file);
+      else expect(row.contract_file_id, "không có tệp đính kèm").toBeNull();
+      expect(row.content_html || "", "nội dung HĐ").toBe(d.content);
+      expect((await staffContractStatus(d.staff)).contract_status, "trạng thái HĐ của nhân sự theo HĐ mới nhất").toBe(exp.status);
+      expect(await signedCount(d.staff), "số lần ký L1").toBe(exp.count);
+      if (d.staff === "CB2026102") {
+        const old = await contractRow("HĐ-2025-102");
+        expect([old.status, old.effective_to], "HĐ-2025-102 giữ nguyên").toEqual([oldBefore.status, oldBefore.effective_to]);
+      }
+      if (d.staff === "CB2026101") {
+        await expect(page.getByRole("row").filter({ hasText: no }).first(), "HĐ hiện trong tab Hợp đồng").toBeVisible();
+      }
+    });
+  }
+
+  test("TC_UC1.25_40 – Loại ngừng sử dụng, đồng thời vượt số lần ký loại đó", async ({ page }) => {
+    await setupStaff("CB2026109", "Nhân sự kiểm thử 12540", "expired", [
+      { no: "HĐ-2023-109", from: "01/01/2023", to: "31/12/2023", status: "expired", type: L2 },
+      { no: "HĐ-2024-109", from: "01/01/2024", to: "31/12/2024", status: "expired", type: L2 },
+    ]);
+    expect(await signedCount("CB2026109", L2), "đã ký L2 2 lần").toBe(2);
+    await enterStaff(page, "CB2026109");
+    await chooseType(page, L2);
+    await expectMessage(page, MSG.typeInactive);
+    await expect(page.getByText(MSG.otherType), 'không báo "Vui lòng chọn loại hợp đồng khác."').toHaveCount(0);
+    await expect(detailsForm(page), "biểu mẫu thông tin HĐ không mở").toBeHidden();
+  });
+
+  test("TC_UC1.25_45 – Hai trường cùng sai: Số HĐ trống và Ngày ký sau hôm nay", async ({ page }) => {
+    const d = { ...STD, contractNo: "", signedOn: "10/10/2026" };
+    const before = await sql("select count(*)::int n from employment_contracts");
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type);
+    await fillAndSave(page, d);
+    // Bước 4: chỉ báo trường sai đầu tiên
+    await expectMessage(page, MSG.noEmpty);
+    await expect(page.getByText(MSG.signedFuture), "chưa báo lỗi Ngày ký").toHaveCount(0);
+    await expect(detailsForm(page).locator('input[name="contentHtml"], textarea[name="contentHtml"]'), "giữ dữ liệu đã nhập").toHaveValue(d.content);
+    // Bước 5: nhập lại Số HĐ, giữ Ngày ký
+    await detailsForm(page).locator('input[name="contractNo"]').fill("HĐ-2026-101");
+    await dialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessage(page, MSG.signedFuture);
+    expect(await sql("select count(*)::int n from employment_contracts"), "không tạo HĐ").toEqual(before);
+  });
+
+  test("TC_UC1.25_50 – Nhân sự chỉ có HĐ \"Chưa có hiệu lực\", thêm HĐ trùng thời gian", async ({ page }) => {
+    await sql("delete from employment_contracts where contract_no = 'HĐ-2026-111'");
+    await setupStaff("CB2026110", "Nhân sự kiểm thử 12550", "none", [
+      { no: "HĐ-2026-110", from: "01/11/2026", to: "31/10/2028", status: "not_effective" },
+    ]);
+    const prior = await contractRow("HĐ-2026-110");
+    const d = { ...STD, staff: "CB2026110", contractNo: "HĐ-2026-111", effectiveFrom: "10/10/2026", effectiveTo: "09/10/2028" };
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type); // bước 1–2 qua được (k = 2)
+    await fillAndSave(page, d);
+    await expectMessage(page, MSG.period);
+    expect(await contractRow("HĐ-2026-111"), "không tạo HĐ").toBeNull();
+    expect(await contractRow("HĐ-2026-110"), "HĐ-2026-110 giữ nguyên").toEqual(prior);
+  });
+
+  test("TC_UC1.25_54 – Ký tiếp, HĐ cũ vừa hết hạn hôm qua (X1 min-, r = −1)", async ({ page }) => {
+    await resetData("08/10/2026");
+    // Bước 0: HĐ cũ đã tự chuyển "Hết hiệu lực", nhân sự "Chưa hợp đồng".
+    // Dữ liệu vừa được dựng lại nên chạy job cập nhật trạng thái HĐ hằng ngày (00:05) của hệ thống trước khi kiểm tra.
+    test.info().annotations.push({ type: "Ghi chú", description: "Bước 0: POST /api/jobs/contract-status/run (job hằng ngày của hệ thống)" });
+    expect((await page.request.post(`${API}/api/jobs/contract-status/run`)).ok(), "chạy job trạng thái HĐ").toBeTruthy();
+    await openContracts(page, "CB2026107");
+    expect.soft((await contractRow("HĐ-2024-107")).status, 'HĐ-2024-107 "Hết hiệu lực"').toBe("expired");
+    expect.soft((await staffContractStatus("CB2026107")).contract_status, 'nhân sự "Chưa hợp đồng"').toBe("none");
+    const d = { ...STD, staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" };
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type);
+    await fillAndSave(page, d);
+    await expectMessageSoft(page, MSG.success);
+    await expect(dialog(page)).toBeHidden();
+    expect((await contractRow(d.contractNo))?.status, 'HĐ-2026-107 "Chưa có hiệu lực"').toBe("not_effective");
+    expect((await staffContractStatus(d.staff)).contract_status, 'nhân sự vẫn "Chưa hợp đồng"').toBe("none");
+    expect(await signedCount(d.staff), "số lần ký L1").toBe(2);
+  });
+
+  test("TC_UC1.25_55 – Ngày hết hạn 29/02 năm nhuận", async ({ page }) => {
+    // Ngày 29/02 là giá trị đặc biệt nên gõ nguyên văn (không dời Δ); vẫn trong 12–36 tháng kể từ Ngày hiệu lực.
+    const d = { ...STD };
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type);
+    await expect(detailsForm(page)).toBeVisible();
+    await fillDetails(page, detailsForm(page), d);
+    await typeDate(detailsForm(page).locator('input[name="effectiveTo"]'), "29/02/2028");
+    await dialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessageSoft(page, MSG.success);
+    await expect(dialog(page)).toBeHidden();
+    const row = await contractRow(d.contractNo);
+    expect(row, "HĐ được tạo").not.toBeNull();
+    expect(row.effective_to, "lưu Ngày hết hạn 29/02/2028").toBe("2028-02-29");
+    expect(row.status).toBe("not_effective");
+  });
+});
 ```
 
 **c) Kết quả chạy thực tế**
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.25_01 | Không đạt | 12.3 | quay lại danh sách nhân sự (Expected pattern: /\/employees\/?(\?.*)?$/; Received string:  "http://localhost:5173/employees/7e0d518c-816a-4574-8dd3-5c8d98086a54/contracts") |
-| TC_UC1.25_02 | Không đạt | 12.8 | Không thấy thông báo "Không thể tạo hợp đồng mới". Hệ thống hiển thị: "Mã nhân sự không được để trống" |
-| TC_UC1.25_03 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_04 | Đạt | 4.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_05 | Không đạt | 12.3 | Không thấy thông báo "Loại hợp đồng đã ngừng sử dụng". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* "Hợp đồng theo mùa vụ" không có trong danh sách Loại hợp đồng (Hợp đồng thử việc; Hợp đồng xác định thời hạn (1 năm); Hợp đồng xác định thời hạn (2 năm); Hợp đồng xác định thời hạn (3 năm); Hợp đồng không xác định thời hạn; Hợp đồng vụ việc; Hợp đồng thỉnh giảng; Hợp đồng xác định thời hạn) |
-| TC_UC1.25_06 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_07 | Đạt | 7.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_08 | Không đạt | 15.3 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
-| TC_UC1.25_09 | Đạt | 9.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_10 | Không đạt | 16.2 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.25_11 | Đạt | 12.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_12 | Không đạt | 16.4 | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
-| TC_UC1.25_13 | Không đạt | 16.9 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.25_14 | Không đạt | 16.1 | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
-| TC_UC1.25_15 | Không đạt | 17.1 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.25_16 | Không đạt | 16.2 | Không thấy thông báo "Vui lòng chọn đơn vị công tác". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Đơn vị công tác không được để trống" |
-| TC_UC1.25_17 | Không đạt | 16.5 | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
-| TC_UC1.25_18 | Đạt | 8.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_19 | Đạt | 8.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_20 | Đạt | 8.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_21 | Đạt | 8.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_22 | Đạt | 8.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.25_23 | Không đạt | 15.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
-| TC_UC1.25_24 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
-| TC_UC1.25_25 | Không đạt | 16.4 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_26 | Không đạt | 16.3 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_27 | Không đạt | 17.1 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_28 | Không đạt | 19.7 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_29 | Không đạt | 16.7 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_30 | Không đạt | 17.4 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_31 | Không đạt | 18.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_32 | Không đạt | 16.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_33 | Không đạt | 16.9 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_34 | Không đạt | 17.0 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_35 | Không đạt | 16.9 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_36 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_37 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_38 | Không đạt | 15.8 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
-| TC_UC1.25_39 (chạy riêng 30/11) | Không đạt | 17.2 | Lưu được HĐ ở trạng thái "Chưa có hiệu lực"; hai ngày lưu đúng, số lần ký L1 = 2 và HĐ trước giữ nguyên. Chỉ không đạt kiểm tra thông báo: thực tế "Thêm hợp đồng thành công (Chưa có hiệu lực)", mong đợi "Thêm mới hợp đồng thành công". |
+| TC_UC1.25_01 | Không đạt | 10.0 | quay lại danh sách nhân sự (Expected pattern: /\/employees\/?(\?.*)?$/; Received string:  "http://localhost:5173/employees/c678786e-45a7-4af7-a6d0-99fac6efe9ed/contracts") |
+| TC_UC1.25_02 | Không đạt | 10.3 | Không thấy thông báo "Không thể tạo hợp đồng mới". Hệ thống hiển thị: "Mã nhân sự không được để trống" |
+| TC_UC1.25_03 | Đạt | 3.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_04 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_05 | Không đạt | 10.8 | Không thấy thông báo "Loại hợp đồng đã ngừng sử dụng". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* "Hợp đồng theo mùa vụ" không có trong danh sách Loại hợp đồng (Hợp đồng thử việc; Hợp đồng xác định thời hạn (1 năm); Hợp đồng xác định thời hạn (2 năm); Hợp đồng xác định thời hạn (3 năm); Hợp đồng không xác định thời hạn; Hợp đồng vụ việc; Hợp đồng thỉnh giảng; Hợp đồng xác định thời hạn) |
+| TC_UC1.25_06 | Đạt | 3.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_07 | Đạt | 5.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_08 | Không đạt | 12.6 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_09 | Đạt | 6.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_10 | Không đạt | 14.5 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_11 | Đạt | 9.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_12 | Không đạt | 13.3 | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.25_13 | Không đạt | 14.7 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_14 | Không đạt | 15.3 | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.25_15 | Không đạt | 14.7 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_16 | Không đạt | 15.7 | Không thấy thông báo "Vui lòng chọn đơn vị công tác". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Đơn vị công tác không được để trống" |
+| TC_UC1.25_17 | Không đạt | 14.1 | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_18 | Đạt | 8.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_19 | Đạt | 9.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_20 | Đạt | 7.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_21 | Đạt | 8.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_22 | Đạt | 7.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_23 | Không đạt | 14.7 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
+| TC_UC1.25_24 | Không đạt | 16.0 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
+| TC_UC1.25_25 | Không đạt | 16.2 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_26 | Không đạt | 17.2 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_27 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_28 | Không đạt | 15.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_29 | Không đạt | 14.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_30 | Không đạt | 15.0 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_31 | Không đạt | 15.7 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_32 | Không đạt | 15.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_33 | Không đạt | 15.4 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_34 | Không đạt | 14.6 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_35 | Không đạt | 13.1 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_36 | Không đạt | 13.3 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_37 | Không đạt | 14.3 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_38 | Không đạt | 12.4 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_39 | Không đạt | 14.2 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_40 | Không đạt | 11.1 | Không thấy thông báo "Loại hợp đồng đã ngừng sử dụng". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* "Hợp đồng theo mùa vụ" không có trong danh sách Loại hợp đồng (Hợp đồng thử việc; Hợp đồng xác định thời hạn (1 năm); Hợp đồng xác định thời hạn (2 năm); Hợp đồng xác định thời hạn (3 năm); Hợp đồng không xác định thời hạn; Hợp đồng vụ việc; Hợp đồng thỉnh giảng; Hợp đồng xác định thời hạn) |
+| TC_UC1.25_41 | Không đạt | 16.2 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_42 | Không đạt | 15.5 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_43 | Không đạt | 14.6 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_44 | Đạt | 7.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_45 | Không đạt | 13.3 | chưa báo lỗi Ngày ký (Expected: 0; Received: 1) |
+| TC_UC1.25_46 | Không đạt | 14.0 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Ngày không hợp lệ" |
+| TC_UC1.25_47 | Không đạt | 13.9 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.25_48 | Không đạt | 14.3 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_49 | Không đạt | 14.6 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_50 | Đạt | 6.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.25_51 | Không đạt | 13.1 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_52 | Không đạt | 13.3 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_53 | Không đạt | 13.1 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_54 | Không đạt | 11.1 | nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") • expect(locator).toBeVisible() failed (Expected: visible; Received: <element(s) not found>) *Ghi chú:* Bước 0: POST /api/jobs/contract-status/run (job hằng ngày của hệ thống) |
+| TC_UC1.25_55 | Không đạt | 13.8 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (42 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.25_01 | Quay lại danh sách nhân sự; không tạo HĐ. | quay lại danh sách nhân sự (Expected pattern: /\/employees\/?(\?.*)?$/; Received string:  "http://localhost:5173/employees/c678786e-45a7-4af7-a6d0-99fac6efe9ed/contracts") |
+| TC_UC1.25_02 | Báo "Không thể tạo hợp đồng mới" (E1); use case kết thúc. | Không thấy thông báo "Không thể tạo hợp đồng mới". Hệ thống hiển thị: "Mã nhân sự không được để trống" |
+| TC_UC1.25_05 | Báo "Loại hợp đồng đã ngừng sử dụng"; quay lại chọn loại, biểu mẫu thông tin HĐ không mở. | Không thấy thông báo "Loại hợp đồng đã ngừng sử dụng". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.25_08 | Báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /"; không tạo HĐ. | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_10 | Báo "Ngày ký không hợp lệ"; không tạo HĐ. | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_12 | Báo "Ngày hiệu lực không được để trống"; không tạo HĐ. | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.25_13 | Báo "Ngày hiệu lực không hợp lệ"; không tạo HĐ. | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_14 | Báo "Ngày hết hạn không được để trống"; không tạo HĐ. | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.25_15 | Báo "Ngày hết hạn không hợp lệ"; không tạo HĐ. | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_16 | Báo "Vui lòng chọn đơn vị công tác"; không tạo HĐ. | Không thấy thông báo "Vui lòng chọn đơn vị công tác". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Đơn vị công tác không được để trống" |
+| TC_UC1.25_17 | Báo "Chỉ chấp nhận tệp PDF"; không tạo HĐ. | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_23 | Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-101` gắn vào hồ sơ CB2026101, trạng thái "Còn hiệu lực"; trạng thái hợp đồng của nhân sự chuyển "Còn hiệu lực"; số lần ký L1 = 1. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
+| TC_UC1.25_24 | Như TC_UC1.25_23. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Còn hiệu lực)"]) |
+| TC_UC1.25_25 | Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-101` gắn vào hồ sơ CB2026101 kèm tệp PDF, trạng thái "Chưa có hiệu lực"; trạng thái hợp đồng của CB2026101 vẫn "Chưa hợp đồng" (HĐ mới chưa áp dụng – RB7); số lần ký L1 = 1. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_26 | Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-102` của CB2026102, "Chưa có hiệu lực"; `HĐ-2025-102` giữ nguyên; trạng thái hợp đồng của nhân sự vẫn "Chờ gia hạn" (HĐ đang áp dụng vẫn là HĐ cũ – RB7); số lần ký L1 = 2. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_27 | Như TC_UC1.25_26 (HĐ `HĐ-2026-107` của CB2026107). | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_28 | Như TC_UC1.25_27. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_29 | Như TC_UC1.25_25. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_30 | Như TC_UC1.25_25. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_31 | Như TC_UC1.25_25. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_32 | Như TC_UC1.25_26. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_33 | Như TC_UC1.25_26. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_34 | Như TC_UC1.25_25. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_35 | Như TC_UC1.25_25. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_36 | Như TC_UC1.25_25. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_37 | Như TC_UC1.25_25. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_38 | Như TC_UC1.25_25 nhưng HĐ không có nội dung và tệp đính kèm. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_39 | Báo "Thêm mới hợp đồng thành công"; thêm một HĐ của CB2026108 với ngày đã nhập, trạng thái "Chưa có hiệu lực"; số lần ký L1 = 2; Ngày chấm dứt và Ngày hết hạn ban đầu của `HĐ-2025-108` giữ nguyên. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_40 | Báo "Loại hợp đồng đã ngừng sử dụng" (**không** phải "Vui lòng chọn loại hợp đồng khác."); quay lại chọn loại, biểu mẫu thông tin HĐ không mở. | Không thấy thông báo "Loại hợp đồng đã ngừng sử dụng". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.25_41 | Như TC_UC1.25_08. | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_42 | Như TC_UC1.25_08. | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_43 | Như TC_UC1.25_08. | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_45 | Bước 4: chỉ báo "Số hợp đồng không được để trống" (trường sai đầu tiên), giữ dữ liệu đã nhập. Bước 5: báo "Ngày ký không được trong tương lai". Không tạo HĐ. | chưa báo lỗi Ngày ký (Expected: 0; Received: 1) |
+| TC_UC1.25_46 | Như TC_UC1.25_10. | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Ngày không hợp lệ" |
+| TC_UC1.25_47 | Như TC_UC1.25_13. | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.25_48 | Như TC_UC1.25_15. | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "Thêm hợp đồng thành công (Chưa có hiệu lực)" |
+| TC_UC1.25_49 | Như TC_UC1.25_15. | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "Tải PDF hợp đồng thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.25_51 | Như TC_UC1.25_25; Số HĐ được lưu là `HĐ-2026-101` (đã cắt khoảng trắng). | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_52 | Như TC_UC1.25_27. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_53 | Như TC_UC1.25_27. | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_54 | Bước 0: `HĐ-2024-107` "Hết hiệu lực", nhân sự "Chưa hợp đồng". Báo "Thêm mới hợp đồng thành công"; HĐ `HĐ-2026-107` "Chưa có hiệu lực"; nhân sự vẫn "Chưa hợp đồng"; số lần ký L1 = 2. | nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") • expect(locator).toBeVisible() failed (Expected: visible; Received: <element(s) not found>) |
+| TC_UC1.25_55 | Như TC_UC1.25_25 (lưu Ngày hết hạn `29/02/2028`). | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✘   72 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_01 – Hủy khi nhập Mã nhân sự (12.3s)
-  ✘   73 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_02 – Mã nhân sự để trống (12.8s)
-  ✓   74 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_03 – Mã nhân sự không tồn tại (5.7s)
-  ✓   75 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_04 – Nhân sự "Còn hiệu lực", còn 31 ngày (max+) (4.5s)
-  ✘   76 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_05 – Chọn loại đã ngừng sử dụng (12.3s)
-  ✓   77 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_06 – Vượt số lần ký L1 (k = 3, max+) (6.1s)
-  ✓   78 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_07 – Số HĐ để trống (7.8s)
-  ✘   79 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_08 – Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt (15.3s)
-  ✓   80 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_09 – Ngày ký để trống (9.1s)
-  ✘   81 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_10 – Ngày ký không có thật (16.2s)
-  ✓   82 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_11 – Ngày ký sau hôm nay (max+) (12.0s)
-  ✘   83 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_12 – Ngày hiệu lực để trống (16.4s)
-  ✘   84 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_13 – Ngày hiệu lực không có thật (16.9s)
-  ✘   85 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_14 – Ngày hết hạn để trống (16.1s)
-  ✘   86 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_15 – Ngày hết hạn không có thật (17.1s)
-  ✘   87 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_16 – Chưa chọn Đơn vị công tác (16.2s)
-  ✘   88 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_17 – Tệp đính kèm không phải PDF (16.5s)
-  ✓   89 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_18 – Ngày hết hạn trước Ngày hiệu lực (8.9s)
-  ✓   90 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_19 – Thời hạn thiếu 1 ngày so với 12 tháng (min-) (8.3s)
-  ✓   91 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_20 – Thời hạn thừa 1 ngày so với 36 tháng (max+) (8.2s)
-  ✓   92 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_21 – Ngày hiệu lực trùng ngày hết hạn HĐ cũ (BR5 min-) (8.3s)
-  ✓   93 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_22 – Số HĐ đã tồn tại (8.2s)
-  ✘   94 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_23 – Ngày hiệu lực hôm qua – HĐ "Còn hiệu lực" (max-) (15.5s)
-  ✘   95 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_24 – Ngày hiệu lực hôm nay – HĐ "Còn hiệu lực" (max) (16.5s)
-  ✘   96 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_25 – Tạo thành công – giá trị danh nghĩa (16.4s)
-  ✘   97 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_26 – Ký tiếp, HĐ cũ còn 15 ngày (X1 nom, X2 k = 2 max) (16.3s)
-  ✘   98 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_27 – Ký tiếp, HĐ cũ còn 29 ngày (X1 max-) (17.1s)
-  ✘   99 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_28 – Ký tiếp, HĐ cũ còn 30 ngày (X1 max) (19.7s)
-  ✘  100 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_29 – Ngày ký hôm qua (max-) (16.7s)
-  ✘  101 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_30 – Ngày ký hôm nay (max) (17.4s)
-  ✘  102 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_31 – Ngày hiệu lực sau hôm nay 2 ngày (min+) (18.5s)
-  ✘  103 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_32 – Ngày hiệu lực ngay sau ngày hết hạn HĐ cũ (BR5 min) (16.6s)
-  ✘  104 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_33 – Ngày hiệu lực sau ngày hết hạn HĐ cũ 2 ngày (BR5 min+) (16.9s)
-  ✘  105 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_34 – Thời hạn đúng 12 tháng (min) (17.0s)
-  ✘  106 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_35 – Thời hạn 12 tháng + 1 ngày (min+) (16.9s)
-  ✘  107 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_36 – Thời hạn 36 tháng − 1 ngày (max-) (16.5s)
-  ✘  108 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_37 – Thời hạn đúng 36 tháng (max) (16.5s)
-  ✘  109 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_38 – Chỉ nhập trường bắt buộc (15.8s)
+  ✘   84 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_01 – Hủy khi nhập Mã nhân sự (10.0s)
+  ✘   85 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_02 – Mã nhân sự để trống (10.3s)
+  ✓   86 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_03 – Mã nhân sự không tồn tại (3.5s)
+  ✓   87 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_04 – Nhân sự "Còn hiệu lực", còn 31 ngày (max+) (4.7s)
+  ✘   88 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_05 – Chọn loại đã ngừng sử dụng (10.8s)
+  ✓   89 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_06 – Vượt số lần ký L1 (k = 3, max+) (3.6s)
+  ✓   90 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_07 – Số HĐ để trống (5.5s)
+  ✘   91 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_08 – Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt (12.6s)
+  ✓   92 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_09 – Ngày ký để trống (6.0s)
+  ✘   93 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_10 – Ngày ký không có thật (14.5s)
+  ✓   94 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_11 – Ngày ký sau hôm nay (max+) (9.1s)
+  ✘   95 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_12 – Ngày hiệu lực để trống (13.3s)
+  ✘   96 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_13 – Ngày hiệu lực không có thật (14.7s)
+  ✘   97 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_14 – Ngày hết hạn để trống (15.3s)
+  ✘   98 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_15 – Ngày hết hạn không có thật (14.7s)
+  ✘   99 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_16 – Chưa chọn Đơn vị công tác (15.7s)
+  ✘  100 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_17 – Tệp đính kèm không phải PDF (14.1s)
+  ✓  101 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_18 – Ngày hết hạn trước Ngày hiệu lực (8.0s)
+  ✓  102 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_19 – Thời hạn thiếu 1 ngày so với 12 tháng (min-) (9.1s)
+  ✓  103 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_20 – Thời hạn thừa 1 ngày so với 36 tháng (max+) (7.4s)
+  ✓  104 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_21 – Ngày hiệu lực trùng ngày hết hạn HĐ cũ (BR5 min-) (8.0s)
+  ✓  105 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_22 – Số HĐ đã tồn tại (7.3s)
+  ✘  106 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_41 – Số HĐ chỉ sai chữ thường (16.2s)
+  ✘  107 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_42 – Số HĐ chỉ sai khoảng trắng ở giữa (15.5s)
+  ✘  108 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_43 – Số HĐ chỉ sai ký tự đặc biệt (14.6s)
+  ✓  109 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_44 – Số HĐ chỉ gồm khoảng trắng (7.4s)
+  ✘  110 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_46 – Ngày ký sai định dạng (14.0s)
+  ✘  111 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_47 – Ngày hiệu lực không phải ngày (13.9s)
+  ✘  112 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_48 – Ngày hết hạn sai định dạng (14.3s)
+  ✘  113 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_49 – Ngày hết hạn 29/02 năm không nhuận (14.6s)
+  ✘  114 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_39 – Ký tiếp sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu (14.2s)
+  ✘  115 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_23 – Ngày hiệu lực hôm qua – HĐ "Còn hiệu lực" (max-) (14.7s)
+  ✘  116 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_24 – Ngày hiệu lực hôm nay – HĐ "Còn hiệu lực" (max) (16.0s)
+  ✘  117 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_25 – Tạo thành công – giá trị danh nghĩa (16.2s)
+  ✘  118 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_26 – Ký tiếp, HĐ cũ còn 15 ngày (X1 nom, X2 k = 2 max) (17.2s)
+  ✘  119 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_27 – Ký tiếp, HĐ cũ còn 29 ngày (X1 max-) (16.5s)
+  ✘  120 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_28 – Ký tiếp, HĐ cũ còn 30 ngày (X1 max) (15.5s)
+  ✘  121 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_29 – Ngày ký hôm qua (max-) (14.6s)
+  ✘  122 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_30 – Ngày ký hôm nay (max) (15.0s)
+  ✘  123 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_31 – Ngày hiệu lực sau hôm nay 2 ngày (min+) (15.7s)
+  ✘  124 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_32 – Ngày hiệu lực ngay sau ngày hết hạn HĐ cũ (BR5 min) (15.6s)
+  ✘  125 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_33 – Ngày hiệu lực sau ngày hết hạn HĐ cũ 2 ngày (BR5 min+) (15.4s)
+  ✘  126 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_34 – Thời hạn đúng 12 tháng (min) (14.6s)
+  ✘  127 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_35 – Thời hạn 12 tháng + 1 ngày (min+) (13.1s)
+  ✘  128 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_36 – Thời hạn 36 tháng − 1 ngày (max-) (13.3s)
+  ✘  129 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_37 – Thời hạn đúng 36 tháng (max) (14.3s)
+  ✘  130 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_38 – Chỉ nhập trường bắt buộc (12.4s)
+  ✘  131 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_51 – Số HĐ có khoảng trắng hai đầu (13.1s)
+  ✘  132 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_52 – Ký tiếp, HĐ cũ hết hạn hôm nay (X1 min, r = 0) (13.3s)
+  ✘  133 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_53 – Ký tiếp, HĐ cũ còn 1 ngày (X1 min+, r = 1) (13.1s)
+  ✘  134 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_40 – Loại ngừng sử dụng, đồng thời vượt số lần ký loại đó (11.1s)
+  ✘  135 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_45 – Hai trường cùng sai: Số HĐ trống và Ngày ký sau hôm nay (13.3s)
+  ✓  136 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_50 – Nhân sự chỉ có HĐ "Chưa có hiệu lực", thêm HĐ trùng thời gian (6.2s)
+  ✘  137 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_54 – Ký tiếp, HĐ cũ vừa hết hạn hôm qua (X1 min-, r = −1) (11.1s)
+  ✘  138 UC 1.25 – Thêm mới hợp đồng lao động › TC_UC1.25_55 – Ngày hết hạn 29/02 năm nhuận (13.8s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -8297,6 +9258,8 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
 - **Thông báo khác đặc tả:** mã nhân sự trống → "Mã nhân sự không được để trống" (TC_02); ngày trống → "Thời gian hợp đồng không hợp lệ…" (TC_12, 14); chưa chọn đơn vị → "Đơn vị công tác không được để trống" (TC_16); ngày không có thật bị trình duyệt chặn (TC_10, 13, 15).
 - **TC_UC1.25_17:** tệp `.docx` bị từ chối khi tải lên ("Loại file không được hỗ trợ…") nhưng hợp đồng vẫn được lưu (không có tệp) thay vì không tạo HĐ.
 - **TC_UC1.25_01:** "Hủy" đóng hộp thoại, ở lại tab Hợp đồng của hồ sơ, không quay lại danh sách nhân sự.
+- **Ca bổ sung (TC_UC1.25_40–55):** Số HĐ chữ thường / khoảng trắng / ký tự đặc biệt đều được lưu (TC_41–43); hai trường sai cùng lúc báo cả hai lỗi (TC_45); ngày sai định dạng báo "Ngày không hợp lệ" chung hoặc bị trình duyệt chặn, `09-10-2028` còn được lưu thành công (TC_46–49). Loại ngừng sử dụng không có trong danh sách chọn nên không có thông báo (TC_40). TC_51–53, 55 lưu đúng dữ liệu (cắt khoảng trắng Số HĐ, ngày 29/02/2028…), chỉ sai câu thông báo thành công.
+- **TC_UC1.25_54:** bước 0 chạy job cập nhật trạng thái HĐ hằng ngày của hệ thống (`POST /api/jobs/contract-status/run`): HĐ-2024-107 chuyển "Hết hiệu lực" đúng, nhưng job đồng thời chuyển CB2026107 sang **"Đã thôi việc"** (không phải "Chưa hợp đồng") nên không thêm được HĐ ký tiếp.
 
 ### 8. Chỉnh sửa hợp đồng lao động chưa có hiệu lực (UC 1.27)
 
@@ -9079,7 +10042,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### 8.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 36 ca trong lần chạy ngày 27/11/2026 và lần chạy lại riêng `TC_UC1.27_21`: **25 đạt / 11 không đạt**. Ca RB5 `TC_UC1.27_37` được chạy riêng ngày 30/11/2026.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.27-sua-hop-dong.spec.ts`. Trong 42 ca hộp đen đã thiết kế: **28 đạt / 14 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 66,7%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -9121,15 +10084,20 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.27_34 | Thời hạn 36 tháng − 1 ngày (max-) | Ngày hết hạn: `18/10/2029` | Như TC_UC1.27_22. | `TC_UC1.27_34` (mục b) |
 | TC_UC1.27_35 | Thời hạn đúng 36 tháng (max) | Ngày hết hạn: `19/10/2029` | Như TC_UC1.27_22. | `TC_UC1.27_35` (mục b) |
 | TC_UC1.27_36 | Xóa Nội dung, thay tệp PDF mới | Nội dung: *(trống)*; File: `HD_2026_130_ky_lai.pdf` | Như TC_UC1.27_22; HĐ không có nội dung, tệp đính kèm là `HD_2026_130_ky_lai.pdf`. | `TC_UC1.27_36` (mục b) |
-| TC_UC1.27_37 | Dời ngày hiệu lực về sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu | Theo bảng hộp đen: HĐ trước chấm dứt 07/10/2026, hết hạn ban đầu 31/10/2026; sửa ngày hiệu lực thành 12/10/2026. | Lưu ngày mới, giữ trạng thái Chưa có hiệu lực; thêm một dòng lịch sử; HĐ trước giữ nguyên. | `TC_UC1.27_37` (mục b) |
+| TC_UC1.27_37 | Dời ngày hiệu lực về sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu của HĐ trước | Ngày hiệu lực mới: `12/10/2026`; Ngày hết hạn mới: `11/10/2028`; giữ nguyên các trường khác. | Báo "Cập nhật hợp đồng thành công"; lưu hai ngày mới, giữ trạng thái "Chưa có hiệu lực" và thêm 1 dòng lịch sử; Ngày chấm dứt và Ngày hết hạn ban đầu của `HĐ-2024-031` giữ nguyên. | `TC_UC1.27_37` (mục b) |
+| TC_UC1.27_38 | HĐ vừa tự chuyển sang "Còn hiệu lực" khi đến Ngày hiệu lực (T4) | HĐ: `HĐ-2026-132` (Ngày hiệu lực `10/10/2026`) | Bước 1: `HĐ-2026-132` chuyển "Còn hiệu lực" (T4). Bước 2: như TC_UC1.27_01. | `TC_UC1.27_38` (mục b) |
+| TC_UC1.27_39 | Hai trường cùng sai: Số HĐ sai ký tự và Ngày ký trống | Số HĐ: `hđ-2026-130`; Ngày ký: *(trống)* | Bước 3: chỉ báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /" (trường sai đầu tiên), giữ dữ liệu đã nhập. Bước 4: báo "Ngày ký không được để trống". HĐ không đổi. | `TC_UC1.27_39` (mục b) |
+| TC_UC1.27_40 | Ngày hiệu lực sai định dạng | Ngày hiệu lực: `2026-10-20` | Như TC_UC1.27_10. | `TC_UC1.27_40` (mục b) |
+| TC_UC1.27_41 | HĐ bị xóa trong lúc đang sửa | Dữ liệu chuẩn | Từ chối lưu, báo "Không tìm thấy hợp đồng"; không tạo lại HĐ, không ghi lịch sử thay đổi. | `TC_UC1.27_41` (mục b) |
+| TC_UC1.27_42 | Ngày hiệu lực mới ở quá khứ | Ngày hiệu lực: `01/10/2026` | Như TC_UC1.27_16. | `TC_UC1.27_42` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
-Mã kịch bản của 36 ca ban đầu được trích bên dưới.
+Đoạn mã dưới đây dùng các hàm hỗ trợ để đăng nhập, chuẩn bị dữ liệu, nhập ngày và kiểm tra phản hồi.
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC (Ngô Đức Nam Khánh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.27_01 … TC_UC1.27_36.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.27_01 … TC_UC1.27_42.
 // sd() dời các ngày hợp lệ cùng số ngày chênh giữa ngày chạy và ngày mốc 09/10/2026.
 import fs from "node:fs";
 import path from "node:path";
@@ -9185,6 +10153,7 @@ const OWNER: Record<string, string> = {
   "HĐ-2025-131": "CB2026131",
   "HĐ-2024-030": "CB2026021",
   "HĐ-2026-045": "CB2026021",
+  "HĐ-2026-046": "CB2026022",
   "HĐ-2022-011": "CB2026010",
   "HĐ-2026-132": "CB2026132",
   "HĐ-2026-133": "CB2026133",
@@ -9279,6 +10248,8 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
     ["TC_UC1.27_19", "Thời hạn thừa 1 ngày so với 36 tháng (max+)", { effectiveTo: "20/10/2029" }, MSG.period],
     ["TC_UC1.27_20", "Ngày hiệu lực trùng ngày hết hạn HĐ trước (RB5 min-)", { contract: "HĐ-2026-045", contractNo: undefined, signedOn: undefined, effectiveFrom: "31/10/2026", effectiveTo: undefined, content: undefined }, MSG.period],
     ["TC_UC1.27_21", "Số HĐ trùng HĐ khác", { contractNo: "HĐ-2026-101" }, MSG.exists],
+    ["TC_UC1.27_40", "Ngày hiệu lực sai định dạng", { effectiveFrom: "2026-10-20" }, MSG.effInvalid],
+    ["TC_UC1.27_42", "Ngày hiệu lực mới ở quá khứ", { effectiveFrom: "01/10/2026" }, MSG.effAfterToday],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -9309,6 +10280,36 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
     await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
     await expectMessage(page, MSG.unit);
     expect(await snapshot("HĐ-2026-130")).toEqual(before);
+  });
+
+  test("TC_UC1.27_37 – Dời ngày hiệu lực về sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu", async ({ page }) => {
+    const no = "HĐ-2026-046";
+    const priorNo = "HĐ-2024-031";
+    const d = { effectiveFrom: "12/10/2026", effectiveTo: "11/10/2028" };
+    await setupStaff(OWNER[no]!, "Nhân sự kiểm thử 12737", "not_effective", [
+      { no: priorNo, from: "01/11/2024", to: "31/10/2026", status: "expired", terminated: "07/10/2026" },
+      { no, signed: "01/10/2026", from: "01/11/2026", to: "31/10/2028", status: "not_effective" },
+    ]);
+    const prior = await contractRow(priorNo);
+    const before = await contractRow(no);
+    const history = await auditCount(before.id);
+    expect([prior.terminated_on, prior.effective_to], "phân biệt hai mốc kết thúc").toEqual([sdIso("07/10/2026"), sdIso("31/10/2026")]);
+    expect(prior.terminated_on < sdIso(d.effectiveFrom) && sdIso(d.effectiveFrom) < prior.effective_to).toBe(true);
+
+    await openEdit(page, no);
+    await fillDetails(page, editForm(page), d);
+    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessageSoft(page, MSG.success);
+    await expect(editDialog(page)).toBeHidden();
+
+    const after = await contractRow(no);
+    expect(after, "HĐ vẫn tồn tại sau khi lưu").not.toBeNull();
+    // Nội dung không nhập được biểu diễn bằng null trong fixture và chuỗi rỗng trên biểu mẫu.
+    expect({ ...after, content_html: after.content_html ?? "" }, "ngày được cập nhật, các trường khác giữ nguyên giá trị nghiệp vụ").toEqual({
+      ...before, content_html: before.content_html ?? "", effective_from: sdIso(d.effectiveFrom), effective_to: sdIso(d.effectiveTo),
+    });
+    expect(await auditCount(before.id), "lịch sử thay đổi thêm 1 dòng").toBe(history + 1);
+    expect(await contractRow(priorNo), "HĐ đã chấm dứt giữ nguyên").toEqual(prior);
   });
 
   // ------------------------------------------------------------------ sửa thành công
@@ -9357,124 +10358,174 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
       expect.soft(await auditCount(before.id), "lịch sử thay đổi thêm 1 dòng").toBe(history + 1);
     });
   }
-});
-```
 
-**Kịch bản bổ sung `TC_UC1.27_37`:** chuẩn bị hai HĐ, sửa ngày qua giao diện, rồi kiểm tra hai ngày, thông báo, trạng thái, lịch sử và HĐ trước. Nội dung không nhập được so theo giá trị nghiệp vụ (cả `null` và chuỗi rỗng đều là không có nội dung).
-
-```ts
-  test("TC_UC1.27_37 – Dời ngày hiệu lực về sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu", async ({ page }) => {
-    const no = "HĐ-2026-046";
-    const priorNo = "HĐ-2024-031";
-    const d = { effectiveFrom: "12/10/2026", effectiveTo: "11/10/2028" };
-    await setupStaff(OWNER[no]!, "Nhân sự kiểm thử 12737", "not_effective", [
-      { no: priorNo, from: "01/11/2024", to: "31/10/2026", status: "expired", terminated: "07/10/2026" },
-      { no, signed: "01/10/2026", from: "01/11/2026", to: "31/10/2028", status: "not_effective" },
-    ]);
-    const prior = await contractRow(priorNo);
-    const before = await contractRow(no);
-    const history = await auditCount(before.id);
-    expect([prior.terminated_on, prior.effective_to], "phân biệt hai mốc kết thúc").toEqual([sdIso("07/10/2026"), sdIso("31/10/2026")]);
-    expect(prior.terminated_on < sdIso(d.effectiveFrom) && sdIso(d.effectiveFrom) < prior.effective_to).toBe(true);
-
-    await openEdit(page, no);
-    await fillDetails(page, editForm(page), d);
-    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
-    await expectMessageSoft(page, MSG.success);
-    await expect(editDialog(page)).toBeHidden();
-
-    const after = await contractRow(no);
-    expect(after, "HĐ vẫn tồn tại sau khi lưu").not.toBeNull();
-    // Nội dung không nhập được biểu diễn bằng null trong fixture và chuỗi rỗng trên biểu mẫu.
-    expect({ ...after, content_html: after.content_html ?? "" }, "ngày được cập nhật, các trường khác giữ nguyên giá trị nghiệp vụ").toEqual({
-      ...before, content_html: before.content_html ?? "", effective_from: sdIso(d.effectiveFrom), effective_to: sdIso(d.effectiveTo),
-    });
-    expect(await auditCount(before.id), "lịch sử thay đổi thêm 1 dòng").toBe(history + 1);
-    expect(await contractRow(priorNo), "HĐ đã chấm dứt giữ nguyên").toEqual(prior);
+  test("TC_UC1.27_38 – HĐ vừa tự chuyển sang \"Còn hiệu lực\" khi đến Ngày hiệu lực (T4)", async ({ page }) => {
+    // Bước 1: "đặt ngày hệ thống 10/10/2026" – không đổi được đồng hồ máy chủ khi đang chạy: lùi các mốc ngày của
+    // HĐ-2026-132 1 ngày (tương đương đồng hồ tiến 1 ngày) rồi chạy job cập nhật trạng thái HĐ của hệ thống (UC 1.34).
+    test.info().annotations.push({ type: "Ghi chú", description: "Bước 1: lùi mốc ngày HĐ-2026-132 1 ngày + POST /api/jobs/contract-status/run" });
+    const no = "HĐ-2026-132";
+    await sql("update employment_contracts set signed_on = signed_on - 1, effective_from = effective_from - 1, effective_to = effective_to - 1 where contract_no = $1", [no]);
+    expect((await page.request.post(`${API}/api/jobs/contract-status/run`)).ok(), "chạy job trạng thái HĐ").toBeTruthy();
+    expect((await contractRow(no)).status, 'Bước 1: HĐ-2026-132 chuyển "Còn hiệu lực" (T4)').toBe("valid");
+    // Bước 2: như TC_UC1.27_01
+    const before = await snapshot(no);
+    await openContracts(page, OWNER[no]!);
+    const editBtn = contractRowUi(page, no).locator("button:has(svg.lucide-pencil)");
+    const shown = (await editBtn.count()) > 0 && (await editBtn.isVisible());
+    const usable = shown && (await editBtn.isEnabled());
+    expect.soft(usable, 'nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa').toBe(false);
+    if (usable) await editBtn.click();
+    else if (shown) await editBtn.locator("..").hover();
+    await expectMessage(page, MSG.onlyNotEffective);
+    await expect(editDialog(page), "không mở màn hình chỉnh sửa").toBeHidden();
+    expect(await snapshot(no), "HĐ không đổi").toEqual(before);
   });
+
+  test("TC_UC1.27_39 – Hai trường cùng sai: Số HĐ sai ký tự và Ngày ký trống", async ({ page }) => {
+    const no = "HĐ-2026-130";
+    const before = await snapshot(no);
+    await openEdit(page, no);
+    await expect(editForm(page)).toBeVisible();
+    await fillDetails(page, editForm(page), { ...STD, contractNo: "hđ-2026-130", signedOn: "" });
+    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    // Bước 3: chỉ báo trường sai đầu tiên, giữ dữ liệu đã nhập
+    await expectMessage(page, MSG.noChars);
+    await expect(page.getByText(MSG.signedEmpty), "chưa báo lỗi Ngày ký").toHaveCount(0);
+    await expect(editForm(page).locator('textarea[name="contentHtml"]'), "giữ dữ liệu đã nhập").toHaveValue(STD.content!);
+    // Bước 4: sửa Số HĐ, giữ Ngày ký trống
+    await editForm(page).locator('input[name="contractNo"]').fill("HĐ-2026-130A");
+    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessage(page, MSG.signedEmpty);
+    expect(await snapshot(no), "HĐ không đổi").toEqual(before);
+  });
+
+  test("TC_UC1.27_41 – HĐ bị xóa trong lúc đang sửa", async ({ page }) => {
+    const before = await contractRow("HĐ-2026-130");
+    const history = await auditCount(before.id);
+    await openEdit(page, "HĐ-2026-130");
+    await expect(editForm(page)).toBeVisible();
+    await fillDetails(page, editForm(page), STD);
+    await sql("delete from employment_contracts where contract_no = 'HĐ-2026-130'"); // phiên khác xóa HĐ
+    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessage(page, "Không tìm thấy hợp đồng");
+    expect(await contractRow("HĐ-2026-130"), "không tạo lại HĐ").toBeNull();
+    expect(await contractRow(STD.contractNo!), "không tạo HĐ mới").toBeNull();
+    expect(await auditCount(before.id), "không ghi lịch sử thay đổi").toBe(history);
+  });
+});
 ```
 
 **c) Kết quả chạy thực tế**
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.27_01 | Không đạt | 5.9 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
-| TC_UC1.27_02 | Không đạt | 6.0 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
-| TC_UC1.27_03 | Không đạt | 6.0 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
-| TC_UC1.27_04 | Đạt | 7.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_05 | Không đạt | 13.8 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Cập nhật hợp đồng thành công" |
-| TC_UC1.27_06 | Đạt | 7.3 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_07 | Không đạt | 14.3 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.27_08 | Đạt | 7.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_09 | Không đạt | 14.1 | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
-| TC_UC1.27_10 | Không đạt | 15.6 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.27_11 | Không đạt | 14.9 | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
-| TC_UC1.27_12 | Không đạt | 15.4 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.27_13 | Không đạt | 8.2 | không xóa trắng được Đơn vị công tác (các lựa chọn: Ban Giám hiệu; Hội đồng trường; Khoa Công nghệ thông tin; Bộ môn Công nghệ Phần mềm; Bộ môn Hệ thống Thông tin; Bộ môn Khoa học Máy tính; Bộ môn Mạng Máy tính; Khoa Công trình; Bộ môn Công trình Thủy nông; Bộ môn Vật liệu Xây dựng; Bộ môn Xây dựng Dân dụng; Khoa Cơ bản; Khoa Cơ khí; Khoa Kinh tế và Quản lý; Khoa Kỹ thuật Tài nguyên nước; Khoa Lý luận chính trị; Khoa Môi trường; Bộ môn Kỹ thuật môi trường; Bộ môn Quản lý môi trường; Khoa Ngoại ngữ; Khoa Điện - Điện tử; Bộ môn Kỹ thuật cơ khí; Bộ môn Ô tô; Phòng Công tác Sinh viên; Phòng Cơ sở Vật chất; Phòng Hợp tác Quốc tế; Phòng Khoa học Công nghệ; Phòng Kế hoạch - Tài chính; Phòng Thanh tra - Pháp chế; Phòng Tổ chức - Hành chính; Phòng Đào tạo Đại học; Trung tâm CNTT và Truyền thông; Trung tâm Thông tin - Thư viện; Trung tâm Đào tạo và HTQT; Trường Đại học Thủy Lợi; Khoa CNTT; Bộ môn Tin học ứng dụng; Khoa Kỹ thuật Tài nguyên nước; Khoa Kỹ thuật tài nguyên nước; Phòng Hành chính; Phòng Quản trị; Phòng Thiết bị; Phòng thí nghiệm Phần mềm; Phòng Đào tạo; Trung tâm Tin học) (Expected: > 0; Received:   0) |
-| TC_UC1.27_14 | Không đạt | 15.4 | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Cập nhật hợp đồng thành công" |
-| TC_UC1.27_15 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_16 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_17 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_18 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_19 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_20 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_21 | Đạt | 9.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Lần chạy toàn bộ lỗi kết nối (ECONNRESET khi tải tệp lên) – chạy lại riêng ca này: đạt |
-| TC_UC1.27_22 | Đạt | 7.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_23 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_24 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_25 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_26 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_27 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_28 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_29 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_30 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_31 | Đạt | 6.1 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_32 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_33 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_34 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_35 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_36 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.27_37 (chạy riêng 30/11) | Đạt | 6.0 | Hiện thông báo cập nhật thành công; lưu đúng hai ngày mới, giữ trạng thái "Chưa có hiệu lực" và thêm một dòng lịch sử. HĐ trước giữ nguyên cả hai mốc kết thúc. |
+| TC_UC1.27_01 | Không đạt | 3.0 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_02 | Không đạt | 3.1 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_03 | Không đạt | 3.2 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_04 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_05 | Không đạt | 11.5 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Cập nhật hợp đồng thành công" |
+| TC_UC1.27_06 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_07 | Không đạt | 12.1 | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_08 | Đạt | 5.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_09 | Không đạt | 11.6 | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.27_10 | Không đạt | 12.3 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_11 | Không đạt | 11.8 | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.27_12 | Không đạt | 12.0 | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_13 | Không đạt | 5.7 | không xóa trắng được Đơn vị công tác (các lựa chọn: Ban Giám hiệu; Hội đồng trường; Khoa Công nghệ thông tin; Bộ môn Công nghệ Phần mềm; Bộ môn Hệ thống Thông tin; Bộ môn Khoa học Máy tính; Bộ môn Mạng Máy tính; Khoa Công trình; Bộ môn Công trình Thủy nông; Bộ môn Vật liệu Xây dựng; Bộ môn Xây dựng Dân dụng; Khoa Cơ bản; Khoa Cơ khí; Bộ môn Kỹ thuật cơ khí; Bộ môn Ô tô; Khoa Kinh tế và Quản lý; Khoa Kỹ thuật Tài nguyên nước; Khoa Lý luận chính trị; Khoa Môi trường; Bộ môn Kỹ thuật môi trường; Bộ môn Quản lý môi trường; Khoa Ngoại ngữ; Khoa Điện - Điện tử; Phòng Công tác Sinh viên; Phòng Cơ sở Vật chất; Phòng Hợp tác Quốc tế; Phòng Khoa học Công nghệ; Phòng Kế hoạch - Tài chính; Phòng Thanh tra - Pháp chế; Phòng Tổ chức - Hành chính; Phòng Đào tạo Đại học; Trung tâm CNTT và Truyền thông; Trung tâm Thông tin - Thư viện; Trung tâm Đào tạo và HTQT; Trường Đại học Thủy Lợi; Khoa CNTT; Bộ môn Tin học; Bộ môn Tin học ứng dụng; Khoa Kinh tế; Khoa Kỹ thuật Tài nguyên nước; Khoa Kỹ thuật tài nguyên nước; Phòng Hành chính; Phòng Quản trị; Phòng Thiết bị; Phòng thí nghiệm Phần mềm; Phòng Đào tạo; Trung tâm Tin học; Viện Kỹ thuật biển; Bộ môn Công trình biển; Viện Thủy điện và Năng lượng tái tạo; Phòng thí nghiệm Thủy lực; Đơn vị mới) (Expected: > 0; Received:   0) |
+| TC_UC1.27_14 | Không đạt | 12.6 | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Cập nhật hợp đồng thành công" |
+| TC_UC1.27_15 | Đạt | 4.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_16 | Đạt | 5.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_17 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_18 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_19 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_20 | Đạt | 4.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_21 | Đạt | 5.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_22 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_23 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_24 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_25 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_26 | Đạt | 4.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_27 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_28 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_29 | Đạt | 4.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_30 | Đạt | 4.2 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_31 | Đạt | 4.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_32 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_33 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_34 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_35 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_36 | Đạt | 5.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_37 | Đạt | 5.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_38 | Không đạt | 3.2 | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) *Ghi chú:* Bước 1: lùi mốc ngày HĐ-2026-132 1 ngày + POST /api/jobs/contract-status/run |
+| TC_UC1.27_39 | Không đạt | 11.9 | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Ngày ký không được để trống" |
+| TC_UC1.27_40 | Không đạt | 11.6 | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Ngày không hợp lệ"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.27_41 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.27_42 | Đạt | 5.7 | Đạt các kiểm tra trong kịch bản. |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (14 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.27_01 | Nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa; báo "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; HĐ không đổi. | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_02 | Như TC_UC1.27_01. | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_03 | Như TC_UC1.27_01. | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_05 | Báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /"; HĐ không đổi. | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Cập nhật hợp đồng thành công" |
+| TC_UC1.27_07 | Báo "Ngày ký không hợp lệ"; HĐ không đổi. | Không thấy thông báo "Ngày ký không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_09 | Báo "Ngày hiệu lực không được để trống"; HĐ không đổi. | Không thấy thông báo "Ngày hiệu lực không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.27_10 | Báo "Ngày hiệu lực không hợp lệ"; HĐ không đổi. | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_11 | Báo "Ngày hết hạn không được để trống"; HĐ không đổi. | Không thấy thông báo "Ngày hết hạn không được để trống". Hệ thống hiển thị: "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
+| TC_UC1.27_12 | Báo "Ngày hết hạn không hợp lệ"; HĐ không đổi. | Không thấy thông báo "Ngày hết hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.27_13 | Báo "Vui lòng chọn đơn vị công tác"; HĐ không đổi. | không xóa trắng được Đơn vị công tác (các lựa chọn: Ban Giám hiệu; Hội đồng trường; Khoa Công nghệ thông tin; Bộ môn Công nghệ Phần mềm; Bộ môn Hệ thống Thông tin; Bộ môn Khoa học Máy tính; Bộ môn Mạng Máy tính; Khoa Công trình; Bộ môn Công trình Thủy nông; Bộ môn Vật liệu Xây dựng; Bộ môn Xây dựng Dân dụng; Khoa Cơ bản; Khoa Cơ khí; Bộ môn Kỹ thuật cơ khí; Bộ môn Ô tô; Khoa Kinh tế và Quản lý; Khoa Kỹ thuật Tài nguyên nước; Khoa Lý luận chính trị; Khoa Môi trường; Bộ môn Kỹ thuật môi trường; Bộ môn Quản lý môi trường; Khoa Ngoại ngữ; Khoa Điện - Điện tử; Phòng Công tác Sinh viên; Phòng Cơ sở Vật chất; Phòng Hợp tác Quốc tế; Phòng Khoa học Công nghệ; Phòng Kế hoạch - Tài chính; Phòng Thanh tra - Pháp chế; Phòng Tổ chức - Hành chính; Phòng Đào tạo Đại học; Trung tâm CNTT và Truyền thông; Trung tâm Thông tin - Thư viện; Trung tâm Đào tạo và HTQT; Trường Đại học Thủy Lợi; Khoa CNTT; Bộ môn Tin học; Bộ môn Tin học ứng dụng; Khoa Kinh tế; Khoa Kỹ thuật Tài nguyên nước; Khoa Kỹ thuật tài nguyên nước; Phòng Hành chính; Phòng Quản trị; Phòng Thiết bị; Phòng thí nghiệm Phần mềm; Phòng Đào tạo; Trung tâm Tin học; Viện Kỹ thuật biển; Bộ môn Công trình biển; Viện Thủy điện và Năng lượng tái tạo; Phòng thí nghiệm Thủy lực; Đơn vị mới) (Expected: > 0; Received:   0) |
+| TC_UC1.27_14 | Báo "Chỉ chấp nhận tệp PDF"; HĐ giữ tệp cũ. | Không thấy thông báo "Chỉ chấp nhận tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Cập nhật hợp đồng thành công" |
+| TC_UC1.27_38 | Bước 1: `HĐ-2026-132` chuyển "Còn hiệu lực" (T4). Bước 2: như TC_UC1.27_01. | nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa (Expected: false; Received: true) |
+| TC_UC1.27_39 | Bước 3: chỉ báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /" (trường sai đầu tiên), giữ dữ liệu đã nhập. Bước 4: báo "Ngày ký không được để trống". HĐ không đổi. | Không thấy thông báo "Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /". Hệ thống hiển thị: "Ngày ký không được để trống" |
+| TC_UC1.27_40 | Như TC_UC1.27_10. | Không thấy thông báo "Ngày hiệu lực không hợp lệ". Hệ thống hiển thị: "Ngày không hợp lệ"; "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✘  110 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_01 – Mở HĐ "Còn hiệu lực" (5.9s)
-  ✘  111 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_02 – Mở HĐ "Chờ gia hạn" (6.0s)
-  ✘  112 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_03 – Mở HĐ "Hết hiệu lực" (6.0s)
-  ✓  113 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_04 – Số HĐ bị xóa trắng (7.7s)
-  ✘  114 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_05 – Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt (13.8s)
-  ✓  115 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_06 – Ngày ký bị xóa trắng (7.3s)
-  ✘  116 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_07 – Ngày ký không có thật (14.3s)
-  ✓  117 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_08 – Ngày ký sau hôm nay (max+) (7.7s)
-  ✘  118 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_09 – Ngày hiệu lực bị xóa trắng (14.1s)
-  ✘  119 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_10 – Ngày hiệu lực không có thật (15.6s)
-  ✘  120 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_11 – Ngày hết hạn bị xóa trắng (14.9s)
-  ✘  121 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_12 – Ngày hết hạn không có thật (15.4s)
-  ✘  122 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_14 – Thay tệp không phải PDF (15.4s)
-  ✓  123 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_15 – HĐ đến Ngày hiệu lực trong lúc đang sửa (min-) (6.1s)
-  ✓  124 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_16 – Ngày hiệu lực mới là hôm nay (RB4 min-) (7.0s)
-  ✓  125 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_17 – Ngày hết hạn trước Ngày hiệu lực (6.6s)
-  ✓  126 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_18 – Thời hạn thiếu 1 ngày so với 12 tháng (min-) (6.6s)
-  ✓  127 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_19 – Thời hạn thừa 1 ngày so với 36 tháng (max+) (6.7s)
-  ✓  128 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_20 – Ngày hiệu lực trùng ngày hết hạn HĐ trước (RB5 min-) (6.1s)
-  ✓  129 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_21 – Số HĐ trùng HĐ khác (3.1s)  [chạy lại riêng – lần đầu lỗi kết nối ECONNRESET]
-  ✘  130 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_13 – Đơn vị công tác bị xóa trắng (8.2s)
-  ✓  131 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_22 – Sửa thành công – giá trị danh nghĩa (7.6s)
-  ✓  132 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_23 – HĐ có Ngày hiệu lực hiện có là ngày mai (X1 min) (6.5s)
-  ✓  133 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_24 – HĐ có Ngày hiệu lực hiện có sau hôm nay 2 ngày (X1 min+) (6.4s)
-  ✓  134 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_25 – Giữ nguyên Số HĐ cũ (6.5s)
-  ✓  135 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_26 – Ngày ký hôm qua (max-) (6.5s)
-  ✓  136 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_27 – Ngày ký hôm nay (max) (6.9s)
-  ✓  137 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_28 – Ngày hiệu lực mới là ngày mai (RB4 min) (7.0s)
-  ✓  138 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_29 – Ngày hiệu lực mới sau hôm nay 2 ngày (RB4 min+) (6.5s)
-  ✓  139 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_30 – Ngày hiệu lực ngay sau HĐ trước (RB5 min) (6.1s)
-  ✓  140 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_31 – Ngày hiệu lực sau HĐ trước 2 ngày (RB5 min+) (6.1s)
-  ✓  141 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_32 – Thời hạn đúng 12 tháng (min) (6.6s)
-  ✓  142 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_33 – Thời hạn 12 tháng + 1 ngày (min+) (6.6s)
-  ✓  143 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_34 – Thời hạn 36 tháng − 1 ngày (max-) (6.4s)
-  ✓  144 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_35 – Thời hạn đúng 36 tháng (max) (6.4s)
-  ✓  145 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_36 – Xóa Nội dung, thay tệp PDF mới (7.0s)
+  ✘  139 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_01 – Mở HĐ "Còn hiệu lực" (3.0s)
+  ✘  140 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_02 – Mở HĐ "Chờ gia hạn" (3.1s)
+  ✘  141 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_03 – Mở HĐ "Hết hiệu lực" (3.2s)
+  ✓  142 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_04 – Số HĐ bị xóa trắng (4.5s)
+  ✘  143 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_05 – Số HĐ có chữ thường, khoảng trắng, ký tự đặc biệt (11.5s)
+  ✓  144 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_06 – Ngày ký bị xóa trắng (4.8s)
+  ✘  145 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_07 – Ngày ký không có thật (12.1s)
+  ✓  146 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_08 – Ngày ký sau hôm nay (max+) (5.4s)
+  ✘  147 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_09 – Ngày hiệu lực bị xóa trắng (11.6s)
+  ✘  148 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_10 – Ngày hiệu lực không có thật (12.3s)
+  ✘  149 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_11 – Ngày hết hạn bị xóa trắng (11.8s)
+  ✘  150 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_12 – Ngày hết hạn không có thật (12.0s)
+  ✘  151 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_14 – Thay tệp không phải PDF (12.6s)
+  ✓  152 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_15 – HĐ đến Ngày hiệu lực trong lúc đang sửa (min-) (4.0s)
+  ✓  153 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_16 – Ngày hiệu lực mới là hôm nay (RB4 min-) (5.3s)
+  ✓  154 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_17 – Ngày hết hạn trước Ngày hiệu lực (4.7s)
+  ✓  155 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_18 – Thời hạn thiếu 1 ngày so với 12 tháng (min-) (4.7s)
+  ✓  156 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_19 – Thời hạn thừa 1 ngày so với 36 tháng (max+) (4.8s)
+  ✓  157 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_20 – Ngày hiệu lực trùng ngày hết hạn HĐ trước (RB5 min-) (4.1s)
+  ✓  158 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_21 – Số HĐ trùng HĐ khác (5.2s)
+  ✘  159 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_40 – Ngày hiệu lực sai định dạng (11.6s)
+  ✓  160 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_42 – Ngày hiệu lực mới ở quá khứ (5.7s)
+  ✘  161 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_13 – Đơn vị công tác bị xóa trắng (5.7s)
+  ✓  162 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_37 – Dời ngày hiệu lực về sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu (5.3s)
+  ✓  163 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_22 – Sửa thành công – giá trị danh nghĩa (4.9s)
+  ✓  164 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_23 – HĐ có Ngày hiệu lực hiện có là ngày mai (X1 min) (4.8s)
+  ✓  165 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_24 – HĐ có Ngày hiệu lực hiện có sau hôm nay 2 ngày (X1 min+) (4.8s)
+  ✓  166 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_25 – Giữ nguyên Số HĐ cũ (4.7s)
+  ✓  167 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_26 – Ngày ký hôm qua (max-) (4.4s)
+  ✓  168 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_27 – Ngày ký hôm nay (max) (4.9s)
+  ✓  169 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_28 – Ngày hiệu lực mới là ngày mai (RB4 min) (4.5s)
+  ✓  170 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_29 – Ngày hiệu lực mới sau hôm nay 2 ngày (RB4 min+) (4.4s)
+  ✓  171 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_30 – Ngày hiệu lực ngay sau HĐ trước (RB5 min) (4.2s)
+  ✓  172 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_31 – Ngày hiệu lực sau HĐ trước 2 ngày (RB5 min+) (4.1s)
+  ✓  173 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_32 – Thời hạn đúng 12 tháng (min) (4.6s)
+  ✓  174 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_33 – Thời hạn 12 tháng + 1 ngày (min+) (4.7s)
+  ✓  175 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_34 – Thời hạn 36 tháng − 1 ngày (max-) (4.6s)
+  ✓  176 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_35 – Thời hạn đúng 36 tháng (max) (4.8s)
+  ✓  177 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_36 – Xóa Nội dung, thay tệp PDF mới (5.5s)
+  ✘  178 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_38 – HĐ vừa tự chuyển sang "Còn hiệu lực" khi đến Ngày hiệu lực (T4) (3.2s)
+  ✘  179 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_39 – Hai trường cùng sai: Số HĐ sai ký tự và Ngày ký trống (11.9s)
+  ✓  180 UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hiệu lực › TC_UC1.27_41 – HĐ bị xóa trong lúc đang sửa (5.0s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -9486,6 +10537,7 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
 - **TC_UC1.27_14:** tệp `.docx` bị từ chối khi tải lên nhưng các thay đổi khác vẫn được lưu ("HĐ giữ tệp cũ" đúng, nhưng HĐ đã bị sửa).
 - **TC_UC1.27_21:** trong lần chạy toàn bộ, yêu cầu tải tệp lên bị ngắt kết nối (`ECONNRESET`, lỗi môi trường – máy chủ không khởi động lại, không ghi lỗi); chạy lại riêng ca này thì đạt. Kết quả ghi trong bảng là lần chạy lại.
 - Các ca thành công (TC_UC1.27_22 – 36), kể cả kiểm tra lại "chưa có hiệu lực" khi lưu (TC_15), "Ngày hiệu lực phải sau ngày hiện tại" (TC_16), RB5 với HĐ trước (TC_20, 30, 31), đều đạt.
+- **Ca bổ sung (TC_UC1.27_38–42):** TC_38 mô phỏng "đổi ngày hệ thống" bằng cách lùi các mốc ngày của HĐ-2026-132 1 ngày rồi chạy job trạng thái HĐ của hệ thống: HĐ chuyển "Còn hiệu lực" (T4) đúng và bị chặn sửa với đúng thông báo, nhưng nút "Sửa hợp đồng" vẫn bấm được. TC_39: hệ thống báo lỗi Ngày ký trước lỗi Số HĐ (không theo thứ tự trường). TC_40 báo thông báo chung. Đạt: HĐ bị xóa trong lúc sửa báo "Không tìm thấy hợp đồng", Ngày hiệu lực ở quá khứ bị chặn.
 
 ### 9. Chấm dứt hợp đồng lao động trước hạn (UC 1.28)
 
@@ -10302,7 +11354,7 @@ Sau khi sửa cần chạy lại bộ kiểm thử đơn vị của phân hệ (
 
 #### 9.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 16 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **7 đạt / 9 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.28-cham-dut-hop-dong.spec.ts`. Trong 21 ca hộp đen đã thiết kế: **9 đạt / 12 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 42,9%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -10324,6 +11376,11 @@ Sau khi sửa cần chạy lại bộ kiểm thử đơn vị của phân hệ (
 | TC_UC1.28_14 | Chấm dứt trước Ngày hết hạn 2 ngày (max-) | Ngày chấm dứt: `28/09/2027` | Như TC_UC1.28_11 (lưu Ngày chấm dứt `28/09/2027`). | `TC_UC1.28_14` (mục b) |
 | TC_UC1.28_15 | Chấm dứt trước Ngày hết hạn 1 ngày (max) | Ngày chấm dứt: `29/09/2027` | Như TC_UC1.28_11 (lưu Ngày chấm dứt `29/09/2027`). | `TC_UC1.28_15` (mục b) |
 | TC_UC1.28_16 | Chấm dứt một trong hai HĐ đang áp dụng | HĐ: `HĐ-2025-121` (CB2026121 còn `HĐ-2026-122`); Ngày chấm dứt `30/09/2026`; Lý do `Nhân sự xin nghỉ việc theo nguyện vọng` | `HĐ-2025-121` chuyển "Hết hiệu lực", lưu ngày và lý do; `HĐ-2026-122` vẫn "Còn hiệu lực"; **không** hiển thị thông báo xem xét UC 1.33. | `TC_UC1.28_16` (mục b) |
+| TC_UC1.28_17 | Ngày chấm dứt sai định dạng | Ngày chấm dứt: `2026-09-30` | Như TC_UC1.28_05. | `TC_UC1.28_17` (mục b) |
+| TC_UC1.28_18 | HĐ bị xóa sau khi mở biểu mẫu | Dữ liệu chuẩn | Báo "Không tìm thấy hợp đồng"; không cập nhật, không hiển thị thông báo UC 1.33. | `TC_UC1.28_18` (mục b) |
+| TC_UC1.28_19 | HĐ tự chuyển "Chờ gia hạn" giữa lúc mở biểu mẫu và lúc xác nhận | HĐ: `HĐ-2025-125`; Ngày chấm dứt `30/09/2026`; Lý do `Nhân sự xin nghỉ việc theo nguyện vọng` | Bước 3: `HĐ-2025-125` chuyển "Chờ gia hạn" (T5). Bước 4: báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"; HĐ vẫn "Chờ gia hạn", không lưu ngày và lý do chấm dứt. | `TC_UC1.28_19` (mục b) |
+| TC_UC1.28_20 | Chấm dứt HĐ, nhân sự chỉ còn HĐ "Chưa có hiệu lực" | HĐ: `HĐ-2025-127` (CB2026126 còn `HĐ-2026-128` "Chưa có hiệu lực"); Ngày chấm dứt `30/09/2026`; Lý do `Nhân sự xin nghỉ việc theo nguyện vọng` | `HĐ-2025-127` chuyển "Hết hiệu lực", lưu ngày và lý do; `HĐ-2026-128` vẫn "Chưa có hiệu lực"; trạng thái hợp đồng của CB2026126 "Chưa hợp đồng"; **có** hiển thị thông báo xem xét UC 1.33. | `TC_UC1.28_20` (mục b) |
+| TC_UC1.28_21 | Chấm dứt HĐ, nhân sự còn HĐ "Chờ gia hạn" | HĐ: `HĐ-2025-124` (CB2026124 còn `HĐ-2024-129` "Chờ gia hạn"); Ngày chấm dứt `30/09/2026`; Lý do `Nhân sự xin nghỉ việc theo nguyện vọng` | `HĐ-2025-124` chuyển "Hết hiệu lực", lưu ngày và lý do; `HĐ-2024-129` vẫn "Chờ gia hạn"; trạng thái hợp đồng của CB2026124 "Chờ gia hạn"; **không** hiển thị thông báo xem xét UC 1.33. | `TC_UC1.28_21` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -10331,7 +11388,7 @@ Sau khi sửa cần chạy lại bộ kiểm thử đơn vị của phân hệ (
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.28: CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG TRƯỚC HẠN (Ngô Đức Nam Khánh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.28_01 … TC_UC1.28_16.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.28_01 … TC_UC1.28_21.
 // sd() dời các ngày hợp lệ cùng số ngày chênh giữa ngày chạy và ngày mốc 09/10/2026.
 import type { Page } from "@playwright/test";
 import {
@@ -10344,8 +11401,10 @@ import {
   setupStaff,
   staffContractStatus,
 } from "./support/contracts";
+import { sql } from "./support/db";
 import { expect, expectMessage, expectMessageSoft, loginTccb, test, typeDate } from "./support/fixtures";
 
+const API = process.env.API_URL ?? "http://localhost:3000";
 const REASON = "Nhân sự xin nghỉ việc theo nguyện vọng";
 /** Dữ liệu chuẩn: HĐ-2025-120 của CB2026120, Ngày chấm dứt 30/09/2026, Lý do, "Xác nhận". */
 const STD = { contract: "HĐ-2025-120", date: "30/09/2026", reason: REASON };
@@ -10366,6 +11425,9 @@ const OWNER: Record<string, string> = {
   "HĐ-2024-030": "CB2026021",
   "HĐ-2022-011": "CB2026010",
   "HĐ-2025-121": "CB2026121",
+  "HĐ-2025-125": "CB2026125",
+  "HĐ-2025-127": "CB2026126",
+  "HĐ-2025-124": "CB2026124",
 };
 
 async function resetData() {
@@ -10435,6 +11497,7 @@ test.describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn
     ["TC_UC1.28_07", "Lý do chỉ gồm khoảng trắng", { reason: "   " }, MSG.reasonEmpty, true],
     ["TC_UC1.28_09", "Ngày chấm dứt trước Ngày hiệu lực 1 ngày (min-)", { date: "30/09/2025" }, MSG.range, false],
     ["TC_UC1.28_10", "Ngày chấm dứt bằng Ngày hết hạn (max+)", { date: "30/09/2027" }, MSG.range, false],
+    ["TC_UC1.28_17", "Ngày chấm dứt sai định dạng", { date: "2026-09-30" }, MSG.dateInvalid, true],
   ];
   for (const [id, title, change, message, beforeConfirm] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -10496,6 +11559,70 @@ test.describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn
     await page.waitForTimeout(1500);
     await expect(page.getByRole("alertdialog").filter({ hasText: MSG.uc133 }), "không hiển thị thông báo xem xét UC 1.33").toHaveCount(0);
   });
+
+  test("TC_UC1.28_18 – HĐ bị xóa sau khi mở biểu mẫu", async ({ page }) => {
+    await openTerminate(page, STD.contract);
+    await fillAndSubmit(page, STD.date, STD.reason);
+    await expect(confirm(page)).toBeVisible();
+    await sql("delete from employment_contracts where contract_no = $1", [STD.contract]); // phiên khác xóa HĐ
+    await confirm(page).getByRole("button", { name: "Xác nhận" }).click();
+    await expectMessage(page, "Không tìm thấy hợp đồng");
+    expect(await contractRow(STD.contract), "không tạo lại / cập nhật HĐ").toBeNull();
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole("alertdialog").filter({ hasText: MSG.uc133 }), "không hiển thị thông báo UC 1.33").toHaveCount(0);
+  });
+
+  test("TC_UC1.28_19 – HĐ tự chuyển \"Chờ gia hạn\" giữa lúc mở biểu mẫu và lúc xác nhận", async ({ page }) => {
+    // Bước 1: "hôm nay" 08/10/2026 – HĐ còn 31 ngày (hết hạn 08/11/2026), "Còn hiệu lực".
+    // Kịch bản chạy với "hôm nay" 09/10/2026 (đã dời Δ) nên HĐ được đặt hết hạn 09/11/2026 (r = 31).
+    await setupStaff("CB2026125", "Nhân sự kiểm thử 12819", "valid", [{ no: "HĐ-2025-125", from: "10/11/2025", to: "09/11/2026", status: "valid" }]);
+    await openTerminate(page, "HĐ-2025-125");
+    await fillAndSubmit(page, STD.date, STD.reason);
+    await expect(confirm(page)).toBeVisible();
+    // Bước 3: sang ngày hôm sau (r = 30). Không đổi được đồng hồ máy chủ khi đang chạy: lùi các mốc ngày của HĐ
+    // 1 ngày (tương đương đồng hồ tiến 1 ngày) rồi chạy job cập nhật trạng thái HĐ của hệ thống (UC 1.34).
+    test.info().annotations.push({ type: "Ghi chú", description: "Bước 3: lùi mốc ngày HĐ-2025-125 1 ngày + POST /api/jobs/contract-status/run" });
+    await sql("update employment_contracts set effective_from = effective_from - 1, effective_to = effective_to - 1 where contract_no = 'HĐ-2025-125'");
+    expect((await page.request.post(`${API}/api/jobs/contract-status/run`)).ok(), "chạy job trạng thái HĐ").toBeTruthy();
+    expect((await contractRow("HĐ-2025-125")).status, 'Bước 3: HĐ-2025-125 chuyển "Chờ gia hạn" (T5)').toBe("renewal_wait");
+    await confirm(page).getByRole("button", { name: "Xác nhận" }).click();
+    await expectMessage(page, MSG.onlyValid);
+    const r = await contractRow("HĐ-2025-125");
+    expect([r.status, r.terminated_on, r.termination_reason], 'HĐ vẫn "Chờ gia hạn", không lưu ngày và lý do').toEqual(["renewal_wait", null, null]);
+  });
+
+  test("TC_UC1.28_20 – Chấm dứt HĐ, nhân sự chỉ còn HĐ \"Chưa có hiệu lực\"", async ({ page }) => {
+    await setupStaff("CB2026126", "Nhân sự kiểm thử 12820", "valid", [
+      { no: "HĐ-2025-127", from: "01/10/2025", to: "30/09/2027", status: "valid" },
+      { no: "HĐ-2026-128", signed: "01/10/2026", from: "01/10/2027", to: "30/09/2029", status: "not_effective" },
+    ]);
+    await openTerminate(page, "HĐ-2025-127");
+    await fillAndSubmit(page, STD.date, STD.reason);
+    await confirm(page).getByRole("button", { name: "Xác nhận" }).click();
+    await expectMessageSoft(page, MSG.success);
+    const r = await contractRow("HĐ-2025-127");
+    expect([r.status, r.terminated_on, r.termination_reason]).toEqual(["expired", sdIso(STD.date), STD.reason]);
+    expect((await contractRow("HĐ-2026-128")).status, 'HĐ-2026-128 vẫn "Chưa có hiệu lực"').toBe("not_effective");
+    expect((await staffContractStatus("CB2026126")).contract_status, 'CB2026126 "Chưa hợp đồng"').toBe("none");
+    await expect(page.getByRole("alertdialog").filter({ hasText: MSG.uc133 }), "có thông báo xem xét UC 1.33").toBeVisible();
+  });
+
+  test("TC_UC1.28_21 – Chấm dứt HĐ, nhân sự còn HĐ \"Chờ gia hạn\"", async ({ page }) => {
+    await setupStaff("CB2026124", "Nhân sự kiểm thử 12821", "valid", [
+      { no: "HĐ-2025-124", from: "01/10/2025", to: "30/09/2027", status: "valid" },
+      { no: "HĐ-2024-129", from: "01/11/2024", to: "31/10/2026", status: "renewal_wait" },
+    ]);
+    await openTerminate(page, "HĐ-2025-124");
+    await fillAndSubmit(page, STD.date, STD.reason);
+    await confirm(page).getByRole("button", { name: "Xác nhận" }).click();
+    await expectMessageSoft(page, MSG.success);
+    const r = await contractRow("HĐ-2025-124");
+    expect([r.status, r.terminated_on, r.termination_reason]).toEqual(["expired", sdIso(STD.date), STD.reason]);
+    expect((await contractRow("HĐ-2024-129")).status, 'HĐ-2024-129 vẫn "Chờ gia hạn"').toBe("renewal_wait");
+    expect((await staffContractStatus("CB2026124")).contract_status, 'CB2026124 "Chờ gia hạn"').toBe("renewal_wait");
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole("alertdialog").filter({ hasText: MSG.uc133 }), "không hiển thị thông báo UC 1.33").toHaveCount(0);
+  });
 });
 ```
 
@@ -10503,42 +11630,69 @@ test.describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.28_01 | Không đạt | 11.3 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
-| TC_UC1.28_02 | Không đạt | 12.2 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
-| TC_UC1.28_03 | Không đạt | 12.7 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
-| TC_UC1.28_04 | Đạt | 5.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_05 | Không đạt | 12.8 | Không thấy thông báo "Ngày chấm dứt trước hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.28_06 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_07 | Đạt | 5.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_08 | Đạt | 5.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_09 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_10 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.28_11 | Không đạt | 12.6 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_12 | Không đạt | 13.8 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_13 | Không đạt | 14.1 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_14 | Không đạt | 13.7 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_15 | Không đạt | 13.3 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
-| TC_UC1.28_16 | Đạt | 7.9 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.28_01 | Không đạt | 9.9 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
+| TC_UC1.28_02 | Không đạt | 10.7 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
+| TC_UC1.28_03 | Không đạt | 9.9 | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Dòng HĐ không có nút "Chấm dứt trước hạn" |
+| TC_UC1.28_04 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.28_05 | Không đạt | 10.9 | Không thấy thông báo "Ngày chấm dứt trước hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.28_06 | Đạt | 3.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.28_07 | Đạt | 3.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.28_08 | Đạt | 3.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.28_09 | Đạt | 3.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.28_10 | Đạt | 3.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.28_11 | Không đạt | 10.8 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_12 | Không đạt | 10.9 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_13 | Không đạt | 11.2 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_14 | Không đạt | 11.4 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_15 | Không đạt | 10.9 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_16 | Đạt | 5.4 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.28_17 | Không đạt | 10.3 | Không thấy thông báo "Ngày chấm dứt trước hạn không hợp lệ". Hệ thống hiển thị: "Ngày không hợp lệ" |
+| TC_UC1.28_18 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.28_19 | Đạt | 3.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Bước 3: lùi mốc ngày HĐ-2025-125 1 ngày + POST /api/jobs/contract-status/run |
+| TC_UC1.28_20 | Không đạt | 10.5 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • CB2026126 "Chưa hợp đồng" (Expected: "none"; Received: "not_effective") |
+| TC_UC1.28_21 | Không đạt | 12.2 | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (12 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.28_01 | Không mở biểu mẫu; báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"; trạng thái HĐ không đổi. | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.28_02 | Như TC_UC1.28_01. | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.28_03 | Như TC_UC1.28_01. | Không thấy thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.28_05 | Báo "Ngày chấm dứt trước hạn không hợp lệ"; không hiện hộp thoại; HĐ vẫn "Còn hiệu lực". | Không thấy thông báo "Ngày chấm dứt trước hạn không hợp lệ". Hệ thống hiển thị: "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.28_11 | Báo "Chấm dứt hợp đồng trước hạn thành công"; `HĐ-2025-120` chuyển "Hết hiệu lực", lưu Ngày chấm dứt `30/09/2026` và Lý do; trạng thái hợp đồng của CB2026120 cập nhật ("Chưa hợp đồng"); hiển thị thông báo xem xét UC 1.33 "Đánh dấu thôi việc nhân sự". | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_12 | Như TC_UC1.28_11 (lưu Ngày chấm dứt `01/10/2025`). | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_13 | Như TC_UC1.28_11 (lưu Ngày chấm dứt `02/10/2025`). | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_14 | Như TC_UC1.28_11 (lưu Ngày chấm dứt `28/09/2027`). | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_15 | Như TC_UC1.28_11 (lưu Ngày chấm dứt `29/09/2027`). | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • nhân sự "Chưa hợp đồng" (Expected: "none"; Received: "expired") |
+| TC_UC1.28_17 | Như TC_UC1.28_05. | Không thấy thông báo "Ngày chấm dứt trước hạn không hợp lệ". Hệ thống hiển thị: "Ngày không hợp lệ" |
+| TC_UC1.28_20 | `HĐ-2025-127` chuyển "Hết hiệu lực", lưu ngày và lý do; `HĐ-2026-128` vẫn "Chưa có hiệu lực"; trạng thái hợp đồng của CB2026126 "Chưa hợp đồng"; **có** hiển thị thông báo xem xét UC 1.33. | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) • CB2026126 "Chưa hợp đồng" (Expected: "none"; Received: "not_effective") |
+| TC_UC1.28_21 | `HĐ-2025-124` chuyển "Hết hiệu lực", lưu ngày và lý do; `HĐ-2024-129` vẫn "Chờ gia hạn"; trạng thái hợp đồng của CB2026124 "Chờ gia hạn"; **không** hiển thị thông báo xem xét UC 1.33. | Không thấy thông báo "Chấm dứt hợp đồng trước hạn thành công"; hệ thống hiển thị (Expected value: "Chấm dứt hợp đồng trước hạn thành công"; Received array: ["Đã chấm dứt hợp đồng trước hạn"]) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✘  146 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_01 – Chấm dứt HĐ "Chưa có hiệu lực" (11.3s)
-  ✘  147 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_02 – Chấm dứt HĐ "Chờ gia hạn" (12.2s)
-  ✘  148 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_03 – Chấm dứt HĐ "Hết hiệu lực" (12.7s)
-  ✓  149 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_04 – Ngày chấm dứt để trống (5.8s)
-  ✘  150 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_05 – Ngày chấm dứt không có thật (12.8s)
-  ✓  151 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_06 – Lý do để trống (6.8s)
-  ✓  152 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_07 – Lý do chỉ gồm khoảng trắng (5.2s)
-  ✓  153 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_09 – Ngày chấm dứt trước Ngày hiệu lực 1 ngày (min-) (5.7s)
-  ✓  154 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_10 – Ngày chấm dứt bằng Ngày hết hạn (max+) (5.7s)
-  ✓  155 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_08 – Hủy ở hộp thoại xác nhận (5.4s)
-  ✘  156 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_11 – Chấm dứt thành công – giá trị danh nghĩa (12.6s)
-  ✘  157 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_12 – Chấm dứt đúng Ngày hiệu lực (min) (13.8s)
-  ✘  158 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_13 – Chấm dứt sau Ngày hiệu lực 1 ngày (min+) (14.1s)
-  ✘  159 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_14 – Chấm dứt trước Ngày hết hạn 2 ngày (max-) (13.7s)
-  ✘  160 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_15 – Chấm dứt trước Ngày hết hạn 1 ngày (max) (13.3s)
-  ✓  161 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_16 – Chấm dứt một trong hai HĐ đang áp dụng (7.9s)
+  ✘  181 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_01 – Chấm dứt HĐ "Chưa có hiệu lực" (9.9s)
+  ✘  182 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_02 – Chấm dứt HĐ "Chờ gia hạn" (10.7s)
+  ✘  183 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_03 – Chấm dứt HĐ "Hết hiệu lực" (9.9s)
+  ✓  184 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_04 – Ngày chấm dứt để trống (3.3s)
+  ✘  185 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_05 – Ngày chấm dứt không có thật (10.9s)
+  ✓  186 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_06 – Lý do để trống (3.6s)
+  ✓  187 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_07 – Lý do chỉ gồm khoảng trắng (3.6s)
+  ✓  188 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_09 – Ngày chấm dứt trước Ngày hiệu lực 1 ngày (min-) (3.9s)
+  ✓  189 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_10 – Ngày chấm dứt bằng Ngày hết hạn (max+) (3.8s)
+  ✘  190 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_17 – Ngày chấm dứt sai định dạng (10.3s)
+  ✓  191 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_08 – Hủy ở hộp thoại xác nhận (3.9s)
+  ✘  192 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_11 – Chấm dứt thành công – giá trị danh nghĩa (10.8s)
+  ✘  193 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_12 – Chấm dứt đúng Ngày hiệu lực (min) (10.9s)
+  ✘  194 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_13 – Chấm dứt sau Ngày hiệu lực 1 ngày (min+) (11.2s)
+  ✘  195 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_14 – Chấm dứt trước Ngày hết hạn 2 ngày (max-) (11.4s)
+  ✘  196 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_15 – Chấm dứt trước Ngày hết hạn 1 ngày (max) (10.9s)
+  ✓  197 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_16 – Chấm dứt một trong hai HĐ đang áp dụng (5.4s)
+  ✓  198 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_18 – HĐ bị xóa sau khi mở biểu mẫu (5.0s)
+  ✓  199 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_19 – HĐ tự chuyển "Chờ gia hạn" giữa lúc mở biểu mẫu và lúc xác nhận (3.8s)
+  ✘  200 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_20 – Chấm dứt HĐ, nhân sự chỉ còn HĐ "Chưa có hiệu lực" (10.5s)
+  ✘  201 UC 1.28 – Chấm dứt hợp đồng lao động trước hạn › TC_UC1.28_21 – Chấm dứt HĐ, nhân sự còn HĐ "Chờ gia hạn" (12.2s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -10546,6 +11700,7 @@ test.describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn
 - **TC_UC1.28_01 – 03:** dòng HĐ không "Còn hiệu lực" không có nút "Chấm dứt trước hạn" nên không có thông báo "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực" (hệ thống ẩn chức năng thay vì báo).
 - **TC_UC1.28_05:** ngày không có thật bị trình duyệt chặn (thông báo tiếng Anh).
 - **TC_UC1.28_11 – 15:** HĐ chuyển "Hết hiệu lực", lưu đúng ngày và lý do, có thông báo xem xét UC 1.33; nhưng thông báo là "Đã chấm dứt hợp đồng trước hạn" (đặc tả: "Chấm dứt hợp đồng trước hạn thành công") và trạng thái hợp đồng của nhân sự là "Hết hiệu lực" thay cho "Chưa hợp đồng".
+- **Ca bổ sung (TC_UC1.28_17–21):** ngày sai định dạng báo "Ngày không hợp lệ" chung (TC_17). Đạt: HĐ bị xóa sau khi mở biểu mẫu (TC_18); TC_19 mô phỏng sang ngày hôm sau bằng job trạng thái HĐ – HĐ chuyển "Chờ gia hạn" và việc chấm dứt bị chặn đúng. TC_20: nhân sự chỉ còn HĐ "Chưa có hiệu lực" thì trạng thái HĐ của nhân sự là "Chưa có hiệu lực" thay vì "Chưa hợp đồng"; TC_21 lưu đúng, chỉ sai câu thông báo ("Đã chấm dứt hợp đồng trước hạn").
 
 ## Ngô Quang Tùng (2351170631)
 
@@ -11196,7 +12351,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### 10.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 7 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **6 đạt / 1 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.29-tim-kiem-ho-so.spec.ts`. Trong 12 ca hộp đen đã thiết kế: **8 đạt / 4 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 66,7%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -11209,6 +12364,11 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.29_05 | Tìm một phần họ tên trong một đơn vị | Đơn vị: `Khoa CNTT`; Từ khóa: `Nguyễn` | Hiển thị đúng 1 hồ sơ CB2025101; không hiện CB2025105 Nguyễn Thị Hoa (thuộc Khoa Kinh tế). | `TC_UC1.29_05` (mục b) |
 | TC_UC1.29_06 | Từ khóa viết thường, khác chữ hoa trong họ tên | Từ khóa: `nguyễn`; Đơn vị: Tất cả đơn vị | Hiển thị 2 hồ sơ CB2025101 Nguyễn Văn An và CB2025105 Nguyễn Thị Hoa ("Đã thôi việc" vẫn được tìm thấy). | `TC_UC1.29_06` (mục b) |
 | TC_UC1.29_07 | Phòng TCKT tìm theo mã cán bộ | Từ khóa: `CB2025103`; Đơn vị: Tất cả đơn vị | Hiển thị đúng 1 hồ sơ CB2025103 Lê Văn Cường. | `TC_UC1.29_07` (mục b) |
+| TC_UC1.29_08 | Từ khóa là một phần Mã cán bộ | Từ khóa: `CB20251`; Đơn vị: Tất cả đơn vị | Danh sách rỗng, hiển thị "Không tìm thấy hồ sơ phù hợp." (Mã phải trùng toàn bộ; không hiện CB2025101…CB2025108). | `TC_UC1.29_08` (mục b) |
+| TC_UC1.29_09 | Mã cán bộ viết chữ thường | Từ khóa: `cb2025103`; Đơn vị: Tất cả đơn vị | Danh sách rỗng, hiển thị "Không tìm thấy hồ sơ phù hợp." *(giả định: Mã so khớp phân biệt hoa thường)*. | `TC_UC1.29_09` (mục b) |
+| TC_UC1.29_10 | Từ khóa chỉ gồm khoảng trắng | Từ khóa: `"   "` (3 dấu cách); Đơn vị: Tất cả đơn vị | Báo "Vui lòng nhập từ khóa tìm kiếm"; danh sách vẫn hiển thị đủ 7 hồ sơ *(giả định: chỉ khoảng trắng coi như để trống)*. | `TC_UC1.29_10` (mục b) |
+| TC_UC1.29_11 | Họ tên gõ không dấu (dựa trên kinh nghiệm) | Từ khóa: `nguyen`; Đơn vị: Tất cả đơn vị | Danh sách rỗng, hiển thị "Không tìm thấy hồ sơ phù hợp." *(giả định: không bỏ dấu khi so khớp)*. | `TC_UC1.29_11` (mục b) |
+| TC_UC1.29_12 | Lọc đơn vị cha không gồm hồ sơ của đơn vị con | Đơn vị: `Khoa CNTT`; Từ khóa: `Lê Hoàng Long` | Danh sách rỗng, hiển thị "Không tìm thấy hồ sơ phù hợp." (CB2025107 thuộc Bộ môn Tin học – đơn vị con – không được so khớp; *giả định*). | `TC_UC1.29_12` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -11216,7 +12376,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.29: TÌM KIẾM HỒ SƠ NHÂN SỰ (Ngô Quang Tùng)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.29_01 … TC_UC1.29_07.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.29_01 … TC_UC1.29_12.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { resetSampleStaff } from "./support/employees";
@@ -11308,6 +12468,39 @@ test.describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự", () => {
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText("Lê Văn Cường");
   });
+
+  test("TC_UC1.29_08 – Từ khóa là một phần Mã cán bộ", async ({ page }) => {
+    await typeKeyword(page, "CB20251");
+    await expect(page.getByText(EMPTY)).toBeVisible();
+    await expect(rows(page).filter({ hasText: /CB20251\d\d/ })).toHaveCount(0);
+  });
+
+  test("TC_UC1.29_09 – Mã cán bộ viết chữ thường", async ({ page }) => {
+    await typeKeyword(page, "cb2025103");
+    await expect(page.getByText(EMPTY)).toBeVisible();
+  });
+
+  test("TC_UC1.29_10 – Từ khóa chỉ gồm khoảng trắng", async ({ page }) => {
+    await typeKeyword(page, "   ");
+    await page.getByPlaceholder("Tìm theo họ tên, mã, CCCD, email, SĐT").press("Enter");
+    await expectMessage(page, "Vui lòng nhập từ khóa tìm kiếm");
+    const [{ n }] = await sql("select count(*)::int n from employees");
+    await expect(page.getByText(new RegExp(`/ ${n} hồ sơ`))).toBeVisible();
+  });
+
+  test("TC_UC1.29_11 – Họ tên gõ không dấu", async ({ page }) => {
+    await typeKeyword(page, "nguyen");
+    // CSDL kiểm thử có thêm hồ sơ seed tên không dấu ("Nguyen Van An"…) – các hồ sơ đó khớp đúng.
+    // "Danh sách rỗng" xét trên 7 hồ sơ mẫu: không được hiện hồ sơ tên có dấu "Nguyễn".
+    await expect(rows(page).first()).toBeVisible();
+    await expect(rows(page).filter({ hasText: "Nguyễn" })).toHaveCount(0);
+  });
+
+  test("TC_UC1.29_12 – Lọc đơn vị cha không gồm hồ sơ của đơn vị con", async ({ page }) => {
+    await chooseUnit(page, "Khoa CNTT");
+    await typeKeyword(page, "Lê Hoàng Long");
+    await expect(page.getByText(EMPTY)).toBeVisible();
+  });
 });
 ```
 
@@ -11315,30 +12508,50 @@ test.describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.29_01 | Không đạt | 11.9 | Không thấy thông báo "Vui lòng nhập từ khóa tìm kiếm". Hệ thống hiển thị: (không có thông báo nào) |
-| TC_UC1.29_02 | Đạt | 5.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_03 | Đạt | 5.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_04 | Đạt | 5.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_05 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_06 | Đạt | 4.7 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.29_07 | Đạt | 5.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.29_01 | Không đạt | 10.0 | Không thấy thông báo "Vui lòng nhập từ khóa tìm kiếm". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.29_02 | Đạt | 4.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.29_03 | Đạt | 3.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.29_04 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.29_05 | Đạt | 3.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.29_06 | Đạt | 3.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.29_07 | Đạt | 3.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.29_08 | Không đạt | 10.1 | expect(locator).toBeVisible() failed (Expected: visible; Received: <element(s) not found>) |
+| TC_UC1.29_09 | Không đạt | 10.2 | expect(locator).toBeVisible() failed (Expected: visible; Received: <element(s) not found>) |
+| TC_UC1.29_10 | Không đạt | 10.3 | Không thấy thông báo "Vui lòng nhập từ khóa tìm kiếm". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.29_11 | Đạt | 2.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.29_12 | Đạt | 3.8 | Đạt các kiểm tra trong kịch bản. |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (4 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.29_01 | Báo "Vui lòng nhập từ khóa tìm kiếm"; danh sách vẫn hiển thị đủ 7 hồ sơ, kể cả CB2025105 "Đã thôi việc". | Không thấy thông báo "Vui lòng nhập từ khóa tìm kiếm". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.29_08 | Danh sách rỗng, hiển thị "Không tìm thấy hồ sơ phù hợp." (Mã phải trùng toàn bộ; không hiện CB2025101…CB2025108). | expect(locator).toBeVisible() failed (Expected: visible; Received: <element(s) not found>) |
+| TC_UC1.29_09 | Danh sách rỗng, hiển thị "Không tìm thấy hồ sơ phù hợp." *(giả định: Mã so khớp phân biệt hoa thường)*. | expect(locator).toBeVisible() failed (Expected: visible; Received: <element(s) not found>) |
+| TC_UC1.29_10 | Báo "Vui lòng nhập từ khóa tìm kiếm"; danh sách vẫn hiển thị đủ 7 hồ sơ *(giả định: chỉ khoảng trắng coi như để trống)*. | Không thấy thông báo "Vui lòng nhập từ khóa tìm kiếm". Hệ thống hiển thị: (không có thông báo nào) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✘  162 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_01 – Từ khóa để trống (11.9s)
-  ✓  163 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_02 – Từ khóa không khớp hồ sơ nào (5.6s)
-  ✓  164 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_03 – Đơn vị chưa có hồ sơ nào (5.0s)
-  ✓  165 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_04 – Tìm theo họ tên đầy đủ – danh nghĩa (5.0s)
-  ✓  166 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_05 – Tìm một phần họ tên trong một đơn vị (5.7s)
-  ✓  167 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_06 – Từ khóa viết thường, khác chữ hoa trong họ tên (4.7s)
-  ✓  168 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_07 – Phòng TCKT tìm theo mã cán bộ (5.7s)
+  ✘  202 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_01 – Từ khóa để trống (10.0s)
+  ✓  203 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_02 – Từ khóa không khớp hồ sơ nào (4.0s)
+  ✓  204 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_03 – Đơn vị chưa có hồ sơ nào (3.9s)
+  ✓  205 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_04 – Tìm theo họ tên đầy đủ – danh nghĩa (3.3s)
+  ✓  206 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_05 – Tìm một phần họ tên trong một đơn vị (3.6s)
+  ✓  207 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_06 – Từ khóa viết thường, khác chữ hoa trong họ tên (3.0s)
+  ✓  208 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_07 – Phòng TCKT tìm theo mã cán bộ (3.3s)
+  ✘  209 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_08 – Từ khóa là một phần Mã cán bộ (10.1s)
+  ✘  210 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_09 – Mã cán bộ viết chữ thường (10.2s)
+  ✘  211 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_10 – Từ khóa chỉ gồm khoảng trắng (10.3s)
+  ✓  212 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_11 – Họ tên gõ không dấu (2.8s)
+  ✓  213 UC 1.29 – Tìm kiếm hồ sơ nhân sự › TC_UC1.29_12 – Lọc đơn vị cha không gồm hồ sơ của đơn vị con (3.8s)
 ```
 
 **Nhận xét – lỗi phát hiện**
 
 - **TC_UC1.29_01:** kết quả mong đợi "đủ 7 hồ sơ" ứng với CSDL mẫu của bảng ca; CSDL kiểm thử tự động có thêm hồ sơ do các UC khác tạo, nên kịch bản so số dòng hiển thị với **toàn bộ** hồ sơ trong CSDL (cùng ý "để trống thì hiện đủ danh sách"). Hệ thống không có thông báo "Vui lòng nhập từ khóa tìm kiếm" – để trống từ khóa thì hiển thị toàn bộ danh sách (phần này đúng đặc tả).
 - Các ca tìm theo họ tên đầy đủ, một phần họ tên, không phân biệt hoa thường, lọc theo đơn vị, tìm theo mã bằng tài khoản Phòng TCKT đều đạt; danh sách cập nhật ngay khi gõ, không cần nhấn Enter.
+- **Ca bổ sung (TC_UC1.29_08–12):** tìm theo **một phần** Mã cán bộ và Mã viết thường vẫn ra kết quả (TC_08, 09 – hệ thống so khớp gần đúng, không phân biệt hoa thường); từ khóa chỉ gồm khoảng trắng không báo "Vui lòng nhập từ khóa tìm kiếm" (TC_10). TC_11: CSDL kiểm thử có thêm hồ sơ seed tên không dấu ("Nguyen Van An"), nên kịch bản chỉ xét 7 hồ sơ mẫu – không hồ sơ tên có dấu "Nguyễn" nào khớp với `nguyen` (đạt). Lọc đơn vị cha không gồm đơn vị con (TC_12, đạt).
 
 ### 11. Thêm mới Hồ sơ nhân sự (UC 1.31)
 
@@ -12242,7 +13455,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### 11.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 37 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **12 đạt / 25 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.31-them-ho-so-nhan-su.spec.ts`. Trong 59 ca hộp đen đã thiết kế: **16 đạt / 43 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 27,1%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -12285,6 +13498,28 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.31_35 | Excel – sai cấu trúc cột | Tệp: `ds_sai_cot.xlsx` (thiếu cột "Số CCCD") | Báo "File không đúng cấu trúc cột của file mẫu"; không tạo hồ sơ nào. | `TC_UC1.31_35` (mục b) |
 | TC_UC1.31_36 | Excel – có dòng dữ liệu lỗi | Tệp: `ds_5_thieu.xlsx` (5 dòng; dòng 3 trống Email, dòng 5 Ngày sinh `31/02/1990`) | Báo "Dòng 3: Email không được để trống", "Dòng 5: Ngày không hợp lệ"; không tạo hồ sơ nào (kể cả 3 dòng đúng); quay lại bước tải tệp. | `TC_UC1.31_36` (mục b) |
 | TC_UC1.31_37 | Excel – file mẫu hợp lệ | Tệp: `ds_3_nhansu.xlsx` (CCCD `001086012301` → `001086012303`) | Màn hình có liên kết tải file mẫu; tạo 3 hồ sơ mã `CB2026015` → `CB2026017`, đều "Chưa hợp đồng", "Đang chờ xét"; báo thành công. | `TC_UC1.31_37` (mục b) |
+| TC_UC1.31_38 | Hủy ở luồng Excel | Tệp: `ds_3_nhansu.xlsx` | Quay lại danh sách nhân sự; không tạo hồ sơ nào (không có CCCD `001086012301` → `001086012303`). | `TC_UC1.31_38` (mục b) |
+| TC_UC1.31_39 | Họ tên chỉ gồm khoảng trắng | Họ tên: `"   "` (3 dấu cách) | Báo "Họ tên không được để trống"; không tạo hồ sơ *(giả định: chỉ khoảng trắng coi như trống)*. | `TC_UC1.31_39` (mục b) |
+| TC_UC1.31_40 | Hai trường cùng sai – chỉ báo trường đầu tiên | Họ tên: *(trống)*; Email: *(trống)* | Chỉ báo "Họ tên không được để trống", đánh dấu tab Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. | `TC_UC1.31_40` (mục b) |
+| TC_UC1.31_41 | Ngày sinh sai định dạng | Ngày sinh: `1985-05-15` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_41` (mục b) |
+| TC_UC1.31_42 | Email có hai dấu @ | Email: `long@lh@tlu.edu.vn` | Báo "Email không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_42` (mục b) |
+| TC_UC1.31_43 | Email không có dấu chấm sau @ | Email: `long.lh@tlu` | Báo "Email không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_43` (mục b) |
+| TC_UC1.31_44 | Thiếu bản PDF bằng cấp | Bản PDF bằng cấp: *(không tải)* | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | `TC_UC1.31_44` (mục b) |
+| TC_UC1.31_45 | Thông tin gia đình 0 dòng | Thông tin gia đình: *(xóa hết, 0 dòng)* | Báo "Thông tin gia đình không được để trống"; đánh dấu tab Gia đình; không tạo hồ sơ. | `TC_UC1.31_45` (mục b) |
+| TC_UC1.31_46 | Quá trình công tác thiếu Nơi công tác | Nơi công tác: *(trống)*; từ `01/09/2008` đến `01/09/2012` | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | `TC_UC1.31_46` (mục b) |
+| TC_UC1.31_47 | Từ ngày công tác không có thật | Công tác từ `30/02/2008` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_47` (mục b) |
+| TC_UC1.31_48 | Từ ngày công tác sai định dạng | Công tác từ `2008-09-01` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_48` (mục b) |
+| TC_UC1.31_49 | Chứng chỉ thiếu Tên | Tên chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | `TC_UC1.31_49` (mục b) |
+| TC_UC1.31_50 | Chứng chỉ thiếu Nơi cấp | Nơi cấp: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; không tạo hồ sơ. | `TC_UC1.31_50` (mục b) |
+| TC_UC1.31_51 | Ngày cấp chứng chỉ không có thật | Chứng chỉ cấp `31/04/2024`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_51` (mục b) |
+| TC_UC1.31_52 | Ngày cấp chứng chỉ sai định dạng | Chứng chỉ cấp `2024-05-10`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_52` (mục b) |
+| TC_UC1.31_53 | Bản chứng chỉ không phải PDF | Bản chứng chỉ: `cc_b2.docx` | Báo "Chứng chỉ phải là tệp PDF" *(giả định)*; không tạo hồ sơ. | `TC_UC1.31_53` (mục b) |
+| TC_UC1.31_54 | Người nước ngoài – ngày hết hạn Visa sai định dạng | Ngày hết hạn Visa: `2028/06/30` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_54` (mục b) |
+| TC_UC1.31_55 | Thêm thành công với ảnh .png | Ảnh chân dung: `chan_dung.png`; CCCD `001085012404` | Như TC_UC1.31_28 (ảnh `.png` được chấp nhận và lưu). | `TC_UC1.31_55` (mục b) |
+| TC_UC1.31_56 | Tích Người nước ngoài, nhập sai rồi bỏ tích | Số Visa: *(trống)* khi đang tích; sau đó bỏ tích; CCCD `001085012405` | Khi bỏ tích, 7 trường mở rộng ẩn đi; không báo "Số Visa không được để trống"; như TC_UC1.31_28 (lưu thành công, không lưu trường mở rộng). | `TC_UC1.31_56` (mục b) |
+| TC_UC1.31_57 | Excel – tệp không có dòng dữ liệu | Tệp: `ds_rong.xlsx` (chỉ có dòng tiêu đề) | Báo "File không có dữ liệu" *(giả định)*; không tạo hồ sơ nào. | `TC_UC1.31_57` (mục b) |
+| TC_UC1.31_58 | Excel – dòng có CCCD đã tồn tại trong CSDL | Tệp: `ds_trung_csdl.xlsx` (3 dòng; dòng 2 CCCD `034088034567`) | Báo "Dòng 2: Số CCCD/CMND đã tồn tại"; không tạo hồ sơ nào (kể cả 2 dòng đúng). | `TC_UC1.31_58` (mục b) |
+| TC_UC1.31_59 | Excel – hai dòng trùng CCCD trong cùng tệp | Tệp: `ds_trung_tep.xlsx` (3 dòng; dòng 2 và dòng 3 cùng CCCD `001086012310`) | Báo "Dòng 3: Số CCCD/CMND bị trùng với dòng 2" *(giả định)*; không tạo hồ sơ nào. | `TC_UC1.31_59` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -12292,16 +13527,16 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.31: THÊM MỚI HỒ SƠ NHÂN SỰ (Ngô Quang Tùng)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.31_01 … TC_UC1.31_37.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.31_01 … TC_UC1.31_59.
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { resetSampleStaff } from "./support/employees";
 import { FILES_DIR } from "./support/contracts";
-import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, pressButton, test, typeDate } from "./support/fixtures";
+import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, pressButton, shownMessages, test, typeDate } from "./support/fixtures";
 
 type Job = { workplace: string; from: string; to: string } | null;
-type Cert = { name: string; issuedBy: string; issuedOn: string; expiresOn: string } | null;
+type Cert = { name: string; issuedBy: string; issuedOn: string; expiresOn: string; pdf?: string } | null;
 type Foreign = { visa: string; visaExpiry: string; passport: string; passportExpiry: string; permit: string; permitExpiry: string; permitPdf: string } | null;
 type Data = {
   fullName: string; dob: string; gender: string | null; cccd: string; email: string; phone: string;
@@ -12337,6 +13572,7 @@ const CREATED_CCCD = [
   "001085012399", "001085012400", "001085012401", "001085012402", "001085012403", "276090012301",
   "001086012301", "001086012302", "001086012303", "001086012311", "001086012312", "001086012313",
   "001086012314", "001086012315", "00108501239A", "00108501239", "0010850123990",
+  "001085012404", "001085012405", "001086012321", "001086012323", "001086012331", "001086012310",
 ];
 
 async function cleanup() {
@@ -12443,6 +13679,7 @@ async function fillForm(page: Page, d: Data) {
       await typeDate(dates.nth(0), d.cert.issuedOn);
       await typeDate(dates.nth(1), d.cert.expiresOn);
     } else note("Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được");
+    if (d.cert.pdf) await page.locator("#cert-pdf-0").setInputFiles(file(d.cert.pdf));
   } else {
     await section(page, "THÔNG TIN CHỨNG CHỈ").locator("button:has(svg.lucide-minus)").first().click(); // bỏ dòng
   }
@@ -12514,6 +13751,20 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     ["TC_UC1.31_25", "Người nước ngoài – ngày hết hạn Visa không có thật", { foreign: { ...FOREIGN, visaExpiry: "31/06/2028" } }, MSG.dateInvalid],
     ["TC_UC1.31_26", "Người nước ngoài – GPLĐ không phải PDF", { foreign: { ...FOREIGN, permitPdf: "gpld_anna.docx" } }, MSG.permitPdf],
     ["TC_UC1.31_27", "CCCD đã tồn tại", { cccd: "034088034567" }, MSG.cccdExists],
+    ["TC_UC1.31_39", "Họ tên chỉ gồm khoảng trắng", { fullName: "   " }, MSG.nameEmpty],
+    ["TC_UC1.31_41", "Ngày sinh sai định dạng", { dob: "1985-05-15" }, MSG.dateInvalid],
+    ["TC_UC1.31_42", "Email có hai dấu @", { email: "long@lh@tlu.edu.vn" }, MSG.email],
+    ["TC_UC1.31_43", "Email không có dấu chấm sau @", { email: "long.lh@tlu" }, MSG.email],
+    ["TC_UC1.31_44", "Thiếu bản PDF bằng cấp", { degree: { ...STD.degree, pdf: null } }, "Bản PDF bằng cấp không được để trống"],
+    ["TC_UC1.31_46", "Quá trình công tác thiếu Nơi công tác", { job: { ...STD.job!, workplace: "" } }, MSG.jobEmpty],
+    ["TC_UC1.31_47", "Từ ngày công tác không có thật", { job: { ...STD.job!, from: "30/02/2008" } }, MSG.dateInvalid],
+    ["TC_UC1.31_48", "Từ ngày công tác sai định dạng", { job: { ...STD.job!, from: "2008-09-01" } }, MSG.dateInvalid],
+    ["TC_UC1.31_49", "Chứng chỉ thiếu Tên", { cert: { ...STD.cert!, name: "" } }, MSG.certEmpty],
+    ["TC_UC1.31_50", "Chứng chỉ thiếu Nơi cấp", { cert: { ...STD.cert!, issuedBy: "" } }, MSG.certEmpty],
+    ["TC_UC1.31_51", "Ngày cấp chứng chỉ không có thật", { cert: { ...STD.cert!, issuedOn: "31/04/2024" } }, MSG.dateInvalid],
+    ["TC_UC1.31_52", "Ngày cấp chứng chỉ sai định dạng", { cert: { ...STD.cert!, issuedOn: "2024-05-10" } }, MSG.dateInvalid],
+    ["TC_UC1.31_53", "Bản chứng chỉ không phải PDF", { cert: { ...STD.cert!, pdf: "cc_b2.docx" } }, "Chứng chỉ phải là tệp PDF"],
+    ["TC_UC1.31_54", "Người nước ngoài – ngày hết hạn Visa sai định dạng", { foreign: { ...FOREIGN, visaExpiry: "2028/06/30" } }, MSG.dateInvalid],
   ];
   /** Ca có kết quả mong đợi "đánh dấu tab …" → mục tương ứng của biểu mẫu. */
   const MARKED_TAB: Record<string, string> = {
@@ -12523,6 +13774,9 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     "TC_UC1.31_18": "LỊCH SỬ CÔNG TÁC", // tab Quá trình công tác
     "TC_UC1.31_21": "THÔNG TIN CHỨNG CHỈ",
     "TC_UC1.31_24": "NGƯỜI NƯỚC NGOÀI",
+    "TC_UC1.31_44": "THÔNG TIN BẰNG CẤP",
+    "TC_UC1.31_46": "LỊCH SỬ CÔNG TÁC",
+    "TC_UC1.31_49": "THÔNG TIN CHỨNG CHỈ",
   };
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -12567,7 +13821,7 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
       "TC_UC1.31_33",
       "Người nước ngoài đủ trường mở rộng, chưa chọn đơn vị",
       { fullName: "Anna Müller", dob: "20/08/1990", gender: "Nữ", cccd: "276090012301", email: "anna.m@tlu.edu.vn", phone: "+84 912 345 678", foreign: FOREIGN, unit: null },
-    ],
+    ],    ["TC_UC1.31_55", "Thêm thành công với ảnh .png", { cccd: "001085012404", portrait: "chan_dung.png" }],
   ];
   for (const [id, title, change] of ok) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -12668,6 +13922,98 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     }
     test.info().annotations.push({ type: "Mã cán bộ được sinh", description: rows.map((r) => r.staff_code).join(", ") });
   });
+
+  // ------------------------------------------------------------------ các ca bổ sung
+  /** Lỗi + đánh dấu mục + không tạo hồ sơ (như vòng lặp ca không hợp lệ). */
+  async function expectRejected(page: Page, message: string, before: number, tab?: string) {
+    await expectMessage(page, message);
+    if (tab) {
+      await expect
+        .soft(page.locator("span", { hasText: tab }).filter({ hasText: "(có lỗi)" }), `đánh dấu mục ${tab}`)
+        .toHaveCount(1);
+    }
+    await expect(input(page, "fullName"), "quay lại biểu mẫu, giữ dữ liệu").toBeVisible();
+    const [{ n: after }] = await sql("select count(*)::int n from employees");
+    expect(after, "không tạo hồ sơ").toBe(before);
+  }
+
+  test("TC_UC1.31_38 – Hủy ở luồng Excel", async ({ page }) => {
+    await page.getByRole("button", { name: "Thêm mới từ Excel" }).click();
+    await expect(excelDialog(page)).toBeVisible();
+    await excelDialog(page).locator('input[type="file"]').setInputFiles(file("ds_3_nhansu.xlsx"));
+    await excelDialog(page).getByRole("button", { name: "Hủy" }).click();
+    await expect(excelDialog(page)).toBeHidden();
+    await expect(page, "quay lại danh sách nhân sự").toHaveURL(/\/employees\/?(\?.*)?$/);
+    expect(await importedCount(["001086012301", "001086012302", "001086012303"]), "không tạo hồ sơ nào").toBe(0);
+  });
+
+  test("TC_UC1.31_40 – Hai trường cùng sai – chỉ báo trường đầu tiên", async ({ page }) => {
+    const [{ n: before }] = await sql("select count(*)::int n from employees");
+    await openForm(page);
+    await fillForm(page, { ...STD, fullName: "", email: "" });
+    await save(page);
+    await expectRejected(page, MSG.nameEmpty, before, "THÔNG TIN CÁ NHÂN");
+    await expect(page.getByText(MSG.emailEmpty), "không báo lỗi Email").toHaveCount(0);
+    await expect(input(page, "phone"), "các trường khác giữ dữ liệu đã nhập").toHaveValue(STD.phone);
+    await expect(input(page, "nationalId")).toHaveValue(STD.cccd);
+  });
+
+  test("TC_UC1.31_45 – Thông tin gia đình 0 dòng", async ({ page }) => {
+    const [{ n: before }] = await sql("select count(*)::int n from employees");
+    await openForm(page);
+    await fillForm(page, STD);
+    await section(page, "THÔNG TIN GIA ĐÌNH").locator("button:has(svg.lucide-minus)").first().click(); // xóa hết, 0 dòng
+    await expect(input(page, "familyMembers.0.fullName")).toHaveCount(0);
+    await save(page);
+    await expectRejected(page, "Thông tin gia đình không được để trống", before, "THÔNG TIN GIA ĐÌNH");
+  });
+
+  test("TC_UC1.31_56 – Tích Người nước ngoài, nhập sai rồi bỏ tích", async ({ page }) => {
+    const d = { ...STD, cccd: "001085012405", foreign: { ...FOREIGN, visa: "" } };
+    await openForm(page);
+    await fillForm(page, d);
+    await section(page, "NGƯỜI NƯỚC NGOÀI").getByRole("checkbox").uncheck();
+    await expect(
+      page.locator('[name="visaNumber"], [name="visaExpiry"], [name="passportNumber"], [name="passportExpiry"], [name="workPermitNumber"], [name="workPermitExpiry"], #work-permit-pdf'),
+      "bỏ tích thì 7 trường mở rộng ẩn đi",
+    ).toHaveCount(0);
+    const [expectedCode] = await nextStaffCodes(1);
+    await save(page);
+    await expectMessageSoft(page, MSG.success);
+    await expect(page.getByText(MSG.visa), 'không báo "Số Visa không được để trống"').toHaveCount(0);
+    const e = await employeeByCccd(d.cccd);
+    expect(e, "đã tạo hồ sơ").not.toBeNull();
+    expect(e.staff_code).toBe(expectedCode);
+    expect(e.is_foreigner, "không phải người nước ngoài").toBe(false);
+    expect([e.visa_number, e.passport_number, e.work_permit_number], "không lưu trường mở rộng").toEqual([null, null, null]);
+  });
+
+  test("TC_UC1.31_57 – Excel – tệp không có dòng dữ liệu", async ({ page }) => {
+    const [{ n: before }] = await sql("select count(*)::int n from employees");
+    await importExcel(page, "ds_rong.xlsx");
+    await expectMessage(page, "File không có dữ liệu");
+    const [{ n: after }] = await sql("select count(*)::int n from employees");
+    expect(after, "không tạo hồ sơ nào").toBe(before);
+  });
+
+  for (const [id, title, name, row, msg, cccds] of [
+    ["TC_UC1.31_58", "Excel – dòng có CCCD đã tồn tại trong CSDL", "ds_trung_csdl.xlsx", "2", "Số CCCD/CMND đã tồn tại", ["001086012321", "001086012323"]],
+    ["TC_UC1.31_59", "Excel – hai dòng trùng CCCD trong cùng tệp", "ds_trung_tep.xlsx", "3", "Số CCCD/CMND bị trùng với dòng 2", ["001086012331", "001086012310"]],
+  ] as const) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      await importExcel(page, name);
+      // "Dòng n: …" có thể hiện ở thông báo hoặc ở bảng lỗi theo dòng (như TC_UC1.31_36)
+      const found = async () => {
+        const rows = (await excelDialog(page).locator("tbody tr").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+        const msgs = await shownMessages(page);
+        return { ok: rows.some((t) => t.startsWith(row) && t.includes(msg)) || msgs.some((t) => t.includes(`Dòng ${row}: ${msg}`)), shown: [...msgs, ...rows] };
+      };
+      await expect.poll(async () => (await found()).ok).toBe(true).catch(() => {});
+      const r = await found();
+      expect.soft(r.ok, `báo "Dòng ${row}: ${msg}" (hệ thống hiển thị: ${r.shown.join(" | ") || "không có thông báo nào"})`).toBe(true);
+      expect(await importedCount([...cccds]), "không tạo hồ sơ nào (kể cả dòng đúng)").toBe(0);
+    });
+  }
 });
 ```
 
@@ -12675,84 +14021,176 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.31_01 | Đạt | 11.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_02 | Đạt | 12.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_03 | Không đạt | 19.8 | Không thấy thông báo "Họ tên chỉ được chứa chữ cái và khoảng trắng". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_04 | Đạt | 12.2 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_05 | Không đạt | 20.1 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_06 | Đạt | 12.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_07 | Không đạt | 19.6 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_08 | Không đạt | 20.9 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_09 | Không đạt | 20.7 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_10 | Không đạt | 21.2 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_11 | Đạt | 12.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_12 | Không đạt | 20.3 | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.lh@' is incomplete." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_13 | Không đạt | 20.9 | Không thấy thông báo "SĐT liên hệ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số điện thoại không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_14 | Đạt | 12.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_15 | Đạt | 11.9 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_16 | Không đạt | 20.6 | Không thấy thông báo "Ảnh chân dung phải là tệp .jpg hoặc .png". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_17 | Không đạt | 21.6 | Không thấy thông báo "Bằng cấp phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_18 | Không đạt | 19.1 | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_19 | Không đạt | 21.8 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_20 | Đạt | 12.6 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_21 | Không đạt | 19.5 | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_22 | Không đạt | 12.6 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_23 | Không đạt | 13.2 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_24 | Không đạt | 24.0 | Không thấy thông báo "Số Visa không được để trống". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI"; "Số visa là bắt buộc khi là người nước ngoài" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_25 | Không đạt | 24.4 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_26 | Không đạt | 24.0 | Không thấy thông báo "Giấy phép lao động phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_27 | Đạt | 13.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
-| TC_UC1.31_28 | Không đạt | 20.6 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
-| TC_UC1.31_29 | Không đạt | 21.2 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
-| TC_UC1.31_30 | Không đạt | 21.1 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
-| TC_UC1.31_31 | Không đạt | 12.9 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_32 | Không đạt | 12.8 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_33 | Đạt | 16.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
-| TC_UC1.31_34 | Đạt | 5.1 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Import" bị vô hiệu hóa sau khi chọn tệp ds_nhansu.csv |
-| TC_UC1.31_35 | Không đạt | 12.2 | Không thấy thông báo "File không đúng cấu trúc cột của file mẫu". Hệ thống hiển thị: "Cấu trúc cột dữ liệu không hợp lệ. Thiếu trường thông tin bắt buộc trong file: nationalId" |
-| TC_UC1.31_36 | Không đạt | 6.2 | báo "Dòng 3: Email không được để trống" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) • báo "Dòng 5: Ngày không hợp lệ" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) |
-| TC_UC1.31_37 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* CB2026135, CB2026136, CB2026137 |
+| TC_UC1.31_01 | Đạt | 8.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_02 | Đạt | 8.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_03 | Không đạt | 15.9 | Không thấy thông báo "Họ tên chỉ được chứa chữ cái và khoảng trắng". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_04 | Đạt | 8.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_05 | Không đạt | 16.7 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_06 | Đạt | 7.8 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_07 | Không đạt | 16.5 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_08 | Không đạt | 17.2 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_09 | Không đạt | 16.6 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_10 | Không đạt | 20.5 | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_11 | Đạt | 12.2 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_12 | Không đạt | 18.4 | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.lh@' is incomplete." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_13 | Không đạt | 17.3 | Không thấy thông báo "SĐT liên hệ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số điện thoại không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_14 | Đạt | 8.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_15 | Đạt | 9.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_16 | Không đạt | 16.8 | Không thấy thông báo "Ảnh chân dung phải là tệp .jpg hoặc .png". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_17 | Không đạt | 16.7 | Không thấy thông báo "Bằng cấp phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_18 | Không đạt | 15.1 | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_19 | Không đạt | 17.1 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_20 | Đạt | 9.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_21 | Không đạt | 16.5 | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_22 | Không đạt | 10.6 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_23 | Không đạt | 10.7 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_24 | Không đạt | 19.8 | Không thấy thông báo "Số Visa không được để trống". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI"; "Số visa là bắt buộc khi là người nước ngoài" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_25 | Không đạt | 22.5 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_26 | Không đạt | 19.4 | Không thấy thông báo "Giấy phép lao động phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_27 | Đạt | 8.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_28 | Không đạt | 16.1 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_29 | Không đạt | 18.3 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_30 | Không đạt | 16.6 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_31 | Không đạt | 10.2 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_32 | Không đạt | 10.2 | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_33 | Đạt | 11.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_34 | Đạt | 3.1 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Import" bị vô hiệu hóa sau khi chọn tệp ds_nhansu.csv |
+| TC_UC1.31_35 | Không đạt | 10.3 | Không thấy thông báo "File không đúng cấu trúc cột của file mẫu". Hệ thống hiển thị: "Cấu trúc cột dữ liệu không hợp lệ. Thiếu trường thông tin bắt buộc trong file: nationalId" |
+| TC_UC1.31_36 | Không đạt | 3.7 | báo "Dòng 3: Email không được để trống" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) • báo "Dòng 5: Ngày không hợp lệ" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) |
+| TC_UC1.31_37 | Đạt | 3.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* CB2026135, CB2026136, CB2026137 |
+| TC_UC1.31_38 | Đạt | 3.1 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.31_39 | Đạt | 8.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_40 | Không đạt | 16.2 | không báo lỗi Email (Expected: 0; Received: 1) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_41 | Đạt | 8.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_42 | Không đạt | 16.6 | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] A part following '@' should not contain the symbol '@'." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_43 | Đạt | 9.9 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_44 | Không đạt | 19.2 | Không thấy thông báo "Bản PDF bằng cấp không được để trống". Hệ thống hiển thị: "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_45 | Không đạt | 16.2 | Không thấy thông báo "Thông tin gia đình không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_46 | Không đạt | 17.8 | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: LỊCH SỬ CÔNG TÁC"; "Nơi làm việc không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_47 | Không đạt | 16.4 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_48 | Không đạt | 15.9 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: LỊCH SỬ CÔNG TÁC"; "Ngày kết thúc phải sau ngày bắt đầu" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_49 | Không đạt | 16.6 | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CHỨNG CHỈ"; "Tên chứng chỉ không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_50 | Không đạt | 16.3 | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CHỨNG CHỈ"; "Nơi cấp không được để trống" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_51 | Không đạt | 17.0 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_52 | Không đạt | 17.8 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_53 | Không đạt | 16.3 | Không thấy thông báo "Chứng chỉ phải là tệp PDF". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_54 | Không đạt | 18.4 | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu không hợp lệ"; "Đã tạo nhân sự nhưng một số thông tin bổ sung lỗi: Giấy phép lao động: Dữ liệu không hợp lệ" *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_55 | Không đạt | 15.9 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề; CB2026135 |
+| TC_UC1.31_56 | Không đạt | 18.8 | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF giấy phép lao động thành công", "Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) *Ghi chú:* Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được; Biểu mẫu không có trường Đơn vị công tác – không chọn được "Khoa CNTT"; Biểu mẫu không có mục Lương & Phụ cấp – bỏ qua giá trị Lương 2,34 / Phụ cấp ưu đãi nghề |
+| TC_UC1.31_57 | Không đạt | 10.4 | Không thấy thông báo "File không có dữ liệu". Hệ thống hiển thị: "File Excel không có dữ liệu (file rỗng)" |
+| TC_UC1.31_58 | Không đạt | 9.6 | báo "Dòng 2: Số CCCD/CMND đã tồn tại" (hệ thống hiển thị: 3 Số CCCD/CMND đã tồn tại trong hệ thống) (Expected: true; Received: false) |
+| TC_UC1.31_59 | Không đạt | 9.7 | báo "Dòng 3: Số CCCD/CMND bị trùng với dòng 2" (hệ thống hiển thị: 3 Số CCCD/CMND bị trùng trong file import \| 4 Số CCCD/CMND bị trùng trong file import) (Expected: true; Received: false) |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (43 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.31_03 | Báo "Họ tên chỉ được chứa chữ cái và khoảng trắng"; không tạo hồ sơ. | Không thấy thông báo "Họ tên chỉ được chứa chữ cái và khoảng trắng". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_05 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.31_07 | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD không được để trống" |
+| TC_UC1.31_08 | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" |
+| TC_UC1.31_09 | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" |
+| TC_UC1.31_10 | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Số CCCD/CMND không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số CCCD phải gồm đúng 12 chữ số" |
+| TC_UC1.31_12 | Báo "Email không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.lh@' is incomplete." |
+| TC_UC1.31_13 | Báo "SĐT liên hệ không được để trống"; không tạo hồ sơ. | Không thấy thông báo "SĐT liên hệ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số điện thoại không được để trống" |
+| TC_UC1.31_16 | Báo "Ảnh chân dung phải là tệp .jpg hoặc .png"; không tạo hồ sơ. | Không thấy thông báo "Ảnh chân dung phải là tệp .jpg hoặc .png". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_17 | Báo "Bằng cấp phải là tệp PDF"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | Không thấy thông báo "Bằng cấp phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" |
+| TC_UC1.31_18 | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_19 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.31_21 | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_22 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_23 | Báo "Ngày hết hạn không được trước ngày cấp"; không tạo hồ sơ. | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_24 | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu tab Người nước ngoài; không tạo hồ sơ. | Không thấy thông báo "Số Visa không được để trống". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI"; "Số visa là bắt buộc khi là người nước ngoài" |
+| TC_UC1.31_25 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.31_26 | Báo "Giấy phép lao động phải là tệp PDF"; không tạo hồ sơ. | Không thấy thông báo "Giấy phép lao động phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI" |
+| TC_UC1.31_28 | Báo "Thêm mới hồ sơ nhân sự thành công"; sinh mã `CB2026015`; Trạng thái hợp đồng "Chưa hợp đồng", Trạng thái làm việc "Đang chờ xét"; hồ sơ thuộc Khoa CNTT; lịch sử ghi nhận việc tạo hồ sơ. | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) |
+| TC_UC1.31_29 | Như TC_UC1.31_28. | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) |
+| TC_UC1.31_30 | Như TC_UC1.31_28. | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) |
+| TC_UC1.31_31 | Như TC_UC1.31_28. | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_32 | Như TC_UC1.31_28. | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
+| TC_UC1.31_35 | Báo "File không đúng cấu trúc cột của file mẫu"; không tạo hồ sơ nào. | Không thấy thông báo "File không đúng cấu trúc cột của file mẫu". Hệ thống hiển thị: "Cấu trúc cột dữ liệu không hợp lệ. Thiếu trường thông tin bắt buộc trong file: nationalId" |
+| TC_UC1.31_36 | Báo "Dòng 3: Email không được để trống", "Dòng 5: Ngày không hợp lệ"; không tạo hồ sơ nào (kể cả 3 dòng đúng); quay lại bước tải tệp. | báo "Dòng 3: Email không được để trống" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) • báo "Dòng 5: Ngày không hợp lệ" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) |
+| TC_UC1.31_40 | Chỉ báo "Họ tên không được để trống", đánh dấu tab Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. | không báo lỗi Email (Expected: 0; Received: 1) |
+| TC_UC1.31_42 | Báo "Email không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] A part following '@' should not contain the symbol '@'." |
+| TC_UC1.31_44 | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | Không thấy thông báo "Bản PDF bằng cấp không được để trống". Hệ thống hiển thị: "Thêm nhân sự thành công" |
+| TC_UC1.31_45 | Báo "Thông tin gia đình không được để trống"; đánh dấu tab Gia đình; không tạo hồ sơ. | Không thấy thông báo "Thông tin gia đình không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_46 | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: LỊCH SỬ CÔNG TÁC"; "Nơi làm việc không được để trống" |
+| TC_UC1.31_47 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.31_48 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: LỊCH SỬ CÔNG TÁC"; "Ngày kết thúc phải sau ngày bắt đầu" |
+| TC_UC1.31_49 | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CHỨNG CHỈ"; "Tên chứng chỉ không được để trống" |
+| TC_UC1.31_50 | Báo "Thông tin chứng chỉ không được để trống"; không tạo hồ sơ. | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CHỨNG CHỈ"; "Nơi cấp không được để trống" |
+| TC_UC1.31_51 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_52 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_53 | Báo "Chứng chỉ phải là tệp PDF" *(giả định)*; không tạo hồ sơ. | Không thấy thông báo "Chứng chỉ phải là tệp PDF". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" |
+| TC_UC1.31_54 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu không hợp lệ"; "Đã tạo nhân sự nhưng một số thông tin bổ sung lỗi: Giấy phép lao động: Dữ liệu không hợp lệ" |
+| TC_UC1.31_55 | Như TC_UC1.31_28 (ảnh `.png` được chấp nhận và lưu). | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) |
+| TC_UC1.31_56 | Khi bỏ tích, 7 trường mở rộng ẩn đi; không báo "Số Visa không được để trống"; như TC_UC1.31_28 (lưu thành công, không lưu trường mở rộng). | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF giấy phép lao động thành công", "Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) |
+| TC_UC1.31_57 | Báo "File không có dữ liệu" *(giả định)*; không tạo hồ sơ nào. | Không thấy thông báo "File không có dữ liệu". Hệ thống hiển thị: "File Excel không có dữ liệu (file rỗng)" |
+| TC_UC1.31_58 | Báo "Dòng 2: Số CCCD/CMND đã tồn tại"; không tạo hồ sơ nào (kể cả 2 dòng đúng). | báo "Dòng 2: Số CCCD/CMND đã tồn tại" (hệ thống hiển thị: 3 Số CCCD/CMND đã tồn tại trong hệ thống) (Expected: true; Received: false) |
+| TC_UC1.31_59 | Báo "Dòng 3: Số CCCD/CMND bị trùng với dòng 2" *(giả định)*; không tạo hồ sơ nào. | báo "Dòng 3: Số CCCD/CMND bị trùng với dòng 2" (hệ thống hiển thị: 3 Số CCCD/CMND bị trùng trong file import \| 4 Số CCCD/CMND bị trùng trong file import) (Expected: true; Received: false) |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✓  185 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_01 – Hủy khi đang nhập (11.6s)
-  ✓  186 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_02 – Họ tên để trống (12.3s)
-  ✘  187 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_03 – Họ tên có chữ số (19.8s)
-  ✓  188 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_04 – Ngày sinh để trống (12.2s)
-  ✘  189 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_05 – Ngày sinh không có thật (20.1s)
-  ✓  190 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_06 – Chưa chọn giới tính (12.6s)
-  ✘  191 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_07 – CCCD để trống (19.6s)
-  ✘  192 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_08 – CCCD có chữ cái (20.9s)
-  ✘  193 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_09 – CCCD 11 chữ số (min-) (20.7s)
-  ✘  194 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_10 – CCCD 13 chữ số (max+) (21.2s)
-  ✓  195 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_11 – Email để trống (12.8s)
-  ✘  196 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_12 – Email sai định dạng (20.3s)
-  ✘  197 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_13 – SĐT để trống (20.9s)
-  ✓  198 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_14 – SĐT có chữ cái (12.7s)
-  ✓  199 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_15 – Thiếu ảnh chân dung (11.9s)
-  ✘  200 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_16 – Ảnh chân dung sai loại tệp (20.6s)
-  ✘  201 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_17 – Bằng cấp không phải tệp PDF (21.6s)
-  ✘  202 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_18 – Không có quá trình công tác (19.1s)
-  ✘  203 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_19 – Ngày công tác không có thật (21.8s)
-  ✓  204 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_20 – Đến ngày bằng Từ ngày (min-) (12.6s)
-  ✘  205 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_21 – Không có chứng chỉ (19.5s)
-  ✘  206 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_22 – Ngày hết hạn chứng chỉ không có thật (12.6s)
-  ✘  207 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_23 – Ngày hết hạn trước Ngày cấp 1 ngày (min-) (13.2s)
-  ✘  208 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_24 – Người nước ngoài thiếu Số Visa (24.0s)
-  ✘  209 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_25 – Người nước ngoài – ngày hết hạn Visa không có thật (24.4s)
-  ✘  210 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_26 – Người nước ngoài – GPLĐ không phải PDF (24.0s)
-  ✓  211 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_27 – CCCD đã tồn tại (13.5s)
-  ✘  212 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_28 – Thêm thành công – giá trị danh nghĩa (20.6s)
-  ✘  213 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_29 – Đến ngày công tác sau Từ ngày 1 ngày (min) (21.2s)
-  ✘  214 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_30 – Đến ngày công tác sau Từ ngày 2 ngày (min+) (21.1s)
-  ✘  215 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_31 – Ngày hết hạn chứng chỉ bằng Ngày cấp (min) (12.9s)
-  ✘  216 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_32 – Ngày hết hạn chứng chỉ sau Ngày cấp 1 ngày (min+) (12.8s)
-  ✓  217 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_33 – Người nước ngoài đủ trường mở rộng, chưa chọn đơn vị (16.5s)
-  ✓  218 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_34 – Excel – tệp không phải .xlsx (5.1s)
-  ✘  219 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_35 – Excel – sai cấu trúc cột (12.2s)
-  ✘  220 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_36 – Excel – có dòng dữ liệu lỗi (6.2s)
-  ✓  221 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_37 – Excel – file mẫu hợp lệ (6.5s)
+  ✓  214 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_01 – Hủy khi đang nhập (8.0s)
+  ✓  215 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_02 – Họ tên để trống (8.1s)
+  ✘  216 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_03 – Họ tên có chữ số (15.9s)
+  ✓  217 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_04 – Ngày sinh để trống (8.5s)
+  ✘  218 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_05 – Ngày sinh không có thật (16.7s)
+  ✓  219 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_06 – Chưa chọn giới tính (7.8s)
+  ✘  220 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_07 – CCCD để trống (16.5s)
+  ✘  221 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_08 – CCCD có chữ cái (17.2s)
+  ✘  222 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_09 – CCCD 11 chữ số (min-) (16.6s)
+  ✘  223 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_10 – CCCD 13 chữ số (max+) (20.5s)
+  ✓  224 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_11 – Email để trống (12.2s)
+  ✘  225 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_12 – Email sai định dạng (18.4s)
+  ✘  226 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_13 – SĐT để trống (17.3s)
+  ✓  227 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_14 – SĐT có chữ cái (8.9s)
+  ✓  228 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_15 – Thiếu ảnh chân dung (9.1s)
+  ✘  229 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_16 – Ảnh chân dung sai loại tệp (16.8s)
+  ✘  230 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_17 – Bằng cấp không phải tệp PDF (16.7s)
+  ✘  231 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_18 – Không có quá trình công tác (15.1s)
+  ✘  232 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_19 – Ngày công tác không có thật (17.1s)
+  ✓  233 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_20 – Đến ngày bằng Từ ngày (min-) (9.4s)
+  ✘  234 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_21 – Không có chứng chỉ (16.5s)
+  ✘  235 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_22 – Ngày hết hạn chứng chỉ không có thật (10.6s)
+  ✘  236 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_23 – Ngày hết hạn trước Ngày cấp 1 ngày (min-) (10.7s)
+  ✘  237 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_24 – Người nước ngoài thiếu Số Visa (19.8s)
+  ✘  238 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_25 – Người nước ngoài – ngày hết hạn Visa không có thật (22.5s)
+  ✘  239 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_26 – Người nước ngoài – GPLĐ không phải PDF (19.4s)
+  ✓  240 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_27 – CCCD đã tồn tại (8.6s)
+  ✓  241 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_39 – Họ tên chỉ gồm khoảng trắng (8.9s)
+  ✓  242 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_41 – Ngày sinh sai định dạng (8.6s)
+  ✘  243 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_42 – Email có hai dấu @ (16.6s)
+  ✓  244 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_43 – Email không có dấu chấm sau @ (9.9s)
+  ✘  245 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_44 – Thiếu bản PDF bằng cấp (19.2s)
+  ✘  246 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_46 – Quá trình công tác thiếu Nơi công tác (17.8s)
+  ✘  247 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_47 – Từ ngày công tác không có thật (16.4s)
+  ✘  248 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_48 – Từ ngày công tác sai định dạng (15.9s)
+  ✘  249 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_49 – Chứng chỉ thiếu Tên (16.6s)
+  ✘  250 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_50 – Chứng chỉ thiếu Nơi cấp (16.3s)
+  ✘  251 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_51 – Ngày cấp chứng chỉ không có thật (17.0s)
+  ✘  252 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_52 – Ngày cấp chứng chỉ sai định dạng (17.8s)
+  ✘  253 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_53 – Bản chứng chỉ không phải PDF (16.3s)
+  ✘  254 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_54 – Người nước ngoài – ngày hết hạn Visa sai định dạng (18.4s)
+  ✘  255 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_28 – Thêm thành công – giá trị danh nghĩa (16.1s)
+  ✘  256 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_29 – Đến ngày công tác sau Từ ngày 1 ngày (min) (18.3s)
+  ✘  257 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_30 – Đến ngày công tác sau Từ ngày 2 ngày (min+) (16.6s)
+  ✘  258 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_31 – Ngày hết hạn chứng chỉ bằng Ngày cấp (min) (10.2s)
+  ✘  259 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_32 – Ngày hết hạn chứng chỉ sau Ngày cấp 1 ngày (min+) (10.2s)
+  ✓  260 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_33 – Người nước ngoài đủ trường mở rộng, chưa chọn đơn vị (11.1s)
+  ✘  261 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_55 – Thêm thành công với ảnh .png (15.9s)
+  ✓  262 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_34 – Excel – tệp không phải .xlsx (3.1s)
+  ✘  263 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_35 – Excel – sai cấu trúc cột (10.3s)
+  ✘  264 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_36 – Excel – có dòng dữ liệu lỗi (3.7s)
+  ✓  265 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_37 – Excel – file mẫu hợp lệ (3.6s)
+  ✓  266 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_38 – Hủy ở luồng Excel (3.1s)
+  ✘  267 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_40 – Hai trường cùng sai – chỉ báo trường đầu tiên (16.2s)
+  ✘  268 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_45 – Thông tin gia đình 0 dòng (16.2s)
+  ✘  269 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_56 – Tích Người nước ngoài, nhập sai rồi bỏ tích (18.8s)
+  ✘  270 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_57 – Excel – tệp không có dòng dữ liệu (10.4s)
+  ✘  271 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_58 – Excel – dòng có CCCD đã tồn tại trong CSDL (9.6s)
+  ✘  272 UC 1.31 – Thêm mới hồ sơ nhân sự › TC_UC1.31_59 – Excel – hai dòng trùng CCCD trong cùng tệp (9.7s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -12765,6 +14203,7 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 - **Đánh dấu mục có lỗi:** biểu mẫu chia thành các mục (không phải tab); mục có lỗi hiện "(có lỗi)" ở tiêu đề – TC_02, 15 đạt. Ở TC_17, 18, 21 hồ sơ được lưu luôn nên không có mục nào bị đánh dấu.
 - **Mã cán bộ sinh tự động:** bảng ca giả định CSDL được khôi phục trước mỗi ca (mã mới luôn là `CB2026015`); CSDL kiểm thử tự động không khôi phục giữa các ca, nên kịch bản so với mã kế tiếp sau mã lớn nhất của năm 2026 ngay trước khi lưu – TC_33 (1 mã) và TC_37 (3 mã liên tiếp) đều đạt.
 - **Thêm từ Excel:** sai cấu trúc cột báo "Cấu trúc cột dữ liệu không hợp lệ. Thiếu trường thông tin bắt buộc trong file: nationalId" (TC_35); dòng lỗi được đánh số theo dòng của trang tính (dòng tiêu đề là dòng 1) nên "dòng 3", "dòng 5" của tệp được báo là dòng 4, 6 (TC_36); không tạo hồ sơ nào – đúng.
+- **Ca bổ sung (TC_UC1.31_38–59):** Hủy ở luồng Excel, Họ tên chỉ khoảng trắng, ngày sinh sai định dạng, Email không có dấu chấm sau @ đạt. Hồ sơ vẫn được lưu khi thiếu PDF bằng cấp (TC_44), không có dòng gia đình (TC_45), ngày cấp chứng chỉ không có thật / sai định dạng (TC_51, 52). Thiếu Nơi công tác / Tên / Nơi cấp chứng chỉ báo thông báo riêng từng trường thay cho câu chung của đặc tả (TC_46, 49, 50). Chứng chỉ `.docx` bị chặn tải lên nhưng hồ sơ vẫn được tạo (TC_53). Excel: tệp rỗng báo "File Excel không có dữ liệu (file rỗng)" (TC_57); lỗi trùng CCCD đánh số theo dòng trang tính (TC_58, 59 – lệch 1 so với bảng ca, như TC_36); không tạo hồ sơ nào (đúng).
 
 ### 12. Đánh dấu thôi việc nhân sự (UC 1.33)
 
@@ -13573,7 +15012,7 @@ if (emp.contractStatus === "valid" || emp.contractStatus === "renewal")
 
 #### 12.5. Kiểm thử tự động
 
-**Kiểm thử bằng Playwright:** 23 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **19 đạt / 4 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.33-danh-dau-thoi-viec.spec.ts`. Trong 33 ca hộp đen đã thiết kế: **28 đạt / 5 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 84,8%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -13586,7 +15025,7 @@ if (emp.contractStatus === "valid" || emp.contractStatus === "renewal")
 | TC_UC1.33_05 | Lý do thôi việc để trống (min-) | Lý do thôi việc: *(trống)* | Báo "Lý do thôi việc không được để trống"; không thay đổi dữ liệu. | `TC_UC1.33_05` (mục b) |
 | TC_UC1.33_06 | Lý do thôi việc chỉ gồm khoảng trắng | Lý do thôi việc: `"   "` (3 dấu cách) | Báo "Lý do thôi việc không được để trống"; không thay đổi dữ liệu. | `TC_UC1.33_06` (mục b) |
 | TC_UC1.33_07 | Lý do thôi việc 1001 ký tự (max+) | Lý do thôi việc: `L×1001` | Báo "Lý do thôi việc không được quá 1000 ký tự"; không thay đổi dữ liệu. | `TC_UC1.33_07` (mục b) |
-| TC_UC1.33_08 | Nhân sự đang giữ chức vụ Trưởng khoa | Nhân sự: `CB2025101` Nguyễn Văn An; Lý do: `Nghỉ hưu` | Báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."; vẫn "Đang công tác", HĐ vẫn "Còn hiệu lực", tài khoản "Hoạt động". | `TC_UC1.33_08` (mục b) |
+| TC_UC1.33_08 | Nhân sự đang giữ chức vụ Trưởng khoa | Nhân sự: `CB2025101` Nguyễn Văn An; Lý do: `Nghỉ hưu`; Lý do thanh lý: `Nghỉ hưu` | Khi mở hộp thoại hiện cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." và trường Lý do thanh lý (HĐ "Còn hiệu lực", RB2); khi xác nhận báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."; vẫn "Đang công tác", HĐ vẫn "Còn hiệu lực", tài khoản "Hoạt động". | `TC_UC1.33_08` (mục b) |
 | TC_UC1.33_09 | HĐ còn hiệu lực, Lý do thanh lý để trống (min-) | Nhân sự: `CB2025107` Lê Hoàng Long; Lý do thôi việc: `Định cư nước ngoài`; Lý do thanh lý: *(trống)* | Khi mở hộp thoại hiện cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." và trường Lý do thanh lý; khi xác nhận hiện lại cảnh báo, đánh dấu trường; HĐ vẫn "Còn hiệu lực", vẫn "Đang công tác". | `TC_UC1.33_09` (mục b) |
 | TC_UC1.33_10 | HĐ còn hiệu lực, Lý do thanh lý chỉ gồm khoảng trắng | Như TC_UC1.33_09, Lý do thanh lý: `"   "` (3 dấu cách) | Như TC_UC1.33_09: hiện lại cảnh báo thanh lý, đánh dấu trường; không thay đổi dữ liệu. | `TC_UC1.33_10` (mục b) |
 | TC_UC1.33_11 | HĐ còn hiệu lực, Lý do thanh lý 1001 ký tự (max+) | Như TC_UC1.33_09, Lý do thanh lý: `T×1001` | Báo "Lý do thanh lý hợp đồng không được quá 1000 ký tự"; không thay đổi dữ liệu. | `TC_UC1.33_11` (mục b) |
@@ -13602,6 +15041,16 @@ if (emp.contractStatus === "valid" || emp.contractStatus === "renewal")
 | TC_UC1.33_21 | Lý do thôi việc 999 ký tự (max-) | Lý do: `L×999` | Như TC_UC1.33_18. | `TC_UC1.33_21` (mục b) |
 | TC_UC1.33_22 | Lý do thôi việc 1000 ký tự (max) | Lý do: `L×1000` | Như TC_UC1.33_18 (lưu đủ 1000 ký tự). | `TC_UC1.33_22` (mục b) |
 | TC_UC1.33_23 | Nhân sự đang chờ xét, chưa có hợp đồng | Nhân sự: `CB2025104` Phạm Thị Dung; Lý do: `Không nhận việc` | Không hiện cảnh báo thanh lý; báo thành công; "Đã thôi việc", gỡ khỏi Khoa Kinh tế; trạng thái hợp đồng vẫn "Chưa hợp đồng"; tài khoản "Bị khóa". | `TC_UC1.33_23` (mục b) |
+| TC_UC1.33_24 | Giữ chức vụ nhưng Ngày thôi việc trống – lỗi ngày báo trước | Nhân sự: `CB2025101` Nguyễn Văn An; Ngày thôi việc: *(trống)*; Lý do: `Nghỉ hưu`; Lý do thanh lý: `Nghỉ hưu` | Báo "Ngày thôi việc không được để trống" (X3 kiểm tra trước chức vụ theo RB4); **không** báo thông báo bãi nhiệm chức vụ; không thay đổi dữ liệu. | `TC_UC1.33_24` (mục b) |
+| TC_UC1.33_25 | Giữ chức vụ, Lý do thanh lý trống – báo chức vụ trước | Nhân sự: `CB2025101` Nguyễn Văn An; Lý do: `Nghỉ hưu`; Lý do thanh lý: *(trống)* | Có cảnh báo thanh lý khi mở hộp thoại; khi xác nhận báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." (chức vụ kiểm tra trước X5), không đánh dấu trường Lý do thanh lý; vẫn "Đang công tác", HĐ "Còn hiệu lực", tài khoản "Hoạt động". | `TC_UC1.33_25` (mục b) |
+| TC_UC1.33_26 | Hủy sau khi đã hiện cảnh báo thanh lý | Nhân sự: `CB2025101` Nguyễn Văn An; Lý do: `Nghỉ hưu`; Lý do thanh lý: `Nghỉ hưu` | Hiện cảnh báo thanh lý khi mở hộp thoại; sau "Hủy" quay lại danh sách; HĐ vẫn "Còn hiệu lực", vẫn "Đang công tác", Trưởng khoa, tài khoản "Hoạt động". | `TC_UC1.33_26` (mục b) |
+| TC_UC1.33_27 | Nhân sự đang chờ xét, Lý do thôi việc trống | Nhân sự: `CB2025104` Phạm Thị Dung; Lý do: *(trống)* | Báo "Lý do thôi việc không được để trống"; vẫn "Đang chờ xét", "Chưa hợp đồng", tài khoản "Hoạt động". | `TC_UC1.33_27` (mục b) |
+| TC_UC1.33_28 | Nhân sự đang chờ xét – nhấn Hủy | Nhân sự: `CB2025104` Phạm Thị Dung; Lý do: `Không nhận việc` | Quay lại danh sách; CB2025104 vẫn "Đang chờ xét" tại Khoa Kinh tế, "Chưa hợp đồng", tài khoản "Hoạt động". | `TC_UC1.33_28` (mục b) |
+| TC_UC1.33_29 | Ngày thôi việc sai định dạng | Ngày thôi việc: `2026-09-30` | Báo "Ngày thôi việc không hợp lệ"; không thay đổi dữ liệu. | `TC_UC1.33_29` (mục b) |
+| TC_UC1.33_30 | Lý do thôi việc 1 ký tự kèm khoảng trắng hai đầu (min sau khi bỏ khoảng trắng) | Lý do: `" N "` (3 ký tự thô) | Như TC_UC1.33_18; lưu Lý do `N` (đã bỏ khoảng trắng hai đầu). | `TC_UC1.33_30` (mục b) |
+| TC_UC1.33_31 | Lý do thôi việc 1000 ký tự kèm khoảng trắng hai đầu (max sau khi bỏ khoảng trắng) | Lý do: `" " + L×1000 + " "` (1002 ký tự thô) | Như TC_UC1.33_18; không báo "quá 1000 ký tự"; lưu đủ 1000 ký tự `L`. | `TC_UC1.33_31` (mục b) |
+| TC_UC1.33_32 | Lý do thanh lý 1 ký tự kèm khoảng trắng hai đầu | Như TC_UC1.33_09, Lý do thanh lý: `" T "` | Như TC_UC1.33_12; lưu Lý do thanh lý `T`. | `TC_UC1.33_32` (mục b) |
+| TC_UC1.33_33 | Lý do thanh lý 1000 ký tự kèm khoảng trắng hai đầu | Như TC_UC1.33_09, Lý do thanh lý: `" " + T×1000 + " "` | Như TC_UC1.33_12; không báo "quá 1000 ký tự"; lưu đủ 1000 ký tự `T`. | `TC_UC1.33_33` (mục b) |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -13609,7 +15058,7 @@ if (emp.contractStatus === "valid" || emp.contractStatus === "renewal")
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.33: ĐÁNH DẤU THÔI VIỆC NHÂN SỰ (Ngô Quang Tùng)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.33_01 … TC_UC1.33_23.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.33_01 … TC_UC1.33_33.
 import type { Page } from "@playwright/test";
 import { resetSampleStaff, staff } from "./support/employees";
 import { expect, expectFeedbackMessage, expectMessage, invalidField, isoDate, loginTccb, pressButton, test, typeDate } from "./support/fixtures";
@@ -13696,6 +15145,8 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
     ["TC_UC1.33_06", "Lý do thôi việc chỉ gồm khoảng trắng", { reason: "   " }, MSG.reasonEmpty],
     ["TC_UC1.33_07", "Lý do thôi việc 1001 ký tự (max+)", { reason: L(1001) }, MSG.reasonLong],
     ["TC_UC1.33_08", "Nhân sự đang giữ chức vụ Trưởng khoa", { staff: "CB2025101", reason: "Nghỉ hưu" }, MSG.manager],
+    ["TC_UC1.33_27", "Nhân sự đang chờ xét, Lý do thôi việc trống", { staff: "CB2025104", reason: "" }, MSG.reasonEmpty],
+    ["TC_UC1.33_29", "Ngày thôi việc sai định dạng", { date: "2026-09-30" }, MSG.dateInvalid],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -13805,6 +15256,88 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
     expect(s.contract_status, 'trạng thái hợp đồng vẫn "Chưa hợp đồng"').toBe("none");
     expect(s.account, 'tài khoản "Bị khóa"').toBe("locked");
   });
+
+  // ------------------------------------------------------------------ RB3, RB4: thứ tự kiểm tra, Hủy
+  const HEAD = { staff: "CB2025101", date: STD.date, reason: "Nghỉ hưu", liquidation: "Nghỉ hưu" as string | undefined };
+
+  test("TC_UC1.33_24 – Giữ chức vụ nhưng Ngày thôi việc trống – lỗi ngày báo trước", async ({ page }) => {
+    const before = await staff(HEAD.staff);
+    await openDialog(page, HEAD.staff);
+    await fillAndConfirm(page, { ...HEAD, date: "" });
+    await expectMessage(page, MSG.dateEmpty);
+    await expect(page.getByText(MSG.manager), "không báo thông báo bãi nhiệm chức vụ").toHaveCount(0);
+    await expectUnchanged(HEAD.staff, before);
+  });
+
+  test("TC_UC1.33_25 – Giữ chức vụ, Lý do thanh lý trống – báo chức vụ trước", async ({ page }) => {
+    const before = await staff(HEAD.staff);
+    await openDialog(page, HEAD.staff);
+    await expect(dialog(page).getByText(WARNING), "có cảnh báo thanh lý khi mở hộp thoại").toBeVisible();
+    await fillAndConfirm(page, { ...HEAD, liquidation: "" });
+    await expectMessage(page, MSG.manager);
+    await expect(invalidField(page, 'textarea[name="contractLiquidationReason"]'), "không đánh dấu trường Lý do thanh lý").toHaveCount(0);
+    await expectUnchanged(HEAD.staff, before);
+    expect([before.work_status, before.contracts, before.account]).toEqual(["working", "valid", "active"]);
+  });
+
+  test("TC_UC1.33_26 – Hủy sau khi đã hiện cảnh báo thanh lý", async ({ page }) => {
+    const before = await staff(HEAD.staff);
+    await openDialog(page, HEAD.staff);
+    await expect(dialog(page).getByText(WARNING), "có cảnh báo thanh lý khi mở hộp thoại").toBeVisible();
+    await typeDate(dialog(page).locator('input[name="terminatedOn"]'), HEAD.date);
+    await dialog(page).locator('textarea[name="reason"]').fill(HEAD.reason);
+    await liquidationField(page).fill(HEAD.liquidation!);
+    await dialog(page).getByRole("button", { name: "Hủy" }).click();
+    await expect(page, "quay lại danh sách nhân sự").toHaveURL(/\/employees\/?(\?.*)?$/);
+    await expectUnchanged(HEAD.staff, before);
+    expect([before.work_status, before.contracts, before.account]).toEqual(["working", "valid", "active"]);
+  });
+
+  test("TC_UC1.33_28 – Nhân sự đang chờ xét – nhấn Hủy", async ({ page }) => {
+    const code = "CB2025104";
+    const before = await staff(code);
+    await openDialog(page, code);
+    await typeDate(dialog(page).locator('input[name="terminatedOn"]'), STD.date);
+    await dialog(page).locator('textarea[name="reason"]').fill("Không nhận việc");
+    await dialog(page).getByRole("button", { name: "Hủy" }).click();
+    await expect(page, "quay lại danh sách nhân sự").toHaveURL(/\/employees\/?(\?.*)?$/);
+    await expectUnchanged(code, before);
+    expect([before.work_status, before.unit, before.contract_status, before.account]).toEqual(["pending", "KKT", "none", "active"]);
+  });
+
+  // ------------------------------------------------------------------ bỏ khoảng trắng hai đầu
+  for (const [id, title, raw, saved] of [
+    ["TC_UC1.33_30", "Lý do thôi việc 1 ký tự kèm khoảng trắng hai đầu", " N ", "N"],
+    ["TC_UC1.33_31", "Lý do thôi việc 1000 ký tự kèm khoảng trắng hai đầu", ` ${L(1000)} `, L(1000)],
+  ] as const) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      await openDialog(page, STD.staff);
+      await fillAndConfirm(page, { ...STD, reason: raw });
+      await expectMessage(page, MSG.success);
+      await expect(page.getByText(MSG.reasonLong), 'không báo "quá 1000 ký tự"').toHaveCount(0);
+      const s = await staff(STD.staff);
+      expect([s.work_status, s.terminated_on], '"Đã thôi việc"').toEqual(["terminated", isoDate(STD.date)]);
+      expect(s.termination_reason, "lưu Lý do đã bỏ khoảng trắng hai đầu").toBe(saved);
+      expect(s.account, 'tài khoản "Bị khóa"').toBe("locked");
+    });
+  }
+
+  for (const [id, title, raw, saved] of [
+    ["TC_UC1.33_32", "Lý do thanh lý 1 ký tự kèm khoảng trắng hai đầu", " T ", "T"],
+    ["TC_UC1.33_33", "Lý do thanh lý 1000 ký tự kèm khoảng trắng hai đầu", ` ${T(1000)} `, T(1000)],
+  ] as const) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      await openDialog(page, LONG.staff);
+      await fillAndConfirm(page, { ...LONG, liquidation: raw });
+      await expectMessage(page, MSG.success);
+      await expect(page.getByText(MSG.liquidationLong), 'không báo "quá 1000 ký tự"').toHaveCount(0);
+      const s = await staff(LONG.staff);
+      expect(s.work_status).toBe("terminated");
+      expect(s.contracts, 'HĐ "Hết hiệu lực"').toBe("expired");
+      expect(s.contract_reasons, "lưu Lý do thanh lý đã bỏ khoảng trắng hai đầu").toBe(saved);
+      expect(s.account, 'tài khoản "Bị khóa"').toBe("locked");
+    });
+  }
 });
 ```
 
@@ -13812,56 +15345,86 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
 
 | Mã ca | Kết quả | Thời gian (s) | Kết quả thực tế / lý do không đạt |
 | :--- | :---: | ---: | :--- |
-| TC_UC1.33_01 | Không đạt | 12.9 | Không thấy thông báo "Nhân sự này đã được đánh dấu thôi việc trước đó.". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Nút "Đã thôi việc" bị vô hiệu hóa; câu "Nhân sự này đã được đánh dấu thôi việc trước đó." chỉ nằm trong thuộc tính title của nút bị vô hiệu hóa (không nhận rê chuột nên không hiện ra) |
-| TC_UC1.33_02 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_03 | Đạt | 7.2 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_04 | Không đạt | 14.1 | Không thấy thông báo "Ngày thôi việc không hợp lệ". Hệ thống hiển thị: "Ngày thôi việc không được để trống"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.33_05 | Đạt | 7.8 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_06 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_07 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_08 | Đạt | 6.5 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_09 | Không đạt | 14.0 | Không thấy thông báo phản hồi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (toast hoặc lỗi dưới trường); hệ thống hiển thị: Lý do thanh lý hợp đồng trước hạn không được để trống (Expected: true; Received: false) |
-| TC_UC1.33_10 | Không đạt | 15.2 | Không thấy thông báo phản hồi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (toast hoặc lỗi dưới trường); hệ thống hiển thị: Lý do thanh lý hợp đồng trước hạn không được để trống (Expected: true; Received: false) |
-| TC_UC1.33_11 | Đạt | 8.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_12 | Đạt | 10.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_13 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_14 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_15 | Đạt | 7.4 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_16 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_17 | Đạt | 6.6 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_18 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_19 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_20 | Đạt | 6.9 | Hệ thống cho kết quả đúng như mong đợi. |
-| TC_UC1.33_21 | Đạt | 6.3 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_22 | Đạt | 6.8 | Hệ thống cho kết quả đúng như mong đợi. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
-| TC_UC1.33_23 | Đạt | 6.7 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.33_01 | Không đạt | 11.1 | Không thấy thông báo "Nhân sự này đã được đánh dấu thôi việc trước đó.". Hệ thống hiển thị: (không có thông báo nào) *Ghi chú:* Nút "Đã thôi việc" bị vô hiệu hóa; câu "Nhân sự này đã được đánh dấu thôi việc trước đó." chỉ nằm trong thuộc tính title của nút bị vô hiệu hóa (không nhận rê chuột nên không hiện ra) |
+| TC_UC1.33_02 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_03 | Đạt | 4.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_04 | Không đạt | 11.6 | Không thấy thông báo "Ngày thôi việc không hợp lệ". Hệ thống hiển thị: "Ngày thôi việc không được để trống"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.33_05 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_06 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_07 | Đạt | 4.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_08 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_09 | Không đạt | 11.9 | Không thấy thông báo phản hồi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (toast hoặc lỗi dưới trường); hệ thống hiển thị: Lý do thanh lý hợp đồng trước hạn không được để trống (Expected: true; Received: false) |
+| TC_UC1.33_10 | Không đạt | 12.2 | Không thấy thông báo phản hồi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (toast hoặc lỗi dưới trường); hệ thống hiển thị: Lý do thanh lý hợp đồng trước hạn không được để trống (Expected: true; Received: false) |
+| TC_UC1.33_11 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_12 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_13 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_14 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_15 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_16 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_17 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_18 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_19 | Đạt | 5.0 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_20 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_21 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_22 | Đạt | 4.4 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_23 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_24 | Đạt | 4.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_25 | Không đạt | 11.9 | Không thấy thông báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc.". Hệ thống hiển thị: "Lý do thanh lý hợp đồng trước hạn không được để trống" |
+| TC_UC1.33_26 | Đạt | 4.8 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_27 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_28 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_29 | Đạt | 4.3 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_30 | Đạt | 4.6 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_31 | Đạt | 4.5 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+| TC_UC1.33_32 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. |
+| TC_UC1.33_33 | Đạt | 4.7 | Đạt các kiểm tra trong kịch bản. *Ghi chú:* Nút "Xác nhận" nằm ngoài màn hình, không bấm chuột được – chọn bằng bàn phím |
+
+**d) Các ca không đạt – đối chiếu mong đợi và thực tế** (5 ca)
+
+| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |
+| :--- | :--- | :--- |
+| TC_UC1.33_01 | Báo "Nhân sự này đã được đánh dấu thôi việc trước đó."; không mở hộp thoại; dữ liệu không đổi. | Không thấy thông báo "Nhân sự này đã được đánh dấu thôi việc trước đó.". Hệ thống hiển thị: (không có thông báo nào) |
+| TC_UC1.33_04 | Báo "Ngày thôi việc không hợp lệ"; không thay đổi dữ liệu. | Không thấy thông báo "Ngày thôi việc không hợp lệ". Hệ thống hiển thị: "Ngày thôi việc không được để trống"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
+| TC_UC1.33_09 | Khi mở hộp thoại hiện cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." và trường Lý do thanh lý; khi xác nhận hiện lại cảnh báo, đánh dấu trường; HĐ vẫn "Còn hiệu lực", vẫn "Đang công tác". | Không thấy thông báo phản hồi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (toast hoặc lỗi dưới trường); hệ thống hiển thị: Lý do thanh lý hợp đồng trước hạn không được để trống (Expected: true; Received: false) |
+| TC_UC1.33_10 | Như TC_UC1.33_09: hiện lại cảnh báo thanh lý, đánh dấu trường; không thay đổi dữ liệu. | Không thấy thông báo phản hồi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." (toast hoặc lỗi dưới trường); hệ thống hiển thị: Lý do thanh lý hợp đồng trước hạn không được để trống (Expected: true; Received: false) |
+| TC_UC1.33_25 | Có cảnh báo thanh lý khi mở hộp thoại; khi xác nhận báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." (chức vụ kiểm tra trước X5), không đánh dấu trường Lý do thanh lý; vẫn "Đang công tác", HĐ "Còn hiệu lực", tài khoản "Hoạt động". | Không thấy thông báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc.". Hệ thống hiển thị: "Lý do thanh lý hợp đồng trước hạn không được để trống" |
 
 *Trích kết quả Playwright của UC này (✓ = đạt, ✘ = không đạt; thông tin tệp và số dòng đã được lược bỏ):*
 
 ```text
-  ✘  222 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_01 – Nhân sự đã thôi việc (12.9s)
-  ✓  223 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_02 – Hủy trong hộp thoại (7.4s)
-  ✓  224 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_03 – Ngày thôi việc để trống (7.2s)
-  ✘  225 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_04 – Ngày thôi việc không có thật (14.1s)
-  ✓  226 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_05 – Lý do thôi việc để trống (min-) (7.8s)
-  ✓  227 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_06 – Lý do thôi việc chỉ gồm khoảng trắng (6.9s)
-  ✓  228 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_07 – Lý do thôi việc 1001 ký tự (max+) (6.8s)
-  ✓  229 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_08 – Nhân sự đang giữ chức vụ Trưởng khoa (6.5s)
-  ✘  230 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_09 – HĐ còn hiệu lực, Lý do thanh lý để trống (min-) (14.0s)
-  ✘  231 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_10 – HĐ còn hiệu lực, Lý do thanh lý chỉ gồm khoảng trắng (15.2s)
-  ✓  232 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_11 – HĐ còn hiệu lực, Lý do thanh lý 1001 ký tự (max+) (8.8s)
-  ✓  233 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_12 – HĐ còn hiệu lực – thanh lý thành công, giá trị danh nghĩa (10.8s)
-  ✓  234 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_13 – Lý do thanh lý 1 ký tự (min) (7.0s)
-  ✓  235 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_14 – Lý do thanh lý 2 ký tự (min+) (6.9s)
-  ✓  236 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_15 – Lý do thanh lý 999 ký tự (max-) (7.4s)
-  ✓  237 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_16 – Lý do thanh lý 1000 ký tự (max) (6.8s)
-  ✓  238 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_17 – HĐ "Chờ gia hạn" (6.6s)
-  ✓  239 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_18 – HĐ đã hết hiệu lực – giá trị danh nghĩa (6.7s)
-  ✓  240 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_19 – Lý do thôi việc 1 ký tự (min) (6.9s)
-  ✓  241 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_20 – Lý do thôi việc 2 ký tự (min+) (6.9s)
-  ✓  242 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_21 – Lý do thôi việc 999 ký tự (max-) (6.3s)
-  ✓  243 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_22 – Lý do thôi việc 1000 ký tự (max) (6.8s)
-  ✓  244 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_23 – Nhân sự đang chờ xét, chưa có hợp đồng (6.7s)
+  ✘  273 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_01 – Nhân sự đã thôi việc (11.1s)
+  ✓  274 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_02 – Hủy trong hộp thoại (4.8s)
+  ✓  275 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_03 – Ngày thôi việc để trống (4.3s)
+  ✘  276 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_04 – Ngày thôi việc không có thật (11.6s)
+  ✓  277 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_05 – Lý do thôi việc để trống (min-) (4.8s)
+  ✓  278 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_06 – Lý do thôi việc chỉ gồm khoảng trắng (4.8s)
+  ✓  279 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_07 – Lý do thôi việc 1001 ký tự (max+) (4.4s)
+  ✓  280 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_08 – Nhân sự đang giữ chức vụ Trưởng khoa (4.8s)
+  ✓  281 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_27 – Nhân sự đang chờ xét, Lý do thôi việc trống (4.7s)
+  ✓  282 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_29 – Ngày thôi việc sai định dạng (4.3s)
+  ✘  283 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_09 – HĐ còn hiệu lực, Lý do thanh lý để trống (min-) (11.9s)
+  ✘  284 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_10 – HĐ còn hiệu lực, Lý do thanh lý chỉ gồm khoảng trắng (12.2s)
+  ✓  285 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_11 – HĐ còn hiệu lực, Lý do thanh lý 1001 ký tự (max+) (5.0s)
+  ✓  286 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_12 – HĐ còn hiệu lực – thanh lý thành công, giá trị danh nghĩa (4.5s)
+  ✓  287 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_13 – Lý do thanh lý 1 ký tự (min) (4.5s)
+  ✓  288 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_14 – Lý do thanh lý 2 ký tự (min+) (4.7s)
+  ✓  289 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_15 – Lý do thanh lý 999 ký tự (max-) (4.6s)
+  ✓  290 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_16 – Lý do thanh lý 1000 ký tự (max) (4.5s)
+  ✓  291 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_17 – HĐ "Chờ gia hạn" (4.5s)
+  ✓  292 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_18 – HĐ đã hết hiệu lực – giá trị danh nghĩa (4.6s)
+  ✓  293 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_19 – Lý do thôi việc 1 ký tự (min) (5.0s)
+  ✓  294 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_20 – Lý do thôi việc 2 ký tự (min+) (4.6s)
+  ✓  295 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_21 – Lý do thôi việc 999 ký tự (max-) (4.5s)
+  ✓  296 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_22 – Lý do thôi việc 1000 ký tự (max) (4.4s)
+  ✓  297 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_23 – Nhân sự đang chờ xét, chưa có hợp đồng (4.6s)
+  ✓  298 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_24 – Giữ chức vụ nhưng Ngày thôi việc trống – lỗi ngày báo trước (4.3s)
+  ✘  299 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_25 – Giữ chức vụ, Lý do thanh lý trống – báo chức vụ trước (11.9s)
+  ✓  300 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_26 – Hủy sau khi đã hiện cảnh báo thanh lý (4.8s)
+  ✓  301 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_28 – Nhân sự đang chờ xét – nhấn Hủy (4.9s)
+  ✓  302 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_30 – Lý do thôi việc 1 ký tự kèm khoảng trắng hai đầu (4.6s)
+  ✓  303 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_31 – Lý do thôi việc 1000 ký tự kèm khoảng trắng hai đầu (4.5s)
+  ✓  304 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_32 – Lý do thanh lý 1 ký tự kèm khoảng trắng hai đầu (4.7s)
+  ✓  305 UC 1.33 – Đánh dấu thôi việc nhân sự › TC_UC1.33_33 – Lý do thanh lý 1000 ký tự kèm khoảng trắng hai đầu (4.7s)
 ```
 
 **Nhận xét – lỗi phát hiện**
@@ -13871,27 +15434,28 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
 - **TC_UC1.33_04:** ngày không có thật bị trình duyệt chặn (thông báo tiếng Anh).
 - **TC_UC1.33_09, 10:** khi mở hộp thoại có hiện cảnh báo thanh lý và trường Lý do thanh lý; khi nhấn "Xác nhận" với Lý do thanh lý trống / chỉ khoảng trắng, hệ thống đánh dấu trường và báo "Lý do thanh lý hợp đồng trước hạn không được để trống" nhưng **không hiện lại** câu cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực…" như đặc tả; dữ liệu không đổi.
 - Các ca còn lại đạt: kiểm tra Lý do (trống, khoảng trắng, quá 1000 ký tự), chức vụ quản lý, Lý do thanh lý quá 1000 ký tự, lưu đủ 1000 ký tự, gỡ khỏi đơn vị, HĐ "Hết hiệu lực", khóa tài khoản.
+- **Ca bổ sung (TC_UC1.33_24–33):** đạt 9/10 – lỗi ngày được báo trước lỗi chức vụ; Hủy giữ nguyên dữ liệu; Lý do / Lý do thanh lý có khoảng trắng hai đầu được cắt và lưu đủ 1 / 1000 ký tự. TC_25 không đạt: khi Lý do thanh lý trống, hệ thống báo lỗi Lý do thanh lý trước, không kiểm tra chức vụ trước như RB4.
 
 # III. TỔNG HỢP KẾT QUẢ KIỂM THỬ TỰ ĐỘNG
 
 <!-- TONG_HOP -->
-Lần chạy toàn bộ ngày 27/11/2026 (09:36 – 10:34, Chromium, 1 worker) đã thực thi 10 UC còn giữ từ bộ gốc (tổng 271 ca: 151 đạt, 120 không đạt); riêng **UC 1.6** (41 ca) và **UC 1.7** (23 ca) mới bổ sung thay cho UC 1.3 và UC 1.7 cũ đã viết đầy đủ kịch bản Playwright và đang chờ thực thi trên môi trường HRMS.
+Báo cáo Playwright từ 21:52 30/11/2026 đến 23:03 30/11/2026: **446 ca thiết kế**, **243 đạt**, **203 không đạt**, **0 chưa có kết quả**.
 
-| UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả |
-| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
-| 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 15 | 10 | 5 | 0 |
-| 1.6 | Ghi nhận đánh giá cho nhân sự | Nguyễn Hồng Phúc | 41 | 0 | 0 | 41 |
-| 1.7 | Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự | Nguyễn Hồng Phúc | 23 | 0 | 0 | 23 |
-| 1.8 | Tạo mới đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 28 | 10 | 18 | 0 |
-| 1.10 | Giải thể đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 36 | 26 | 10 | 0 |
-| 1.12 | Sáp nhập đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 35 | 25 | 10 | 0 |
-| 1.29 | Tìm kiếm hồ sơ nhân sự | Ngô Quang Tùng | 7 | 6 | 1 | 0 |
-| 1.31 | Thêm mới Hồ sơ nhân sự | Ngô Quang Tùng | 37 | 12 | 25 | 0 |
-| 1.33 | Đánh dấu thôi việc nhân sự | Ngô Quang Tùng | 23 | 19 | 4 | 0 |
-| 1.25 | Thêm mới hợp đồng lao động | Ngô Đức Nam Khánh | 38 | 11 | 27 | 0 |
-| 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 36 | 25 | 11 | 0 |
-| 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 16 | 7 | 9 | 0 |
-| **Tổng** | | | **335** | **151** | **120** | **64** |
+| UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả | Tỷ lệ đạt |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 18 | 12 | 6 | 0 | 66,7% |
+| 1.6 | Ghi nhận đánh giá cho nhân sự | Nguyễn Hồng Phúc | 56 | 42 | 14 | 0 | 75,0% |
+| 1.7 | Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự | Nguyễn Hồng Phúc | 30 | 16 | 14 | 0 | 53,3% |
+| 1.8 | Tạo mới đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 37 | 13 | 24 | 0 | 35,1% |
+| 1.10 | Giải thể đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 42 | 29 | 13 | 0 | 69,0% |
+| 1.12 | Sáp nhập đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 41 | 29 | 12 | 0 | 70,7% |
+| 1.29 | Tìm kiếm hồ sơ nhân sự | Ngô Quang Tùng | 12 | 8 | 4 | 0 | 66,7% |
+| 1.31 | Thêm mới Hồ sơ nhân sự | Ngô Quang Tùng | 59 | 16 | 43 | 0 | 27,1% |
+| 1.33 | Đánh dấu thôi việc nhân sự | Ngô Quang Tùng | 33 | 28 | 5 | 0 | 84,8% |
+| 1.25 | Thêm mới hợp đồng lao động | Ngô Đức Nam Khánh | 55 | 13 | 42 | 0 | 23,6% |
+| 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 42 | 28 | 14 | 0 | 66,7% |
+| 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 21 | 9 | 12 | 0 | 42,9% |
+| **Tổng** | | | **446** | **243** | **203** | **0** | **54,5%** |
 <!-- /TONG_HOP -->
 
 **Lần chạy bổ sung ngày 30/11/2026:** chạy riêng hai ca RB5 của UC 1.25 và UC 1.27 trên Chromium, HRMS và PostgreSQL kiểm thử cục bộ (Windows, 1 worker, khoảng 30 giây): **1 đạt, 1 không đạt**. Cả hai thao tác đều lưu được hợp đồng với ngày hiệu lực sau ngày chấm dứt và trước ngày hết hạn ban đầu của hợp đồng trước. `TC_UC1.27_37` đạt; `TC_UC1.25_39` không đạt do câu thông báo khác đặc tả, dù kiểm tra dữ liệu đều đạt.

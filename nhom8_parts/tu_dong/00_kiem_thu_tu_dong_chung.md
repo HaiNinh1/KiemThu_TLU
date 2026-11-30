@@ -51,9 +51,10 @@ npm run dev -w @hrms/backend      # Server running at http://localhost:3000
 npm run dev -w @hrms/frontend     # VITE ready – http://localhost:5173
 ```
 
-Hai điểm phải xử lý khi dựng (không sửa mã nguồn hệ thống):
+Các điểm phải xử lý khi dựng (không sửa mã nguồn hệ thống):
 
 - **Bảng mã CSDL:** `initdb` mặc định trên Windows tạo CSDL mã `WIN1252`, `npm run seed` lỗi `22P05 report_untranslatable_char` ngay ở dữ liệu tiếng Việt đầu tiên. `scripts/db.mjs` khởi tạo cụm CSDL với `--encoding=UTF8 --locale=C`.
+- **Chạy trên Linux / WSL:** cổng 587 cần quyền root nên hộp thư giả và `ptdapm/.env` dùng `SMTP_PORT=2587` (biến môi trường `SMTP_PORT` khi chạy Playwright). Nếu Chromium báo thiếu `libnss3` / `libnspr4` mà không có quyền `sudo`, tải gói bằng `apt-get download libnss3 libnspr4`, giải nén bằng `dpkg-deb -x` và đặt `LD_LIBRARY_PATH` tới thư mục thư viện.
 - **Lỗi cấu hình phát hiện được – `SMTP_SECURE`:** gói `@hrms/env` đọc biến này bằng `z.coerce.boolean()`, nên chuỗi `"false"` trong `.env.example` bị hiểu thành `true` (mọi chuỗi khác rỗng đều là `true`). Hệ thống mở kết nối TLS tới cổng 587 và **không gửi được thư nào**: mọi tài khoản mới đều nhận thông báo "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu…". Trong `ptdapm/.env` dòng này được để trống (`SMTP_SECURE=`) kèm chú thích; đây là thay đổi môi trường duy nhất.
 
 **3. Cấu trúc mã kiểm thử (`nhom8_parts/tu_dong/code`)**
@@ -101,7 +102,7 @@ test.describe("UC 1.N – <Tên chức năng>", () => {
 4. **"Thay đổi dữ liệu"** (bản ghi được tạo / không tạo, trạng thái, lưu đủ độ dài, dòng lịch sử, tài khoản bị khóa…) được kiểm tra bằng truy vấn CSDL sau thao tác trên giao diện.
 5. **Kiểm tra mềm cho câu thông báo thành công** (`expect.soft`): nếu câu thông báo khác đặc tả, ca vẫn chạy tiếp để kiểm tra phần dữ liệu rồi mới được tính là Không đạt; nhờ vậy lý do ghi rõ "chỉ sai câu thông báo" hay "sai cả dữ liệu".
 6. **Nhập ngày như người dùng.** Các ô ngày của hệ thống là `<input type="date">`; kịch bản gõ phím đúng ngày / tháng / năm của bảng ca (tự nhận biết thứ tự ô ngày của trình duyệt), kể cả ngày không có thật (`31/02`, `00/02`) và chuỗi sai định dạng (`14-02-2026`). Ô ngày của trình duyệt có thể chặn hoặc tự sửa giá trị – giá trị thực của ô khi gửi được ghi vào cột Ghi chú.
-7. **Ngày phụ thuộc "hôm nay".** UC 1.8: biên `hôm qua / hôm nay / ngày mai` tính theo ngày chạy. UC 1.25, 1.27, 1.28: bảng ca lấy "hôm nay" là `09/10/2026`; mọi ngày **có thật** của bảng ca và của dữ liệu có sẵn được dời cùng một số ngày `Δ = ngày chạy − 09/10/2026` (hàm `sd()` trong `support/contracts.ts`) để giữ nguyên quan hệ với hôm nay (biên ±1 ngày, số ngày còn lại của HĐ cũ, thời hạn 12 / 36 tháng). Ngày không có thật giữ nguyên.
+7. **Ngày phụ thuộc "hôm nay".** UC 1.8 và TC_UC1.6_44: biên `hôm qua / hôm nay / ngày mai` tính theo ngày chạy. UC 1.7, 1.25, 1.27, 1.28: bảng ca lấy "hôm nay" là `09/10/2026`; mọi ngày **có thật** của bảng ca và của dữ liệu có sẵn được dời cùng một số ngày `Δ = ngày chạy − 09/10/2026` (hàm `sd()` trong `support/contracts.ts`) để giữ nguyên quan hệ với hôm nay (biên ±1 ngày, số ngày còn lại của HĐ cũ, thời hạn 12 / 36 tháng). Ngày không có thật giữ nguyên. Các ca yêu cầu "đặt ngày hệ thống" sang ngày khác (TC_UC1.27_38, TC_UC1.28_19) không đổi được đồng hồ máy chủ khi đang chạy: kịch bản lùi các mốc ngày của hợp đồng 1 ngày (tương đương đồng hồ tiến 1 ngày) rồi gọi job cập nhật trạng thái hợp đồng của chính hệ thống (`POST /api/jobs/contract-status/run`, job mà hệ thống chạy hằng ngày lúc 00:05).
 8. **Nhãn giao diện khác tên gọi trong đặc tả** (ví dụ "Thêm mới người dùng" ↔ nút "Thêm tài khoản", "Lưu" ↔ "Tạo tài khoản" / "Lưu đơn vị" / "Lưu xác nhận", "Đồng ý" ↔ "Xác nhận", vai trò "Cán bộ nhân sự" ↔ "Cán bộ") không bị coi là lỗi: kịch bản dùng nhãn thật của hệ thống.
 9. **Giới hạn đăng nhập.** Hệ thống chỉ cho 5 lần đăng nhập / phút / địa chỉ IP (chống dò mật khẩu). Mỗi ca đăng nhập lại từ đầu nên mỗi trình duyệt được gán một địa chỉ IP giả riêng (header `X-Forwarded-For`, hệ thống đặt `trust proxy`) – tương đương mỗi ca chạy trên một máy khác.
 10. **Nút bị đẩy ra ngoài màn hình** (chuỗi dài liền không dấu cách, lý do 1000 ký tự) được chọn bằng bàn phím như người dùng (hàm `pressButton`), có ghi chú trong kết quả.
@@ -144,23 +145,23 @@ Khi chỉ chạy một vài ca, lưu JSON riêng (biến `PLAYWRIGHT_JSON_OUTPUT
 # Tổng hợp kết quả kiểm thử tự động
 
 <!-- TONG_HOP -->
-Lần chạy toàn bộ ngày 27/11/2026 (09:36 – 10:34, Chromium, 1 worker) đã thực thi 10 UC còn giữ từ bộ gốc (tổng 271 ca: 151 đạt, 120 không đạt); riêng **UC 1.6** (41 ca) và **UC 1.7** (23 ca) mới bổ sung thay cho UC 1.3 và UC 1.7 cũ đã viết đầy đủ kịch bản Playwright và đang chờ thực thi trên môi trường HRMS.
+Báo cáo Playwright từ 21:52 30/11/2026 đến 23:03 30/11/2026: **446 ca thiết kế**, **243 đạt**, **203 không đạt**, **0 chưa có kết quả**.
 
-| UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả |
-| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
-| 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 15 | 10 | 5 | 0 |
-| 1.6 | Ghi nhận đánh giá cho nhân sự | Nguyễn Hồng Phúc | 41 | 0 | 0 | 41 |
-| 1.7 | Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự | Nguyễn Hồng Phúc | 23 | 0 | 0 | 23 |
-| 1.8 | Tạo mới đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 28 | 10 | 18 | 0 |
-| 1.10 | Giải thể đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 36 | 26 | 10 | 0 |
-| 1.12 | Sáp nhập đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 35 | 25 | 10 | 0 |
-| 1.29 | Tìm kiếm hồ sơ nhân sự | Ngô Quang Tùng | 7 | 6 | 1 | 0 |
-| 1.31 | Thêm mới Hồ sơ nhân sự | Ngô Quang Tùng | 37 | 12 | 25 | 0 |
-| 1.33 | Đánh dấu thôi việc nhân sự | Ngô Quang Tùng | 23 | 19 | 4 | 0 |
-| 1.25 | Thêm mới hợp đồng lao động | Ngô Đức Nam Khánh | 38 | 11 | 27 | 0 |
-| 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 36 | 25 | 11 | 0 |
-| 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 16 | 7 | 9 | 0 |
-| **Tổng** | | | **335** | **151** | **120** | **64** |
+| UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả | Tỷ lệ đạt |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 18 | 12 | 6 | 0 | 66,7% |
+| 1.6 | Ghi nhận đánh giá cho nhân sự | Nguyễn Hồng Phúc | 56 | 42 | 14 | 0 | 75,0% |
+| 1.7 | Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự | Nguyễn Hồng Phúc | 30 | 16 | 14 | 0 | 53,3% |
+| 1.8 | Tạo mới đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 37 | 13 | 24 | 0 | 35,1% |
+| 1.10 | Giải thể đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 42 | 29 | 13 | 0 | 69,0% |
+| 1.12 | Sáp nhập đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 41 | 29 | 12 | 0 | 70,7% |
+| 1.29 | Tìm kiếm hồ sơ nhân sự | Ngô Quang Tùng | 12 | 8 | 4 | 0 | 66,7% |
+| 1.31 | Thêm mới Hồ sơ nhân sự | Ngô Quang Tùng | 59 | 16 | 43 | 0 | 27,1% |
+| 1.33 | Đánh dấu thôi việc nhân sự | Ngô Quang Tùng | 33 | 28 | 5 | 0 | 84,8% |
+| 1.25 | Thêm mới hợp đồng lao động | Ngô Đức Nam Khánh | 55 | 13 | 42 | 0 | 23,6% |
+| 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 42 | 28 | 14 | 0 | 66,7% |
+| 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 21 | 9 | 12 | 0 | 42,9% |
+| **Tổng** | | | **446** | **243** | **203** | **0** | **54,5%** |
 <!-- /TONG_HOP -->
 
 **Lần chạy bổ sung ngày 30/11/2026:** chạy riêng hai ca RB5 của UC 1.25 và UC 1.27 trên Chromium, HRMS và PostgreSQL kiểm thử cục bộ (Windows, 1 worker, khoảng 30 giây): **1 đạt, 1 không đạt**. Cả hai thao tác đều lưu được hợp đồng với ngày hiệu lực sau ngày chấm dứt và trước ngày hết hạn ban đầu của hợp đồng trước. `TC_UC1.27_37` đạt; `TC_UC1.25_39` không đạt do câu thông báo khác đặc tả, dù kiểm tra dữ liệu đều đạt.

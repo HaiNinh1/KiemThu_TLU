@@ -152,7 +152,8 @@ def uc_section(uc, bb, res, notes):
     out = [f'### KIỂM THỬ TỰ ĐỘNG - USE CASE {uc}: {name.upper()}', '']
     passed, failed, pending = count_verdicts(cases, res, spec_base)
     out.append(f'*Tệp kịch bản:* `tu_dong/code/{rel}`. Trong {len(cases)} ca hộp đen đã thiết kế: '
-               f'**{passed} đạt / {failed} không đạt / {pending} chưa có kết quả** trong báo cáo chạy.')
+               f'**{passed} đạt / {failed} không đạt / {pending} chưa có kết quả** trong báo cáo chạy '
+               f'(tỷ lệ đạt {pct(passed, len(cases))}).')
     out.append('')
     # a) ánh xạ
     out.append('**a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**')
@@ -190,6 +191,15 @@ def uc_section(uc, bb, res, notes):
             detail += ' *Ghi chú:* ' + '; '.join(r['notes'])
         out.append(f'| {cid} | {label} | {r["duration"]:.1f} | {md_escape(detail)} |')
     out.append('')
+    fails = [(cid, exp, res[(spec_base, cid)]) for cid, _, _, exp in cases if verdict(res.get((spec_base, cid))) == 'Không đạt']
+    if fails:
+        out.append(f'**d) Các ca không đạt – đối chiếu mong đợi và thực tế** ({len(fails)} ca)')
+        out.append('')
+        out.append('| Mã ca | Kết quả mong đợi (bảng hộp đen) | Kết quả thực tế (hệ thống) |')
+        out.append('| :--- | :--- | :--- |')
+        for cid, exp, r in fails:
+            out.append(f'| {cid} | {md_escape(exp)} | {md_escape(r["reason"])} |')
+        out.append('')
     lines = log_lines(spec)
     if lines:
         out.append(f'*Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `{rel}`; ✓ = đạt, ✘ = không đạt):*')
@@ -206,10 +216,14 @@ def uc_section(uc, bb, res, notes):
     return '\n'.join(out)
 
 
+def pct(part, whole):
+    return f'{100 * part / whole:.1f}%'.replace('.', ',') if whole else '–'
+
+
 def summary(bb, res, stats):
     """Bảng tổng hợp chèn vào 00_kiem_thu_tu_dong_chung.md (giữa hai dấu <!-- TONG_HOP -->)."""
-    rows = ['| UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả |',
-            '| :--- | :--- | :--- | ---: | ---: | ---: | ---: |']
+    rows = ['| UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả | Tỷ lệ đạt |',
+            '| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |']
     total = passed = failed = pending = 0
     for _, who, _, ucs in MEMBERS:
         for uc in ucs:
@@ -221,8 +235,8 @@ def summary(bb, res, stats):
             passed += p
             failed += f
             pending += n
-            rows.append(f'| {uc} | {bb[uc]["name"]} | {who.split(" – ")[0]} | {len(cases)} | {p} | {f} | {n} |')
-    rows.append(f'| **Tổng** | | | **{total}** | **{passed}** | **{failed}** | **{pending}** |')
+            rows.append(f'| {uc} | {bb[uc]["name"]} | {who.split(" – ")[0]} | {len(cases)} | {p} | {f} | {n} | {pct(p, len(cases))} |')
+    rows.append(f'| **Tổng** | | | **{total}** | **{passed}** | **{failed}** | **{pending}** | **{pct(passed, total)}** |')
     when = ''
     if stats.get('startTime'):
         t0 = datetime.fromisoformat(stats['startTime'].replace('Z', '+00:00')).astimezone(VN)
