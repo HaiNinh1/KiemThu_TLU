@@ -1,0 +1,13 @@
+# IV. KẾT LUẬN
+
+Nhóm 8 đã đặc tả và kiểm thử 12 ca sử dụng (UC) của hệ thống quản lý nhân sự HRMS, thuộc các nhóm chức năng tài khoản, cơ cấu tổ chức, hồ sơ nhân sự và hợp đồng lao động. Nhóm thiết kế ca kiểm thử hộp đen từ đặc tả, xét cả giá trị biên của từng trường và ràng buộc giữa các trường. Ở phần hộp trắng, nhóm phân tích đường đi và luồng dữ liệu của từng hàm rút gọn, sau đó kết hợp dữ liệu từ các ca hộp đen với các đường đi cần kiểm tra để xây dựng kiểm thử đơn vị.
+
+Kiểm thử đơn vị bằng **Vitest** trên mã rút gọn, với lớp truy cập cơ sở dữ liệu được mô phỏng, ghi nhận **97 lượt thực thi: 85 đạt, 12 không đạt**. Các ca không đạt cho thấy những điểm mã rút gọn chưa đáp ứng đặc tả; kết quả này và số liệu bao phủ mã không dùng để kết luận về mã máy chủ của HRMS.
+
+Kiểm thử bằng **Playwright** trên HRMS chạy với Chromium và PostgreSQL ghi nhận **293 ca** trong đợt chính (169 đạt, 124 không đạt) và **2 ca** trong đợt bổ sung (1 đạt, 1 không đạt). Tổng cộng qua hai đợt có **295 mã ca có kết quả: 170 đạt, 125 không đạt**, không phải một lần chạy toàn bộ 295 ca. Số ca không đạt không đồng nghĩa với số lỗi độc lập: chẳng hạn, ca thêm hợp đồng theo quy tắc RB5 lưu đúng dữ liệu nhưng không đạt vì thông báo khác đặc tả; ở một số ca hồ sơ nhân sự, biểu mẫu thiếu trường ngày cấp hoặc ngày hết hạn chứng chỉ nên chưa kiểm tra được quy tắc tương ứng qua giao diện.
+
+Kết quả chỉ phản ánh 12 UC và môi trường đã kiểm thử. Nhóm đề xuất ưu tiên xác minh các trường hợp hệ thống lưu dữ liệu không hợp lệ hoặc thiếu trường cần thiết; đồng thời đối chiếu với đặc tả để thống nhất các thông báo chưa khớp. Sau khi xử lý các sai khác, cần chạy lại các ca liên quan và kiểm thử hồi quy trên những chức năng có thể bị ảnh hưởng.
+
+# V. LỜI CẢM ƠN
+
+Nhóm 8 xin chân thành cảm ơn cô đã hướng dẫn trong học phần Kiểm thử và Đảm bảo chất lượng phần mềm. Những góp ý của cô đã giúp nhóm làm rõ đặc tả trước khi thiết kế ca kiểm thử, chú ý hơn đến mối liên hệ giữa các trường dữ liệu và trình bày rõ căn cứ cho từng kết quả đạt hoặc không đạt.

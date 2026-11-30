@@ -1,6 +1,6 @@
 """Ghép phần kiểm thử hộp trắng vào báo cáo nhóm (docx → docx).
 
-Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow python merge_hop_trang.py
+Chạy:  uv run --no-project --with pypandoc --with python-docx --with docxcompose --with pillow python merge_hop_trang.py
 
 - Nguồn hộp trắng: build/2_HopTrang/Nhom8_BaoCao_KiemThuHopTrang.docx (build_hop_trang.py).
 - Nền hộp đen:    build/1_HopDen/Nhom8_BaoCao_DacTa_KiemThuHopDen.docx (build.py).
@@ -13,8 +13,9 @@ Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow
   UC 1.N chèn ngay sau phần hộp trắng của UC 1.N (phần tổng hợp của thành viên đi theo UC cuối của người đó);
   lý thuyết, hướng dẫn công cụ và phần dùng chung của thành viên chèn sau phần phương pháp hộp trắng.
 - Nguồn kiểm thử tự động (tùy chọn): build/5_KiemThuTuDong/Nhom8_BaoCao_KiemThuTuDong.docx (build_tu_dong.py), chèn sau
-  phần kiểm thử đơn vị của từng UC. Chỉ đưa phương pháp chung ngắn vào trước Phần II, tổng hợp kết quả vào cuối báo cáo;
+  phần kiểm thử đơn vị của từng UC. Đưa phương pháp chung ngắn vào trước Phần II, tổng hợp kết quả vào Phần III;
   hướng dẫn kỹ thuật chi tiết giữ trong tài liệu kiểm thử tự động riêng.
+- Phần IV và V (kết luận và lời cảm ơn) lấy từ 06_ket_luan_cam_on.md.
 - Heading: chương → H1, phân hệ → H2, thành viên → H3, chức năng → H4, các phần kiểm thử → H5.
   Đánh số phân hệ và chức năng theo thứ tự trình bày; giữ mã UC gốc để đối chiếu bảng ca và kịch bản.
 - Mọi section: A4 dọc; ảnh co về bề rộng vùng in; cột bảng chia theo nội dung, không tách từ;
@@ -23,15 +24,20 @@ Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow
 import copy
 import os
 import re
+from tempfile import TemporaryDirectory
 
+import pypandoc
 from docx import Document
 from docx.oxml.ns import qn
 from docxcompose.composer import Composer
+
+from build import REF
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, 'build', '2_HopTrang', 'Nhom8_BaoCao_KiemThuHopTrang.docx')
 BASE = os.path.join(HERE, 'build', '1_HopDen', 'Nhom8_BaoCao_DacTa_KiemThuHopDen.docx')
 COVER = os.path.join(HERE, 'trang_bia_muc_luc.docx')  # bìa + mục lục chỉnh tay trong Word
+CLOSING_MD = os.path.join(HERE, '06_ket_luan_cam_on.md')
 UT_SRC = os.path.join(HERE, 'build', '3_KiemThuDonVi', 'Nhom8_BaoCao_KiemThuDonVi.docx')
 TA_SRC = os.path.join(HERE, 'build', '5_KiemThuTuDong', 'Nhom8_BaoCao_KiemThuTuDong.docx')  # tùy chọn
 DST = os.path.join(HERE, 'build', '4_BaoCaoHoanChinh', 'Nhom8_65KTPM_KiemThu_copy.docx')
@@ -674,6 +680,12 @@ def main():
         if img.get(qn('r:id')) is None:
             img.getparent().remove(img)
     composer.insert(0, cover)
+
+    with TemporaryDirectory() as tmp:
+        closing = os.path.join(tmp, 'ket_luan_cam_on.docx')
+        pypandoc.convert_file(CLOSING_MD, 'docx', format='markdown', outputfile=closing,
+                              extra_args=[f'--reference-doc={REF}'])
+        composer.append(Document(closing))
 
     root = composer.doc.element
     owner_headings(root.body)  # sau khi ghép, để heading thành viên đứng ngay trước UC đầu tiên
