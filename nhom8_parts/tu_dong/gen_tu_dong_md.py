@@ -16,7 +16,12 @@ VN = timezone(timedelta(hours=7))
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CODE = os.path.join(HERE, 'code')
-SPECS = ['03_quan_ly_nguoi_dung_UC1_1_to_1_12.md', '05_quan_ly_hop_dong_ho_so_UC1_25_to_1_37.md']
+SPECS = [
+    os.path.join('hop_den', 'NguyenHongPhuc_KiemThuHopDen.md'),
+    os.path.join('hop_den', 'NguyenHaiNinh_KiemThuHopDen.md'),
+    os.path.join('hop_den', 'NgoDucNamKhanh_KiemThuHopDen.md'),
+    os.path.join('hop_den', 'NgoQuangTung_KiemThuHopDen.md'),
+]
 
 MEMBERS = [
     ('NguyenHongPhuc', 'Nguyễn Hồng Phúc – 2351170611', 'Xác thực & Phân quyền', ['1.3', '1.5', '1.7']),

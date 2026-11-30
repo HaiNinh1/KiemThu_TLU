@@ -16,12 +16,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'build', '1_HopDen')
 REF = os.path.join(HERE, '..', 'my-style.docx')
 PARTS = ['00_trang_bia.md', '01_gioi_thieu_de_tai.md', '02_bang_phan_cong.md']
-UC_FILES = ['03_quan_ly_nguoi_dung_UC1_1_to_1_12.md', '05_quan_ly_hop_dong_ho_so_UC1_25_to_1_37.md']
 MEMBERS = [
-    ('NguyenHongPhuc', 'Nguyễn Hồng Phúc', '2351170611', 'Xác thực, Phân quyền & Cấu hình Lương'),
-    ('NgoQuangTung', 'Ngô Quang Tùng', '2351170631', 'Hồ sơ Nhân sự & Thôi việc'),
+    ('NguyenHongPhuc', 'Nguyễn Hồng Phúc', '2351170611', 'Xác thực & Phân quyền'),
     ('NguyenHaiNinh', 'Nguyễn Hải Ninh', '2351170609', 'Cơ cấu Tổ chức, Bổ nhiệm & Bãi nhiệm'),
     ('NgoDucNamKhanh', 'Ngô Đức Nam Khánh', '2351060452', 'Hợp đồng Lao động & Khen thưởng - Kỷ luật'),
+    ('NgoQuangTung', 'Ngô Quang Tùng', '2351170631', 'Hồ sơ Nhân sự & Thôi việc'),
+]
+MODULES = [
+    ('**1. Quản lý người dùng, cơ cấu tổ chức (UC 1.1--.12)**', ['NguyenHongPhuc', 'NguyenHaiNinh']),
+    ('**1.3. Quản lý hợp đồng lao động và hồ sơ nhân sự (UC 1.25-- 1.37)**', ['NgoDucNamKhanh', 'NgoQuangTung']),
 ]
 
 UC_HEAD = re.compile(r'^(?:\*\*|### )1\.(\d+)\. Use Case')
@@ -61,23 +64,9 @@ def add_section_breaks(md):
     return '\n'.join(out), landscape
 
 
-def uc_blocks():
-    """Trả về [(số UC, người phụ trách, markdown của UC gồm đặc tả + ca kiểm thử)]."""
-    blocks = []
-    for name in UC_FILES:
-        cur = None
-        for line in read(name).split('\n'):
-            m = UC_HEAD.match(line)
-            if m:
-                cur = [int(m.group(1)), None, []]
-                blocks.append(cur)
-            if cur is None:
-                continue
-            owner = re.match(r'^\*Phụ trách: (.+?) \(', line)
-            if owner:
-                cur[1] = owner.group(1)
-            cur[2].append(line)
-    return [(n, who, '\n'.join(lines)) for n, who, lines in blocks]
+def strip_member_header(md):
+    """Bỏ phần tiêu đề thành viên đầu file hop_den/*.md khi ghép báo cáo nhóm."""
+    return re.sub(r'^.*?\n---\n+', '', md, count=1, flags=re.S)
 
 
 def build(md, out_name, lua):
@@ -113,16 +102,22 @@ def main():
         f.write(LUA_BR)
         lua = f.name
     try:
-        group = read(PARTS[0]) + PAGE_BREAK + '\n\n'.join(read(p) for p in PARTS[1:] + UC_FILES)
+        member_info = {key: (full_name, msv) for key, full_name, msv, _ in MEMBERS}
+        parts = {key: read(os.path.join('hop_den', f'{key}_KiemThuHopDen.md')) for key, *_ in MEMBERS}
+        module_sections = [
+            f'{title}\n\n' + '\n\n'.join(
+                f'### {member_info[key][0]} ({member_info[key][1]})\n\n' + strip_member_header(parts[key])
+                for key in keys
+            )
+            for title, keys in MODULES
+        ]
+        group = read(PARTS[0]) + PAGE_BREAK + '\n\n'.join([read(p) for p in PARTS[1:]] + module_sections)
         build(group, 'Nhom8_BaoCao_DacTa_KiemThuHopDen.docx', lua)
 
-        blocks = uc_blocks()
-        for file_name, full_name, msv, module in MEMBERS:
-            mine = sorted((b for b in blocks if b[1] == full_name), key=lambda b: b[0])
-            head = (f'**{full_name} – {msv}**\n\n**Phân hệ: {module}**\n\n'
-                    f'**Đặc tả chức năng và ca kiểm thử hộp đen**\n\n')
-            build(head + '\n\n'.join(b[2] for b in mine), f'{file_name}_KiemThuHopDen.docx', lua)
-            print('  UC:', ', '.join(f'1.{b[0]}' for b in mine))
+        for key, *_ in MEMBERS:
+            build(parts[key], f'{key}_KiemThuHopDen.docx', lua)
+            ucs = re.findall(UC_HEAD.pattern, parts[key], re.M)
+            print('  UC:', ', '.join(f'1.{u}' for u in ucs))
     finally:
         os.remove(lua)
 
