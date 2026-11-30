@@ -4,7 +4,7 @@
 
 **Kiểm thử đơn vị (Unit testing)**
 
-*Đơn vị kiểm thử:* `createContract()` (UC 1.25), `updateContract()` (UC 1.27), `terminateContract()` (UC 1.28) trong `src/contracts/contracts.service.ts`. Lớp truy cập CSDL `src/contracts/db.ts` được thay bằng stub. Tệp kiểm thử: `tests/contracts.test.ts`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* `createContract()` (UC 1.25), `updateContract()` (UC 1.27), `terminateContract()` (UC 1.28) trong `src/contracts/contracts.service.ts`. Lớp truy cập CSDL `src/contracts/db.ts` được thay bằng stub. Tệp kiểm thử: `tests/contracts.test.ts`.
 
 *Phần dùng chung của tệp kiểm thử:*
 
@@ -67,7 +67,7 @@ beforeEach(() => {
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG
 
-*Đơn vị kiểm thử:* hàm `createContract(employeeId, data)`; mã kiểm thử nằm trong khối `describe("createContract …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `createContract(employeeId, data)`; mã kiểm thử nằm trong khối `describe("createContract …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -227,7 +227,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC
 
-*Đơn vị kiểm thử:* hàm `updateContract(contractId, data)`; mã kiểm thử nằm trong khối `describe("updateContract …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `updateContract(contractId, data)`; mã kiểm thử nằm trong khối `describe("updateContract …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -374,7 +374,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.28: CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG TRƯỚC HẠN
 
-*Đơn vị kiểm thử:* hàm `terminateContract(contractId, data)`; mã kiểm thử nằm trong khối `describe("terminateContract …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `terminateContract(contractId, data)`; mã kiểm thử nằm trong khối `describe("terminateContract …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -580,7 +580,9 @@ contracts.service.ts    |     100 |      100 |     100 |     100
 
 Công cụ xác nhận bộ test đạt **100% câu lệnh (C1)** và **100% nhánh (C2)**, khớp với kết quả tính tay ở phần hộp trắng. C3 = 100% được bảo đảm vì các ca phủ điều kiện con ở phần hộp trắng (UT_UC1.25_02/03 cho 2a/2b, UT_UC1.27_03/04 cho 5a/5b, UT_UC1.28_05/06 cho 8a/8b) đều đã được cài thành test.
 
-**c) Lỗi phát hiện**
+**c) Sai khác giữa mã rút gọn và đặc tả**
+
+Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạy với stub; chưa xác nhận lỗi trên HRMS.
 
 | Mã lỗi (ca phát hiện) | Mô tả và nguyên nhân | Đề xuất sửa |
 | :--- | :--- | :--- |

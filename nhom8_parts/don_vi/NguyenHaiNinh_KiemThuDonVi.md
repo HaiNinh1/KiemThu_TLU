@@ -4,7 +4,7 @@
 
 **Kiểm thử đơn vị (Unit testing)**
 
-*Đơn vị kiểm thử:* `createOrgUnit()` (UC 1.8), `dissolveOrgUnit()` (UC 1.10), `mergeOrgUnit()` (UC 1.12) trong `src/org-units/org-units.service.ts`. Lớp truy cập CSDL `src/org-units/db.ts` được thay bằng stub. Tệp kiểm thử: `tests/org-units.test.ts`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* `createOrgUnit()` (UC 1.8), `dissolveOrgUnit()` (UC 1.10), `mergeOrgUnit()` (UC 1.12) trong `src/org-units/org-units.service.ts`. Lớp truy cập CSDL `src/org-units/db.ts` được thay bằng stub. Tệp kiểm thử: `tests/org-units.test.ts`.
 
 *Phần dùng chung của tệp kiểm thử:*
 
@@ -46,7 +46,7 @@ beforeEach(() => {
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.8: TẠO MỚI ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `createOrgUnit(data)`; mã kiểm thử nằm trong khối `describe("createOrgUnit …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `createOrgUnit(data)`; mã kiểm thử nằm trong khối `describe("createOrgUnit …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -188,7 +188,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.10: GIẢI THỂ ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `dissolveOrgUnit(id, body)`; mã kiểm thử nằm trong khối `describe("dissolveOrgUnit …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `dissolveOrgUnit(id, body)`; mã kiểm thử nằm trong khối `describe("dissolveOrgUnit …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -346,7 +346,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `mergeOrgUnit(id, targetId)`; mã kiểm thử nằm trong khối `describe("mergeOrgUnit …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `mergeOrgUnit(id, targetId)`; mã kiểm thử nằm trong khối `describe("mergeOrgUnit …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -585,7 +585,9 @@ org-units.service.ts    |     100 |      100 |     100 |     100
 
 Công cụ xác nhận bộ test đạt **100% câu lệnh (C1)** và **100% nhánh (C2)**, khớp với kết quả tính tay ở phần hộp trắng. Công cụ v8 không đo C3 (điều kiện con); C3 = 100% được bảo đảm vì mọi ca phủ điều kiện con ở phần hộp trắng (ví dụ UT_UC1.8_03/04 cho 3a/3b, UT_UC1.10_05/06 cho 6a/6b) đều đã được cài thành test.
 
-**c) Lỗi phát hiện**
+**c) Sai khác giữa mã rút gọn và đặc tả**
+
+Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạy với stub; chưa xác nhận lỗi trên HRMS.
 
 Cả 2 ca không đạt đều do **lỗi trong mã nguồn**, không phải lỗi của test: hàm `mergeOrgUnit()` thiếu xử lý so với đặc tả UC 1.12.
 

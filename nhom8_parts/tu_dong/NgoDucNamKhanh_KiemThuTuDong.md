@@ -6,7 +6,7 @@
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.25-them-hop-dong.spec.ts` – 38 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **11 đạt / 27 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.25-them-hop-dong.spec.ts` – 38 ca trong lần chạy ngày 27/11/2026: **11 đạt / 27 không đạt**. Ca RB5 `TC_UC1.25_39` được chạy riêng ngày 30/11/2026. Số dòng của 38 ca cũ tham chiếu phiên bản ghi trong log ngày 27/11.
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -50,10 +50,11 @@
 | TC_UC1.25_36 | Thời hạn 36 tháng − 1 ngày (max-) | Ngày hết hạn: `08/10/2029` | Như TC_UC1.25_25. | `tests/uc-1.25-them-hop-dong.spec.ts:333` |
 | TC_UC1.25_37 | Thời hạn đúng 36 tháng (max) | Ngày hết hạn: `09/10/2029` | Như TC_UC1.25_25. | `tests/uc-1.25-them-hop-dong.spec.ts:333` |
 | TC_UC1.25_38 | Chỉ nhập trường bắt buộc | Nội dung: *(trống)*; File: *(không tải)* | Như TC_UC1.25_25 nhưng HĐ không có nội dung và tệp đính kèm. | `tests/uc-1.25-them-hop-dong.spec.ts:333` |
+| TC_UC1.25_39 | Ký tiếp sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu | Theo bảng hộp đen: HĐ trước chấm dứt 07/10/2026, hết hạn ban đầu 24/10/2026; HĐ mới bắt đầu 12/10/2026. | Tạo HĐ chưa có hiệu lực; số lần ký tăng lên 2; HĐ trước giữ nguyên. | `tests/uc-1.25-them-hop-dong.spec.ts:193` |
 
 **b) Mã kịch bản kiểm thử**
 
-Tệp `tests/uc-1.25-them-hop-dong.spec.ts` (các hàm dùng chung – đăng nhập, khôi phục dữ liệu, so khớp thông báo, nhập ngày – nằm trong `tests/support/`, xem phần chung):
+Mã kịch bản của 38 ca ban đầu được trích bên dưới. Kịch bản bổ sung `TC_UC1.25_39` nằm tại `tests/uc-1.25-them-hop-dong.spec.ts:193`: chuẩn bị HĐ cũ có cả hai mốc ngày, tạo HĐ qua giao diện, rồi kiểm tra ngày đã lưu, trạng thái, số lần ký và dữ liệu HĐ cũ. Kịch bản vẫn kiểm tra nguyên văn thông báo thành công trong đặc tả.
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG (Ngô Đức Nam Khánh)
@@ -347,6 +348,7 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
 | TC_UC1.25_36 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
 | TC_UC1.25_37 | Không đạt | 16.5 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Tải PDF hợp đồng thành công", "Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
 | TC_UC1.25_38 | Không đạt | 15.8 | Không thấy thông báo "Thêm mới hợp đồng thành công"; hệ thống hiển thị (Expected value: "Thêm mới hợp đồng thành công"; Received array: ["Thêm hợp đồng thành công (Chưa có hiệu lực)"]) |
+| TC_UC1.25_39 (chạy riêng 30/11) | Không đạt | 17.2 | Lưu được HĐ ở trạng thái "Chưa có hiệu lực"; hai ngày lưu đúng, số lần ký L1 = 2 và HĐ trước giữ nguyên. Chỉ không đạt kiểm tra thông báo: thực tế "Thêm hợp đồng thành công (Chưa có hiệu lực)", mong đợi "Thêm mới hợp đồng thành công". |
 
 *Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.25-them-hop-dong.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 
@@ -402,7 +404,7 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.27-sua-hop-dong.spec.ts` – 36 ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. Kết quả chạy thực tế: **25 đạt / 11 không đạt**.
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.27-sua-hop-dong.spec.ts` – 36 ca trong lần chạy ngày 27/11/2026 và lần chạy lại riêng `TC_UC1.27_21`: **25 đạt / 11 không đạt**. Ca RB5 `TC_UC1.27_37` được chạy riêng ngày 30/11/2026. Số dòng của 36 ca cũ tham chiếu phiên bản ghi trong log ngày 27/11.
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -444,10 +446,11 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
 | TC_UC1.27_34 | Thời hạn 36 tháng − 1 ngày (max-) | Ngày hết hạn: `18/10/2029` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
 | TC_UC1.27_35 | Thời hạn đúng 36 tháng (max) | Ngày hết hạn: `19/10/2029` | Như TC_UC1.27_22. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
 | TC_UC1.27_36 | Xóa Nội dung, thay tệp PDF mới | Nội dung: *(trống)*; File: `HD_2026_130_ky_lai.pdf` | Như TC_UC1.27_22; HĐ không có nội dung, tệp đính kèm là `HD_2026_130_ky_lai.pdf`. | `tests/uc-1.27-sua-hop-dong.spec.ts:308` |
+| TC_UC1.27_37 | Dời ngày hiệu lực về sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu | Theo bảng hộp đen: HĐ trước chấm dứt 07/10/2026, hết hạn ban đầu 31/10/2026; sửa ngày hiệu lực thành 12/10/2026. | Lưu ngày mới, giữ trạng thái Chưa có hiệu lực; thêm một dòng lịch sử; HĐ trước giữ nguyên. | `tests/uc-1.27-sua-hop-dong.spec.ts:185` |
 
 **b) Mã kịch bản kiểm thử**
 
-Tệp `tests/uc-1.27-sua-hop-dong.spec.ts` (các hàm dùng chung – đăng nhập, khôi phục dữ liệu, so khớp thông báo, nhập ngày – nằm trong `tests/support/`, xem phần chung):
+Mã kịch bản của 36 ca ban đầu được trích bên dưới. Kịch bản bổ sung `TC_UC1.27_37` nằm tại `tests/uc-1.27-sua-hop-dong.spec.ts:185`: chuẩn bị hai HĐ, sửa ngày qua giao diện, rồi kiểm tra hai ngày, thông báo, trạng thái, lịch sử và HĐ trước. Nội dung không nhập được so theo giá trị nghiệp vụ (cả `null` và chuỗi rỗng đều là không có nội dung).
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC (Ngô Đức Nam Khánh)
@@ -722,6 +725,7 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
 | TC_UC1.27_34 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. |
 | TC_UC1.27_35 | Đạt | 6.4 | Hệ thống cho kết quả đúng như mong đợi. |
 | TC_UC1.27_36 | Đạt | 7.0 | Hệ thống cho kết quả đúng như mong đợi. |
+| TC_UC1.27_37 (chạy riêng 30/11) | Đạt | 6.0 | Hiện thông báo cập nhật thành công; lưu đúng hai ngày mới, giữ trạng thái "Chưa có hiệu lực" và thêm một dòng lịch sử. HĐ trước giữ nguyên cả hai mốc kết thúc. |
 
 *Trích đầu ra của reporter `list` trong lần chạy toàn bộ `npx playwright test` (các dòng của `tests/uc-1.27-sua-hop-dong.spec.ts`; ✓ = đạt, ✘ = không đạt):*
 

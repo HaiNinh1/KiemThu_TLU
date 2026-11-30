@@ -43,7 +43,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | RB6 | X3 ↔ CSDL | Chỉ khi mọi kiểm tra trên đều qua, hệ thống mới tra CSDL xem Số HĐ đã tồn tại chưa. |
 | RB7 | X5 ↔ hôm nay | Lưu thành công: `Ngày hiệu lực ≤ hôm nay` → HĐ "Còn hiệu lực"; `> hôm nay` → "Chưa có hiệu lực". Trạng thái hợp đồng của nhân sự cập nhật theo HĐ mới nhất; số lần ký loại HĐ của nhân sự tăng 1. |
 
-*Đối chiếu với mã nguồn* (`createContract` trong `don_vi/code/src/contracts/contracts.service.ts`): hàm được gọi khi nhấn "Lưu" và kiểm tra lại theo đúng thứ tự RB2 → RB3 → RB5 → RB6 – nhân sự tồn tại và không "Còn hiệu lực" (câu 2) → loại HĐ đang sử dụng (câu 5) → thời gian (câu 7) → Số HĐ trùng (câu 10). Riêng RB5, câu 7 chỉ kiểm tra Ngày hết hạn sau Ngày hiệu lực; thời hạn 12–36 tháng và trùng HĐ cũ **chưa được cài đặt** (lỗi BUG_UC1.25_01, BUG_UC1.25_02 ở phần kiểm thử đơn vị). Các kiểm tra của RB4 (trường trống, ngày có thật, Ngày ký, loại tệp) và số lần ký k (RB3) do biểu mẫu thực hiện, không nằm trong hàm này.
+*Đối chiếu với mã rút gọn của báo cáo* (`createContract` ở mục Kiểm thử hộp trắng của UC này): hàm mô phỏng một phần xử lý khi lưu, gồm kiểm tra nhân sự (câu 2), loại HĐ đang sử dụng (câu 5), thứ tự ngày (câu 7) và Số HĐ trùng (câu 10). Mã rút gọn không thực hiện RB4, không kiểm tra số lần ký k, thời hạn 12–36 tháng hay trùng thời gian với HĐ cũ. Hai mã BUG_UC1.25_01 và BUG_UC1.25_02 ghi nhận sai khác của hàm rút gọn với RB5; không phải kết luận về backend HRMS.
 
 **d) Đầu vào → đầu ra của chức năng**
 
@@ -192,9 +192,9 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Giá trị kiểm thử lấy từ | X4-N1 | X4-N2 | max+ = `10/10/2026` | nom = `01/10/2026`, max- = `08/10/2026`, max = `09/10/2026` |
 | Số giá trị | 1 | 1 | 1 | 3 |
 
-*Kiểm tra đầy đủ:* 4 + 2 + 1 + 1 = 8 = 2³.
+*Kiểm tra đầy đủ của bảng:* ba điều kiện nhị phân có **8 tổ hợp logic** (`2³`). Bốn luật R1–R4 lần lượt đại diện cho `4 + 2 + 1 + 1` tổ hợp. Đây là số tổ hợp được bảng bao quát, không phải số giá trị ngày đem thử.
 
-*Kết luận biến X4:* 3 vùng (1 hợp lệ, 2 không hợp lệ); 4 giá trị biên: nom = `01/10/2026` (đại diện X4-V1), max- = `08/10/2026`, max = `09/10/2026`, max+ = `10/10/2026` (không trùng vùng nào); 4 luật → **6 giá trị kiểm thử** (3 không hợp lệ, 3 hợp lệ).
+*Kết luận biến X4:* 3 vùng theo nội dung ngày (trống, sai định dạng/ngày không có thật, ngày có thật đúng định dạng); với vùng cuối, xét thêm cận trên `09/10/2026`. Chọn **6 giá trị kiểm thử** cho 4 luật: `1 + 1 + 1 + 3`. R1 thử giá trị trống, R2 thử `31/09/2026`, R3 thử `max+`, R4 thử `nom`, `max-`, `max`. Tổng cộng 3 giá trị bị từ chối và 3 giá trị được chấp nhận.
 
 **e) Xét biến X5 – Ngày hiệu lực**
 
@@ -315,8 +315,8 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | C12 | – | – | – | – | – | – | – | – | – | – | – | F | T | T |
 | C13 | – | – | – | – | – | – | – | – | – | – | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 | A9 | A10 | A10 | A11 | A12 | A13 |
-| Giá trị kiểm thử (từ mục a–i) | dữ liệu chuẩn, chọn "Hủy" | X1-R1, R2, R3 | X2-R1, R2 | X3-R1, R2 | X4-R1, R2, R3 | X5-R1, R2 | X6-R1, R2 | X7-N1 | X9-N1 | X6-R3; X6-R4 (min-, max+) | X5-R3 | X3-R3 | X5-R4 (max-, max) | các giá trị hợp lệ của X1–X9 |
-| Số ca kiểm thử | 1 | 3 | 2 | 2 | 3 | 2 | 2 | 1 | 1 | 3 | 1 | 1 | 2 | 14 |
+| Giá trị kiểm thử (từ mục a–i và ca quan hệ RB5) | dữ liệu chuẩn, chọn "Hủy" | X1-R1, R2, R3 | X2-R1, R2 | X3-R1, R2 | X4-R1, R2, R3 | X5-R1, R2 | X6-R1, R2 | X7-N1 | X9-N1 | X6-R3; X6-R4 (min-, max+) | X5-R3 | X3-R3 | X5-R4 (max-, max) | các giá trị hợp lệ của X1–X9; RB5: HĐ cũ chấm dứt trước hạn |
+| Số ca kiểm thử | 1 | 3 | 2 | 2 | 3 | 2 | 2 | 1 | 1 | 3 | 1 | 1 | 2 | 15 |
 
 *Kiểm tra đầy đủ:* 4096 + 2048 + 1024 + 512 + 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 + 1 = 8192 = 2¹³.
 
@@ -326,9 +326,10 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 - X1 chạy qua nom (r = 15), max- (r = 29), max (r = 30): **3** ca. Nhân sự "Chờ gia hạn" luôn đã ký L1 một lần nên ca r = 15 (`CB2026102`) cũng là giá trị max = 2 của X2 – miền k chỉ có {1, 2} nên không tách được; X2 max- = 1 đã có ở ca danh nghĩa. Với ba ca này Ngày hiệu lực danh nghĩa là `01/12/2026` (sau HĐ cũ), Ngày hết hạn `30/11/2028` (24 tháng).
 - X4 chạy qua max-, max: **2** ca. X5 chạy qua min+ = `11/10/2026` (min trùng nom ở ca danh nghĩa) và BR5 min, min+ (`CB2026102`): **3** ca. X6 chạy qua min, min+, max-, max: **4** ca.
 - 1 ca chỉ nhập trường bắt buộc: X8-V2 (để trống Nội dung), X9-V2 (không tải tệp).
-- R14 = 1 + 3 + 2 + 3 + 4 + 1 = **14** ca; R13 (HĐ "Còn hiệu lực") = 2 ca X5 max-, max. Mọi giá trị hợp lệ của X1–X9 đều xuất hiện ít nhất một lần.
+- 1 ca kiểm tra quan hệ X5 với HĐ cũ đã chấm dứt trước hạn: `07/10/2026 < 12/10/2026 < 24/10/2026` (Ngày chấm dứt < Ngày hiệu lực mới < Ngày hết hạn ban đầu). Theo RB5, C11 là T; nếu hệ thống lấy nhầm Ngày hết hạn ban đầu, C11 sẽ thành F và dẫn tới R11 thay vì R14.
+- R14 = 1 + 3 + 2 + 3 + 4 + 1 + 1 = **15** ca; R13 (HĐ "Còn hiệu lực") = 2 ca X5 max-, max.
 
-*Kết luận:* bảng quyết định có 14 luật, suy ra **1 + 3 + 2 + 2 + 3 + 2 + 2 + 1 + 1 + 3 + 1 + 1 + 2 + 14 = 38 ca kiểm thử** (22 ca không hợp lệ / hủy, 16 ca thành công).
+*Kết luận:* bảng quyết định có 14 luật, suy ra **1 + 3 + 2 + 2 + 3 + 2 + 2 + 1 + 1 + 3 + 1 + 1 + 2 + 15 = 39 ca kiểm thử** (22 ca không hợp lệ / hủy, 17 ca thành công).
 
 **k) Bảng ca kiểm thử của chức năng**
 
@@ -374,6 +375,7 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | **TC_UC1.25_36** | Thời hạn 36 tháng − 1 ngày (max-) | R14 – X6 max- | Như TC_UC1.25_23. | Ngày hết hạn: `08/10/2029` | Như TC_UC1.25_25. |
 | **TC_UC1.25_37** | Thời hạn đúng 36 tháng (max) | R14 – X6 max | Như TC_UC1.25_23. | Ngày hết hạn: `09/10/2029` | Như TC_UC1.25_25. |
 | **TC_UC1.25_38** | Chỉ nhập trường bắt buộc | R14 – X8-V2, X9-V2 | Như TC_UC1.25_23, để trống Nội dung, không tải tệp. | Nội dung: *(trống)*; File: *(không tải)* | Như TC_UC1.25_25 nhưng HĐ không có nội dung và tệp đính kèm. |
+| **TC_UC1.25_39** | Ký tiếp sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu | R14 – X5-R5, RB5 (C11 = T) | 1. Chuẩn bị CB2026108 không có HĐ đang áp dụng, từng ký L1 một lần: `HĐ-2025-108` có hiệu lực từ `25/10/2025`, hết hạn ban đầu `24/10/2026`, đã chấm dứt ngày `07/10/2026`.<br>2. Thêm HĐ loại L1 cho CB2026108, nhập dữ liệu và nhấn "Lưu". | Số HĐ chưa dùng: `HĐ-2026-108`; Ngày hiệu lực: `12/10/2026`; Ngày hết hạn: `11/10/2028`; các trường khác theo dữ liệu chuẩn. | Báo "Thêm mới hợp đồng thành công"; thêm một HĐ của CB2026108 với ngày đã nhập, trạng thái "Chưa có hiệu lực"; số lần ký L1 = 2; Ngày chấm dứt và Ngày hết hạn ban đầu của `HĐ-2025-108` giữ nguyên. |
 
 
 **1.27. Use Case: Chỉnh sửa hợp đồng lao động chưa có hiệu lực**
@@ -418,7 +420,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | RB6 | X3 ↔ CSDL | Cuối cùng: Số HĐ không trùng HĐ **khác** (bỏ qua chính HĐ đang sửa). |
 | RB7 | Lưu | Hợp lệ hết → cập nhật HĐ, trạng thái vẫn "Chưa có hiệu lực", ghi 1 dòng lịch sử thay đổi (người sửa, thời điểm, nội dung thay đổi – *giả định*). |
 
-*Đối chiếu với mã nguồn* (`updateContract` trong `don_vi/code/src/contracts/contracts.service.ts`): hàm được gọi khi nhấn "Lưu", kiểm tra HĐ tồn tại (câu 3 – từ giao diện luôn mở HĐ có thật), RB3 (câu 5: `status !== "not_effective"` hoặc Ngày hiệu lực hiện có `≤ today`), RB4 (câu 7), RB6 (câu 10, `findOtherContractByNo` bỏ qua chính HĐ). Các kiểm tra của RB1, RB2 do giao diện / biểu mẫu thực hiện. RB5 (Ngày hết hạn sau Ngày hiệu lực, thời hạn 12–36 tháng, không trùng HĐ trước) **chưa được cài đặt** trong `updateContract` (lỗi BUG_UC1.27_01 ở phần kiểm thử đơn vị).
+*Đối chiếu với mã rút gọn của báo cáo* (`updateContract` ở mục Kiểm thử hộp trắng của UC này): hàm mô phỏng kiểm tra HĐ tồn tại (câu 3), RB3 (câu 5), RB4 (câu 7) và RB6 (câu 10). RB1, RB2 không thuộc hàm này. Mã rút gọn không thực hiện RB5: kiểm tra thứ tự hai ngày, thời hạn 12–36 tháng và trùng thời gian với HĐ trước. BUG_UC1.27_01 ghi nhận sai khác của hàm rút gọn về thứ tự ngày; không phải kết luận về backend HRMS.
 
 **d) Đầu vào → đầu ra của chức năng**
 
@@ -524,9 +526,9 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Giá trị kiểm thử lấy từ | X4-N1 | X4-N2 | max+ = `10/10/2026` | nom, max- = `08/10/2026`, max = `09/10/2026` |
 | Số giá trị | 1 | 1 | 1 | 3 |
 
-*Kiểm tra đầy đủ:* 4 + 2 + 1 + 1 = 8 = 2³.
+*Kiểm tra đầy đủ của bảng:* ba điều kiện nhị phân có **8 tổ hợp logic** (`2³`). Bốn luật R1–R4 lần lượt đại diện cho `4 + 2 + 1 + 1` tổ hợp. Đây là số tổ hợp được bảng bao quát, không phải số giá trị ngày đem thử.
 
-*Kết luận biến X4:* 3 vùng (1 hợp lệ, 2 không hợp lệ); 4 giá trị biên: nom = `01/10/2026` (đại diện X4-V1), max- = `08/10/2026`, max = `09/10/2026`, max+ = `10/10/2026` (không trùng vùng nào); 4 luật → **6 giá trị kiểm thử** (3 không hợp lệ, 3 hợp lệ).
+*Kết luận biến X4:* 3 vùng theo nội dung ngày (trống, sai định dạng/ngày không có thật, ngày có thật đúng định dạng); với vùng cuối, xét thêm cận trên `09/10/2026`. Chọn **6 giá trị kiểm thử** cho 4 luật: `1 + 1 + 1 + 3`. R1 thử giá trị trống, R2 thử `31/09/2026`, R3 thử `max+`, R4 thử `nom`, `max-`, `max`. Tổng cộng 3 giá trị bị từ chối và 3 giá trị được chấp nhận.
 
 **e) Xét biến X5 – Ngày hiệu lực (mới)**
 
@@ -639,8 +641,8 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | C11 | – | – | – | – | – | – | – | – | – | – | F | T | T |
 | C12 | – | – | – | – | – | – | – | – | – | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 | A9 | A10 | A10 | A11 | A12 |
-| Giá trị kiểm thử (từ mục a–i) | X1-N1, N2, N3 | X3-R1, R2 | X4-R1, R2, R3 | X5-R1, R2 | X6-R1, R2 | X7-N1 | X9-N1 | X1-R2 (min-) | X5-R3 | X6-R3; X6-R4 (min-, max+) | X5-R4 | X3-R3 | các giá trị hợp lệ của X1–X9 |
-| Số ca kiểm thử | 3 | 2 | 3 | 2 | 2 | 1 | 1 | 1 | 1 | 3 | 1 | 1 | 15 |
+| Giá trị kiểm thử (từ mục a–i và ca quan hệ RB5) | X1-N1, N2, N3 | X3-R1, R2 | X4-R1, R2, R3 | X5-R1, R2 | X6-R1, R2 | X7-N1 | X9-N1 | X1-R2 (min-) | X5-R3 | X6-R3; X6-R4 (min-, max+) | X5-R4 | X3-R3 | các giá trị hợp lệ của X1–X9; RB5: HĐ trước chấm dứt trước hạn |
+| Số ca kiểm thử | 3 | 2 | 3 | 2 | 2 | 1 | 1 | 1 | 1 | 3 | 1 | 1 | 16 |
 
 *Kiểm tra đầy đủ:* 2048 + 1024 + 512 + 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 + 1 = 4096 = 2¹².
 
@@ -650,9 +652,10 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 - X1 chạy qua min, min+: **2** ca. X3 nhận X3-V2 (giữ nguyên số cũ): **1** ca. X4 chạy qua max-, max: **2** ca.
 - X5 chạy qua RB4 min, min+ và RB5 min, min+: **4** ca (Ngày hết hạn tính lại = Ngày hiệu lực + 24 tháng − 1 ngày). X6 chạy qua min, min+, max-, max: **4** ca.
 - 1 ca X8-V2 (để trống Nội dung) và X9-V2 (thay tệp PDF mới).
-- R13 = 1 + 2 + 1 + 2 + 4 + 4 + 1 = **15** ca; mọi giá trị hợp lệ của X1–X9 đều xuất hiện ít nhất một lần.
+- 1 ca kiểm tra quan hệ X5 với HĐ trước đã chấm dứt trước hạn: `07/10/2026 < 12/10/2026 < 31/10/2026` (Ngày chấm dứt < Ngày hiệu lực mới < Ngày hết hạn ban đầu). Theo RB5, C11 là T; nếu hệ thống lấy nhầm Ngày hết hạn ban đầu, C11 sẽ thành F và dẫn tới R11 thay vì R13.
+- R13 = 1 + 2 + 1 + 2 + 4 + 4 + 1 + 1 = **16** ca.
 
-*Kết luận:* bảng quyết định có 13 luật, suy ra **3 + 2 + 3 + 2 + 2 + 1 + 1 + 1 + 1 + 3 + 1 + 1 + 15 = 36 ca kiểm thử** (21 ca không hợp lệ, 15 ca thành công).
+*Kết luận:* bảng quyết định có 13 luật, suy ra **3 + 2 + 3 + 2 + 2 + 1 + 1 + 1 + 1 + 3 + 1 + 1 + 16 = 37 ca kiểm thử** (21 ca không hợp lệ, 16 ca thành công).
 
 **k) Bảng ca kiểm thử của chức năng**
 
@@ -696,6 +699,7 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | **TC_UC1.27_34** | Thời hạn 36 tháng − 1 ngày (max-) | R13 – X6 max- | Như TC_UC1.27_22. | Ngày hết hạn: `18/10/2029` | Như TC_UC1.27_22. |
 | **TC_UC1.27_35** | Thời hạn đúng 36 tháng (max) | R13 – X6 max | Như TC_UC1.27_22. | Ngày hết hạn: `19/10/2029` | Như TC_UC1.27_22. |
 | **TC_UC1.27_36** | Xóa Nội dung, thay tệp PDF mới | R13 – X8-V2, X9-V2 | Như TC_UC1.27_22. | Nội dung: *(trống)*; File: `HD_2026_130_ky_lai.pdf` | Như TC_UC1.27_22; HĐ không có nội dung, tệp đính kèm là `HD_2026_130_ky_lai.pdf`. |
+| **TC_UC1.27_37** | Dời ngày hiệu lực về sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu của HĐ trước | R13 – X5-R5, RB5 (C11 = T) | 1. Chuẩn bị CB2026022 có HĐ trước `HĐ-2024-031` (L1, `01/11/2024` – `31/10/2026`, đã chấm dứt `07/10/2026`) và HĐ kế tiếp `HĐ-2026-046` (L1, `01/11/2026` – `31/10/2028`, “Chưa có hiệu lực”, các trường khác hợp lệ).<br>2. Mở `HĐ-2026-046`, nhấn "Sửa hợp đồng", sửa hai trường ngày rồi nhấn "Lưu".<br>3. Mở lại chi tiết và lịch sử thay đổi. | Ngày hiệu lực mới: `12/10/2026`; Ngày hết hạn mới: `11/10/2028`; giữ nguyên các trường khác. | Báo "Cập nhật hợp đồng thành công"; lưu hai ngày mới, giữ trạng thái "Chưa có hiệu lực" và thêm 1 dòng lịch sử; Ngày chấm dứt và Ngày hết hạn ban đầu của `HĐ-2024-031` giữ nguyên. |
 
 
 **1.28. Use Case: Chấm dứt hợp đồng lao động trước hạn**
@@ -734,7 +738,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | RB5 | Cập nhật | HĐ chuyển "Hết hiệu lực", lưu Ngày chấm dứt và Lý do; trạng thái hợp đồng của nhân sự cập nhật theo dữ liệu mới. Ngày chấm dứt thay Ngày hết hạn làm "Ngày kết thúc HĐ cũ" ở UC 1.25. |
 | RB6 | X5 → thông báo bước 10 | Sau khi cập nhật, nếu nhân sự không còn HĐ đang áp dụng ("Còn hiệu lực" hoặc "Chờ gia hạn") thì hiện thông báo xem xét UC 1.33 "Đánh dấu thôi việc nhân sự". |
 
-*Đối chiếu với mã nguồn* (`terminateContract` trong `don_vi/code/src/contracts/contracts.service.ts`): hàm được gọi khi chọn "Xác nhận" ở hộp thoại và làm đúng RB4 → RB6: Lý do trống (câu 1 – chỉ bắt chuỗi rỗng, chưa bỏ khoảng trắng: lỗi BUG_UC1.28_01) → HĐ tồn tại (câu 4 – từ giao diện luôn có thật) → HĐ "Còn hiệu lực" (câu 6) → `terminatedOn < effectiveFrom` hoặc `terminatedOn >= effectiveTo` (câu 8) → cập nhật (câu 10) → đếm HĐ còn hiệu lực, trả `noValidContractLeft` (câu 11, 12). RB1, RB2, RB3 do giao diện thực hiện.
+*Đối chiếu với mã rút gọn của báo cáo* (`terminateContract` ở mục Kiểm thử hộp trắng của UC này): hàm mô phỏng xử lý sau xác nhận, gồm kiểm tra Lý do (câu 1), HĐ tồn tại (câu 4), trạng thái (câu 6), khoảng ngày (câu 8), cập nhật (câu 10) và trả `noValidContractLeft` (câu 11, 12). RB1–RB3 không thuộc hàm này. BUG_UC1.28_01 ghi nhận mã rút gọn không từ chối lý do chỉ gồm khoảng trắng; không phải kết luận về backend HRMS.
 
 **d) Đầu vào → đầu ra của chức năng**
 

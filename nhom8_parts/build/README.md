@@ -35,6 +35,6 @@ File `.docx` trong `build/` **do script sinh ra**, git không trộn được ha
    (`git checkout --theirs <file>`), chạy lại 5 lệnh build, `git add` rồi commit — bản build mới đã gồm
    thay đổi nguồn của cả hai bên.
 
-Trong báo cáo hoàn chỉnh, mục lục theo cấp **Chương → Phân hệ → Thành viên → UC → Phần kiểm thử**. Script ghép đánh số thứ tự các UC từ `01` đến `12` theo vị trí xuất hiện, nhưng giữ mã gốc trong ngoặc, ví dụ `01. Đổi mật khẩu (UC 1.3)`. Mã UC, mã ca và tên tệp kịch bản ở các nguồn không đổi. Nếu Word chưa cập nhật mục lục khi mở, chọn **Update Table → Update entire table**.
+Trong báo cáo hoàn chỉnh, mục lục theo cấp **Phần (I, II, III) → Phân hệ (A, B trong phần II) → Thành viên → UC → Mục con**. Script ghép đánh số UC từ `1` đến `12` theo vị trí xuất hiện và giữ mã nghiệp vụ trong ngoặc, ví dụ `1. Đổi mật khẩu (UC 1.3)`. Năm mục con của UC này là `1.1. Đặc tả chức năng` đến `1.5. Kiểm thử tự động`. Mã UC và mã ca ở các nguồn không đổi. Nếu Word chưa cập nhật mục lục khi mở, chọn **Update Table → Update entire table**.
 
 Trên Windows nếu lỗi `UnicodeEncodeError` khi in, chạy với `PYTHONIOENCODING=utf-8`.

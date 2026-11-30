@@ -64,7 +64,7 @@ export async function ensureContractTypes() {
   await ensureUnit({ code: "K_CNTT", name: UNIT_NAME, type: "KHOA", parent: null });
 }
 
-type C = { no: string; from: string; to: string; status: string; type?: string; signed?: string };
+type C = { no: string; from: string; to: string; status: string; type?: string; signed?: string; terminated?: string };
 
 /**
  * Đặt hồ sơ nhân sự `code` về đúng trạng thái hợp đồng `contractStatus` với ĐÚNG các HĐ `contracts`
@@ -80,6 +80,12 @@ export async function setupStaff(code: string, name: string, contractStatus: str
       contractNo: c.no, employeeId: id, unitCode: "K_CNTT", type: c.type ?? L1, status: c.status,
       from: sdIso(c.from), to: sdIso(c.to), signedOn: sdIso(c.signed ?? c.from),
     });
+    if (c.terminated) {
+      await sql(
+        "update employment_contracts set terminated_on = $2, termination_reason = $3 where contract_no = $1",
+        [c.no, sdIso(c.terminated), "Chấm dứt trước hạn theo thỏa thuận"],
+      );
+    }
   }
   await sql(
     `update employment_contracts set content_html = null, contract_file_id = null, updated_at = now()

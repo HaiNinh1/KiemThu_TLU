@@ -7,16 +7,18 @@ Mỗi thành viên phụ trách **3 chức năng (Use Case)**. Với mỗi chứ
 | **Nguyễn Hồng Phúc** | Xác thực & Phân quyền | UC 1.3, 1.5, 1.7 | EP, BVA, Bảng quyết định, Chuyển trạng thái | 37 |
 | **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | EP, BVA, Bảng quyết định | 99 |
 | **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | EP, BVA, Bảng quyết định | 67 |
-| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | EP, BVA, Bảng quyết định, Chuyển trạng thái | 90 |
-| **Tổng** | | **12 Use Case** | | **293** |
+| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | EP, BVA, Bảng quyết định, Chuyển trạng thái | 92 |
+| **Tổng** | | **12 Use Case** | | **295** |
+
+Số ca trên là số ca hộp đen đã thiết kế, gồm 2 ca RB5 bổ sung cho UC 1.25 và UC 1.27 sau lần chạy Playwright ngày 27/11/2026.
 
 **Bố cục trình bày của mỗi chức năng**
 
 1. **Đặc tả chức năng** (ngay sau tên chức năng): mục đích, phạm vi; bảng các trường dữ liệu – mỗi trường là một **biến** X1, X2… với ràng buộc về **loại dữ liệu** (chữ, số, ký tự đặc biệt, đã có / chưa có trong CSDL…), ràng buộc về **độ dài / khoảng giá trị**, ràng buộc khác và **thông báo lỗi** khi vi phạm; ràng buộc giữa các trường và thứ tự kiểm tra; bảng **đầu vào → đầu ra**. Ràng buộc nhóm bổ sung so với đặc tả Use Case gốc được ghi *(giả định)*.
 2. **Kiểm thử hộp đen cho toàn bộ chức năng:** xét **từng biến**, rồi lập bảng quyết định cho toàn bộ chức năng và bảng ca kiểm thử (mục dưới).
-3. **Kiểm thử hộp trắng cho toàn bộ chức năng:** với hàm xử lý của chức năng – đồ thị dòng điều khiển, độ đo C1, C2, C3 (mỗi độ đo có kết luận bộ ca), kiểm thử vòng lặp (nếu có) và **kiểm thử dòng dữ liệu** (bảng def / c-use theo đỉnh, bảng p-use theo cạnh, xét từng biến đạt độ đo nào).
-4. **Kiểm thử đơn vị:** mã kiểm thử (Vitest); **dữ liệu kiểm thử lấy từ bảng ca kiểm thử hộp đen**, đường đi cần phủ lấy từ hộp trắng; kết quả chạy thực tế.
-5. **Kiểm thử tự động:** kịch bản Playwright chạy trên giao diện web của hệ thống với dữ liệu của bảng ca kiểm thử hộp đen; kết quả chạy thực tế.
+3. **Kiểm thử hộp trắng theo từng hàm:** phân tích hàm trong mã rút gọn dùng cho báo cáo, không phân tích toàn bộ chức năng trong một đồ thị. Trình bày đồ thị dòng điều khiển, độ đo C1, C2, C3, kiểm thử vòng lặp (nếu có) và **kiểm thử dòng dữ liệu** theo từng biến.
+4. **Kiểm thử đơn vị:** chạy Vitest trên mã rút gọn với các hàm truy cập CSDL được thay thế; **dữ liệu kiểm thử lấy từ bảng ca kiểm thử hộp đen**, đường đi cần phủ lấy từ hộp trắng. Kết quả không đại diện cho backend HRMS.
+5. **Kiểm thử tự động:** kịch bản Playwright chạy trên giao diện web của HRMS với dữ liệu của bảng ca kiểm thử hộp đen. Phân biệt kết quả chạy thực tế với các ca mới chỉ thiết kế.
 
 **Quy trình kiểm thử hộp đen: xét từng biến**
 

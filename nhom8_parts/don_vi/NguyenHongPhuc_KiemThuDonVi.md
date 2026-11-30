@@ -4,7 +4,7 @@
 
 **Kiểm thử đơn vị (Unit testing)**
 
-*Đơn vị kiểm thử:* `changePassword()` (UC 1.3), `createAccount()` (UC 1.5), `setStatus()` (UC 1.7) trong `src/auth/auth.service.ts`. Lớp truy cập CSDL `src/auth/db.ts` được thay bằng stub. Tệp kiểm thử: `tests/auth.test.ts`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* `changePassword()` (UC 1.3), `createAccount()` (UC 1.5), `setStatus()` (UC 1.7) trong `src/auth/auth.service.ts`. Lớp truy cập CSDL `src/auth/db.ts` được thay bằng stub. Tệp kiểm thử: `tests/auth.test.ts`.
 
 *Phần dùng chung của tệp kiểm thử:*
 
@@ -57,7 +57,7 @@ beforeEach(() => {
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.3: ĐỔI MẬT KHẨU
 
-*Đơn vị kiểm thử:* hàm `changePassword(userId, body)`; mã kiểm thử nằm trong khối `describe("changePassword …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `changePassword(userId, body)`; mã kiểm thử nằm trong khối `describe("changePassword …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -214,7 +214,7 @@ Ca UT_UC1.3_07 được thiết kế theo đặc tả UC 1.3 (ràng buộc ký t
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG
 
-*Đơn vị kiểm thử:* hàm `createAccount(data)`; mã kiểm thử nằm trong khối `describe("createAccount …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `createAccount(data)`; mã kiểm thử nằm trong khối `describe("createAccount …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -367,7 +367,7 @@ Ca UT_UC1.5_07 được thiết kế theo đặc tả UC 1.5 (ràng buộc đị
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.7: THAY ĐỔI TRẠNG THÁI CHO TÀI KHOẢN NGƯỜI DÙNG
 
-*Đơn vị kiểm thử:* hàm `setStatus(id, status, actorId)`; mã kiểm thử nằm trong khối `describe("setStatus …")`.
+*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `setStatus(id, status, actorId)`; mã kiểm thử nằm trong khối `describe("setStatus …")`.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
 
@@ -545,7 +545,9 @@ File               | % Stmts | % Branch | % Funcs | % Lines
 
 Công cụ xác nhận bộ test đạt **100% câu lệnh (C1)** và **100% nhánh (C2)**, khớp với kết quả tính tay ở phần hộp trắng. C3 = 100% được bảo đảm vì các ca phủ điều kiện con ở phần hộp trắng (UT_UC1.3_03/04 cho 5a/5b, UT_UC1.5_03/04 cho 6a/6b, UT_UC1.7_02/06 cho 1b) đều đã được cài thành test.
 
-**c) Lỗi phát hiện**
+**c) Sai khác giữa mã rút gọn và đặc tả**
+
+Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạy với stub; chưa xác nhận lỗi trên HRMS.
 
 Cả 2 ca không đạt đều do **lỗi trong mã nguồn**, không phải lỗi của test: hai hàm thiếu kiểm tra so với đặc tả.
 

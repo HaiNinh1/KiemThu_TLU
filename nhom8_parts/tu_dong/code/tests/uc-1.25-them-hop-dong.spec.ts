@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG (Ngô Đức Nam Khánh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.25_01 … TC_UC1.25_38.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.25_01 … TC_UC1.25_39.
 // Ngày trong bảng ca tính theo "hôm nay" 09/10/2026 – xem sd() trong support/contracts.ts.
 import type { Page } from "@playwright/test";
 import {
@@ -189,6 +189,29 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
       }
     });
   }
+
+  test("TC_UC1.25_39 – Ký tiếp sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu", async ({ page }) => {
+    const d = { ...STD, staff: "CB2026108", contractNo: "HĐ-2026-108", effectiveFrom: "12/10/2026", effectiveTo: "11/10/2028" };
+    const priorNo = "HĐ-2025-108";
+    await setupStaff(d.staff, "Nhân sự kiểm thử 12539", "expired", [
+      { no: priorNo, from: "25/10/2025", to: "24/10/2026", status: "expired", terminated: "07/10/2026" },
+    ]);
+    const prior = await contractRow(priorNo);
+    expect([prior.terminated_on, prior.effective_to], "phân biệt hai mốc kết thúc").toEqual([sdIso("07/10/2026"), sdIso("24/10/2026")]);
+    expect(prior.terminated_on < sdIso(d.effectiveFrom) && sdIso(d.effectiveFrom) < prior.effective_to).toBe(true);
+
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type);
+    await fillAndSave(page, d);
+    await expectMessageSoft(page, MSG.success);
+    await expect(dialog(page)).toBeHidden();
+
+    expect(await contractRow(d.contractNo)).toMatchObject({
+      staff_code: d.staff, effective_from: sdIso(d.effectiveFrom), effective_to: sdIso(d.effectiveTo), status: "not_effective",
+    });
+    expect(await signedCount(d.staff), "số lần ký L1").toBe(2);
+    expect(await contractRow(priorNo), "HĐ đã chấm dứt giữ nguyên").toEqual(prior);
+  });
 
   // ------------------------------------------------------------------ tạo thành công
   type Ok = [string, string, Partial<Data>, { status: string; count: number; hd107To?: string }];

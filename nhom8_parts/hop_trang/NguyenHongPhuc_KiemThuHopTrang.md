@@ -8,9 +8,9 @@
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.3: ĐỔI MẬT KHẨU
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.3: ĐỔI MẬT KHẨU
 
-*Đơn vị kiểm thử:* hàm `changePassword(userId, body)` – đổi mật khẩu của người dùng đang đăng nhập, được gọi bởi `POST /auth/change-password`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `changePassword(userId, body)` – đổi mật khẩu của người dùng đang đăng nhập. Điểm cuối API tham chiếu: `POST /auth/change-password`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -287,9 +287,9 @@ Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đườ
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG
 
-*Đơn vị kiểm thử:* hàm `createAccount(data)` – tạo tài khoản cho một hồ sơ nhân sự, được gọi bởi `POST /api/accounts`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `createAccount(data)` – tạo tài khoản cho một hồ sơ nhân sự. Điểm cuối API tham chiếu: `POST /api/accounts`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -558,9 +558,9 @@ Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đườ
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.7: THAY ĐỔI TRẠNG THÁI CHO TÀI KHOẢN NGƯỜI DÙNG
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.7: THAY ĐỔI TRẠNG THÁI CHO TÀI KHOẢN NGƯỜI DÙNG
 
-*Đơn vị kiểm thử:* hàm `setStatus(id, status, actorId)` – khóa / mở khóa tài khoản `id` do người dùng `actorId` thực hiện, được gọi bởi `PATCH /api/accounts/:id/status`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `setStatus(id, status, actorId)` – khóa / mở khóa tài khoản `id` do người dùng `actorId` thực hiện. Điểm cuối API tham chiếu: `PATCH /api/accounts/:id/status`
 
 **a) Mã nguồn và đánh số câu lệnh**
 

@@ -120,6 +120,23 @@ def notes_md():
     return out
 
 
+def verdict(result):
+    status = (result or {}).get('status')
+    if status == 'passed':
+        return 'Đạt'
+    if status in {'failed', 'timedOut'}:
+        return 'Không đạt'
+    return 'Chưa có kết quả'
+
+
+def count_verdicts(cases, res):
+    labels = ('Đạt', 'Không đạt', 'Chưa có kết quả')
+    counts = dict.fromkeys(labels, 0)
+    for cid, *_ in cases:
+        counts[verdict(res.get(cid))] += 1
+    return tuple(counts[label] for label in labels)
+
+
 def uc_section(uc, bb, res, notes):
     name = bb[uc]['name']
     cases = bb[uc]['cases']
@@ -127,9 +144,9 @@ def uc_section(uc, bb, res, notes):
     spec = spec_files[0]
     rel = 'tests/' + os.path.basename(spec)
     out = [f'### KIỂM THỬ TỰ ĐỘNG - USE CASE {uc}: {name.upper()}', '']
-    passed = sum(1 for c in cases if res.get(c[0], {}).get('ok'))
-    out.append(f'*Tệp kịch bản:* `tu_dong/code/{rel}` – {len(cases)} ca kiểm thử hộp đen, mỗi ca một `test(...)` mang đúng mã ca. '
-               f'Kết quả chạy thực tế: **{passed} đạt / {len(cases) - passed} không đạt**.')
+    passed, failed, pending = count_verdicts(cases, res)
+    out.append(f'*Tệp kịch bản:* `tu_dong/code/{rel}`. Trong {len(cases)} ca hộp đen đã thiết kế: '
+               f'**{passed} đạt / {failed} không đạt / {pending} chưa có kết quả** trong báo cáo chạy.')
     out.append('')
     # a) ánh xạ
     out.append('**a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**')
@@ -138,7 +155,7 @@ def uc_section(uc, bb, res, notes):
     out.append('| :--- | :--- | :--- | :--- | :--- |')
     for cid, title, data, exp in cases:
         r = res.get(cid)
-        where = f'`{rel}:{r["line"]}`' if r else '*(chưa có kịch bản)*'
+        where = f'`{rel}:{r["line"]}`' if r else '*(không có trong báo cáo chạy)*'
         out.append(f'| {cid} | {md_escape(title)} | {md_escape(data)} | {md_escape(exp)} | {where} |')
     out.append('')
     # b) mã
@@ -157,14 +174,15 @@ def uc_section(uc, bb, res, notes):
     out.append('| :--- | :---: | ---: | :--- |')
     for cid, *_ in cases:
         r = res.get(cid)
-        if not r:
-            out.append(f'| {cid} | – | – | Chưa chạy |')
+        label = verdict(r)
+        if label == 'Chưa có kết quả':
+            detail = r['status'] if r and r.get('status') else 'Không có kết quả trong báo cáo chạy.'
+            out.append(f'| {cid} | {label} | – | {detail} |')
             continue
-        verdict = 'Đạt' if r['ok'] else 'Không đạt'
-        detail = 'Hệ thống cho kết quả đúng như mong đợi.' if r['ok'] else r['reason']
+        detail = 'Đạt các kiểm tra trong kịch bản.' if label == 'Đạt' else r['reason']
         if r['notes']:
             detail += ' *Ghi chú:* ' + '; '.join(r['notes'])
-        out.append(f'| {cid} | {verdict} | {r["duration"]:.1f} | {md_escape(detail)} |')
+        out.append(f'| {cid} | {label} | {r["duration"]:.1f} | {md_escape(detail)} |')
     out.append('')
     lines = log_lines(spec)
     if lines:
@@ -184,25 +202,26 @@ def uc_section(uc, bb, res, notes):
 
 def summary(bb, res, stats):
     """Bảng tổng hợp chèn vào 00_kiem_thu_tu_dong_chung.md (giữa hai dấu <!-- TONG_HOP -->)."""
-    rows = ['| UC | Chức năng | Thành viên | Số ca | Đạt | Không đạt |', '| :--- | :--- | :--- | ---: | ---: | ---: |']
-    tot = [0, 0]
-    for key, who, _, ucs in MEMBERS:
+    rows = ['| UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả |',
+            '| :--- | :--- | :--- | ---: | ---: | ---: | ---: |']
+    total = passed = failed = pending = 0
+    for _, who, _, ucs in MEMBERS:
         for uc in ucs:
             cases = bb[uc]['cases']
-            ok = sum(1 for c in cases if res.get(c[0], {}).get('ok'))
-            tot[0] += len(cases)
-            tot[1] += ok
-            rows.append(f'| {uc} | {bb[uc]["name"]} | {who.split(" – ")[0]} | {len(cases)} | {ok} | {len(cases) - ok} |')
-    uc_count = len(rows) - 2  # không tính tiêu đề và hàng căn cột
-    rows.append(f'| **Tổng** | | | **{tot[0]}** | **{tot[1]}** | **{tot[0] - tot[1]}** |')
+            p, f, n = count_verdicts(cases, res)
+            total += len(cases)
+            passed += p
+            failed += f
+            pending += n
+            rows.append(f'| {uc} | {bb[uc]["name"]} | {who.split(" – ")[0]} | {len(cases)} | {p} | {f} | {n} |')
+    rows.append(f'| **Tổng** | | | **{total}** | **{passed}** | **{failed}** | **{pending}** |')
     when = ''
     if stats.get('startTime'):
         t0 = datetime.fromisoformat(stats['startTime'].replace('Z', '+00:00')).astimezone(VN)
         t1 = t0 + timedelta(milliseconds=stats.get('duration', 0))
         when = f' từ {t0:%H:%M %d/%m/%Y} đến {t1:%H:%M %d/%m/%Y}'
-    head = (f'Lần chạy toàn bộ{when} mất {stats.get("duration", 0) / 60000:.0f} phút '
-            f'(Chromium, 1 worker). Kết quả tổng hợp của {uc_count} UC: **{tot[0]} ca**, '
-            f'**{tot[1]} đạt**, **{tot[0] - tot[1]} không đạt**.')
+    head = (f'Báo cáo Playwright{when}: **{total} ca thiết kế**, **{passed} đạt**, '
+            f'**{failed} không đạt**, **{pending} chưa có kết quả**.')
     return head + '\n\n' + '\n'.join(rows)
 
 

@@ -8,9 +8,9 @@
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.29: TÌM KIẾM HỒ SƠ NHÂN SỰ
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.29: TÌM KIẾM HỒ SƠ NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `searchEmployees(keyword, orgUnitId)` – tìm hồ sơ theo họ tên hoặc mã cán bộ trong một đơn vị, được gọi bởi `GET /api/employees`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `searchEmployees(keyword, orgUnitId)` – tìm hồ sơ theo họ tên hoặc mã cán bộ trong một đơn vị. Điểm cuối API tham chiếu: `GET /api/employees`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -277,9 +277,9 @@ Du-path tới c-use là simple path (dòng 11: đỉnh đầu và đỉnh cuối
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.31: THÊM MỚI HỒ SƠ NHÂN SỰ
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.31: THÊM MỚI HỒ SƠ NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `createEmployee(data)` – tạo hồ sơ nhân sự mới, được gọi bởi `POST /api/employees`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `createEmployee(data)` – tạo hồ sơ nhân sự mới. Điểm cuối API tham chiếu: `POST /api/employees`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -562,9 +562,9 @@ Không biến nào bị gán lại sau khi gán lần đầu và hàm không có
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.33: ĐÁNH DẤU THÔI VIỆC NHÂN SỰ
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.33: ĐÁNH DẤU THÔI VIỆC NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `terminateEmployee(id, data)` – đánh dấu một nhân sự thôi việc, được gọi bởi `POST /api/employees/:id/terminate`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `terminateEmployee(id, data)` – đánh dấu một nhân sự thôi việc. Điểm cuối API tham chiếu: `POST /api/employees/:id/terminate`
 
 **a) Mã nguồn và đánh số câu lệnh**
 

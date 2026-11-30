@@ -11,6 +11,7 @@ Chạy:  python build_don_vi.py      (cần: pip install pypandoc_binary python-
 - Mã kiểm thử chạy được nằm ở don_vi/code/ (npm install && npm test).
 """
 import os
+import re
 import tempfile
 
 import pypandoc
@@ -36,14 +37,34 @@ def build(md, out_name, lua):
     print('built', out_name)
 
 
+def report_shared(md):
+    """Giữ phương pháp và số liệu; không đưa hướng dẫn thao tác với repo vào Word."""
+    md = re.sub(r'^\*\*b\) Cài đặt\*\*$.*?(?=^## 3\. Phương pháp thực hiện$)', '', md, flags=re.M | re.S)
+    md = md.replace('mỗi tệp kiểm thử gọi `vi.mock("../src/<phân hệ>/db")`; Vitest thay',
+                    'Vitest dùng `vi.mock()` để thay')
+    return md.replace('v8 đo độ bao phủ trên các tệp `*.service.ts` trong `don_vi/code/src/`',
+                      'v8 đo độ bao phủ của các hàm rút gọn được trình bày trong báo cáo')
+
+
+def report_part(md):
+    md = re.sub(r'^(\*Đơn vị kiểm thử [^\n]+?) trong `src/[^`]+`\. Lớp truy cập CSDL `src/[^`]+` được thay bằng stub\. Tệp kiểm thử: `tests/[^`]+`\.$',
+                r'\1. Lớp truy cập CSDL được thay bằng stub.', md, flags=re.M)
+    md = re.sub(r'^\*\*a\) Kết quả chạy\*\* – lệnh [^\n]+$', '**a) Kết quả chạy Vitest**', md, flags=re.M)
+    md = re.sub(r'^\*\*b\) Độ bao phủ\*\* – lệnh [^\n]+$', '**b) Độ bao phủ trên mã rút gọn**', md, flags=re.M)
+    md = re.sub(r'chưa áp dụng vào `src/[^`]*`', 'chưa áp dụng vào mã rút gọn', md)
+    md = re.sub(r'chạy lại (?:toàn bộ )?`(?:npx vitest run )?tests/[^`]+\.test\.ts`',
+                'chạy lại bộ kiểm thử đơn vị của phân hệ', md)
+    return md
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     with tempfile.NamedTemporaryFile('w', suffix='.lua', delete=False, encoding='utf-8') as f:
         f.write(LUA_BR)
         lua = f.name
     try:
-        shared = read(os.path.join('don_vi', '00_kiem_thu_don_vi_chung.md'))
-        parts = {key: read(os.path.join('don_vi', f'{key}_KiemThuDonVi.md')) for key, _ in MEMBERS}
+        shared = report_shared(read(os.path.join('don_vi', '00_kiem_thu_don_vi_chung.md')))
+        parts = {key: report_part(read(os.path.join('don_vi', f'{key}_KiemThuDonVi.md'))) for key, _ in MEMBERS}
         group = read('00_trang_bia.md') + PAGE_BREAK + shared + PAGE_BREAK + PAGE_BREAK.join(parts.values())
         build(group, 'Nhom8_BaoCao_KiemThuDonVi.docx', lua)
         for key, _ in MEMBERS:

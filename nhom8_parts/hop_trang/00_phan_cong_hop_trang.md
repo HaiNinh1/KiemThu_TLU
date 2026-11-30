@@ -1,14 +1,14 @@
 # Kiểm thử hộp trắng – Bảng phân công và phương pháp
 
-Mỗi thành viên trình bày phần hộp trắng bên trong 3 Use Case được phân công. **Đơn vị phân tích là từng hàm, không phải toàn bộ luồng của Use Case.** Mỗi đồ thị và bộ ca chỉ áp dụng cho hàm được nêu ở đầu mục. Đoạn mã được rút gọn để trình bày; lời gọi như `db.xxx()` được biểu diễn tại chỗ gọi, không ghép thân hàm được gọi vào đồ thị. Kết luận độ đo chỉ áp dụng cho mã của hàm được trình bày; không phải số đo bao phủ mã thực thi của toàn hệ thống.
+Mỗi thành viên trình bày phần hộp trắng bên trong 3 Use Case được phân công. **Đơn vị phân tích là từng hàm, không phải toàn bộ luồng của Use Case.** Mỗi đồ thị và bộ ca chỉ áp dụng cho hàm được nêu ở đầu mục. Phần này phân tích **mã rút gọn được in và đánh số câu lệnh trong từng UC**. Đây cũng là đối tượng chạy Vitest, không phải mã thực thi của backend HRMS. API được nêu để xác định chức năng tương ứng. Lời gọi `db.xxx()` được biểu diễn tại chỗ gọi, không ghép thân hàm được gọi vào đồ thị. Kết luận độ đo chỉ áp dụng cho hàm được trình bày.
 
-| Thành viên | Phân hệ phụ trách | Use Case | Kỹ thuật kiểm thử | Tệp tài liệu |
-| :--- | :--- | :--- | :--- | :--- |
-| **Nguyễn Hồng Phúc** | Xác thực & Phân quyền | UC 1.3, 1.5, 1.7 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu | `NguyenHongPhuc_KiemThuHopTrang.md` |
-| **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | CFG, C1, C2, C3, đường cơ sở, kiểm thử vòng lặp, dòng dữ liệu | `NguyenHaiNinh_KiemThuHopTrang.md` |
-| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu | `NgoQuangTung_KiemThuHopTrang.md` |
-| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu | `NgoDucNamKhanh_KiemThuHopTrang.md` |
-| **Tổng** | | **12 Use Case** | | |
+| Thành viên | Phân hệ phụ trách | Use Case | Kỹ thuật kiểm thử |
+| :--- | :--- | :--- | :--- |
+| **Nguyễn Hồng Phúc** | Xác thực & Phân quyền | UC 1.3, 1.5, 1.7 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu |
+| **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | CFG, C1, C2, C3, đường cơ sở, kiểm thử vòng lặp, dòng dữ liệu |
+| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu |
+| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu |
+| **Tổng** | | **12 Use Case** | |
 
 **Phương pháp chung**
 

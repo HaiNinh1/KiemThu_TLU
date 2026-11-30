@@ -8,9 +8,9 @@
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG
 
-*Đơn vị kiểm thử:* hàm `createContract(employeeId, data)` – tạo hợp đồng mới cho nhân sự, được gọi bởi `POST /api/employees/:id/contracts`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `createContract(employeeId, data)` – tạo hợp đồng mới cho nhân sự. Điểm cuối API tham chiếu: `POST /api/employees/:id/contracts`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -297,9 +297,9 @@ Không biến nào bị gán lại sau khi gán lần đầu nên mọi đườn
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC
 
-*Đơn vị kiểm thử:* hàm `updateContract(contractId, data)` – sửa hợp đồng chưa có hiệu lực, được gọi bởi `PUT /api/employees/:id/contracts/:contractId`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `updateContract(contractId, data)` – sửa hợp đồng chưa có hiệu lực. Điểm cuối API tham chiếu: `PUT /api/employees/:id/contracts/:contractId`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -588,9 +588,9 @@ Không biến nào bị gán lại nên mọi đường trong bảng đều là 
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.28: CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG TRƯỚC HẠN
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.28: CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG TRƯỚC HẠN
 
-*Đơn vị kiểm thử:* hàm `terminateContract(contractId, data)` – chấm dứt hợp đồng đang còn hiệu lực trước hạn, được gọi bởi `POST /api/employees/:id/contracts/:contractId/terminate`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `terminateContract(contractId, data)` – chấm dứt hợp đồng đang còn hiệu lực trước hạn. Điểm cuối API tham chiếu: `POST /api/employees/:id/contracts/:contractId/terminate`
 
 **a) Mã nguồn và đánh số câu lệnh**
 

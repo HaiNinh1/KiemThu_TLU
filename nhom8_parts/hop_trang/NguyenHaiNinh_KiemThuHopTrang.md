@@ -8,9 +8,9 @@
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.8: TẠO MỚI ĐƠN VỊ TỔ CHỨC NHÂN SỰ
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.8: TẠO MỚI ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `createOrgUnit(data)` – tạo đơn vị mới, được gọi bởi `POST /api/org-units`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `createOrgUnit(data)` – tạo đơn vị mới. Điểm cuối API tham chiếu: `POST /api/org-units`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -256,9 +256,9 @@ Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đườ
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.10: GIẢI THỂ ĐƠN VỊ TỔ CHỨC NHÂN SỰ
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.10: GIẢI THỂ ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `dissolveOrgUnit(id, body)` – giải thể một đơn vị, được gọi bởi `POST /api/org-units/:id/dissolve`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `dissolveOrgUnit(id, body)` – giải thể một đơn vị. Điểm cuối API tham chiếu: `POST /api/org-units/:id/dissolve`
 
 *Tiền đề của hàm:* dùng số quyết định `1250/QĐ-ĐHTL-TCCB-GT-2026` và ngày hiệu lực `14/02/2026` làm giá trị nền. Trạng thái và quan hệ của đơn vị được thiết lập theo nhánh cần kiểm tra trong từng ca.
 
@@ -549,9 +549,9 @@ Hàm không có vòng lặp và không biến nào bị gán lại sau lần gá
 
 ---
 
-### KIỂM THỬ HỘP TRẮNG CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ
+### KIỂM THỬ HỘP TRẮNG - USE CASE 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `mergeOrgUnit(id, targetId)` – sáp nhập đơn vị `id` vào đơn vị `targetId`, được gọi bởi `POST /api/org-units/:id/merge`
+*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `mergeOrgUnit(id, targetId)` – sáp nhập đơn vị `id` vào đơn vị `targetId`. Điểm cuối API tham chiếu: `POST /api/org-units/:id/merge`
 
 **a) Mã nguồn và đánh số câu lệnh**
 

@@ -4,7 +4,7 @@ Nhóm dùng **Playwright Test 1.55.0** (TypeScript, Chromium) để kiểm thử
 
 Mỗi ca trong bảng hộp đen tương ứng với một kịch bản mang cùng mã ca. Kịch bản thực hiện thao tác trên giao diện, đối chiếu kết quả mong đợi với phản hồi hiển thị và kiểm tra thay đổi trong CSDL khi ca có yêu cầu. Dữ liệu được chuẩn bị theo từng UC; các ngoại lệ về khôi phục dữ liệu hoặc điều chỉnh dữ liệu theo ngày chạy được ghi tại UC liên quan.
 
-Bảng ánh xạ, mã kịch bản và kết quả thực tế nằm trong mục **Kiểm thử tự động** của từng UC. Hướng dẫn dựng môi trường và chạy lại nằm trong tài liệu `nhom8_parts/tu_dong/00_kiem_thu_tu_dong_chung.md` của repository, mục **Hướng dẫn kỹ thuật kiểm thử tự động**.
+Mỗi mục **Kiểm thử tự động** trong báo cáo trình bày dữ liệu, kết quả mong đợi, mã kịch bản và kết quả chạy theo cùng mã ca để tiện đối chiếu.
 
 # Hướng dẫn kỹ thuật kiểm thử tự động
 
@@ -134,8 +134,10 @@ npx playwright test                                   # toàn bộ 12 UC (chạy
 npx playwright test tests/uc-1.8-tao-don-vi.spec.ts   # một UC
 npx playwright test -g "TC_UC1.8_17"                  # một ca
 npx playwright show-report                            # báo cáo HTML (ảnh chụp + trace của ca không đạt)
-python ../gen_tu_dong_md.py                           # sinh lại 4 tệp tài liệu thành viên từ results/results.json
+python ../gen_tu_dong_md.py                           # chỉ sinh lại tài liệu sau khi có kết quả chạy toàn bộ
 ```
+
+Khi chỉ chạy một vài ca, lưu JSON riêng (biến `PLAYWRIGHT_JSON_OUTPUT_FILE`) và đối chiếu từng ca với báo cáo hiện có; không dùng kết quả chạy chọn lọc để ghi đè bảng lịch sử của cả nhóm.
 
 `playwright.config.ts`: `baseURL = http://localhost:5173`, `workers: 1` (các ca dùng chung một CSDL), `locale: vi-VN`, múi giờ `Asia/Ho_Chi_Minh`, reporter `list` + `html` + `json` (`results/results.json`), lưu ảnh chụp và trace khi ca không đạt. `global-setup.ts` báo lỗi rõ nếu backend / frontend chưa chạy rồi nạp dữ liệu kiểm thử chung.
 
@@ -160,6 +162,10 @@ Lần chạy toàn bộ từ 09:36 27/11/2026 đến 10:34 27/11/2026 mất 57 p
 | 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 16 | 7 | 9 |
 | **Tổng** | | | **293** | **169** | **124** |
 <!-- /TONG_HOP -->
+
+**Lần chạy bổ sung ngày 30/11/2026:** chạy riêng hai ca RB5 trên Chromium, HRMS và PostgreSQL kiểm thử cục bộ (Windows, 1 worker, khoảng 30 giây): **1 đạt, 1 không đạt**. Cả hai thao tác đều lưu được hợp đồng với ngày hiệu lực sau ngày chấm dứt và trước ngày hết hạn ban đầu của hợp đồng trước. `TC_UC1.27_37` đạt; `TC_UC1.25_39` không đạt do câu thông báo khác đặc tả, dù kiểm tra dữ liệu đều đạt.
+
+**Tổng hợp qua hai đợt:** **295 mã ca có kết quả, 170 đạt và 125 không đạt**. Đây là số liệu gộp từ bảng lịch sử 27/11 và lần chạy bổ sung 30/11, không phải một lần chạy toàn bộ 295 ca.
 
 Bảng tổng hợp dùng kết quả chạy lại của `TC_UC1.27_21` (Đạt). Ca này bị ngắt kết nối khi tải tệp trong lần chạy toàn bộ (`ECONNRESET`), nên lần chạy đó không được dùng để kết luận lỗi chức năng.
 

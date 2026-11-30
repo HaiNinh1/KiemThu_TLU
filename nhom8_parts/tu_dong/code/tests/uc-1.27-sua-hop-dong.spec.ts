@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC (Ngô Đức Nam Khánh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.27_01 … TC_UC1.27_36.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.27_01 … TC_UC1.27_37.
 // Ngày trong bảng ca tính theo "hôm nay" 09/10/2026 – xem sd() trong support/contracts.ts.
 import fs from "node:fs";
 import path from "node:path";
@@ -55,6 +55,7 @@ const OWNER: Record<string, string> = {
   "HĐ-2025-131": "CB2026131",
   "HĐ-2024-030": "CB2026021",
   "HĐ-2026-045": "CB2026021",
+  "HĐ-2026-046": "CB2026022",
   "HĐ-2022-011": "CB2026010",
   "HĐ-2026-132": "CB2026132",
   "HĐ-2026-133": "CB2026133",
@@ -179,6 +180,36 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
     await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
     await expectMessage(page, MSG.unit);
     expect(await snapshot("HĐ-2026-130")).toEqual(before);
+  });
+
+  test("TC_UC1.27_37 – Dời ngày hiệu lực về sau ngày chấm dứt nhưng trước ngày hết hạn ban đầu", async ({ page }) => {
+    const no = "HĐ-2026-046";
+    const priorNo = "HĐ-2024-031";
+    const d = { effectiveFrom: "12/10/2026", effectiveTo: "11/10/2028" };
+    await setupStaff(OWNER[no]!, "Nhân sự kiểm thử 12737", "not_effective", [
+      { no: priorNo, from: "01/11/2024", to: "31/10/2026", status: "expired", terminated: "07/10/2026" },
+      { no, signed: "01/10/2026", from: "01/11/2026", to: "31/10/2028", status: "not_effective" },
+    ]);
+    const prior = await contractRow(priorNo);
+    const before = await contractRow(no);
+    const history = await auditCount(before.id);
+    expect([prior.terminated_on, prior.effective_to], "phân biệt hai mốc kết thúc").toEqual([sdIso("07/10/2026"), sdIso("31/10/2026")]);
+    expect(prior.terminated_on < sdIso(d.effectiveFrom) && sdIso(d.effectiveFrom) < prior.effective_to).toBe(true);
+
+    await openEdit(page, no);
+    await fillDetails(page, editForm(page), d);
+    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessageSoft(page, MSG.success);
+    await expect(editDialog(page)).toBeHidden();
+
+    const after = await contractRow(no);
+    expect(after, "HĐ vẫn tồn tại sau khi lưu").not.toBeNull();
+    // Nội dung không nhập được biểu diễn bằng null trong fixture và chuỗi rỗng trên biểu mẫu.
+    expect({ ...after, content_html: after.content_html ?? "" }, "ngày được cập nhật, các trường khác giữ nguyên giá trị nghiệp vụ").toEqual({
+      ...before, content_html: before.content_html ?? "", effective_from: sdIso(d.effectiveFrom), effective_to: sdIso(d.effectiveTo),
+    });
+    expect(await auditCount(before.id), "lịch sử thay đổi thêm 1 dòng").toBe(history + 1);
+    expect(await contractRow(priorNo), "HĐ đã chấm dứt giữ nguyên").toEqual(prior);
   });
 
   // ------------------------------------------------------------------ sửa thành công

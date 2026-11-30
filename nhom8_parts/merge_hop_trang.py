@@ -51,9 +51,8 @@ TABLE_PRESETS = [
 ]
 
 WB_HEAD = re.compile(r'^KIỂM THỬ HỘP TRẮNG(?: CHO TOÀN BỘ CHỨC NĂNG)? - USE CASE 1\.(\d+):')
-UT_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - ')
+UT_SUMMARY_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - KẾT QUẢ CỦA ')
 UT_UC_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - USE CASE 1\.(\d+):')
-TA_HEAD = re.compile(r'^KIỂM THỬ TỰ ĐỘNG - ')
 TA_UC_HEAD = re.compile(r'^KIỂM THỬ TỰ ĐỘNG - USE CASE 1\.(\d+):')
 TA_METHOD = 'Phương pháp kiểm thử tự động chung'
 TA_GUIDE = 'Hướng dẫn kỹ thuật kiểm thử tự động'
@@ -230,27 +229,65 @@ def set_heading_text(p, value):
 
 
 def restyle(body):
-    in_part2 = False
+    """Đổi nhãn của bản nộp sau khi ghép theo mã UC gốc."""
+    intro_title = 'GIỚI THIỆU ĐỀ TÀI VÀ CÁC CHỨC NĂNG HỆ THỐNG'
+    methods = {
+        'Bảng phân công thành viên': '3. Bảng phân công thành viên',
+        'Kiểm thử hộp trắng – Bảng phân công và phương pháp': '4. Phương pháp kiểm thử hộp trắng',
+        'Kiểm thử đơn vị – Lý thuyết, công cụ và phân công': '5. Phương pháp kiểm thử đơn vị',
+        TA_METHOD: '6. Phương pháp kiểm thử tự động',
+    }
+    sections = (
+        (SPEC_HEAD, 'Đặc tả chức năng'),
+        (BB_HEAD, 'Kiểm thử hộp đen'),
+        (WB_HEAD, 'Kiểm thử hộp trắng'),
+        (UT_UC_HEAD, 'Kiểm thử đơn vị'),
+        (TA_UC_HEAD, 'Kiểm thử tự động'),
+    )
+    chapter = ''
+    in_unit_method = False
     module_no = uc_no = 0
     for p in body.iterchildren(qn('w:p')):
         st, t = style(p), text(p)
         if st == 'Heading1':
-            in_part2 = t.startswith('II. ĐẶC TẢ')
-        if not in_part2 or not t:
+            in_unit_method = t == 'Kiểm thử đơn vị – Lý thuyết, công cụ và phân công'
+            if t == intro_title:
+                chapter = 'I'
+                set_heading_text(p, f'I. {t}')
+            elif chapter == 'I' and t in methods:
+                set_heading_text(p, methods[t])
+                set_style(p, 'Heading2')
+            elif t.startswith('II. ĐẶC TẢ'):
+                chapter = 'II'
+            elif t == TA_SUMMARY:
+                chapter = 'III'
+                set_heading_text(p, 'III. TỔNG HỢP KẾT QUẢ KIỂM THỬ TỰ ĐỘNG')
+            continue
+        if chapter == 'I' and in_unit_method and st == 'Heading2':
+            set_heading_text(p, '5.' + t)
+            set_style(p, 'Heading3')
+        if chapter != 'II' or not t:
             continue
         module = MODULE_HEAD.match(t)
         uc = UC_HEAD.match(t)
         if module and is_bold(p):
-            module_no += 1
             title = t[module.end():].replace('1.1–.12', '1.1–1.12').replace('1.25– 1.37', '1.25–1.37')
-            set_heading_text(p, f'{module_no}. {title}')
+            set_heading_text(p, f'{chr(ord("A") + module_no)}. {title}')
+            module_no += 1
             set_style(p, 'Heading2')
         elif uc and is_bold(p):
             uc_no += 1
-            set_heading_text(p, f'{uc_no:02d}. {t[uc.end():]} (UC {uc[1]})')
+            set_heading_text(p, f'{uc_no}. {t[uc.end():]} (UC {uc[1]})')
             set_style(p, 'Heading4')
-        elif SPEC_HEAD.match(t) or BB_HEAD.match(t) or WB_HEAD.match(t) or UT_HEAD.match(t) or TA_HEAD.match(t):
-            set_style(p, 'Heading5')
+        elif UT_SUMMARY_HEAD.match(t):
+            set_heading_text(p, 'Tổng hợp kiểm thử đơn vị của thành viên')
+            set_style(p, 'Heading6')
+        else:
+            for n, (pattern, label) in enumerate(sections, 1):
+                if pattern.match(t):
+                    set_heading_text(p, f'{uc_no}.{n}. {label}')
+                    set_style(p, 'Heading5')
+                    break
 
 
 def update_toc(doc):
