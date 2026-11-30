@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC (Ngô Đức Nam Khánh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.27_01 … TC_UC1.27_37.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.27_01 … TC_UC1.27_42.
 // Ngày trong bảng ca tính theo "hôm nay" 09/10/2026 – xem sd() trong support/contracts.ts.
 import fs from "node:fs";
 import path from "node:path";
@@ -150,6 +150,8 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
     ["TC_UC1.27_19", "Thời hạn thừa 1 ngày so với 36 tháng (max+)", { effectiveTo: "20/10/2029" }, MSG.period],
     ["TC_UC1.27_20", "Ngày hiệu lực trùng ngày hết hạn HĐ trước (RB5 min-)", { contract: "HĐ-2026-045", contractNo: undefined, signedOn: undefined, effectiveFrom: "31/10/2026", effectiveTo: undefined, content: undefined }, MSG.period],
     ["TC_UC1.27_21", "Số HĐ trùng HĐ khác", { contractNo: "HĐ-2026-101" }, MSG.exists],
+    ["TC_UC1.27_40", "Ngày hiệu lực sai định dạng", { effectiveFrom: "2026-10-20" }, MSG.effInvalid],
+    ["TC_UC1.27_42", "Ngày hiệu lực mới ở quá khứ", { effectiveFrom: "01/10/2026" }, MSG.effAfterToday],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -258,4 +260,58 @@ test.describe("UC 1.27 – Chỉnh sửa hợp đồng lao động chưa có hi�
       expect.soft(await auditCount(before.id), "lịch sử thay đổi thêm 1 dòng").toBe(history + 1);
     });
   }
+
+  test("TC_UC1.27_38 – HĐ vừa tự chuyển sang \"Còn hiệu lực\" khi đến Ngày hiệu lực (T4)", async ({ page }) => {
+    // Bước 1: "đặt ngày hệ thống 10/10/2026" – không đổi được đồng hồ máy chủ khi đang chạy: lùi các mốc ngày của
+    // HĐ-2026-132 1 ngày (tương đương đồng hồ tiến 1 ngày) rồi chạy job cập nhật trạng thái HĐ của hệ thống (UC 1.34).
+    test.info().annotations.push({ type: "Ghi chú", description: "Bước 1: lùi mốc ngày HĐ-2026-132 1 ngày + POST /api/jobs/contract-status/run" });
+    const no = "HĐ-2026-132";
+    await sql("update employment_contracts set signed_on = signed_on - 1, effective_from = effective_from - 1, effective_to = effective_to - 1 where contract_no = $1", [no]);
+    expect((await page.request.post(`${API}/api/jobs/contract-status/run`)).ok(), "chạy job trạng thái HĐ").toBeTruthy();
+    expect((await contractRow(no)).status, 'Bước 1: HĐ-2026-132 chuyển "Còn hiệu lực" (T4)').toBe("valid");
+    // Bước 2: như TC_UC1.27_01
+    const before = await snapshot(no);
+    await openContracts(page, OWNER[no]!);
+    const editBtn = contractRowUi(page, no).locator("button:has(svg.lucide-pencil)");
+    const shown = (await editBtn.count()) > 0 && (await editBtn.isVisible());
+    const usable = shown && (await editBtn.isEnabled());
+    expect.soft(usable, 'nút "Sửa hợp đồng" bị ẩn / vô hiệu hóa').toBe(false);
+    if (usable) await editBtn.click();
+    else if (shown) await editBtn.locator("..").hover();
+    await expectMessage(page, MSG.onlyNotEffective);
+    await expect(editDialog(page), "không mở màn hình chỉnh sửa").toBeHidden();
+    expect(await snapshot(no), "HĐ không đổi").toEqual(before);
+  });
+
+  test("TC_UC1.27_39 – Hai trường cùng sai: Số HĐ sai ký tự và Ngày ký trống", async ({ page }) => {
+    const no = "HĐ-2026-130";
+    const before = await snapshot(no);
+    await openEdit(page, no);
+    await expect(editForm(page)).toBeVisible();
+    await fillDetails(page, editForm(page), { ...STD, contractNo: "hđ-2026-130", signedOn: "" });
+    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    // Bước 3: chỉ báo trường sai đầu tiên, giữ dữ liệu đã nhập
+    await expectMessage(page, MSG.noChars);
+    await expect(page.getByText(MSG.signedEmpty), "chưa báo lỗi Ngày ký").toHaveCount(0);
+    await expect(editForm(page).locator('textarea[name="contentHtml"]'), "giữ dữ liệu đã nhập").toHaveValue(STD.content!);
+    // Bước 4: sửa Số HĐ, giữ Ngày ký trống
+    await editForm(page).locator('input[name="contractNo"]').fill("HĐ-2026-130A");
+    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessage(page, MSG.signedEmpty);
+    expect(await snapshot(no), "HĐ không đổi").toEqual(before);
+  });
+
+  test("TC_UC1.27_41 – HĐ bị xóa trong lúc đang sửa", async ({ page }) => {
+    const before = await contractRow("HĐ-2026-130");
+    const history = await auditCount(before.id);
+    await openEdit(page, "HĐ-2026-130");
+    await expect(editForm(page)).toBeVisible();
+    await fillDetails(page, editForm(page), STD);
+    await sql("delete from employment_contracts where contract_no = 'HĐ-2026-130'"); // phiên khác xóa HĐ
+    await editDialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessage(page, "Không tìm thấy hợp đồng");
+    expect(await contractRow("HĐ-2026-130"), "không tạo lại HĐ").toBeNull();
+    expect(await contractRow(STD.contractNo!), "không tạo HĐ mới").toBeNull();
+    expect(await auditCount(before.id), "không ghi lịch sử thay đổi").toBe(history);
+  });
 });

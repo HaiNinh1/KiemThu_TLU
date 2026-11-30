@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.28: CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG TRƯỚC HẠN (Ngô Đức Nam Khánh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.28_01 … TC_UC1.28_16.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.28_01 … TC_UC1.28_21.
 // Ngày trong bảng ca tính theo "hôm nay" 09/10/2026 – xem sd() trong support/contracts.ts.
 import type { Page } from "@playwright/test";
 import {
@@ -12,8 +12,10 @@ import {
   setupStaff,
   staffContractStatus,
 } from "./support/contracts";
+import { sql } from "./support/db";
 import { expect, expectMessage, expectMessageSoft, loginTccb, test, typeDate } from "./support/fixtures";
 
+const API = process.env.API_URL ?? "http://localhost:3000";
 const REASON = "Nhân sự xin nghỉ việc theo nguyện vọng";
 /** Dữ liệu chuẩn: HĐ-2025-120 của CB2026120, Ngày chấm dứt 30/09/2026, Lý do, "Xác nhận". */
 const STD = { contract: "HĐ-2025-120", date: "30/09/2026", reason: REASON };
@@ -34,6 +36,9 @@ const OWNER: Record<string, string> = {
   "HĐ-2024-030": "CB2026021",
   "HĐ-2022-011": "CB2026010",
   "HĐ-2025-121": "CB2026121",
+  "HĐ-2025-125": "CB2026125",
+  "HĐ-2025-127": "CB2026126",
+  "HĐ-2025-124": "CB2026124",
 };
 
 async function resetData() {
@@ -103,6 +108,7 @@ test.describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn
     ["TC_UC1.28_07", "Lý do chỉ gồm khoảng trắng", { reason: "   " }, MSG.reasonEmpty, true],
     ["TC_UC1.28_09", "Ngày chấm dứt trước Ngày hiệu lực 1 ngày (min-)", { date: "30/09/2025" }, MSG.range, false],
     ["TC_UC1.28_10", "Ngày chấm dứt bằng Ngày hết hạn (max+)", { date: "30/09/2027" }, MSG.range, false],
+    ["TC_UC1.28_17", "Ngày chấm dứt sai định dạng", { date: "2026-09-30" }, MSG.dateInvalid, true],
   ];
   for (const [id, title, change, message, beforeConfirm] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -163,5 +169,69 @@ test.describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn
     expect((await contractRow("HĐ-2026-122")).status, 'HĐ-2026-122 vẫn "Còn hiệu lực"').toBe("valid");
     await page.waitForTimeout(1500);
     await expect(page.getByRole("alertdialog").filter({ hasText: MSG.uc133 }), "không hiển thị thông báo xem xét UC 1.33").toHaveCount(0);
+  });
+
+  test("TC_UC1.28_18 – HĐ bị xóa sau khi mở biểu mẫu", async ({ page }) => {
+    await openTerminate(page, STD.contract);
+    await fillAndSubmit(page, STD.date, STD.reason);
+    await expect(confirm(page)).toBeVisible();
+    await sql("delete from employment_contracts where contract_no = $1", [STD.contract]); // phiên khác xóa HĐ
+    await confirm(page).getByRole("button", { name: "Xác nhận" }).click();
+    await expectMessage(page, "Không tìm thấy hợp đồng");
+    expect(await contractRow(STD.contract), "không tạo lại / cập nhật HĐ").toBeNull();
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole("alertdialog").filter({ hasText: MSG.uc133 }), "không hiển thị thông báo UC 1.33").toHaveCount(0);
+  });
+
+  test("TC_UC1.28_19 – HĐ tự chuyển \"Chờ gia hạn\" giữa lúc mở biểu mẫu và lúc xác nhận", async ({ page }) => {
+    // Bước 1: "hôm nay" 08/10/2026 – HĐ còn 31 ngày (hết hạn 08/11/2026), "Còn hiệu lực".
+    // Kịch bản chạy với "hôm nay" 09/10/2026 (đã dời Δ) nên HĐ được đặt hết hạn 09/11/2026 (r = 31).
+    await setupStaff("CB2026125", "Nhân sự kiểm thử 12819", "valid", [{ no: "HĐ-2025-125", from: "10/11/2025", to: "09/11/2026", status: "valid" }]);
+    await openTerminate(page, "HĐ-2025-125");
+    await fillAndSubmit(page, STD.date, STD.reason);
+    await expect(confirm(page)).toBeVisible();
+    // Bước 3: sang ngày hôm sau (r = 30). Không đổi được đồng hồ máy chủ khi đang chạy: lùi các mốc ngày của HĐ
+    // 1 ngày (tương đương đồng hồ tiến 1 ngày) rồi chạy job cập nhật trạng thái HĐ của hệ thống (UC 1.34).
+    test.info().annotations.push({ type: "Ghi chú", description: "Bước 3: lùi mốc ngày HĐ-2025-125 1 ngày + POST /api/jobs/contract-status/run" });
+    await sql("update employment_contracts set effective_from = effective_from - 1, effective_to = effective_to - 1 where contract_no = 'HĐ-2025-125'");
+    expect((await page.request.post(`${API}/api/jobs/contract-status/run`)).ok(), "chạy job trạng thái HĐ").toBeTruthy();
+    expect((await contractRow("HĐ-2025-125")).status, 'Bước 3: HĐ-2025-125 chuyển "Chờ gia hạn" (T5)').toBe("renewal_wait");
+    await confirm(page).getByRole("button", { name: "Xác nhận" }).click();
+    await expectMessage(page, MSG.onlyValid);
+    const r = await contractRow("HĐ-2025-125");
+    expect([r.status, r.terminated_on, r.termination_reason], 'HĐ vẫn "Chờ gia hạn", không lưu ngày và lý do').toEqual(["renewal_wait", null, null]);
+  });
+
+  test("TC_UC1.28_20 – Chấm dứt HĐ, nhân sự chỉ còn HĐ \"Chưa có hiệu lực\"", async ({ page }) => {
+    await setupStaff("CB2026126", "Nhân sự kiểm thử 12820", "valid", [
+      { no: "HĐ-2025-127", from: "01/10/2025", to: "30/09/2027", status: "valid" },
+      { no: "HĐ-2026-128", signed: "01/10/2026", from: "01/10/2027", to: "30/09/2029", status: "not_effective" },
+    ]);
+    await openTerminate(page, "HĐ-2025-127");
+    await fillAndSubmit(page, STD.date, STD.reason);
+    await confirm(page).getByRole("button", { name: "Xác nhận" }).click();
+    await expectMessageSoft(page, MSG.success);
+    const r = await contractRow("HĐ-2025-127");
+    expect([r.status, r.terminated_on, r.termination_reason]).toEqual(["expired", sdIso(STD.date), STD.reason]);
+    expect((await contractRow("HĐ-2026-128")).status, 'HĐ-2026-128 vẫn "Chưa có hiệu lực"').toBe("not_effective");
+    expect((await staffContractStatus("CB2026126")).contract_status, 'CB2026126 "Chưa hợp đồng"').toBe("none");
+    await expect(page.getByRole("alertdialog").filter({ hasText: MSG.uc133 }), "có thông báo xem xét UC 1.33").toBeVisible();
+  });
+
+  test("TC_UC1.28_21 – Chấm dứt HĐ, nhân sự còn HĐ \"Chờ gia hạn\"", async ({ page }) => {
+    await setupStaff("CB2026124", "Nhân sự kiểm thử 12821", "valid", [
+      { no: "HĐ-2025-124", from: "01/10/2025", to: "30/09/2027", status: "valid" },
+      { no: "HĐ-2024-129", from: "01/11/2024", to: "31/10/2026", status: "renewal_wait" },
+    ]);
+    await openTerminate(page, "HĐ-2025-124");
+    await fillAndSubmit(page, STD.date, STD.reason);
+    await confirm(page).getByRole("button", { name: "Xác nhận" }).click();
+    await expectMessageSoft(page, MSG.success);
+    const r = await contractRow("HĐ-2025-124");
+    expect([r.status, r.terminated_on, r.termination_reason]).toEqual(["expired", sdIso(STD.date), STD.reason]);
+    expect((await contractRow("HĐ-2024-129")).status, 'HĐ-2024-129 vẫn "Chờ gia hạn"').toBe("renewal_wait");
+    expect((await staffContractStatus("CB2026124")).contract_status, 'CB2026124 "Chờ gia hạn"').toBe("renewal_wait");
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole("alertdialog").filter({ hasText: MSG.uc133 }), "không hiển thị thông báo UC 1.33").toHaveCount(0);
   });
 });

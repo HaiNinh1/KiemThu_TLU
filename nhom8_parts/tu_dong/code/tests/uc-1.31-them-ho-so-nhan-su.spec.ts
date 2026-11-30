@@ -1,14 +1,14 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.31: THÊM MỚI HỒ SƠ NHÂN SỰ (Ngô Quang Tùng)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.31_01 … TC_UC1.31_37.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.31_01 … TC_UC1.31_59.
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { resetSampleStaff } from "./support/employees";
 import { FILES_DIR } from "./support/contracts";
-import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, pressButton, test, typeDate } from "./support/fixtures";
+import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, pressButton, shownMessages, test, typeDate } from "./support/fixtures";
 
 type Job = { workplace: string; from: string; to: string } | null;
-type Cert = { name: string; issuedBy: string; issuedOn: string; expiresOn: string } | null;
+type Cert = { name: string; issuedBy: string; issuedOn: string; expiresOn: string; pdf?: string } | null;
 type Foreign = { visa: string; visaExpiry: string; passport: string; passportExpiry: string; permit: string; permitExpiry: string; permitPdf: string } | null;
 type Data = {
   fullName: string; dob: string; gender: string | null; cccd: string; email: string; phone: string;
@@ -44,6 +44,7 @@ const CREATED_CCCD = [
   "001085012399", "001085012400", "001085012401", "001085012402", "001085012403", "276090012301",
   "001086012301", "001086012302", "001086012303", "001086012311", "001086012312", "001086012313",
   "001086012314", "001086012315", "00108501239A", "00108501239", "0010850123990",
+  "001085012404", "001085012405", "001086012321", "001086012323", "001086012331", "001086012310",
 ];
 
 async function cleanup() {
@@ -150,6 +151,7 @@ async function fillForm(page: Page, d: Data) {
       await typeDate(dates.nth(0), d.cert.issuedOn);
       await typeDate(dates.nth(1), d.cert.expiresOn);
     } else note("Biểu mẫu không có trường Ngày cấp / Ngày hết hạn chứng chỉ – không nhập được");
+    if (d.cert.pdf) await page.locator("#cert-pdf-0").setInputFiles(file(d.cert.pdf));
   } else {
     await section(page, "THÔNG TIN CHỨNG CHỈ").locator("button:has(svg.lucide-minus)").first().click(); // bỏ dòng
   }
@@ -221,6 +223,20 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     ["TC_UC1.31_25", "Người nước ngoài – ngày hết hạn Visa không có thật", { foreign: { ...FOREIGN, visaExpiry: "31/06/2028" } }, MSG.dateInvalid],
     ["TC_UC1.31_26", "Người nước ngoài – GPLĐ không phải PDF", { foreign: { ...FOREIGN, permitPdf: "gpld_anna.docx" } }, MSG.permitPdf],
     ["TC_UC1.31_27", "CCCD đã tồn tại", { cccd: "034088034567" }, MSG.cccdExists],
+    ["TC_UC1.31_39", "Họ tên chỉ gồm khoảng trắng", { fullName: "   " }, MSG.nameEmpty],
+    ["TC_UC1.31_41", "Ngày sinh sai định dạng", { dob: "1985-05-15" }, MSG.dateInvalid],
+    ["TC_UC1.31_42", "Email có hai dấu @", { email: "long@lh@tlu.edu.vn" }, MSG.email],
+    ["TC_UC1.31_43", "Email không có dấu chấm sau @", { email: "long.lh@tlu" }, MSG.email],
+    ["TC_UC1.31_44", "Thiếu bản PDF bằng cấp", { degree: { ...STD.degree, pdf: null } }, "Bản PDF bằng cấp không được để trống"],
+    ["TC_UC1.31_46", "Quá trình công tác thiếu Nơi công tác", { job: { ...STD.job!, workplace: "" } }, MSG.jobEmpty],
+    ["TC_UC1.31_47", "Từ ngày công tác không có thật", { job: { ...STD.job!, from: "30/02/2008" } }, MSG.dateInvalid],
+    ["TC_UC1.31_48", "Từ ngày công tác sai định dạng", { job: { ...STD.job!, from: "2008-09-01" } }, MSG.dateInvalid],
+    ["TC_UC1.31_49", "Chứng chỉ thiếu Tên", { cert: { ...STD.cert!, name: "" } }, MSG.certEmpty],
+    ["TC_UC1.31_50", "Chứng chỉ thiếu Nơi cấp", { cert: { ...STD.cert!, issuedBy: "" } }, MSG.certEmpty],
+    ["TC_UC1.31_51", "Ngày cấp chứng chỉ không có thật", { cert: { ...STD.cert!, issuedOn: "31/04/2024" } }, MSG.dateInvalid],
+    ["TC_UC1.31_52", "Ngày cấp chứng chỉ sai định dạng", { cert: { ...STD.cert!, issuedOn: "2024-05-10" } }, MSG.dateInvalid],
+    ["TC_UC1.31_53", "Bản chứng chỉ không phải PDF", { cert: { ...STD.cert!, pdf: "cc_b2.docx" } }, "Chứng chỉ phải là tệp PDF"],
+    ["TC_UC1.31_54", "Người nước ngoài – ngày hết hạn Visa sai định dạng", { foreign: { ...FOREIGN, visaExpiry: "2028/06/30" } }, MSG.dateInvalid],
   ];
   /** Ca có kết quả mong đợi "đánh dấu tab …" → mục tương ứng của biểu mẫu. */
   const MARKED_TAB: Record<string, string> = {
@@ -230,6 +246,9 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     "TC_UC1.31_18": "LỊCH SỬ CÔNG TÁC", // tab Quá trình công tác
     "TC_UC1.31_21": "THÔNG TIN CHỨNG CHỈ",
     "TC_UC1.31_24": "NGƯỜI NƯỚC NGOÀI",
+    "TC_UC1.31_44": "THÔNG TIN BẰNG CẤP",
+    "TC_UC1.31_46": "LỊCH SỬ CÔNG TÁC",
+    "TC_UC1.31_49": "THÔNG TIN CHỨNG CHỈ",
   };
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -274,7 +293,7 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
       "TC_UC1.31_33",
       "Người nước ngoài đủ trường mở rộng, chưa chọn đơn vị",
       { fullName: "Anna Müller", dob: "20/08/1990", gender: "Nữ", cccd: "276090012301", email: "anna.m@tlu.edu.vn", phone: "+84 912 345 678", foreign: FOREIGN, unit: null },
-    ],
+    ],    ["TC_UC1.31_55", "Thêm thành công với ảnh .png", { cccd: "001085012404", portrait: "chan_dung.png" }],
   ];
   for (const [id, title, change] of ok) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -375,4 +394,96 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
     }
     test.info().annotations.push({ type: "Mã cán bộ được sinh", description: rows.map((r) => r.staff_code).join(", ") });
   });
+
+  // ------------------------------------------------------------------ các ca bổ sung
+  /** Lỗi + đánh dấu mục + không tạo hồ sơ (như vòng lặp ca không hợp lệ). */
+  async function expectRejected(page: Page, message: string, before: number, tab?: string) {
+    await expectMessage(page, message);
+    if (tab) {
+      await expect
+        .soft(page.locator("span", { hasText: tab }).filter({ hasText: "(có lỗi)" }), `đánh dấu mục ${tab}`)
+        .toHaveCount(1);
+    }
+    await expect(input(page, "fullName"), "quay lại biểu mẫu, giữ dữ liệu").toBeVisible();
+    const [{ n: after }] = await sql("select count(*)::int n from employees");
+    expect(after, "không tạo hồ sơ").toBe(before);
+  }
+
+  test("TC_UC1.31_38 – Hủy ở luồng Excel", async ({ page }) => {
+    await page.getByRole("button", { name: "Thêm mới từ Excel" }).click();
+    await expect(excelDialog(page)).toBeVisible();
+    await excelDialog(page).locator('input[type="file"]').setInputFiles(file("ds_3_nhansu.xlsx"));
+    await excelDialog(page).getByRole("button", { name: "Hủy" }).click();
+    await expect(excelDialog(page)).toBeHidden();
+    await expect(page, "quay lại danh sách nhân sự").toHaveURL(/\/employees\/?(\?.*)?$/);
+    expect(await importedCount(["001086012301", "001086012302", "001086012303"]), "không tạo hồ sơ nào").toBe(0);
+  });
+
+  test("TC_UC1.31_40 – Hai trường cùng sai – chỉ báo trường đầu tiên", async ({ page }) => {
+    const [{ n: before }] = await sql("select count(*)::int n from employees");
+    await openForm(page);
+    await fillForm(page, { ...STD, fullName: "", email: "" });
+    await save(page);
+    await expectRejected(page, MSG.nameEmpty, before, "THÔNG TIN CÁ NHÂN");
+    await expect(page.getByText(MSG.emailEmpty), "không báo lỗi Email").toHaveCount(0);
+    await expect(input(page, "phone"), "các trường khác giữ dữ liệu đã nhập").toHaveValue(STD.phone);
+    await expect(input(page, "nationalId")).toHaveValue(STD.cccd);
+  });
+
+  test("TC_UC1.31_45 – Thông tin gia đình 0 dòng", async ({ page }) => {
+    const [{ n: before }] = await sql("select count(*)::int n from employees");
+    await openForm(page);
+    await fillForm(page, STD);
+    await section(page, "THÔNG TIN GIA ĐÌNH").locator("button:has(svg.lucide-minus)").first().click(); // xóa hết, 0 dòng
+    await expect(input(page, "familyMembers.0.fullName")).toHaveCount(0);
+    await save(page);
+    await expectRejected(page, "Thông tin gia đình không được để trống", before, "THÔNG TIN GIA ĐÌNH");
+  });
+
+  test("TC_UC1.31_56 – Tích Người nước ngoài, nhập sai rồi bỏ tích", async ({ page }) => {
+    const d = { ...STD, cccd: "001085012405", foreign: { ...FOREIGN, visa: "" } };
+    await openForm(page);
+    await fillForm(page, d);
+    await section(page, "NGƯỜI NƯỚC NGOÀI").getByRole("checkbox").uncheck();
+    await expect(
+      page.locator('[name="visaNumber"], [name="visaExpiry"], [name="passportNumber"], [name="passportExpiry"], [name="workPermitNumber"], [name="workPermitExpiry"], #work-permit-pdf'),
+      "bỏ tích thì 7 trường mở rộng ẩn đi",
+    ).toHaveCount(0);
+    const [expectedCode] = await nextStaffCodes(1);
+    await save(page);
+    await expectMessageSoft(page, MSG.success);
+    await expect(page.getByText(MSG.visa), 'không báo "Số Visa không được để trống"').toHaveCount(0);
+    const e = await employeeByCccd(d.cccd);
+    expect(e, "đã tạo hồ sơ").not.toBeNull();
+    expect(e.staff_code).toBe(expectedCode);
+    expect(e.is_foreigner, "không phải người nước ngoài").toBe(false);
+    expect([e.visa_number, e.passport_number, e.work_permit_number], "không lưu trường mở rộng").toEqual([null, null, null]);
+  });
+
+  test("TC_UC1.31_57 – Excel – tệp không có dòng dữ liệu", async ({ page }) => {
+    const [{ n: before }] = await sql("select count(*)::int n from employees");
+    await importExcel(page, "ds_rong.xlsx");
+    await expectMessage(page, "File không có dữ liệu");
+    const [{ n: after }] = await sql("select count(*)::int n from employees");
+    expect(after, "không tạo hồ sơ nào").toBe(before);
+  });
+
+  for (const [id, title, name, row, msg, cccds] of [
+    ["TC_UC1.31_58", "Excel – dòng có CCCD đã tồn tại trong CSDL", "ds_trung_csdl.xlsx", "2", "Số CCCD/CMND đã tồn tại", ["001086012321", "001086012323"]],
+    ["TC_UC1.31_59", "Excel – hai dòng trùng CCCD trong cùng tệp", "ds_trung_tep.xlsx", "3", "Số CCCD/CMND bị trùng với dòng 2", ["001086012331", "001086012310"]],
+  ] as const) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      await importExcel(page, name);
+      // "Dòng n: …" có thể hiện ở thông báo hoặc ở bảng lỗi theo dòng (như TC_UC1.31_36)
+      const found = async () => {
+        const rows = (await excelDialog(page).locator("tbody tr").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
+        const msgs = await shownMessages(page);
+        return { ok: rows.some((t) => t.startsWith(row) && t.includes(msg)) || msgs.some((t) => t.includes(`Dòng ${row}: ${msg}`)), shown: [...msgs, ...rows] };
+      };
+      await expect.poll(async () => (await found()).ok).toBe(true).catch(() => {});
+      const r = await found();
+      expect.soft(r.ok, `báo "Dòng ${row}: ${msg}" (hệ thống hiển thị: ${r.shown.join(" | ") || "không có thông báo nào"})`).toBe(true);
+      expect(await importedCount([...cccds]), "không tạo hồ sơ nào (kể cả dòng đúng)").toBe(0);
+    });
+  }
 });

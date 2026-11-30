@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG (Ngô Đức Nam Khánh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.25_01 … TC_UC1.25_39.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.25_01 … TC_UC1.25_55.
 // Ngày trong bảng ca tính theo "hôm nay" 09/10/2026 – xem sd() trong support/contracts.ts.
 import type { Page } from "@playwright/test";
 import {
@@ -17,8 +17,9 @@ import {
   staffContractStatus,
 } from "./support/contracts";
 import { sql } from "./support/db";
-import { expect, expectMessage, expectMessageSoft, loginTccb, test } from "./support/fixtures";
+import { expect, expectMessage, expectMessageSoft, loginTccb, test, typeDate } from "./support/fixtures";
 
+const API = process.env.API_URL ?? "http://localhost:3000";
 type Data = Details & { staff: string; type: string };
 /** Dữ liệu chuẩn. */
 const STD: Required<Omit<Data, "unit" | "file">> & { unit: string | null; file: string | null } = {
@@ -172,6 +173,14 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
       MSG.period,
     ],
     ["TC_UC1.25_22", "Số HĐ đã tồn tại", { contractNo: "HĐ-2025-102" }, MSG.exists],
+    ["TC_UC1.25_41", "Số HĐ chỉ sai chữ thường", { contractNo: "hđ-2026-101" }, MSG.noChars],
+    ["TC_UC1.25_42", "Số HĐ chỉ sai khoảng trắng ở giữa", { contractNo: "HĐ 2026 101" }, MSG.noChars],
+    ["TC_UC1.25_43", "Số HĐ chỉ sai ký tự đặc biệt", { contractNo: "HĐ-2026#101" }, MSG.noChars],
+    ["TC_UC1.25_44", "Số HĐ chỉ gồm khoảng trắng", { contractNo: "   " }, MSG.noEmpty],
+    ["TC_UC1.25_46", "Ngày ký sai định dạng", { signedOn: "2026-10-01" }, MSG.signedInvalid],
+    ["TC_UC1.25_47", "Ngày hiệu lực không phải ngày", { effectiveFrom: "abc" }, MSG.effInvalid],
+    ["TC_UC1.25_48", "Ngày hết hạn sai định dạng", { effectiveTo: "09-10-2028" }, MSG.toInvalid],
+    ["TC_UC1.25_49", "Ngày hết hạn 29/02 năm không nhuận", { effectiveTo: "29/02/2027" }, MSG.toInvalid],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -233,6 +242,9 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
     ["TC_UC1.25_36", "Thời hạn 36 tháng − 1 ngày (max-)", { effectiveTo: "08/10/2029" }, { status: NE, count: 1 }],
     ["TC_UC1.25_37", "Thời hạn đúng 36 tháng (max)", { effectiveTo: "09/10/2029" }, { status: NE, count: 1 }],
     ["TC_UC1.25_38", "Chỉ nhập trường bắt buộc", { content: "", file: null }, { status: NE, count: 1 }],
+    ["TC_UC1.25_51", "Số HĐ có khoảng trắng hai đầu", { contractNo: " HĐ-2026-101 " }, { status: NE, count: 1 }],
+    ["TC_UC1.25_52", "Ký tiếp, HĐ cũ hết hạn hôm nay (X1 min, r = 0)", { staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2, hd107To: "09/10/2026" }],
+    ["TC_UC1.25_53", "Ký tiếp, HĐ cũ còn 1 ngày (X1 min+, r = 1)", { staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" }, { status: NE, count: 2, hd107To: "10/10/2026" }],
   ];
   for (const [id, title, change, exp] of ok) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -245,8 +257,9 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
       await expectMessageSoft(page, MSG.success);
       await expect(dialog(page)).toBeHidden();
 
-      const row = await contractRow(d.contractNo);
-      expect(row, `HĐ ${d.contractNo} được tạo`).not.toBeNull();
+      const no = d.contractNo.trim(); // Số HĐ được lưu đã cắt khoảng trắng hai đầu
+      const row = await contractRow(no);
+      expect(row, `HĐ ${no} được tạo`).not.toBeNull();
       expect(row.staff_code, `gắn vào hồ sơ ${d.staff}`).toBe(d.staff);
       expect(row.status, "trạng thái HĐ").toBe(exp.status);
       expect([row.signed_on, row.effective_from, row.effective_to]).toEqual([
@@ -263,8 +276,90 @@ test.describe("UC 1.25 – Thêm mới hợp đồng lao động", () => {
         expect([old.status, old.effective_to], "HĐ-2025-102 giữ nguyên").toEqual([oldBefore.status, oldBefore.effective_to]);
       }
       if (d.staff === "CB2026101") {
-        await expect(page.getByRole("row").filter({ hasText: d.contractNo }).first(), "HĐ hiện trong tab Hợp đồng").toBeVisible();
+        await expect(page.getByRole("row").filter({ hasText: no }).first(), "HĐ hiện trong tab Hợp đồng").toBeVisible();
       }
     });
   }
+
+  test("TC_UC1.25_40 – Loại ngừng sử dụng, đồng thời vượt số lần ký loại đó", async ({ page }) => {
+    await setupStaff("CB2026109", "Nhân sự kiểm thử 12540", "expired", [
+      { no: "HĐ-2023-109", from: "01/01/2023", to: "31/12/2023", status: "expired", type: L2 },
+      { no: "HĐ-2024-109", from: "01/01/2024", to: "31/12/2024", status: "expired", type: L2 },
+    ]);
+    expect(await signedCount("CB2026109", L2), "đã ký L2 2 lần").toBe(2);
+    await enterStaff(page, "CB2026109");
+    await chooseType(page, L2);
+    await expectMessage(page, MSG.typeInactive);
+    await expect(page.getByText(MSG.otherType), 'không báo "Vui lòng chọn loại hợp đồng khác."').toHaveCount(0);
+    await expect(detailsForm(page), "biểu mẫu thông tin HĐ không mở").toBeHidden();
+  });
+
+  test("TC_UC1.25_45 – Hai trường cùng sai: Số HĐ trống và Ngày ký sau hôm nay", async ({ page }) => {
+    const d = { ...STD, contractNo: "", signedOn: "10/10/2026" };
+    const before = await sql("select count(*)::int n from employment_contracts");
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type);
+    await fillAndSave(page, d);
+    // Bước 4: chỉ báo trường sai đầu tiên
+    await expectMessage(page, MSG.noEmpty);
+    await expect(page.getByText(MSG.signedFuture), "chưa báo lỗi Ngày ký").toHaveCount(0);
+    await expect(detailsForm(page).locator('input[name="contentHtml"], textarea[name="contentHtml"]'), "giữ dữ liệu đã nhập").toHaveValue(d.content);
+    // Bước 5: nhập lại Số HĐ, giữ Ngày ký
+    await detailsForm(page).locator('input[name="contractNo"]').fill("HĐ-2026-101");
+    await dialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessage(page, MSG.signedFuture);
+    expect(await sql("select count(*)::int n from employment_contracts"), "không tạo HĐ").toEqual(before);
+  });
+
+  test("TC_UC1.25_50 – Nhân sự chỉ có HĐ \"Chưa có hiệu lực\", thêm HĐ trùng thời gian", async ({ page }) => {
+    await sql("delete from employment_contracts where contract_no = 'HĐ-2026-111'");
+    await setupStaff("CB2026110", "Nhân sự kiểm thử 12550", "none", [
+      { no: "HĐ-2026-110", from: "01/11/2026", to: "31/10/2028", status: "not_effective" },
+    ]);
+    const prior = await contractRow("HĐ-2026-110");
+    const d = { ...STD, staff: "CB2026110", contractNo: "HĐ-2026-111", effectiveFrom: "10/10/2026", effectiveTo: "09/10/2028" };
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type); // bước 1–2 qua được (k = 2)
+    await fillAndSave(page, d);
+    await expectMessage(page, MSG.period);
+    expect(await contractRow("HĐ-2026-111"), "không tạo HĐ").toBeNull();
+    expect(await contractRow("HĐ-2026-110"), "HĐ-2026-110 giữ nguyên").toEqual(prior);
+  });
+
+  test("TC_UC1.25_54 – Ký tiếp, HĐ cũ vừa hết hạn hôm qua (X1 min-, r = −1)", async ({ page }) => {
+    await resetData("08/10/2026");
+    // Bước 0: HĐ cũ đã tự chuyển "Hết hiệu lực", nhân sự "Chưa hợp đồng".
+    // Dữ liệu vừa được dựng lại nên chạy job cập nhật trạng thái HĐ hằng ngày (00:05) của hệ thống trước khi kiểm tra.
+    test.info().annotations.push({ type: "Ghi chú", description: "Bước 0: POST /api/jobs/contract-status/run (job hằng ngày của hệ thống)" });
+    expect((await page.request.post(`${API}/api/jobs/contract-status/run`)).ok(), "chạy job trạng thái HĐ").toBeTruthy();
+    await openContracts(page, "CB2026107");
+    expect.soft((await contractRow("HĐ-2024-107")).status, 'HĐ-2024-107 "Hết hiệu lực"').toBe("expired");
+    expect.soft((await staffContractStatus("CB2026107")).contract_status, 'nhân sự "Chưa hợp đồng"').toBe("none");
+    const d = { ...STD, staff: "CB2026107", contractNo: "HĐ-2026-107", effectiveFrom: "01/12/2026", effectiveTo: "30/11/2028" };
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type);
+    await fillAndSave(page, d);
+    await expectMessageSoft(page, MSG.success);
+    await expect(dialog(page)).toBeHidden();
+    expect((await contractRow(d.contractNo))?.status, 'HĐ-2026-107 "Chưa có hiệu lực"').toBe("not_effective");
+    expect((await staffContractStatus(d.staff)).contract_status, 'nhân sự vẫn "Chưa hợp đồng"').toBe("none");
+    expect(await signedCount(d.staff), "số lần ký L1").toBe(2);
+  });
+
+  test("TC_UC1.25_55 – Ngày hết hạn 29/02 năm nhuận", async ({ page }) => {
+    // Ngày 29/02 là giá trị đặc biệt nên gõ nguyên văn (không dời Δ); vẫn trong 12–36 tháng kể từ Ngày hiệu lực.
+    const d = { ...STD };
+    await enterStaff(page, d.staff);
+    await chooseType(page, d.type);
+    await expect(detailsForm(page)).toBeVisible();
+    await fillDetails(page, detailsForm(page), d);
+    await typeDate(detailsForm(page).locator('input[name="effectiveTo"]'), "29/02/2028");
+    await dialog(page).getByRole("button", { name: "Lưu", exact: true }).click();
+    await expectMessageSoft(page, MSG.success);
+    await expect(dialog(page)).toBeHidden();
+    const row = await contractRow(d.contractNo);
+    expect(row, "HĐ được tạo").not.toBeNull();
+    expect(row.effective_to, "lưu Ngày hết hạn 29/02/2028").toBe("2028-02-29");
+    expect(row.status).toBe("not_effective");
+  });
 });

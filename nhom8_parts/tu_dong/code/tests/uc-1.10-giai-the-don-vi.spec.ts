@@ -1,6 +1,7 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.10: GIẢI THỂ ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.10_01 … TC_UC1.10_36.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.10_01 … TC_UC1.10_42.
 import type { Page } from "@playwright/test";
+import { sql } from "./support/db";
 import { invalidField, expect, expectMessage, isoDate, loginOk, test } from "./support/fixtures";
 import {
   type StatusForm,
@@ -115,6 +116,8 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
     ["TC_UC1.10_14", "Ngày quyết định 32/01/2026 (max+)", { decisionOn: "32/01/2026" }, MSG.decInvalid],
     ["TC_UC1.10_15", "Chưa đính kèm file quyết định", { file: null }, MSG.file],
     ["TC_UC1.10_16", "Chưa chọn lý do", { reason: null }, MSG.reason],
+    ["TC_UC1.10_37", "Số quyết định chỉ gồm khoảng trắng", { decisionNo: "   " }, MSG.noEmpty],
+    ["TC_UC1.10_38", "Số quyết định có khoảng trắng ở giữa", { decisionNo: "1250/QĐ ĐHTL" }, MSG.noChars],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -236,5 +239,62 @@ test.describe("UC 1.10 – Giải thể đơn vị tổ chức nhân sự", () =
     await page.getByPlaceholder("Tìm kiếm đơn vị...").fill("Bộ môn Kỹ thuật môi trường");
     await expect(page.getByText("Khoa Kỹ thuật tài nguyên nước", { exact: true })).toBeVisible();
     await expect(page.getByText("Bộ môn Kỹ thuật môi trường", { exact: true })).toBeVisible();
+  });
+
+  /** Chức vụ hiện tại của nhân sự. */
+  const position = async (code: string) =>
+    (await sql("select current_position_title p from employees where staff_code = $1", [code]))[0]?.p;
+
+  test("TC_UC1.10_39 – Tùy chọn A – đơn vị con còn chức vụ quản lý", async ({ page }) => {
+    await openDissolve(page, "Viện Kỹ thuật biển");
+    await expect(statusDialog(page, TITLE).getByText("Bộ môn Công trình biển"), "cảnh báo danh sách đơn vị con").toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, childAction: "A" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.manager);
+    for (const c of ["V_KTB", "BM-CTB"]) expect((await unitStatus(c)).status, `${c} vẫn "Đang hoạt động"`).toBe("active");
+    await expectUnchanged("V_KTB", ["CB2026006"]);
+    expect(await position("CB2026006"), "chức vụ không đổi").toBe("Trưởng bộ môn");
+  });
+
+  test("TC_UC1.10_40 – Tùy chọn B – đối chứng của TC_UC1.10_39", async ({ page }) => {
+    await openDissolve(page, "Viện Kỹ thuật biển");
+    await expect(statusDialog(page, TITLE).getByText("Bộ môn Công trình biển")).toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, childAction: "B", newParent: "Khoa Kỹ thuật tài nguyên nước" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus("V_KTB")).status, '"Viện Kỹ thuật biển" Giải thể').toBe("dissolved");
+    const u = await unitStatus("BM-CTB");
+    expect(u.status, 'Bộ môn Công trình biển vẫn "Đang hoạt động"').toBe("active");
+    expect(u.parent, "trực thuộc Khoa Kỹ thuật tài nguyên nước").toBe("KTTNN");
+    expect(await position("CB2026006"), "Trưởng bộ môn giữ nguyên chức vụ").toBe("Trưởng bộ môn");
+    await page.goto("/org-units");
+    await page.getByPlaceholder("Tìm kiếm đơn vị...").fill("Bộ môn Công trình biển");
+    await expect(page.getByText("Khoa Kỹ thuật tài nguyên nước", { exact: true })).toBeVisible();
+    await expect(page.getByText("Bộ môn Công trình biển", { exact: true })).toBeVisible();
+  });
+
+  test("TC_UC1.10_41 – Phương án đơn vị con mặc định là Tùy chọn B", async ({ page }) => {
+    await openDissolve(page, "Khoa Môi trường");
+    const reassign = statusDialog(page, TITLE).locator("#child-reassign");
+    await expect(reassign, 'trường "Phương án xử lý đơn vị con" hiện').toBeVisible();
+    await expect(reassign, "Tùy chọn B được chọn sẵn").toHaveAttribute("data-state", "checked");
+    await fillStatusForm(page, TITLE, { ...D, newParent: null }); // không đổi phương án
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.newParent);
+    await expectUnchanged("K_MT", ["CB2026003", "CB2026004"]);
+    for (const c of ["BM-KTMT", "BM-QLMT"]) expect((await unitStatus(c)).status).toBe("active");
+  });
+
+  test("TC_UC1.10_42 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    await openDissolve(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, effectiveOn: "", decisionNo: "" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.effEmpty);
+    await expect(page.getByText(MSG.noEmpty), "không báo lỗi Số quyết định").toHaveCount(0);
+    const dlg = statusDialog(page, TITLE);
+    await expect(dlg.locator('input[name="decisionOn"]'), "giữ Ngày quyết định").toHaveValue(isoDate(D.decisionOn));
+    await expect(dlg.getByText(D.file!), "giữ File").toBeVisible();
+    await expect(dlg.locator('button[role="combobox"]'), "giữ Lý do").toHaveText(new RegExp(D.reason!));
+    await expectUnchanged();
   });
 });

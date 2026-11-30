@@ -40,4 +40,18 @@ await save("ds_5_thieu.xlsx", H, [
 await save("ds_sai_cot.xlsx", H.filter((h) => !h.startsWith("Số CCCD")), [
   row("Đào Văn Phú", "15/05/1985", "001086012301", "phu.dv@tlu.edu.vn").filter((_, i) => i !== 3),
 ]);
-console.log("Đã tạo ds_3_nhansu.xlsx, ds_5_thieu.xlsx, ds_sai_cot.xlsx");
+// Chỉ có dòng tiêu đề
+await save("ds_rong.xlsx", H, []);
+// 3 dòng; dòng 2 trùng CCCD của CB2025103 đã có trong CSDL
+await save("ds_trung_csdl.xlsx", H, [
+  row("Đào Văn Phú", "15/05/1985", "001086012321", "phu3.dv@tlu.edu.vn"),
+  row("Hà Thị Quyên", "20/06/1986", "034088034567", "quyen3.ht@tlu.edu.vn"),
+  row("Tống Văn Sang", "25/07/1987", "001086012323", "sang3.tv@tlu.edu.vn"),
+]);
+// 3 dòng; dòng 2 và dòng 3 cùng CCCD 001086012310
+await save("ds_trung_tep.xlsx", H, [
+  row("Đào Văn Phú", "15/05/1985", "001086012331", "phu4.dv@tlu.edu.vn"),
+  row("Hà Thị Quyên", "20/06/1986", "001086012310", "quyen4.ht@tlu.edu.vn"),
+  row("Tống Văn Sang", "25/07/1987", "001086012310", "sang4.tv@tlu.edu.vn"),
+]);
+console.log("Đã tạo ds_3_nhansu.xlsx, ds_5_thieu.xlsx, ds_sai_cot.xlsx, ds_rong.xlsx, ds_trung_csdl.xlsx, ds_trung_tep.xlsx");

@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_15.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_18.
 import type { Locator, Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, loginOk, test } from "./support/fixtures";
@@ -192,4 +192,25 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
       expect(decodeMail(sink.mailsTo(email)[0]!.data)).toContain(password);
     });
   }
+
+  test("TC_UC1.5_16 – Email có khoảng trắng đầu/cuối và chữ hoa", async ({ page }) => {
+    const mailsBefore = sink.mailsTo(STD.email).length;
+    await fill(page, { ...STD, email: "  Long.DV@TLU.edu.vn " });
+    await save(page);
+    await expectMessage(page, MSG.success);
+    const row = await userRow("CB010");
+    expect(row, "tạo tài khoản cb010").not.toBeNull();
+    expect(row.email, "Email đã bỏ khoảng trắng, chữ thường").toBe(STD.email);
+    await expect.poll(() => sink.mailsTo(STD.email).length, "email mật khẩu gửi tới long.dv@tlu.edu.vn").toBe(mailsBefore + 1);
+  });
+
+  test("TC_UC1.5_17 – Email chỉ gồm khoảng trắng", async ({ page }) => {
+    await expectRejected(page, { ...STD, email: "   " }, MSG.emailEmpty);
+  });
+
+  test("TC_UC1.5_18 – Hai trường sai cùng lúc – chỉ báo lỗi đầu tiên", async ({ page }) => {
+    await expectRejected(page, { ...STD, email: "", role: null }, MSG.emailEmpty);
+    await expect(page.getByText(MSG.roleEmpty), "không báo lỗi Vai trò").toHaveCount(0);
+    await expect(dialog(page).getByText(/CB010/).first(), "vẫn giữ Hồ sơ CB010").toBeVisible();
+  });
 });

@@ -18,12 +18,16 @@ export const ORG_STAFF = [
   { code: "CB2026003", name: "Phạm Văn Khải", unit: "BM-KTMT", position: "Giảng viên" },
   { code: "CB2026004", name: "Ngô Thị Lan", unit: "BM-QLMT", position: "Giảng viên" },
   { code: "CB2026005", name: "Vũ Minh Đức", unit: "K_LLD", position: "Trưởng khoa" },
+  { code: "CB2026006", name: "Mai Văn Biển", unit: "BM-CTB", position: "Trưởng bộ môn" },
   // UC 1.12
   { code: "CB2026011", name: "Đặng Văn Tú", unit: "PTB", position: "Chuyên viên" },
   { code: "CB2026013", name: "Hồ Thị Mai", unit: "PTB", position: "Chuyên viên" },
-  { code: "CB2026023", name: "Bùi Văn Nam", unit: "BM-KTCK", position: "Giảng viên" },
+  { code: "CB2026025", name: "Bùi Văn Nam", unit: "BM-KTCK", position: "Giảng viên" },
   { code: "CB2026024", name: "Lý Thị Thu", unit: "BM-OTO", position: "Giảng viên" },
   { code: "CB2026030", name: "Đinh Quang Huy", unit: "P_DT", position: "Trưởng phòng" },
+  { code: "CB2026021", name: "Tạ Văn Thủy", unit: "V_TDNL", position: "Giảng viên" },
+  { code: "CB2026022", name: "Lương Thị Điện", unit: "V_TDNL", position: "Chuyên viên" },
+  { code: "CB2026023", name: "Bùi Văn Nam", unit: "PTN-TL", position: "Giảng viên" },
 ] as const;
 
 /**
@@ -38,6 +42,9 @@ export async function resetOrgStatusData() {
   await ensureUnit({ code: "BM-QLMT", name: "Bộ môn Quản lý môi trường", type: "BO_MON", parent: "K_MT" });
   await ensureUnit({ code: "KTTNN", name: "Khoa Kỹ thuật tài nguyên nước", type: "KHOA", parent: "TRUONG" });
   await ensureUnit({ code: "K_LLD", name: "Khoa Lý luận chính trị", type: "KHOA", parent: null });
+  // Hệ thống không có loại "Viện" – dùng loại Trung tâm
+  await ensureUnit({ code: "V_KTB", name: "Viện Kỹ thuật biển", type: "TRUNG_TAM", parent: "TRUONG" });
+  await ensureUnit({ code: "BM-CTB", name: "Bộ môn Công trình biển", type: "BO_MON", parent: "V_KTB" });
   // UC 1.12
   await ensureUnit({ code: "PTB", name: "Phòng Thiết bị", type: "PHONG", parent: "TRUONG" });
   await ensureUnit({ code: "K_CK", name: "Khoa Cơ khí", type: "KHOA", parent: null });
@@ -46,6 +53,8 @@ export async function resetOrgStatusData() {
   await ensureUnit({ code: "PHC", name: "Phòng Hành chính", type: "PHONG", parent: "TRUONG" });
   await ensureUnit({ code: "K_DDT", name: "Khoa Điện - Điện tử", type: "KHOA", parent: null });
   await ensureUnit({ code: "P_DT", name: "Phòng Đào tạo", type: "PHONG", parent: "TRUONG" });
+  await ensureUnit({ code: "V_TDNL", name: "Viện Thủy điện và Năng lượng tái tạo", type: "TRUNG_TAM", parent: "TRUONG" });
+  await ensureUnit({ code: "PTN-TL", name: "Phòng thí nghiệm Thủy lực", type: "PHONG_THI_NGHIEM", parent: "V_TDNL" });
   for (const s of ORG_STAFF) {
     const id = await ensureEmployee({ code: s.code, name: s.name, unitCode: s.unit, position: s.position });
     await sql("delete from employee_assignments where employee_id = $1", [id]);

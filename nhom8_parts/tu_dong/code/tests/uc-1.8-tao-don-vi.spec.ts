@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.8: TẠO MỚI ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.8_01 … TC_UC1.8_28.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.8_01 … TC_UC1.8_37.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { invalidField, expect, expectMessage, expectMessageSoft, isoDate, loginOk, pressButton, test, typeDate } from "./support/fixtures";
@@ -59,7 +59,7 @@ const MSG = {
 const CREATED = [
   "KT", "kt 01", M(51), "TT-DAO-TAO-QUOC-TE-HN-001", "TT-DAO-TAO-QUOC-TE-HN-002", "TT-DAO-TAO-QUOC-TE-HN-003",
   "TT-DAO-TAO-QUOC-TE-HN-004", "TT-DAO-TAO-QUOC-TE-HN-005", "TT-DAO-TAO-QUOC-TE-HN-006", "TT-DAO-TAO-QUOC-TE-HN-007",
-  "Q", "QT", M(49), M(50), "PTN-MANG",
+  "Q", "QT", M(49), M(50), "PTN-MANG", "TT-DAO-TAO-QUOC-TE-HN-008", "TT-DAO-TAO-QUOC-TE-HN-009",
 ];
 
 const nodeRow = (page: Page, name: string) =>
@@ -140,6 +140,11 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
     ["TC_UC1.8_12", "Ngày thành lập sau hôm nay (max+)", { founded: day(+1) }, MSG.dateFuture],
     ["TC_UC1.8_13", "Email sai định dạng", { email: "luat.tlu.edu.vn" }, MSG.email],
     ["TC_UC1.8_14", "Số điện thoại có ký tự không phải số", { phone: "0243-852202" }, MSG.phone],
+    ["TC_UC1.8_29", "Tên chỉ gồm khoảng trắng", { name: "   " }, MSG.nameEmpty],
+    ["TC_UC1.8_32", "Ngày thành lập sai định dạng", { founded: "2020-02-01" }, MSG.dateInvalid],
+    ["TC_UC1.8_33", "Ngày thành lập 29/02 năm không nhuận", { founded: "29/02/2023" }, MSG.dateInvalid],
+    ["TC_UC1.8_35", "Email có hai dấu @", { email: "kt@@tlu.edu.vn" }, MSG.email],
+    ["TC_UC1.8_36", "Email không có dấu . sau @", { email: "kt@tlu" }, MSG.email],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -154,7 +159,7 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       await fill(page, data);
       await save(page);
       await expectMessage(page, message);
-      if (id === "TC_UC1.8_04") {
+      if (id === "TC_UC1.8_04" || id === "TC_UC1.8_29") {
         await expect.soft(invalidField(page, 'input[name="unitName"]'), "đánh dấu trường Tên").toHaveCount(1);
       }
       await expect(confirmDialog(page)).toBeHidden();
@@ -208,7 +213,8 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       "TC_UC1.8_28",
       "Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút",
       { parent: "Khoa CNTT", name: "Phòng thí nghiệm Mạng", code: "PTN-MANG", type: "Phòng thí nghiệm", founded: "", email: "", phone: "", leaf: true },
-    ],
+    ],    ["TC_UC1.8_30", "Tên có khoảng trắng đầu/cuối được bỏ", { name: "  Q  ", code: "TT-DAO-TAO-QUOC-TE-HN-008" }],
+    ["TC_UC1.8_34", "Ngày thành lập 29/02 năm nhuận", { name: B(128), code: "TT-DAO-TAO-QUOC-TE-HN-009", founded: "29/02/2024" }],
   ];
   for (const [id, title, change] of ok) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -228,16 +234,49 @@ test.describe("UC 1.8 – Tạo mới đơn vị tổ chức nhân sự", () => 
       expect(row, "đã thêm bản ghi đơn vị").not.toBeNull();
       expect(row.parent_code).toBe(data.parent === STD.parent ? "TRUONG" : "CNTT");
       expect(row.status).toBe("active");
-      expect(row.unit_name).toBe(data.name);
+      expect(row.unit_name, "Tên lưu đủ, bỏ khoảng trắng đầu/cuối").toBe(data.name.trim());
       expect(row.unit_code).toBe(data.code);
       expect(row.founded_on).toBe(data.founded ? isoDate(data.founded) : null);
       expect(row.is_leaf_confirmed).toBe(data.leaf);
       expect(row.history, "ghi lịch sử thay đổi").toBeGreaterThanOrEqual(1);
-      await expect(nodeRow(page, data.name).first()).toBeVisible();
+      await expect(nodeRow(page, data.name.trim()).first()).toBeVisible();
       if (data.leaf) {
         // Về sau nút "Thêm mới đơn vị" của đơn vị này bị vô hiệu hóa
         await expect(addChildBtn(page, data.name)).toBeDisabled();
       }
     });
   }
+
+  // ---------------------------------------------------------------- R9: mã trùng đơn vị đã giải thể
+  test("TC_UC1.8_31 – Mã trùng với đơn vị đã giải thể", async ({ page }) => {
+    await openForm(page, STD.parent);
+    await fill(page, { ...STD, code: "TTTH" });
+    await save(page);
+    await expect.soft(confirmDialog(page), "báo mã trùng trước khi hỏi xác nhận").toBeHidden();
+    if (await confirmDialog(page).isVisible()) {
+      await confirmDialog(page).getByRole("button", { name: "Xác nhận" }).click();
+    }
+    await expectMessage(page, MSG.codeExists);
+    await expect(form(page), "quay lại biểu mẫu").toBeVisible();
+    const units = await sql("select unit_name, status from org_units where unit_code = 'TTTH'");
+    expect(units, "không tạo đơn vị").toEqual([{ unit_name: "Trung tâm Tin học", status: "dissolved" }]);
+  });
+
+  // ---------------------------------------------------------------- RB2: nhiều trường sai – chỉ báo trường đầu tiên
+  test("TC_UC1.8_37 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    const data = { ...STD, name: "", code: "kt 01" };
+    await openForm(page, data.parent);
+    await fill(page, data);
+    await save(page);
+    await expectMessage(page, MSG.nameEmpty);
+    await expect(page.getByText(MSG.codeChars), "không báo lỗi Mã").toHaveCount(0);
+    const f = form(page);
+    await expect(f, "giữ biểu mẫu").toBeVisible();
+    await expect(f.locator('input[name="unitCode"]')).toHaveValue("kt 01");
+    await expect(f.locator('button[role="combobox"]').first()).toHaveText(new RegExp(STD.type!));
+    await expect(f.locator('input[name="foundedOn"]')).toHaveValue(isoDate(STD.founded));
+    await expect(f.locator('input[name="email"]')).toHaveValue(STD.email);
+    await expect(f.locator('input[name="phone"]')).toHaveValue(STD.phone);
+    expect(await orgUnitRow("kt 01"), "không tạo đơn vị").toBeNull();
+  });
 });

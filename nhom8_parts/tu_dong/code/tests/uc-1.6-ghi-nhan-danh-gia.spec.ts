@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.6: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.6_01 … TC_UC1.6_41.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.6_01 … TC_UC1.6_56.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, expectMessageSoft, isoDate, loginTccb, test, typeDate } from "./support/fixtures";
@@ -244,6 +244,103 @@ test.describe("UC 1.6 – Ghi nhận đánh giá cho nhân sự", () => {
       expect(row?.reward_name).toBe(d.rewardName);
       expect(row?.decision_no).toBe(d.decisionNo);
       expect(row?.decision_on).toBe(isoDate(d.decisionOn));
+    });
+  }
+
+  test("TC_UC1.6_42 – Nhấn \"Hủy\" ở bước tra cứu", async ({ page }) => {
+    const before = await evalCount("CB2026001");
+    const dlg = page.getByRole("dialog", { name: "Thêm đánh giá khen thưởng / kỷ luật" });
+    await dlg.locator("#evaluation-staff-code").fill("CB2026001");
+    await dlg.getByRole("radio", { name: "Khen thưởng" }).click();
+    await dlg.getByRole("button", { name: "Hủy" }).click();
+    await expect(dlg).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Thêm khen thưởng" })).toHaveCount(0);
+    expect(await evalCount("CB2026001")).toBe(before);
+  });
+
+  // Bộ chuẩn Kỷ luật (như TC_UC1.6_14)
+  const STD_DISCIPLINE = {
+    type: "Kỷ luật hành chính",
+    name: "Vi phạm quy chế",
+    decisionOn: "15/05/2026",
+    reason: "Đi muộn nhiều lần",
+    actionForm: "Khiển trách",
+  };
+  type DisciplineData = typeof STD_DISCIPLINE;
+
+  async function submitDiscipline(page: Page, patch: Partial<DisciplineData>) {
+    const d = { ...STD_DISCIPLINE, ...patch };
+    await lookupStaff(page, "CB2026001", "DISCIPLINE");
+    const dlg = page.getByRole("dialog", { name: "Thêm kỷ luật" });
+    await dlg.getByPlaceholder("Nhập loại kỷ luật").fill(d.type);
+    await dlg.getByPlaceholder("Nhập tên kỷ luật").fill(d.name);
+    await typeDate(dlg.locator('input[type="date"]'), d.decisionOn);
+    await dlg.getByPlaceholder("Nhập lý do kỷ luật").fill(d.reason);
+    await dlg.getByPlaceholder("Nhập hình thức xử lý").fill(d.actionForm);
+    await dlg.getByRole("button", { name: "Lưu" }).click();
+  }
+
+  async function disciplineRejected(page: Page, patch: Partial<DisciplineData>, msg: string) {
+    const before = await evalCount("CB2026001");
+    await submitDiscipline(page, patch);
+    await expectMessageSoft(page, msg);
+    expect(await evalCount("CB2026001")).toBe(before);
+  }
+
+  /** Ngày mai (dd/mm/yyyy) – biên max+ của "không sau hôm nay" tính theo ngày chạy. */
+  const tomorrow = () => {
+    const t = new Date(Date.now() + 86_400_000);
+    return `${String(t.getDate()).padStart(2, "0")}/${String(t.getMonth() + 1).padStart(2, "0")}/${t.getFullYear()}`;
+  };
+
+  test("TC_UC1.6_43 – Kỷ luật – Tên kỷ luật để trống", async ({ page }) =>
+    disciplineRejected(page, { name: "" }, "Tên kỷ luật không được để trống"));
+  test("TC_UC1.6_44 – Kỷ luật – Ngày QĐ sau hôm nay (max+)", async ({ page }) =>
+    disciplineRejected(page, { decisionOn: tomorrow() }, MSG.decisionOnFuture));
+  test("TC_UC1.6_45 – Kỷ luật thiếu Loại kỷ luật", async ({ page }) =>
+    disciplineRejected(page, { type: "" }, "Loại kỷ luật không được để trống"));
+  test("TC_UC1.6_46 – Hình thức xử lý 256 ký tự (max+)", async ({ page }) =>
+    disciplineRejected(page, { actionForm: "H".repeat(256) }, "Hình thức xử lý không được vượt quá 255 ký tự"));
+
+  const successDisciplines: Array<[string, string, string]> = [
+    ["TC_UC1.6_47", "Hình thức xử lý 1 ký tự (min)", "K"],
+    ["TC_UC1.6_48", "Hình thức xử lý 2 ký tự (min+)", "KT"],
+    ["TC_UC1.6_49", "Hình thức xử lý 254 ký tự (max-)", "H".repeat(254)],
+    ["TC_UC1.6_50", "Hình thức xử lý 255 ký tự (max)", "H".repeat(255)],
+  ];
+  for (const [id, title, actionForm] of successDisciplines) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      const before = await evalCount("CB2026001");
+      await submitDiscipline(page, { actionForm });
+      await expectMessageSoft(page, MSG.disciplineSuccess);
+      expect(await evalCount("CB2026001")).toBe(before + 1);
+      const row = await latestEval("CB2026001");
+      expect(row?.eval_type).toBe("DISCIPLINE");
+      expect(row?.action_form, "lưu đủ, không bị cắt").toBe(actionForm);
+    });
+  }
+
+  test("TC_UC1.6_51 – Số quyết định chỉ gồm khoảng trắng", async ({ page }) => submitRewardAndExpectError(page, { decisionNo: "   " }, MSG.decisionNoEmpty));
+  test("TC_UC1.6_52 – Số tiền thưởng không phải là số", async ({ page }) => submitRewardAndExpectError(page, { rewardAmount: "abc" }, MSG.amountInvalid));
+  test("TC_UC1.6_53 – Khen thưởng tinh thần, tiền 0.01 (biên RB5)", async ({ page }) =>
+    submitRewardAndExpectError(page, { rewardType: "Khen thưởng tinh thần", rewardAmount: "0.01" }, MSG.spiritualHasAmount));
+  test("TC_UC1.6_54 – Ngày QĐ 29/02 năm không nhuận", async ({ page }) => submitRewardAndExpectError(page, { decisionOn: "29/02/2026" }, MSG.decisionOnInvalid));
+
+  const successRewards2: Array<[string, string, Partial<RewardData>]> = [
+    ["TC_UC1.6_55", "Ngày QĐ 29/02 năm nhuận", { decisionOn: "29/02/2024" }],
+    ["TC_UC1.6_56", "Khen thưởng tinh thần, tiền 0 (biên RB5)", { rewardType: "Khen thưởng tinh thần", rewardAmount: "0" }],
+  ];
+  for (const [id, title, patch] of successRewards2) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      const d = { ...STD_REWARD, ...patch };
+      await lookupStaff(page, "CB2026001", "REWARD");
+      const dlg = await fillReward(page, d);
+      await dlg.getByRole("button", { name: "Lưu" }).click();
+      await expectMessageSoft(page, MSG.rewardSuccess);
+      const row = await latestEval("CB2026001");
+      expect(row?.decision_on).toBe(isoDate(d.decisionOn));
+      expect(row?.reward_type).toBe(d.rewardType);
+      expect(Number(row?.reward_amount)).toBe(Number(d.rewardAmount));
     });
   }
 });

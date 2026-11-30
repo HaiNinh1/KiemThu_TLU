@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.29: TÌM KIẾM HỒ SƠ NHÂN SỰ (Ngô Quang Tùng)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.29_01 … TC_UC1.29_07.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.29_01 … TC_UC1.29_12.
 import type { Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { resetSampleStaff } from "./support/employees";
@@ -90,5 +90,38 @@ test.describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự", () => {
     await typeKeyword(page, "CB2025103");
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText("Lê Văn Cường");
+  });
+
+  test("TC_UC1.29_08 – Từ khóa là một phần Mã cán bộ", async ({ page }) => {
+    await typeKeyword(page, "CB20251");
+    await expect(page.getByText(EMPTY)).toBeVisible();
+    await expect(rows(page).filter({ hasText: /CB20251\d\d/ })).toHaveCount(0);
+  });
+
+  test("TC_UC1.29_09 – Mã cán bộ viết chữ thường", async ({ page }) => {
+    await typeKeyword(page, "cb2025103");
+    await expect(page.getByText(EMPTY)).toBeVisible();
+  });
+
+  test("TC_UC1.29_10 – Từ khóa chỉ gồm khoảng trắng", async ({ page }) => {
+    await typeKeyword(page, "   ");
+    await page.getByPlaceholder("Tìm theo họ tên, mã, CCCD, email, SĐT").press("Enter");
+    await expectMessage(page, "Vui lòng nhập từ khóa tìm kiếm");
+    const [{ n }] = await sql("select count(*)::int n from employees");
+    await expect(page.getByText(new RegExp(`/ ${n} hồ sơ`))).toBeVisible();
+  });
+
+  test("TC_UC1.29_11 – Họ tên gõ không dấu", async ({ page }) => {
+    await typeKeyword(page, "nguyen");
+    // CSDL kiểm thử có thêm hồ sơ seed tên không dấu ("Nguyen Van An"…) – các hồ sơ đó khớp đúng.
+    // "Danh sách rỗng" xét trên 7 hồ sơ mẫu: không được hiện hồ sơ tên có dấu "Nguyễn".
+    await expect(rows(page).first()).toBeVisible();
+    await expect(rows(page).filter({ hasText: "Nguyễn" })).toHaveCount(0);
+  });
+
+  test("TC_UC1.29_12 – Lọc đơn vị cha không gồm hồ sơ của đơn vị con", async ({ page }) => {
+    await chooseUnit(page, "Khoa CNTT");
+    await typeKeyword(page, "Lê Hoàng Long");
+    await expect(page.getByText(EMPTY)).toBeVisible();
   });
 });

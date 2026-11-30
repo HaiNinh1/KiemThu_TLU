@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.33: ĐÁNH DẤU THÔI VIỆC NHÂN SỰ (Ngô Quang Tùng)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.33_01 … TC_UC1.33_23.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.33_01 … TC_UC1.33_33.
 import type { Page } from "@playwright/test";
 import { resetSampleStaff, staff } from "./support/employees";
 import { expect, expectFeedbackMessage, expectMessage, invalidField, isoDate, loginTccb, pressButton, test, typeDate } from "./support/fixtures";
@@ -86,6 +86,8 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
     ["TC_UC1.33_06", "Lý do thôi việc chỉ gồm khoảng trắng", { reason: "   " }, MSG.reasonEmpty],
     ["TC_UC1.33_07", "Lý do thôi việc 1001 ký tự (max+)", { reason: L(1001) }, MSG.reasonLong],
     ["TC_UC1.33_08", "Nhân sự đang giữ chức vụ Trưởng khoa", { staff: "CB2025101", reason: "Nghỉ hưu" }, MSG.manager],
+    ["TC_UC1.33_27", "Nhân sự đang chờ xét, Lý do thôi việc trống", { staff: "CB2025104", reason: "" }, MSG.reasonEmpty],
+    ["TC_UC1.33_29", "Ngày thôi việc sai định dạng", { date: "2026-09-30" }, MSG.dateInvalid],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -195,4 +197,86 @@ test.describe("UC 1.33 – Đánh dấu thôi việc nhân sự", () => {
     expect(s.contract_status, 'trạng thái hợp đồng vẫn "Chưa hợp đồng"').toBe("none");
     expect(s.account, 'tài khoản "Bị khóa"').toBe("locked");
   });
+
+  // ------------------------------------------------------------------ RB3, RB4: thứ tự kiểm tra, Hủy
+  const HEAD = { staff: "CB2025101", date: STD.date, reason: "Nghỉ hưu", liquidation: "Nghỉ hưu" as string | undefined };
+
+  test("TC_UC1.33_24 – Giữ chức vụ nhưng Ngày thôi việc trống – lỗi ngày báo trước", async ({ page }) => {
+    const before = await staff(HEAD.staff);
+    await openDialog(page, HEAD.staff);
+    await fillAndConfirm(page, { ...HEAD, date: "" });
+    await expectMessage(page, MSG.dateEmpty);
+    await expect(page.getByText(MSG.manager), "không báo thông báo bãi nhiệm chức vụ").toHaveCount(0);
+    await expectUnchanged(HEAD.staff, before);
+  });
+
+  test("TC_UC1.33_25 – Giữ chức vụ, Lý do thanh lý trống – báo chức vụ trước", async ({ page }) => {
+    const before = await staff(HEAD.staff);
+    await openDialog(page, HEAD.staff);
+    await expect(dialog(page).getByText(WARNING), "có cảnh báo thanh lý khi mở hộp thoại").toBeVisible();
+    await fillAndConfirm(page, { ...HEAD, liquidation: "" });
+    await expectMessage(page, MSG.manager);
+    await expect(invalidField(page, 'textarea[name="contractLiquidationReason"]'), "không đánh dấu trường Lý do thanh lý").toHaveCount(0);
+    await expectUnchanged(HEAD.staff, before);
+    expect([before.work_status, before.contracts, before.account]).toEqual(["working", "valid", "active"]);
+  });
+
+  test("TC_UC1.33_26 – Hủy sau khi đã hiện cảnh báo thanh lý", async ({ page }) => {
+    const before = await staff(HEAD.staff);
+    await openDialog(page, HEAD.staff);
+    await expect(dialog(page).getByText(WARNING), "có cảnh báo thanh lý khi mở hộp thoại").toBeVisible();
+    await typeDate(dialog(page).locator('input[name="terminatedOn"]'), HEAD.date);
+    await dialog(page).locator('textarea[name="reason"]').fill(HEAD.reason);
+    await liquidationField(page).fill(HEAD.liquidation!);
+    await dialog(page).getByRole("button", { name: "Hủy" }).click();
+    await expect(page, "quay lại danh sách nhân sự").toHaveURL(/\/employees\/?(\?.*)?$/);
+    await expectUnchanged(HEAD.staff, before);
+    expect([before.work_status, before.contracts, before.account]).toEqual(["working", "valid", "active"]);
+  });
+
+  test("TC_UC1.33_28 – Nhân sự đang chờ xét – nhấn Hủy", async ({ page }) => {
+    const code = "CB2025104";
+    const before = await staff(code);
+    await openDialog(page, code);
+    await typeDate(dialog(page).locator('input[name="terminatedOn"]'), STD.date);
+    await dialog(page).locator('textarea[name="reason"]').fill("Không nhận việc");
+    await dialog(page).getByRole("button", { name: "Hủy" }).click();
+    await expect(page, "quay lại danh sách nhân sự").toHaveURL(/\/employees\/?(\?.*)?$/);
+    await expectUnchanged(code, before);
+    expect([before.work_status, before.unit, before.contract_status, before.account]).toEqual(["pending", "KKT", "none", "active"]);
+  });
+
+  // ------------------------------------------------------------------ bỏ khoảng trắng hai đầu
+  for (const [id, title, raw, saved] of [
+    ["TC_UC1.33_30", "Lý do thôi việc 1 ký tự kèm khoảng trắng hai đầu", " N ", "N"],
+    ["TC_UC1.33_31", "Lý do thôi việc 1000 ký tự kèm khoảng trắng hai đầu", ` ${L(1000)} `, L(1000)],
+  ] as const) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      await openDialog(page, STD.staff);
+      await fillAndConfirm(page, { ...STD, reason: raw });
+      await expectMessage(page, MSG.success);
+      await expect(page.getByText(MSG.reasonLong), 'không báo "quá 1000 ký tự"').toHaveCount(0);
+      const s = await staff(STD.staff);
+      expect([s.work_status, s.terminated_on], '"Đã thôi việc"').toEqual(["terminated", isoDate(STD.date)]);
+      expect(s.termination_reason, "lưu Lý do đã bỏ khoảng trắng hai đầu").toBe(saved);
+      expect(s.account, 'tài khoản "Bị khóa"').toBe("locked");
+    });
+  }
+
+  for (const [id, title, raw, saved] of [
+    ["TC_UC1.33_32", "Lý do thanh lý 1 ký tự kèm khoảng trắng hai đầu", " T ", "T"],
+    ["TC_UC1.33_33", "Lý do thanh lý 1000 ký tự kèm khoảng trắng hai đầu", ` ${T(1000)} `, T(1000)],
+  ] as const) {
+    test(`${id} – ${title}`, async ({ page }) => {
+      await openDialog(page, LONG.staff);
+      await fillAndConfirm(page, { ...LONG, liquidation: raw });
+      await expectMessage(page, MSG.success);
+      await expect(page.getByText(MSG.liquidationLong), 'không báo "quá 1000 ký tự"').toHaveCount(0);
+      const s = await staff(LONG.staff);
+      expect(s.work_status).toBe("terminated");
+      expect(s.contracts, 'HĐ "Hết hiệu lực"').toBe("expired");
+      expect(s.contract_reasons, "lưu Lý do thanh lý đã bỏ khoảng trắng hai đầu").toBe(saved);
+      expect(s.account, 'tài khoản "Bị khóa"').toBe("locked");
+    });
+  }
 });

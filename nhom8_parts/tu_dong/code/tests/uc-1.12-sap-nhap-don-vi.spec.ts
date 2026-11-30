@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ (Nguyễn Hải Ninh)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.12_01 … TC_UC1.12_35.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.12_01 … TC_UC1.12_41.
 import type { Page } from "@playwright/test";
 import { invalidField, expect, expectMessage, isoDate, loginOk, test } from "./support/fixtures";
 import {
@@ -107,6 +107,8 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     ["TC_UC1.12_15", "Chưa đính kèm file quyết định", { file: null }, MSG.file],
     ["TC_UC1.12_16", "Chưa chọn lý do", { reason: null }, MSG.reason],
     ["TC_UC1.12_17", "Đơn vị nhận để trống", { target: null }, MSG.target],
+    ["TC_UC1.12_38", "Số quyết định chỉ gồm khoảng trắng", { decisionNo: "   " }, MSG.noEmpty],
+    ["TC_UC1.12_39", "Số quyết định có khoảng trắng ở giữa", { decisionNo: "2150/QĐ ĐHTL" }, MSG.noChars],
   ];
   for (const [id, title, change, message] of invalid) {
     test(`${id} – ${title}`, async ({ page }) => {
@@ -191,7 +193,7 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     await submitStatusForm(page, TITLE);
     await expectMessage(page, MSG.success);
     expect((await unitStatus("K_CK")).status, '"Khoa Cơ khí" Sáp nhập').toBe("merged");
-    for (const [unit, staff] of [["BM-KTCK", "CB2026023"], ["BM-OTO", "CB2026024"]] as const) {
+    for (const [unit, staff] of [["BM-KTCK", "CB2026025"], ["BM-OTO", "CB2026024"]] as const) {
       const u = await unitStatus(unit);
       expect(u.status, `${unit} vẫn "Đang hoạt động"`).toBe("active");
       expect(u.parent, `${unit} hiển thị dưới Khoa Điện - Điện tử`).toBe("K_DDT");
@@ -204,5 +206,58 @@ test.describe("UC 1.12 – Sáp nhập đơn vị tổ chức nhân sự", () =>
     await page.getByPlaceholder("Tìm kiếm đơn vị...").fill("Bộ môn Ô tô");
     await expect(page.getByText("Khoa Điện - Điện tử", { exact: true })).toBeVisible();
     await expect(page.getByText("Bộ môn Ô tô", { exact: true })).toBeVisible();
+  });
+
+  test("TC_UC1.12_36 – Tìm đơn vị con của đơn vị cần sáp nhập trong danh sách Đơn vị nhận", async ({ page }) => {
+    await openMerge(page, "Khoa Cơ khí");
+    await fillStatusForm(page, TITLE, { ...D, target: null });
+    for (const name of ["Bộ môn Ô tô", "Bộ môn Kỹ thuật cơ khí", "Khoa Cơ khí"]) {
+      const options = await searchUnitOptions(page, TARGET_PH, name);
+      expect.soft(options, `"${name}" không có trong danh sách, không chọn được`).not.toContain(name);
+    }
+  });
+
+  test("TC_UC1.12_37 – Sáp nhập đơn vị có cả nhân sự và đơn vị con", async ({ page }) => {
+    await openMerge(page, "Viện Thủy điện và Năng lượng tái tạo");
+    await expect(statusDialog(page, TITLE).getByText("Phòng thí nghiệm Thủy lực"), "danh sách đơn vị con").toBeVisible();
+    await fillStatusForm(page, TITLE, { ...D, target: "Khoa Điện - Điện tử", reason: "Tái cơ cấu" });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus("V_TDNL")).status, "viện Sáp nhập").toBe("merged");
+    for (const code of ["CB2026021", "CB2026022"]) {
+      const r = await staffRow(code);
+      expect(r.unit, `${code} chuyển sang Khoa Điện - Điện tử`).toBe("K_DDT");
+      expect(r.contracts, `${code} giữ nguyên trạng thái hợp đồng`).toBe("valid");
+      expect(r.work_status, `${code} "Đang công tác"`).toBe("working");
+    }
+    const u = await unitStatus("PTN-TL");
+    expect(u.status, 'Phòng thí nghiệm Thủy lực vẫn "Đang hoạt động"').toBe("active");
+    expect(u.parent, "hiển thị dưới Khoa Điện - Điện tử").toBe("K_DDT");
+    expect((await staffRow("CB2026023")).unit, "CB2026023 vẫn thuộc Phòng thí nghiệm Thủy lực").toBe("PTN-TL");
+  });
+
+  test("TC_UC1.12_40 – Số quyết định có khoảng trắng đầu/cuối được bỏ", async ({ page }) => {
+    await openMerge(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, decisionNo: "  85  " });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.success);
+    expect((await unitStatus(UNIT.code)).status).toBe("merged");
+    for (const s of UNIT.staff) expect((await staffRow(s)).unit, `${s} chuyển sang Phòng Hành chính`).toBe("PHC");
+    const ev = await lastEvent(UNIT.code, "MERGE");
+    expect(ev?.decision_no, "lịch sử lưu Số QĐ đã bỏ khoảng trắng").toBe("85");
+  });
+
+  test("TC_UC1.12_41 – Hai trường sai cùng lúc – chỉ báo trường đầu tiên", async ({ page }) => {
+    await openMerge(page, UNIT.name);
+    await fillStatusForm(page, TITLE, { ...D, effectiveOn: "", target: null });
+    await submitStatusForm(page, TITLE);
+    await expectMessage(page, MSG.effEmpty);
+    await expect(page.getByText(MSG.target), "không báo lỗi Đơn vị nhận").toHaveCount(0);
+    const dlg = statusDialog(page, TITLE);
+    await expect(dlg.locator('input[name="decisionNo"]'), "giữ Số QĐ").toHaveValue(D.decisionNo);
+    await expect(dlg.locator('input[name="decisionOn"]'), "giữ Ngày QĐ").toHaveValue(isoDate(D.decisionOn));
+    await expect(dlg.getByText(D.file!), "giữ File").toBeVisible();
+    await expect(dlg.locator('button[role="combobox"]'), "giữ Lý do").toHaveText(new RegExp(D.reason!));
+    await expectUnchanged();
   });
 });
