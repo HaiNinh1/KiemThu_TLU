@@ -60,6 +60,8 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Cách làm:* xét lần lượt từng biến X1–X8 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (loại ký tự, đã có / chưa có trong CSDL…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài / khoảng giá trị; (4) **bảng quyết định của biến** kết hợp vùng với biên, chốt số giá trị kiểm thử của biến. Cuối cùng lập **bảng quyết định cho toàn bộ chức năng**, từ đó suy ra **bảng ca kiểm thử**. Ngày thực hiện kiểm thử (hôm nay) là `25/10/2026`.
 
+*Lưu ý về ngày:* giá trị biên của Ngày thành lập (`max-` = hôm qua, `max` = hôm nay, `max+` = ngày mai) tính theo **ngày chạy thực tế**; các bảng dưới đây dùng ngày `25/10/2026` làm ví dụ, khi chạy lại phải dịch các ngày này theo ngày chạy. Các ngày không phụ thuộc hôm nay (`01/09/2000`, `31/02/2020`, `29/02/2023`, `29/02/2024`) giữ nguyên.
+
 **a) Xét biến X1 – Đơn vị cha**
 
 *Ràng buộc:* đơn vị đã có trên cây; "Đang hoạt động"; không phải đơn vị nút.
@@ -77,6 +79,8 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Kết luận biến X1:* **4 vùng** (1 hợp lệ, 3 không hợp lệ), mỗi vùng 1 giá trị → **4 giá trị kiểm thử**.
 
+*Vì sao 4 giá trị:* theo phân vùng tương đương, mỗi vùng chỉ cần một đại diện; X1-N1 và X1-N2 cho cùng thông báo nhưng vẫn tách vùng vì đặc tả liệt kê riêng hai trạng thái (giải thể, sáp nhập) và hệ thống có thể chỉ chặn một trong hai.
+
 **b) Xét biến X2 – Tên đơn vị**
 
 *Ràng buộc:* bắt buộc; chỉ chữ cái, chữ số, khoảng trắng; `1 ≤ độ dài ≤ 255`.
@@ -87,13 +91,17 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | :--- | :--- | :---: | :--- |
 | X2-V1 | Chỉ chữ cái, chữ số, khoảng trắng (có ít nhất một chữ cái hoặc chữ số) | Có | `Khoa Kinh tế` |
 | X2-N1 | Có ký tự đặc biệt (`@ # $ % & * / …`) | Không | `Khoa Kinh tế @HN` |
-| X2-N2 | Không có dữ liệu: để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)* |
+| X2-N2 | Không có dữ liệu: để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `   ` (3 khoảng trắng) |
 
-*Giá trị biên* của độ dài (khoảng đóng `1..255`, bước 1 ký tự), chỉ có nghĩa với dữ liệu thuộc X2-V1:
+*Giải thích:* chuỗi chỉ gồm khoảng trắng thuộc X2-N2 (không phải X2-V1) vì khoảng trắng đầu/cuối bị bỏ nên độ dài còn 0; lấy cả hai đại diện để phát hiện lỗi hệ thống chỉ kiểm tra "rỗng" mà quên bỏ khoảng trắng.
+
+*Giá trị biên* của độ dài (khoảng đóng `1..255`, bước 1 ký tự; `nom` = `(1 + 255) / 2` = 128), chỉ có nghĩa với dữ liệu thuộc X2-V1:
 
 | min- | min | min+ | nom | max- | max | max+ |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 0 (trùng X2-N2) | 1 | 2 | 128 | 254 | 255 | 256 |
+
+*Giá trị đặc biệt:* `"  Q  "` (2 khoảng trắng + `Q` + 2 khoảng trắng) – theo đặc tả khoảng trắng đầu/cuối bị bỏ nên được chấp nhận và lưu thành `Q` (độ dài 1 = `min`); ca này kiểm tra hệ thống có thực sự bỏ khoảng trắng trước khi đếm độ dài và lưu.
 
 *Bảng quyết định của biến X2* (kết hợp vùng và biên):
 
@@ -106,12 +114,14 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C2 | – | F | T | T |
 | C3 | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 |
-| Giá trị kiểm thử lấy từ | X2-N2 (trống) | X2-N1 | max+ = 256 | min = 1, min+ = 2, nom = 128, max- = 254, max = 255 |
-| Số giá trị | 1 | 1 | 1 | 5 |
+| Giá trị kiểm thử lấy từ | X2-N2 (trống; chỉ khoảng trắng) | X2-N1 | max+ = 256 | min = 1, min+ = 2, nom = 128, max- = 254, max = 255; giá trị đặc biệt `"  Q  "` |
+| Số giá trị | 2 | 1 | 1 | 6 |
 
 *Kiểm tra đầy đủ:* R1 = 4, R2 = 2, R3 = 1, R4 = 1 → 8 = 2³.
 
-*Kết luận biến X2:* **3 vùng** (1 hợp lệ X2-V1; 2 không hợp lệ X2-N1, X2-N2); kết hợp với biên, bảng quyết định có 4 luật → **8 giá trị kiểm thử** (3 không hợp lệ ở R1–R3, 5 hợp lệ ở R4).
+*Kết luận biến X2:* **3 vùng** (1 hợp lệ X2-V1; 2 không hợp lệ X2-N1, X2-N2); kết hợp với biên, bảng quyết định có 4 luật → **10 giá trị kiểm thử** (4 không hợp lệ ở R1–R3, 6 hợp lệ ở R4).
+
+*Vì sao 10 giá trị:* R4 lấy 5 giá trị biên thường (min, min+, nom, max-, max) + 1 giá trị đặc biệt (bỏ khoảng trắng); R3 lấy max+; R1 lấy 2 đại diện của X2-N2; R2 lấy 1 đại diện X2-N1. `min-` = 0 trùng X2-N2 nên không tính thêm.
 
 **c) Xét biến X3 – Mã đơn vị**
 
@@ -124,7 +134,9 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | X3-V1 | Chỉ chữ in hoa `A–Z`, chữ số, dấu `-` và **chưa có** trong CSDL | Có | `KT` |
 | X3-N1 | Có chữ thường, chữ có dấu, khoảng trắng hoặc ký tự đặc biệt khác | Không | `kt 01` |
 | X3-N2 | Để trống | Không | *(trống)* |
-| X3-N3 | Chỉ chữ in hoa, chữ số, dấu `-` nhưng **đã có** trong CSDL | Không | `CNTT` (mã của Khoa CNTT) |
+| X3-N3 | Chỉ chữ in hoa, chữ số, dấu `-` nhưng **đã có** trong CSDL (kể cả mã của đơn vị đã giải thể / sáp nhập) | Không | `CNTT` (mã của Khoa CNTT, đang hoạt động); `TTTH` (mã của Trung tâm Tin học, đã giải thể) |
+
+*Giải thích:* X3-N3 lấy hai đại diện vì đặc tả nói rõ "kể cả đơn vị đã giải thể / sáp nhập" – lỗi hay gặp là chỉ tra trùng trong các đơn vị đang hoạt động, nên cần một mã trùng với đơn vị không còn hoạt động.
 
 *Chốt:* biến X3 có **4 vùng** (1 hợp lệ X3-V1; 3 không hợp lệ X3-N1, X3-N2, X3-N3).
 
@@ -142,12 +154,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C3 | – | – | F | T | T |
 | C4 | – | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 | A5 |
-| Giá trị kiểm thử lấy từ | X3-N2 | X3-N1 | max+ = 51 | X3-N3 | min = 1, min+ = 2, nom = 25, max- = 49, max = 50 (đều thuộc X3-V1) |
-| Số giá trị | 1 | 1 | 1 | 1 | 5 |
+| Giá trị kiểm thử lấy từ | X3-N2 | X3-N1 | max+ = 51 | X3-N3 (`CNTT`, `TTTH`) | min = 1, min+ = 2, nom = 25, max- = 49, max = 50 (đều thuộc X3-V1) |
+| Số giá trị | 1 | 1 | 1 | 2 | 5 |
 
 *Kiểm tra đầy đủ:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴.
 
-*Kết luận biến X3:* **4 vùng** (1 hợp lệ, 3 không hợp lệ); kết hợp với biên, bảng quyết định có 5 luật → **9 giá trị kiểm thử** (4 không hợp lệ, 5 hợp lệ).
+*Kết luận biến X3:* **4 vùng** (1 hợp lệ, 3 không hợp lệ); kết hợp với biên, bảng quyết định có 5 luật → **10 giá trị kiểm thử** (5 không hợp lệ, 5 hợp lệ).
 
 **d) Xét biến X4 – Loại đơn vị**
 
@@ -165,9 +177,13 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | :--- | :--- | :---: | :--- |
 | X5-V1 | Để trống (trường không bắt buộc) | Có | *(trống)* |
 | X5-V2 | Ngày có thật, đúng định dạng `dd/mm/yyyy` | Có | `01/09/2000` |
-| X5-N1 | Sai định dạng hoặc ngày không có thật | Không | `31/02/2020` |
+| X5-N1 | Sai định dạng hoặc ngày không có thật | Không | `31/02/2020` (ngày không có thật); `2020-02-01` (sai định dạng) |
+
+*Giải thích:* X5-N1 gộp hai nguyên nhân cùng một thông báo, nhưng lấy đại diện cho **cả hai** (ngày không có thật và sai định dạng) vì đây là hai phép kiểm tra khác nhau, hệ thống có thể làm đúng một mà sai phép kia.
 
 *Giá trị biên* (cận đóng một phía `≤ hôm nay`, bước 1 ngày; phía dưới không có cận nên không có `min-`, `min`, `min+`): `nom` = `01/09/2000`, `max-` = `24/10/2026`, `max` = `25/10/2026`, `max+` = `26/10/2026`.
+
+*Giá trị đặc biệt* (kiểm thử các giá trị đặc biệt – năm nhuận): `29/02/2024` (năm nhuận, ngày có thật → hợp lệ) và `29/02/2023` (năm không nhuận → "Ngày thành lập không hợp lệ").
 
 *Bảng quyết định của biến X5:*
 
@@ -180,18 +196,20 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C2 | – | F | T | T |
 | C3 | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 |
-| Giá trị kiểm thử lấy từ | X5-V1 | X5-N1 | max+ = `26/10/2026` | nom = `01/09/2000`, max- = `24/10/2026`, max = `25/10/2026` |
-| Số giá trị | 1 | 1 | 1 | 3 |
+| Giá trị kiểm thử lấy từ | X5-V1 | X5-N1 (`31/02/2020`, `2020-02-01`); giá trị đặc biệt `29/02/2023` | max+ = `26/10/2026` | nom = `01/09/2000`, max- = `24/10/2026`, max = `25/10/2026`; giá trị đặc biệt `29/02/2024` |
+| Số giá trị | 1 | 3 | 1 | 4 |
 
 *Kiểm tra đầy đủ:* 4 + 2 + 1 + 1 = 8 = 2³.
 
-*Kết luận biến X5:* **3 vùng** (2 hợp lệ X5-V1, X5-V2; 1 không hợp lệ X5-N1); kết hợp với biên, bảng quyết định có 4 luật → **6 giá trị kiểm thử** (2 không hợp lệ, 4 hợp lệ).
+*Kết luận biến X5:* **3 vùng** (2 hợp lệ X5-V1, X5-V2; 1 không hợp lệ X5-N1); kết hợp với biên và giá trị đặc biệt, bảng quyết định có 4 luật → **9 giá trị kiểm thử** (4 không hợp lệ, 5 hợp lệ).
 
 **f) Xét biến X6 – Email**
 
-*Ràng buộc:* không bắt buộc; nếu nhập thì đúng dạng `tên@tên-miền`. *Phân vùng:* X6-V1 để trống; X6-V2 đúng định dạng (`kt@tlu.edu.vn`); X6-N1 sai định dạng – thiếu `@` (`luat.tlu.edu.vn`). *Giá trị biên:* không có (không có ràng buộc độ dài).
+*Ràng buộc:* không bắt buộc; nếu nhập thì đúng dạng `tên@tên-miền`: có **đúng một** `@`, sau `@` có **ít nhất một** dấu `.`. *Phân vùng:* X6-V1 để trống; X6-V2 đúng định dạng (`kt@tlu.edu.vn`); X6-N1 sai định dạng, lấy một đại diện cho mỗi điều kiện con bị vi phạm: thiếu `@` (`luat.tlu.edu.vn`), hai `@` (`kt@@tlu.edu.vn`), không có `.` sau `@` (`kt@tlu`). *Giá trị biên:* không có (không có ràng buộc độ dài); số lượng `@` = 1 là "biên" của điều kiện con nên lấy 0 và 2 `@`.
 
-*Kết luận biến X6:* **3 vùng** (2 hợp lệ, 1 không hợp lệ) → **3 giá trị kiểm thử**.
+*Kết luận biến X6:* **3 vùng** (2 hợp lệ, 1 không hợp lệ) → **5 giá trị kiểm thử** (2 hợp lệ, 3 không hợp lệ).
+
+*Vì sao 3 giá trị không hợp lệ:* định dạng email gồm ba điều kiện con độc lập (có `@`, chỉ một `@`, có `.` sau `@`); mỗi điều kiện có thể bị cài đặt sai riêng, nên mỗi điều kiện con cần một giá trị vi phạm.
 
 **g) Xét biến X7 – Số điện thoại**
 
@@ -225,23 +243,26 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | C9 | – | – | – | – | – | – | – | – | F | T | T |
 | C10 | – | – | – | – | – | – | – | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 | A9 | A10 | A11 |
-| Giá trị kiểm thử (từ mục a–h) | X1-N1, X1-N2 | X1-N3 | X2-R1, R2, R3 | X3-R1, R2, R3 | X4-N1 | X5-R2, R3 | X6-N1 | X7-N1 | X3-R4 | dữ liệu hợp lệ | các giá trị hợp lệ của X1–X8 |
-| Số ca kiểm thử | 2 | 1 | 3 | 3 | 1 | 2 | 1 | 1 | 1 | 1 | 12 |
+| Giá trị kiểm thử (từ mục a–h) | X1-N1, X1-N2 | X1-N3 | X2-R1 (×2), R2, R3; RB2 (hai trường sai) | X3-R1, R2, R3 | X4-N1 | X5-R2 (×3), R3 | X6-N1 (×3) | X7-N1 | X3-R4 (×2) | dữ liệu hợp lệ | các giá trị hợp lệ của X1–X8 |
+| Số ca kiểm thử | 2 | 1 | 5 | 3 | 1 | 4 | 3 | 1 | 2 | 1 | 14 |
 
 *Kiểm tra đầy đủ:* 512 + 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 + 1 = 1024 = 2¹⁰.
+
+*Vì sao một luật có nhiều ca:* mỗi luật là một **hành động** của bảng quyết định; số ca của luật = số giá trị kiểm thử của biến tương ứng ở mục a–h (mỗi giá trị không hợp lệ một ca, chỉ thay một giá trị so với dữ liệu chuẩn). Riêng R3 có thêm TC_UC1.8_37 cố ý sai **hai** trường (Tên và Mã) để kiểm tra RB2: chỉ báo lỗi trường sai đầu tiên.
 
 *Số ca của luật R11 (thành công):* theo quy tắc giá trị biên, mỗi lần chỉ cho **một** biến chạy qua các giá trị biên, các biến còn lại giữ giá trị danh nghĩa:
 
 - 1 ca danh nghĩa: X1-V1, X2 nom (128 ký tự), X3 nom (25 ký tự), X4 `Khoa`, X5 nom, X6-V2, X7-V2, X8 Không.
 - X2 chạy qua min, min+, max-, max: **4** ca. X3 chạy qua min, min+, max-, max: **4** ca. X5 chạy qua max-, max: **2** ca.
 - 1 ca chỉ nhập trường bắt buộc: X5-V1, X6-V1, X7-V1 (để trống) và X8-V2 (tích "Đơn vị nút").
-- R11 = 1 + 4 + 4 + 2 + 1 = **12** ca; mọi giá trị hợp lệ của X1–X8 đều xuất hiện ít nhất một lần.
+- 2 ca giá trị đặc biệt: Tên `"  Q  "` (bỏ khoảng trắng đầu/cuối) và Ngày thành lập `29/02/2024` (năm nhuận).
+- R11 = 1 + 4 + 4 + 2 + 1 + 2 = **14** ca; mọi giá trị hợp lệ của X1–X8 đều xuất hiện ít nhất một lần.
 
-*Kết luận:* bảng quyết định có 11 luật, suy ra **2 + 1 + 3 + 3 + 1 + 2 + 1 + 1 + 1 + 1 + 12 = 28 ca kiểm thử** (16 ca không hợp lệ / hủy, 12 ca thành công).
+*Kết luận:* bảng quyết định có 11 luật, suy ra **2 + 1 + 5 + 3 + 1 + 4 + 3 + 1 + 2 + 1 + 14 = 37 ca kiểm thử** (23 ca không hợp lệ / hủy, 14 ca thành công).
 
 **j) Bảng ca kiểm thử của chức năng**
 
-*Dữ liệu chung:* "dữ liệu chuẩn" = Đơn vị cha `Trường Đại học Thủy Lợi`, Tên `Khoa Kinh tế`, Mã `KT`, Loại `Khoa`, Ngày thành lập `01/09/2000`, Email `kt@tlu.edu.vn`, SĐT `0243852201`, Đơn vị nút: Không. Mỗi ca không hợp lệ chỉ thay **một** giá trị so với dữ liệu chuẩn. CSDL có sẵn: Khoa CNTT (mã `CNTT`), Trung tâm Tin học (Giải thể), Phòng Quản trị (Sáp nhập), Phòng thí nghiệm Phần mềm (đơn vị nút). Ký hiệu `B×n` là chuỗi gồm n chữ `B`, `M×n` là chuỗi gồm n chữ `M`.
+*Dữ liệu chung:* "dữ liệu chuẩn" = Đơn vị cha `Trường Đại học Thủy Lợi`, Tên `Khoa Kinh tế`, Mã `KT`, Loại `Khoa`, Ngày thành lập `01/09/2000`, Email `kt@tlu.edu.vn`, SĐT `0243852201`, Đơn vị nút: Không. Mỗi ca không hợp lệ chỉ thay **một** giá trị so với dữ liệu chuẩn (riêng TC_UC1.8_37 cố ý thay hai giá trị để kiểm tra RB2). CSDL có sẵn: Khoa CNTT (mã `CNTT`, "Đang hoạt động", **không** phải đơn vị nút – dùng làm đơn vị cha ở TC_UC1.8_28), Trung tâm Tin học (mã `TTTH`, Giải thể), Phòng Quản trị (Sáp nhập), Phòng thí nghiệm Phần mềm (đơn vị nút). Các ngày `24/10/2026`, `25/10/2026`, `26/10/2026` ứng với hôm qua / hôm nay / ngày mai, phải dịch theo ngày chạy thực tế. Ký hiệu `B×n` là chuỗi gồm n chữ `B`, `M×n` là chuỗi gồm n chữ `M`.
 
 | Mã Test Case | Tên ca kiểm thử | Luật – giá trị | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -273,6 +294,19 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | **TC_UC1.8_26** | Ngày thành lập hôm qua (max-) | R11 – X5 max- | Như TC_UC1.8_17. | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-006`, Ngày thành lập: `24/10/2026` (Loại `Khoa` và các trường khác như dữ liệu chuẩn) | Như TC_UC1.8_17. |
 | **TC_UC1.8_27** | Ngày thành lập hôm nay (max) | R11 – X5 max | Như TC_UC1.8_17. | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-007`, Ngày thành lập: `25/10/2026` (Loại `Khoa` và các trường khác như dữ liệu chuẩn) | Như TC_UC1.8_17. |
 | **TC_UC1.8_28** | Chỉ nhập trường bắt buộc, đánh dấu đơn vị nút | R11 – X5-V1, X6-V1, X7-V1, X8-V2 | 1. Chọn đơn vị cha `Khoa CNTT`, nhấn "Thêm mới đơn vị".<br>2. Nhập Tên, Mã, Loại; để trống các trường khác; tích "Đơn vị nút".<br>3. Lưu, xác nhận. | Tên: `Phòng thí nghiệm Mạng`, Mã: `PTN-MANG`, Loại: `Phòng thí nghiệm`, Đơn vị nút: Có | Lưu thành công; đơn vị hiện dưới `Khoa CNTT`, được đánh dấu đơn vị nút (về sau nút "Thêm mới đơn vị" của đơn vị này bị vô hiệu hóa). |
+| **TC_UC1.8_29** | Tên chỉ gồm khoảng trắng | R3 – X2-R1 (X2-N2) | Như TC_UC1.8_04. | Tên: `   ` (3 khoảng trắng) | Báo "Tên đơn vị không được để trống"; đánh dấu trường Tên; không tạo đơn vị. |
+| **TC_UC1.8_30** | Tên có khoảng trắng đầu/cuối được bỏ | R11 – X2 giá trị đặc biệt | Như TC_UC1.8_17. | Tên: `"  Q  "` (2 khoảng trắng + `Q` + 2 khoảng trắng), Mã: `TT-DAO-TAO-QUOC-TE-HN-008` | Như TC_UC1.8_17; Tên được lưu là `Q` (không còn khoảng trắng đầu/cuối). |
+| **TC_UC1.8_31** | Mã trùng với đơn vị đã giải thể | R9 – X3-R4 (X3-N3) | Như TC_UC1.8_04. | Mã: `TTTH` (mã của `Trung tâm Tin học`, đã giải thể) | Báo "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác."; quay lại biểu mẫu, không tạo đơn vị. |
+| **TC_UC1.8_32** | Ngày thành lập sai định dạng | R6 – X5-R2 (X5-N1) | Như TC_UC1.8_04. | Ngày thành lập: `2020-02-01` | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. |
+| **TC_UC1.8_33** | Ngày thành lập 29/02 năm không nhuận | R6 – X5-R2 (giá trị đặc biệt) | Như TC_UC1.8_04. | Ngày thành lập: `29/02/2023` | Báo "Ngày thành lập không hợp lệ"; không tạo đơn vị. |
+| **TC_UC1.8_34** | Ngày thành lập 29/02 năm nhuận | R11 – X5 giá trị đặc biệt | Như TC_UC1.8_17. | Tên: `B×128`, Mã: `TT-DAO-TAO-QUOC-TE-HN-009`, Ngày thành lập: `29/02/2024` | Như TC_UC1.8_17; Ngày thành lập lưu `29/02/2024`. |
+| **TC_UC1.8_35** | Email có hai dấu `@` | R7 – X6-N1 | Như TC_UC1.8_04. | Email: `kt@@tlu.edu.vn` | Báo "Email không hợp lệ"; không tạo đơn vị. |
+| **TC_UC1.8_36** | Email không có dấu `.` sau `@` | R7 – X6-N1 | Như TC_UC1.8_04. | Email: `kt@tlu` | Báo "Email không hợp lệ"; không tạo đơn vị. |
+| **TC_UC1.8_37** | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | R3 – X2-R1 (RB2) | Như TC_UC1.8_04. | Tên: *(trống)*, Mã: `kt 01` (các trường khác như dữ liệu chuẩn) | Chỉ báo "Tên đơn vị không được để trống" (trường sai đầu tiên theo RB2); **không** báo lỗi Mã; các giá trị đã nhập (Mã `kt 01`, Loại, Ngày thành lập, Email, SĐT) vẫn được giữ trên biểu mẫu; không tạo đơn vị. |
+
+**k) Chuyển trạng thái của đơn vị**
+
+UC 1.8 sinh ra đơn vị ở trạng thái "Đang hoạt động" (sự kiện *Tạo mới*) và chỉ cho *Thêm đơn vị con* dưới đơn vị cha "Đang hoạt động". Sơ đồ chuyển trạng thái dùng chung cho UC 1.8, 1.10, 1.12 được lập ở **mục j của UC 1.12**; các ca của UC 1.8 tham gia: TC_UC1.8_17 (T1), TC_UC1.8_28 (T2), TC_UC1.8_01, TC_UC1.8_02 (chuyển không hợp lệ *Thêm đơn vị con* từ "Giải thể" / "Sáp nhập"), TC_UC1.8_15, TC_UC1.8_31 (chuyển không hợp lệ *Tạo mới* một đơn vị đã tồn tại).
 
 
 **1.10. Use Case: Giải thể đơn vị tổ chức nhân sự**
@@ -310,8 +344,8 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | RB3 | X2 → X8 | Khi nhấn "Lưu xác nhận", hệ thống kiểm tra lần lượt X2, X3, X4, X5, X6 rồi đến phương án đơn vị con (X7, X8) và báo lỗi ở **trường sai đầu tiên** *(giả định)*; dữ liệu đã nhập được giữ lại. |
 | RB4 | X7 ↔ X8 | Chọn Tùy chọn B thì bắt buộc chọn X8. Chọn Tùy chọn A thì hệ thống giải thể lần lượt từng đơn vị con trước (mỗi đơn vị con đi qua cùng xử lý giải thể), nên khi giải thể đơn vị cha thì đơn vị cha không còn đơn vị con đang hoạt động *(giả định)*. |
 | RB5 | X1 (chức vụ quản lý) ↔ CSDL | Chỉ khi mọi trường hợp lệ, hệ thống mới tra CSDL xem đơn vị (và với Tùy chọn A, các đơn vị con) còn nhân sự giữ chức vụ quản lý không. |
-| RB6 | X4 ↔ X2 | Đặc tả không quy định thứ tự giữa hai ngày; dữ liệu kiểm thử luôn giữ `Ngày quyết định ≤ Ngày hiệu lực` (Ngày quyết định lấy trong tháng 01/2026, Ngày hiệu lực trong tháng 02/2026) để không phụ thuộc giả định này. |
-| RB7 | Xử lý phía máy chủ (hàm `dissolveOrgUnit`) | Máy chủ kiểm tra lại theo cùng thứ tự RB1 → RB3 → RB4: đơn vị không tồn tại → "Không tìm thấy đơn vị tổ chức" (chỉ xảy ra khi gọi trực tiếp API với mã đơn vị sai, giao diện không tạo ra được); đơn vị không "Đang hoạt động" → "Đơn vị này không còn hoạt động"; thiếu Số quyết định hoặc Ngày hiệu lực → "Vui lòng nhập số và ngày hiệu lực của quyết định"; còn đơn vị con đang hoạt động mà không có đơn vị cha mới → "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc"; thành công trả về "Giải thể đơn vị thành công". Hàm `dissolveOrgUnit` chỉ chuyển đơn vị con và đổi trạng thái đơn vị; các cập nhật nhân sự ở bảng d (hợp đồng → "Hết hiệu lực", trạng thái hợp đồng → "Chưa hợp đồng", trạng thái làm việc → "Đang chờ xét", xóa liên kết đơn vị công tác) và kiểm tra chức vụ quản lý (RB5) do hàm khác của phân hệ Hồ sơ nhân sự đảm nhận trong cùng lần lưu (RB8), nằm ngoài đơn vị kiểm thử `dissolveOrgUnit` *(giả định)*. |
+| RB6 | X4 ↔ X2 | Đặc tả không quy định thứ tự giữa hai ngày. *Giả định:* hệ thống **không** kiểm tra thứ tự này, nên không thiết kế ca "Ngày quyết định > Ngày hiệu lực" (chưa có thông báo lỗi trong đặc tả để làm kết quả mong đợi); dữ liệu kiểm thử luôn giữ `Ngày quyết định ≤ Ngày hiệu lực` (Ngày quyết định lấy trong tháng 01/2026, Ngày hiệu lực trong tháng 02/2026) để kết quả không phụ thuộc giả định này. Nếu đặc tả bổ sung ràng buộc thì thêm một luật và một ca vi phạm (ví dụ Ngày QĐ `15/02/2026`, Ngày hiệu lực `14/02/2026`). |
+| RB7 | Xử lý phía máy chủ (hàm `dissolveOrgUnit`) | Máy chủ kiểm tra lại theo cùng thứ tự RB1 → RB3 → RB4: đơn vị không tồn tại → "Không tìm thấy đơn vị tổ chức" (chỉ xảy ra khi gọi trực tiếp API với mã đơn vị sai, giao diện không tạo ra được); đơn vị không "Đang hoạt động" → "Đơn vị này không còn hoạt động"; thiếu Số quyết định hoặc Ngày hiệu lực → "Vui lòng nhập số và ngày hiệu lực của quyết định"; còn đơn vị con đang hoạt động mà không có đơn vị cha mới → "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc"; thành công trả về "Giải thể đơn vị thành công" (thông báo của máy chủ, kiểm tra ở kiểm thử đơn vị); giao diện hiển thị cho người dùng thông báo **"Giải thể thành công"** – đây là thông báo dùng thống nhất ở bảng d, bảng quyết định và mọi ca kiểm thử hộp đen bên dưới. Hàm `dissolveOrgUnit` chỉ chuyển đơn vị con và đổi trạng thái đơn vị; các cập nhật nhân sự ở bảng d (hợp đồng → "Hết hiệu lực", trạng thái hợp đồng → "Chưa hợp đồng", trạng thái làm việc → "Đang chờ xét", xóa liên kết đơn vị công tác) và kiểm tra chức vụ quản lý (RB5) do hàm khác của phân hệ Hồ sơ nhân sự đảm nhận trong cùng lần lưu (RB8), nằm ngoài đơn vị kiểm thử `dissolveOrgUnit` *(giả định)*. |
 | RB8 | Đơn vị ↔ nhân sự, hợp đồng, đơn vị con | Khi giải thể thành công, đơn vị, đơn vị con, hợp đồng và hồ sơ nhân sự được cập nhật trong cùng một lần lưu; lỗi giữa chừng thì không thay đổi gì *(giả định)*. |
 
 **d) Đầu vào → đầu ra của chức năng**
@@ -331,6 +365,8 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Cách làm:* xét lần lượt từng biến X1–X8 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (trạng thái, đã có / chưa có trong CSDL, loại ký tự, để trống…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài / khoảng giá trị; (4) **bảng quyết định của biến** kết hợp vùng với biên, chốt số giá trị kiểm thử của biến. Cuối cùng lập **bảng quyết định cho toàn bộ chức năng**, từ đó suy ra **bảng ca kiểm thử**. Biên ngày được xét trong một tháng cố định: Ngày hiệu lực trong tháng `02/2026` (năm không nhuận, 28 ngày), Ngày quyết định trong tháng `01/2026` (31 ngày).
 
+*Lưu ý về ngày:* đặc tả UC 1.10 không ràng buộc hai ngày với hôm nay, nên biên ngày là biên "ngày có thật trong tháng" và **không** phụ thuộc ngày chạy; các tháng `01/2026`, `02/2026` chỉ là ví dụ. Nếu hệ thống bổ sung ràng buộc theo hôm nay (ví dụ Ngày hiệu lực ≥ hôm nay), các giá trị biên phải tính theo ngày chạy thực tế (hôm qua / hôm nay / ngày mai) như UC 1.8 và dịch lại khi chạy.
+
 **a) Xét biến X1 – Đơn vị cần giải thể**
 
 *Ràng buộc:* đơn vị đã có trên cây; "Đang hoạt động"; không còn nhân sự giữ chức vụ quản lý.
@@ -342,7 +378,9 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | X1-V1 | Đơn vị "Đang hoạt động" và không còn nhân sự giữ chức vụ quản lý | Có | `Bộ môn Tin học ứng dụng` | Mở biểu mẫu, cho phép giải thể |
 | X1-N1 | Đơn vị đã giải thể | Không | `Trung tâm Tin học` | Chức năng bị vô hiệu hóa, "Đơn vị này không còn hoạt động" |
 | X1-N2 | Đơn vị đã sáp nhập | Không | `Phòng Quản trị` | Như X1-N1 |
-| X1-N3 | Đơn vị "Đang hoạt động" nhưng còn nhân sự giữ chức vụ quản lý | Không | `Khoa Lý luận chính trị` (có "Trưởng khoa") | "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể." |
+| X1-N3 | Đơn vị "Đang hoạt động" nhưng còn nhân sự giữ chức vụ quản lý tại chính đơn vị, hoặc (khi chọn Tùy chọn A) tại một đơn vị con bị giải thể theo | Không | `Khoa Lý luận chính trị` (có "Trưởng khoa", không có đơn vị con); `Viện Kỹ thuật biển` + Tùy chọn A (viện không ai giữ chức vụ quản lý, đơn vị con `Bộ môn Công trình biển` có "Trưởng bộ môn") | "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể." |
+
+*Giải thích:* X1-N3 lấy hai đại diện vì đặc tả X1 / RB5 có hai nguồn chức vụ quản lý: tại chính đơn vị và (với Tùy chọn A) tại đơn vị con. Đại diện thứ hai chỉ sai khi đi kèm Tùy chọn A; cùng `Viện Kỹ thuật biển` với Tùy chọn B (đơn vị con được chuyển đi, không bị giải thể) là hợp lệ và được dùng làm **ca đối chứng** (TC_UC1.10_40).
 
 *Giá trị biên:* không có – đơn vị là tập không có thứ tự.
 
@@ -358,12 +396,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C1 | F | T | T |
 | C2 | – | F | T |
 | Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X1-N1, X1-N2 | X1-N3 | X1-V1 (`Bộ môn Tin học ứng dụng`) |
-| Số giá trị | 2 | 1 | 1 |
+| Giá trị kiểm thử lấy từ | X1-N1, X1-N2 | X1-N3 (`Khoa Lý luận chính trị`; `Viện Kỹ thuật biển` + Tùy chọn A) | X1-V1 (`Bộ môn Tin học ứng dụng`) |
+| Số giá trị | 2 | 2 | 1 |
 
 *Kiểm tra đầy đủ:* R1 = 2, R2 = 1, R3 = 1 → 4 = 2².
 
-*Kết luận biến X1:* **4 vùng** (1 hợp lệ, 3 không hợp lệ); bảng quyết định có 3 luật → **4 giá trị kiểm thử** (3 không hợp lệ, 1 hợp lệ).
+*Kết luận biến X1:* **4 vùng** (1 hợp lệ, 3 không hợp lệ); bảng quyết định có 3 luật → **5 giá trị kiểm thử** (4 không hợp lệ, 1 hợp lệ).
 
 **b) Xét biến X2 – Ngày hiệu lực**
 
@@ -410,8 +448,10 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
 | :--- | :--- | :---: | :--- |
 | X3-V1 | Chỉ chữ cái, chữ số, `/`, `-` | Có | `1250/QĐ-ĐHTL-TCCB-GT-2026` |
-| X3-N1 | Có ký tự khác (`# @ $ %`, khoảng trắng ở giữa…) | Không | `1250/QĐ-ĐHTL#2026` |
-| X3-N2 | Không có dữ liệu: để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)* |
+| X3-N1 | Có ký tự khác (`# @ $ %`, khoảng trắng ở giữa…) | Không | `1250/QĐ-ĐHTL#2026`; `1250/QĐ ĐHTL` (khoảng trắng ở giữa) |
+| X3-N2 | Không có dữ liệu: để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `   ` (3 khoảng trắng) |
+
+*Giải thích:* mỗi vùng không hợp lệ lấy hai đại diện vì vùng gộp hai trường hợp dễ bị cài đặt khác nhau: khoảng trắng ở giữa chuỗi **không** bị bỏ như khoảng trắng đầu/cuối nên vẫn là ký tự không hợp lệ (X3-N1); chuỗi chỉ gồm khoảng trắng sau khi bỏ đầu/cuối có độ dài 0 nên thuộc "trống" (X3-N2).
 
 *Giá trị biên* của độ dài (khoảng đóng `1..50`, bước 1 ký tự; `nom` = `(1 + 50) / 2 = 25,5`, làm tròn xuống 25), chỉ có nghĩa với dữ liệu thuộc X3-V1. Ký hiệu `X×n` là chuỗi gồm n chữ `X`:
 
@@ -430,12 +470,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C2 | – | F | T | T |
 | C3 | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 |
-| Giá trị kiểm thử lấy từ | X3-N2 (trống) | X3-N1 | max+ = 51 | min = 1, min+ = 2, nom = 25, max- = 49, max = 50 |
-| Số giá trị | 1 | 1 | 1 | 5 |
+| Giá trị kiểm thử lấy từ | X3-N2 (trống; chỉ khoảng trắng) | X3-N1 (`#`; khoảng trắng ở giữa) | max+ = 51 | min = 1, min+ = 2, nom = 25, max- = 49, max = 50 |
+| Số giá trị | 2 | 2 | 1 | 5 |
 
 *Kiểm tra đầy đủ:* 4 + 2 + 1 + 1 = 8 = 2³.
 
-*Kết luận biến X3:* **3 vùng** (1 hợp lệ X3-V1; 2 không hợp lệ X3-N1, X3-N2); kết hợp với biên, bảng quyết định có 4 luật → **8 giá trị kiểm thử** (3 không hợp lệ, 5 hợp lệ).
+*Kết luận biến X3:* **3 vùng** (1 hợp lệ X3-V1; 2 không hợp lệ X3-N1, X3-N2); kết hợp với biên, bảng quyết định có 4 luật → **10 giá trị kiểm thử** (5 không hợp lệ, 5 hợp lệ).
 
 **d) Xét biến X4 – Ngày quyết định**
 
@@ -490,7 +530,9 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 Không có vùng không hợp lệ: trường luôn có giá trị mặc định; trường hợp "Tùy chọn B mà không chọn đơn vị cha mới" thuộc biến X8. *Giá trị biên:* không có.
 
-*Kết luận biến X7:* **3 vùng** (3 hợp lệ, 0 không hợp lệ) → **3 giá trị kiểm thử**.
+*Kiểm tra giá trị mặc định và điều kiện hiển thị:* đặc tả nêu hai ràng buộc không sinh vùng mới nhưng vẫn phải kiểm tra: (1) X7-V1 – trường **không hiện** khi đơn vị không có đơn vị con (kiểm tra trong TC_UC1.10_22); (2) mặc định là **Tùy chọn B** – TC_UC1.10_41 mở biểu mẫu của `Khoa Môi trường`, không đụng vào X7 và để trống Đơn vị cha mới: nếu mặc định đúng là B thì phải báo lỗi X8 (nếu mặc định là A thì hệ thống sẽ đi tiếp và giải thể cả 2 bộ môn).
+
+*Kết luận biến X7:* **3 vùng** (3 hợp lệ, 0 không hợp lệ) → **3 giá trị kiểm thử**, cộng 1 lần kiểm tra giá trị mặc định (TC_UC1.10_41, tính vào luật R8 của bảng toàn chức năng).
 
 **h) Xét biến X8 – Đơn vị cha mới**
 
@@ -530,7 +572,7 @@ Không có vùng không hợp lệ: trường luôn có giá trị mặc định
 Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợp lệ của bảng quyết định từng biến ở mục a–h); thứ tự điều kiện là thứ tự kiểm tra ở RB1–RB5.
 
 - **C1:** Đơn vị "Đang hoạt động" (X1-C1). **C2:** Người dùng nhấn "Lưu xác nhận", không nhấn "Hủy". **C3:** Ngày hiệu lực hợp lệ (X2-R4). **C4:** Số quyết định hợp lệ (X3-R4). **C5:** Ngày quyết định hợp lệ (X4-R4). **C6:** Đã đính kèm file (X5-V1). **C7:** Đã chọn lý do (X6-V1). **C8:** Phương án đơn vị con hợp lệ (X7-V1, X7-V2, hoặc X7-V3 với X8-R3). **C9:** Không còn nhân sự giữ chức vụ quản lý (X1-C2).
-- **A1:** Vô hiệu hóa chức năng, "Đơn vị này không còn hoạt động". **A2:** Quay lại sơ đồ cơ cấu tổ chức, không lưu. **A3:** Báo lỗi Ngày hiệu lực (A1–A2 của X2). **A4:** Báo lỗi Số quyết định (A1–A3 của X3). **A5:** Báo lỗi Ngày quyết định (A1–A2 của X4). **A6:** "Vui lòng đính kèm file quyết định". **A7:** "Vui lòng chọn lý do giải thể". **A8:** Lỗi đơn vị cha mới (A1–A2 của X8). **A9:** "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể.". **A10:** Giải thể thành công.
+- **A1:** Vô hiệu hóa chức năng, "Đơn vị này không còn hoạt động". **A2:** Quay lại sơ đồ cơ cấu tổ chức, không lưu. **A3:** Báo lỗi Ngày hiệu lực (A1–A2 của X2). **A4:** Báo lỗi Số quyết định (A1–A3 của X3). **A5:** Báo lỗi Ngày quyết định (A1–A2 của X4). **A6:** "Vui lòng đính kèm file quyết định". **A7:** "Vui lòng chọn lý do giải thể". **A8:** Lỗi đơn vị cha mới (A1–A2 của X8). **A9:** "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể.". **A10:** Giải thể thành công (giao diện báo "Giải thể thành công").
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -544,23 +586,28 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | C8 | – | – | – | – | – | – | – | F | T | T |
 | C9 | – | – | – | – | – | – | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 | A9 | A10 |
-| Giá trị kiểm thử (từ mục a–h) | X1-N1, X1-N2 | dữ liệu hợp lệ | X2-R1, R2, R3 | X3-R1, R2, R3 | X4-R1, R2, R3 | X5-N1 | X6-N1 | X8-R1, R2 | X1-N3 | các giá trị hợp lệ của X1–X8 |
-| Số ca kiểm thử | 2 | 1 | 4 | 3 | 4 | 1 | 1 | 4 | 1 | 15 |
+| Giá trị kiểm thử (từ mục a–h) | X1-N1, X1-N2 | dữ liệu hợp lệ | X2-R1, R2, R3; RB3 (hai trường sai) | X3-R1 (×2), R2 (×2), R3 | X4-R1, R2, R3 | X5-N1 | X6-N1 | X8-R1, R2; X7 mặc định | X1-N3 (×2) | các giá trị hợp lệ của X1–X8 |
+| Số ca kiểm thử | 2 | 1 | 5 | 5 | 4 | 1 | 1 | 5 | 2 | 16 |
 
 *Kiểm tra đầy đủ:* 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 + 1 = 512 = 2⁹.
+
+*Vì sao một luật có nhiều ca:* số ca của mỗi luật = số giá trị kiểm thử không hợp lệ của biến tương ứng ở mục a–h (mỗi giá trị một ca, chỉ thay một giá trị so với bộ D). Thêm vào đó: R3 có TC_UC1.10_42 cố ý sai **hai** trường để kiểm tra RB3 (chỉ báo trường sai đầu tiên); R8 có TC_UC1.10_41 kiểm tra mặc định Tùy chọn B (mục g).
 
 *Số ca của luật R10 (thành công):* theo quy tắc giá trị biên, mỗi lần chỉ cho **một** biến chạy qua các giá trị biên, các biến còn lại giữ giá trị danh nghĩa:
 
 - 1 ca danh nghĩa: X1 `Bộ môn Tin học ứng dụng` (X1-V1, X7-V1), X2 nom, X3 nom, X4 nom, X5-V1, X6 `Giải thể`.
 - X2 chạy qua min, min+, max-, max: **4** ca. X3 chạy qua min, min+, max-, max: **4** ca. X4 chạy qua min, min+, max-, max: **4** ca.
 - X7 nhận 2 vùng hợp lệ còn lại: X7-V2 (Tùy chọn A, Lý do `Tái cơ cấu`) và X7-V3 (Tùy chọn B, X8-V1, Lý do `Khác`): **2** ca.
-- R10 = 1 + 4 + 4 + 4 + 2 = **15** ca; mọi giá trị hợp lệ của X1–X8 đều xuất hiện ít nhất một lần.
+- 1 ca đối chứng của RB5: `Viện Kỹ thuật biển` (đơn vị con có "Trưởng bộ môn") với Tùy chọn B được giải thể, cho thấy chức vụ quản lý ở đơn vị con chỉ chặn khi chọn Tùy chọn A (cặp với TC_UC1.10_39): **1** ca.
+- R10 = 1 + 4 + 4 + 4 + 2 + 1 = **16** ca; mọi giá trị hợp lệ của X1–X8 đều xuất hiện ít nhất một lần.
 
-*Kết luận:* bảng quyết định có 10 luật, suy ra **2 + 1 + 4 + 3 + 4 + 1 + 1 + 4 + 1 + 15 = 36 ca kiểm thử** (21 ca không hợp lệ / hủy, 15 ca thành công).
+*Kết luận:* bảng quyết định có 10 luật, suy ra **2 + 1 + 5 + 5 + 4 + 1 + 1 + 5 + 2 + 16 = 42 ca kiểm thử** (26 ca không hợp lệ / hủy, 16 ca thành công).
+
+*Ngoài phạm vi hộp đen giao diện:* thông báo máy chủ "Không tìm thấy đơn vị tổ chức" và "Giải thể đơn vị thành công" (RB7) không quan sát được qua giao diện (đơn vị không tồn tại thì không chọn được trên cây; giao diện hiển thị "Giải thể thành công"), nên được kiểm tra ở kiểm thử đơn vị hàm `dissolveOrgUnit`.
 
 **j) Bảng ca kiểm thử của chức năng**
 
-*Dữ liệu chung:* "bộ D" = Đơn vị `Bộ môn Tin học ứng dụng`, Ngày hiệu lực `14/02/2026`, Số quyết định `1250/QĐ-ĐHTL-TCCB-GT-2026` (25 ký tự), Ngày quyết định `16/01/2026`, File `QD_1250_GiaiThe.pdf`, Lý do `Giải thể`. Mỗi ca không hợp lệ chỉ thay **một** giá trị so với bộ D. CSDL có sẵn: `Bộ môn Tin học ứng dụng` (đang hoạt động, không có đơn vị con, 2 nhân sự không giữ chức vụ quản lý, hợp đồng "Còn hiệu lực"); `Khoa Môi trường` (đang hoạt động, 2 bộ môn trực thuộc đang hoạt động, không ai giữ chức vụ quản lý); `Khoa Kỹ thuật tài nguyên nước` (đang hoạt động); `Khoa Lý luận chính trị` (có nhân sự giữ chức vụ "Trưởng khoa"); `Trung tâm Tin học` (Giải thể); `Phòng Quản trị` (Sáp nhập); `Phòng thí nghiệm Phần mềm` (đơn vị nút). Trước mỗi ca thành công, CSDL được khôi phục về trạng thái trên. Ký hiệu `X×n` là chuỗi gồm n chữ `X`.
+*Dữ liệu chung:* "bộ D" = Đơn vị `Bộ môn Tin học ứng dụng`, Ngày hiệu lực `14/02/2026`, Số quyết định `1250/QĐ-ĐHTL-TCCB-GT-2026` (25 ký tự), Ngày quyết định `16/01/2026`, File `QD_1250_GiaiThe.pdf`, Lý do `Giải thể`. Mỗi ca không hợp lệ chỉ thay **một** giá trị so với bộ D (riêng TC_UC1.10_42 cố ý thay hai giá trị để kiểm tra RB3). CSDL có sẵn: `Bộ môn Tin học ứng dụng` (đang hoạt động, không có đơn vị con, 2 nhân sự không giữ chức vụ quản lý, hợp đồng "Còn hiệu lực"); `Khoa Môi trường` (đang hoạt động, 2 bộ môn trực thuộc đang hoạt động, không ai giữ chức vụ quản lý); `Khoa Kỹ thuật tài nguyên nước` (đang hoạt động); `Khoa Lý luận chính trị` (đang hoạt động, **không có đơn vị con**, có nhân sự giữ chức vụ "Trưởng khoa"); `Viện Kỹ thuật biển` (đang hoạt động, không ai giữ chức vụ quản lý tại viện, 1 đơn vị con đang hoạt động `Bộ môn Công trình biển` có nhân sự giữ chức vụ "Trưởng bộ môn"); `Trung tâm Tin học` (Giải thể); `Phòng Quản trị` (Sáp nhập); `Phòng thí nghiệm Phần mềm` (đơn vị nút). Trước mỗi ca thành công, CSDL được khôi phục về trạng thái trên. Ký hiệu `X×n` là chuỗi gồm n chữ `X`.
 
 | Mã Test Case | Tên ca kiểm thử | Luật – giá trị | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -585,7 +632,7 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | **TC_UC1.10_19** | Tìm đơn vị nút trong danh sách đơn vị cha mới | R8 – X8-R2 (X8-N3) | Như TC_UC1.10_18. | Tìm: `Phòng thí nghiệm Phần mềm` | `Phòng thí nghiệm Phần mềm` không có trong danh sách, không chọn được. |
 | **TC_UC1.10_20** | Tìm chính đơn vị cần giải thể trong danh sách đơn vị cha mới | R8 – X8-R2 (X8-N4) | Như TC_UC1.10_18. | Tìm: `Khoa Môi trường` | `Khoa Môi trường` (và 2 bộ môn trực thuộc) không có trong danh sách, không chọn được. |
 | **TC_UC1.10_21** | Đơn vị còn nhân sự giữ chức vụ quản lý | R9 – X1-N3 | 1. Chọn `Khoa Lý luận chính trị` → "Giải thể đơn vị".<br>2. Nhập bộ D (trừ đơn vị), nhấn "Lưu xác nhận". | Đơn vị: `Khoa Lý luận chính trị` (có "Trưởng khoa") | Báo "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể."; đơn vị và nhân sự không đổi. |
-| **TC_UC1.10_22** | Giải thể thành công – giá trị danh nghĩa | R10 – nom | 1. Chọn `Bộ môn Tin học ứng dụng` → "Giải thể đơn vị".<br>2. Nhập bộ D.<br>3. Nhấn "Lưu xác nhận". | Bộ D | Báo "Giải thể thành công"; `Bộ môn Tin học ứng dụng` "Giải thể"; 2 nhân sự: hợp đồng "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", mất liên kết đơn vị công tác; lịch sử lưu đúng Số QĐ, Ngày QĐ, Ngày hiệu lực đã nhập. |
+| **TC_UC1.10_22** | Giải thể thành công – giá trị danh nghĩa | R10 – nom | 1. Chọn `Bộ môn Tin học ứng dụng` → "Giải thể đơn vị".<br>2. Nhập bộ D.<br>3. Nhấn "Lưu xác nhận". | Bộ D | Biểu mẫu **không hiện** trường "Phương án xử lý đơn vị con" (X7-V1, đơn vị không có đơn vị con); báo "Giải thể thành công"; `Bộ môn Tin học ứng dụng` "Giải thể"; 2 nhân sự: hợp đồng "Hết hiệu lực", "Chưa hợp đồng", "Đang chờ xét", mất liên kết đơn vị công tác; lịch sử lưu đúng Số QĐ, Ngày QĐ, Ngày hiệu lực đã nhập. |
 | **TC_UC1.10_23** | Ngày hiệu lực 01/02/2026 (min) | R10 – X2 min | Như TC_UC1.10_22. | Ngày hiệu lực: `01/02/2026` | Như TC_UC1.10_22. |
 | **TC_UC1.10_24** | Ngày hiệu lực 02/02/2026 (min+) | R10 – X2 min+ | Như TC_UC1.10_22. | Ngày hiệu lực: `02/02/2026` | Như TC_UC1.10_22. |
 | **TC_UC1.10_25** | Ngày hiệu lực 27/02/2026 (max-) | R10 – X2 max- | Như TC_UC1.10_22. | Ngày hiệu lực: `27/02/2026` | Như TC_UC1.10_22. |
@@ -600,6 +647,16 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | **TC_UC1.10_34** | Ngày quyết định 31/01/2026 (max) | R10 – X4 max | Như TC_UC1.10_22. | Ngày quyết định: `31/01/2026` | Như TC_UC1.10_22. |
 | **TC_UC1.10_35** | Giải thể đơn vị có đơn vị con – Tùy chọn A | R10 – X7-V2 | 1. Chọn `Khoa Môi trường` → "Giải thể đơn vị"; kiểm tra cảnh báo danh sách 2 bộ môn trực thuộc.<br>2. Nhập bộ D (trừ đơn vị), chọn Tùy chọn A, Lý do `Tái cơ cấu`.<br>3. Nhấn "Lưu xác nhận". | Đơn vị: `Khoa Môi trường`; Phương án: `Tùy chọn A`; Lý do: `Tái cơ cấu` | Báo "Giải thể thành công"; `Khoa Môi trường` và 2 bộ môn trực thuộc đều "Giải thể"; nhân sự của khoa và 2 bộ môn được cập nhật như TC_UC1.10_22. |
 | **TC_UC1.10_36** | Giải thể đơn vị có đơn vị con – Tùy chọn B | R10 – X7-V3, X8-V1 | 1. Như TC_UC1.10_35.<br>2. Nhập bộ D (trừ đơn vị), chọn Tùy chọn B, Đơn vị cha mới `Khoa Kỹ thuật tài nguyên nước`, Lý do `Khác`.<br>3. Nhấn "Lưu xác nhận". | Đơn vị: `Khoa Môi trường`; Phương án: `Tùy chọn B`; Đơn vị cha mới: `Khoa Kỹ thuật tài nguyên nước`; Lý do: `Khác` | Báo "Giải thể thành công"; `Khoa Môi trường` "Giải thể"; 2 bộ môn vẫn "Đang hoạt động", hiển thị dưới `Khoa Kỹ thuật tài nguyên nước` trên cây. |
+| **TC_UC1.10_37** | Số quyết định chỉ gồm khoảng trắng | R4 – X3-R1 (X3-N2) | Như TC_UC1.10_04. | Số quyết định: `   ` (3 khoảng trắng) | Báo "Số quyết định không được để trống"; đơn vị vẫn "Đang hoạt động". |
+| **TC_UC1.10_38** | Số quyết định có khoảng trắng ở giữa | R4 – X3-R2 (X3-N1) | Như TC_UC1.10_04. | Số quyết định: `1250/QĐ ĐHTL` | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". |
+| **TC_UC1.10_39** | Tùy chọn A – đơn vị con còn chức vụ quản lý | R9 – X1-N3 (đơn vị con, RB5) | 1. Chọn `Viện Kỹ thuật biển` → "Giải thể đơn vị"; kiểm tra cảnh báo danh sách đơn vị con (`Bộ môn Công trình biển`).<br>2. Nhập bộ D (trừ đơn vị), chọn Tùy chọn A.<br>3. Nhấn "Lưu xác nhận". | Đơn vị: `Viện Kỹ thuật biển` (viện không ai giữ chức vụ quản lý; `Bộ môn Công trình biển` có "Trưởng bộ môn"); Phương án: `Tùy chọn A` | Báo "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện giải thể."; `Viện Kỹ thuật biển` và `Bộ môn Công trình biển` vẫn "Đang hoạt động"; nhân sự, chức vụ không đổi. |
+| **TC_UC1.10_40** | Tùy chọn B – đối chứng của TC_UC1.10_39 | R10 – X7-V3, X8-V1 (đối chứng RB5) | 1. Như TC_UC1.10_39.<br>2. Nhập bộ D (trừ đơn vị), chọn Tùy chọn B, Đơn vị cha mới `Khoa Kỹ thuật tài nguyên nước`.<br>3. Nhấn "Lưu xác nhận". | Đơn vị: `Viện Kỹ thuật biển`; Phương án: `Tùy chọn B`; Đơn vị cha mới: `Khoa Kỹ thuật tài nguyên nước` | Báo "Giải thể thành công"; `Viện Kỹ thuật biển` "Giải thể"; `Bộ môn Công trình biển` vẫn "Đang hoạt động", hiển thị dưới `Khoa Kỹ thuật tài nguyên nước`; "Trưởng bộ môn" giữ nguyên chức vụ. |
+| **TC_UC1.10_41** | Phương án đơn vị con mặc định là Tùy chọn B | R8 – X8-R1 (X7 mặc định) | 1. Chọn `Khoa Môi trường` → "Giải thể đơn vị"; quan sát trường "Phương án xử lý đơn vị con".<br>2. Nhập bộ D (trừ đơn vị), **không** thay đổi phương án, để trống Đơn vị cha mới.<br>3. Nhấn "Lưu xác nhận". | Đơn vị: `Khoa Môi trường`; Phương án: *(giữ mặc định)*; Đơn vị cha mới: *(trống)* | Trường "Phương án xử lý đơn vị con" hiện, Tùy chọn B được chọn sẵn; báo "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể."; `Khoa Môi trường` và 2 bộ môn vẫn "Đang hoạt động". |
+| **TC_UC1.10_42** | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | R3 – X2-R1 (RB3) | Như TC_UC1.10_04. | Ngày hiệu lực: *(trống)*, Số quyết định: *(trống)* (các trường khác như bộ D) | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Số quyết định; Ngày quyết định, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". |
+
+**k) Chuyển trạng thái của đơn vị**
+
+UC 1.10 thực hiện chuyển "Đang hoạt động" → "Giải thể" (sự kiện *Giải thể*). Sơ đồ chuyển trạng thái dùng chung cho UC 1.8, 1.10, 1.12 được lập ở **mục j của UC 1.12**; các ca của UC 1.10 tham gia: TC_UC1.10_22 (T3), TC_UC1.10_01, TC_UC1.10_02 (chuyển không hợp lệ *Giải thể* từ "Giải thể" / "Sáp nhập"). TC_UC1.10_35 còn đưa 2 bộ môn con sang "Giải thể" theo đơn vị cha (cùng chuyển T3).
 
 
 **1.12. Use Case: Sáp nhập đơn vị tổ chức nhân sự**
@@ -637,7 +694,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | RB3 | X2 → X7 | Khi nhấn "Lưu xác nhận", hệ thống kiểm tra lần lượt X2, X3, X4, X5, X6, X7 và báo lỗi ở **trường sai đầu tiên** *(giả định)*; dữ liệu đã nhập được giữ lại. |
 | RB4 | X1 (chức vụ quản lý) ↔ CSDL | Chỉ khi mọi trường hợp lệ, hệ thống mới tra CSDL xem đơn vị còn nhân sự giữ chức vụ quản lý không. |
 | RB5 | Đơn vị con, nhân sự ↔ X7 | Mọi đơn vị con trực thuộc tự chuyển thành đơn vị con của Đơn vị nhận; toàn bộ nhân sự của đơn vị chuyển sang Đơn vị nhận, trạng thái hợp đồng giữ nguyên, trạng thái làm việc giữ "Đang công tác". Nhân sự của các đơn vị con vẫn thuộc đơn vị con đó. |
-| RB6 | X4 ↔ X2 | Đặc tả không quy định thứ tự giữa hai ngày; dữ liệu kiểm thử luôn giữ `Ngày quyết định ≤ Ngày hiệu lực` (Ngày quyết định lấy trong tháng 01/2026, Ngày hiệu lực trong tháng 02/2026). |
+| RB6 | X4 ↔ X2 | Đặc tả không quy định thứ tự giữa hai ngày. *Giả định:* hệ thống **không** kiểm tra thứ tự này, nên không thiết kế ca "Ngày quyết định > Ngày hiệu lực" (đặc tả không có thông báo lỗi để làm kết quả mong đợi); dữ liệu kiểm thử luôn giữ `Ngày quyết định ≤ Ngày hiệu lực` (Ngày quyết định lấy trong tháng 01/2026, Ngày hiệu lực trong tháng 02/2026). Nếu đặc tả bổ sung ràng buộc thì thêm một luật và một ca vi phạm như UC 1.10. |
 | RB7 | Xử lý phía máy chủ (hàm `mergeOrgUnit`) | Máy chủ kiểm tra lại theo cùng thứ tự RB1 → RB3: đơn vị không tồn tại hoặc không "Đang hoạt động" → "Đơn vị này không còn hoạt động"; Đơn vị nhận không tồn tại, trùng chính đơn vị, hoặc không "Đang hoạt động" → "Đơn vị nhận sáp nhập không hợp lệ". Sau đó chuyển từng nhân sự sang Đơn vị nhận, chuyển đơn vị con sang Đơn vị nhận, đổi trạng thái đơn vị thành "Sáp nhập" và trả về số nhân sự đã chuyển. |
 | RB8 | Đơn vị ↔ nhân sự, đơn vị con | Đơn vị, đơn vị con và nhân sự được cập nhật trong cùng một lần lưu; lỗi giữa chừng thì không thay đổi gì *(giả định)*. |
 
@@ -657,6 +714,8 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Cách làm:* xét lần lượt từng biến X1–X7 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (trạng thái, đã có / chưa có trong CSDL, loại ký tự, để trống…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài / khoảng giá trị; (4) **bảng quyết định của biến** kết hợp vùng với biên, chốt số giá trị kiểm thử của biến. Cuối cùng lập **bảng quyết định cho toàn bộ chức năng**, từ đó suy ra **bảng ca kiểm thử**. Biên ngày được xét trong một tháng cố định: Ngày hiệu lực trong tháng `02/2026` (năm không nhuận, 28 ngày), Ngày quyết định trong tháng `01/2026` (31 ngày).
 
+*Lưu ý về ngày:* như UC 1.10, hai ngày không bị ràng buộc với hôm nay nên biên ngày là biên "ngày có thật trong tháng", **không** phụ thuộc ngày chạy; tháng `01/2026`, `02/2026` chỉ là ví dụ. Nếu hệ thống bổ sung ràng buộc theo hôm nay, giá trị biên phải tính theo ngày chạy thực tế (hôm qua / hôm nay / ngày mai) và dịch lại khi chạy.
+
 **a) Xét biến X1 – Đơn vị cần sáp nhập**
 
 *Ràng buộc:* đơn vị đã có trên cây; "Đang hoạt động"; không còn nhân sự giữ chức vụ quản lý.
@@ -666,7 +725,8 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
 | :--- | :--- | :---: | :--- | :--- |
 | X1-V1 | "Đang hoạt động", không còn nhân sự giữ chức vụ quản lý, **không có** đơn vị con | Có | `Phòng Thiết bị` (2 nhân sự) | Sáp nhập; chỉ nhân sự được chuyển sang đơn vị nhận |
-| X1-V2 | "Đang hoạt động", không còn nhân sự giữ chức vụ quản lý, **có** đơn vị con | Có | `Khoa Cơ khí` (2 đơn vị con `Bộ môn Kỹ thuật cơ khí`, `Bộ môn Ô tô`) | Sáp nhập; đơn vị con chuyển sang dưới đơn vị nhận |
+| X1-V2 | "Đang hoạt động", không còn nhân sự giữ chức vụ quản lý, **có** đơn vị con, **không** có nhân sự trực tiếp | Có | `Khoa Cơ khí` (2 đơn vị con `Bộ môn Kỹ thuật cơ khí`, `Bộ môn Ô tô`) | Sáp nhập; đơn vị con chuyển sang dưới đơn vị nhận |
+| X1-V3 | "Đang hoạt động", không còn nhân sự giữ chức vụ quản lý, có **cả** nhân sự trực tiếp **và** đơn vị con | Có | `Viện Thủy điện và Năng lượng tái tạo` (2 nhân sự trực tiếp, 1 đơn vị con `Phòng thí nghiệm Thủy lực`) | Sáp nhập; nhân sự **và** đơn vị con đều chuyển sang đơn vị nhận |
 | X1-N1 | Đơn vị đã giải thể | Không | `Trung tâm Tin học` | Chức năng bị vô hiệu hóa, "Đơn vị này không còn hoạt động" |
 | X1-N2 | Đơn vị đã sáp nhập | Không | `Phòng Quản trị` | Như X1-N1 |
 | X1-N3 | "Đang hoạt động" nhưng còn nhân sự giữ chức vụ quản lý | Không | `Phòng Đào tạo` (có "Trưởng phòng") | "Vui lòng thực hiện bãi nhiệm chức vụ quản lý của đơn vị trước khi thực hiện sáp nhập." |
@@ -675,7 +735,9 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Bảng quyết định của biến X1:*
 
-*Chốt:* biến X1 có **5 vùng** (2 hợp lệ X1-V1, X1-V2; 3 không hợp lệ X1-N1, X1-N2, X1-N3).
+*Giải thích:* ba vùng hợp lệ tách theo **đầu ra** của RB5 (chỉ chuyển nhân sự / chỉ chuyển đơn vị con / chuyển cả hai). X1-V3 cần riêng vì lỗi hay gặp là hệ thống chỉ xử lý một trong hai loại đối tượng (ví dụ chuyển nhân sự nhưng quên chuyển đơn vị con) – X1-V1 và X1-V2 không phát hiện được lỗi này.
+
+*Chốt:* biến X1 có **6 vùng** (3 hợp lệ X1-V1, X1-V2, X1-V3; 3 không hợp lệ X1-N1, X1-N2, X1-N3).
 
 - **C1:** Đơn vị "Đang hoạt động" (không thuộc X1-N1, X1-N2). **C2:** Không còn nhân sự giữ chức vụ quản lý (không thuộc X1-N3).
 - **A1:** Vô hiệu hóa chức năng, báo "Đơn vị này không còn hoạt động". **A2:** Báo yêu cầu bãi nhiệm chức vụ quản lý. **A3:** Đơn vị hợp lệ.
@@ -685,12 +747,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C1 | F | T | T |
 | C2 | – | F | T |
 | Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X1-N1, X1-N2 | X1-N3 | X1-V1 (`Phòng Thiết bị`), X1-V2 (`Khoa Cơ khí`) |
-| Số giá trị | 2 | 1 | 2 |
+| Giá trị kiểm thử lấy từ | X1-N1, X1-N2 | X1-N3 | X1-V1 (`Phòng Thiết bị`), X1-V2 (`Khoa Cơ khí`), X1-V3 (`Viện Thủy điện và Năng lượng tái tạo`) |
+| Số giá trị | 2 | 1 | 3 |
 
 *Kiểm tra đầy đủ:* R1 = 2, R2 = 1, R3 = 1 → 4 = 2².
 
-*Kết luận biến X1:* **5 vùng** (2 hợp lệ, 3 không hợp lệ); bảng quyết định có 3 luật → **5 giá trị kiểm thử** (3 không hợp lệ, 2 hợp lệ).
+*Kết luận biến X1:* **6 vùng** (3 hợp lệ, 3 không hợp lệ); bảng quyết định có 3 luật → **6 giá trị kiểm thử** (3 không hợp lệ, 3 hợp lệ).
 
 **b) Xét biến X2 – Ngày hiệu lực**
 
@@ -737,14 +799,18 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
 | :--- | :--- | :---: | :--- |
 | X3-V1 | Chỉ chữ cái, chữ số, `/`, `-` | Có | `2150/QĐ-ĐHTL-TCCB-SN-2026` |
-| X3-N1 | Có ký tự khác (`# @ $ %`, khoảng trắng ở giữa…) | Không | `2150/QĐ-ĐHTL@2026` |
-| X3-N2 | Không có dữ liệu: để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)* |
+| X3-N1 | Có ký tự khác (`# @ $ %`, khoảng trắng ở giữa…) | Không | `2150/QĐ-ĐHTL@2026`; `2150/QĐ ĐHTL` (khoảng trắng ở giữa) |
+| X3-N2 | Không có dữ liệu: để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `   ` (3 khoảng trắng) |
+
+*Giải thích:* như UC 1.10 – khoảng trắng ở giữa chuỗi không bị bỏ nên là ký tự không hợp lệ (X3-N1); chuỗi chỉ gồm khoảng trắng sau khi bỏ đầu/cuối có độ dài 0 nên thuộc "trống" (X3-N2).
 
 *Giá trị biên* của độ dài (khoảng đóng `1..50`, bước 1 ký tự; `nom` = `(1 + 50) / 2 = 25,5`, làm tròn xuống 25), chỉ có nghĩa với dữ liệu thuộc X3-V1. Ký hiệu `X×n` là chuỗi gồm n chữ `X`:
 
 | min- | min | min+ | nom | max- | max | max+ |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 0 (trùng X3-N2) | 1: `8` | 2: `85` | 25: `2150/QĐ-ĐHTL-TCCB-SN-2026` | 49: nom + `X×24` | 50: nom + `X×25` | 51: nom + `X×26` |
+
+*Giá trị đặc biệt:* `"  85  "` (khoảng trắng đầu/cuối) – theo đặc tả khoảng trắng đầu/cuối bị bỏ nên được chấp nhận, độ dài tính là 2 và lịch sử lưu `85`.
 
 *Bảng quyết định của biến X3:*
 
@@ -757,12 +823,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C2 | – | F | T | T |
 | C3 | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 |
-| Giá trị kiểm thử lấy từ | X3-N2 (trống) | X3-N1 | max+ = 51 | min = 1, min+ = 2, nom = 25, max- = 49, max = 50 |
-| Số giá trị | 1 | 1 | 1 | 5 |
+| Giá trị kiểm thử lấy từ | X3-N2 (trống; chỉ khoảng trắng) | X3-N1 (`@`; khoảng trắng ở giữa) | max+ = 51 | min = 1, min+ = 2, nom = 25, max- = 49, max = 50; giá trị đặc biệt `"  85  "` |
+| Số giá trị | 2 | 2 | 1 | 6 |
 
 *Kiểm tra đầy đủ:* 4 + 2 + 1 + 1 = 8 = 2³.
 
-*Kết luận biến X3:* **3 vùng** (1 hợp lệ X3-V1; 2 không hợp lệ X3-N1, X3-N2); kết hợp với biên, bảng quyết định có 4 luật → **8 giá trị kiểm thử** (3 không hợp lệ, 5 hợp lệ).
+*Kết luận biến X3:* **3 vùng** (1 hợp lệ X3-V1; 2 không hợp lệ X3-N1, X3-N2); kết hợp với biên, bảng quyết định có 4 luật → **11 giá trị kiểm thử** (5 không hợp lệ, 6 hợp lệ).
 
 **d) Xét biến X4 – Ngày quyết định**
 
@@ -799,7 +865,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **f) Xét biến X6 – Lý do**
 
-*Ràng buộc:* bắt buộc chọn một trong 3 giá trị. *Phân vùng:* X6-V1 đã chọn (đại diện `Sáp nhập`; ca TC_UC1.12_35 dùng `Khác` để phủ thêm giá trị; `Tái cơ cấu` cùng vùng X6-V1 nên không cần ca riêng); X6-N1 chưa chọn. *Giá trị biên:* không có (danh sách không có thứ tự).
+*Ràng buộc:* bắt buộc chọn một trong 3 giá trị. *Phân vùng:* X6-V1 đã chọn (đại diện `Sáp nhập`; ca TC_UC1.12_35 dùng `Khác`, ca TC_UC1.12_37 dùng `Tái cơ cấu` để phủ thêm giá trị, không phát sinh ca riêng cho X6); X6-N1 chưa chọn. *Giá trị biên:* không có (danh sách không có thứ tự).
 
 *Kết luận biến X6:* **2 vùng** (1 hợp lệ, 1 không hợp lệ) → **2 giá trị kiểm thử**.
 
@@ -815,7 +881,9 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | X7-N1 | Để trống | Không | *(trống)* |
 | X7-N2 | Đơn vị đã giải thể / sáp nhập | Không | `Trung tâm Tin học` |
 | X7-N3 | Đơn vị nút | Không | `Phòng thí nghiệm Phần mềm` |
-| X7-N4 | Chính đơn vị cần sáp nhập hoặc đơn vị trực thuộc của nó | Không | `Phòng Thiết bị` (khi sáp nhập `Phòng Thiết bị`) |
+| X7-N4 | Chính đơn vị cần sáp nhập hoặc đơn vị trực thuộc của nó | Không | `Phòng Thiết bị` (khi sáp nhập `Phòng Thiết bị`); `Bộ môn Ô tô` (đơn vị con, khi sáp nhập `Khoa Cơ khí`) |
+
+*Giải thích:* X7-N4 gộp hai trường hợp dễ cài đặt khác nhau – chặn "chính đơn vị" chỉ cần so sánh mã, còn chặn "đơn vị trực thuộc" phải duyệt cây con (nếu cho chọn, đơn vị con sẽ thành cha của chính nó, tạo vòng trên cây). Vì vậy lấy một đại diện cho mỗi trường hợp.
 
 *Giá trị biên:* không có (danh sách không có thứ tự).
 
@@ -829,12 +897,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C1 | F | T | T |
 | C2 | – | F | T |
 | Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X7-N1 | X7-N2, X7-N3, X7-N4 | X7-V1 |
-| Số giá trị | 1 | 3 | 1 |
+| Giá trị kiểm thử lấy từ | X7-N1 | X7-N2, X7-N3, X7-N4 (×2: chính đơn vị, đơn vị con) | X7-V1 |
+| Số giá trị | 1 | 4 | 1 |
 
 *Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
 
-*Kết luận biến X7:* **5 vùng** (1 hợp lệ X7-V1; 4 không hợp lệ X7-N1…N4); bảng quyết định có 3 luật → **5 giá trị kiểm thử** (4 không hợp lệ, 1 hợp lệ).
+*Kết luận biến X7:* **5 vùng** (1 hợp lệ X7-V1; 4 không hợp lệ X7-N1…N4); bảng quyết định có 3 luật → **6 giá trị kiểm thử** (5 không hợp lệ, 1 hợp lệ).
 
 **h) Bảng quyết định cho toàn bộ chức năng**
 
@@ -855,23 +923,28 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | C8 | – | – | – | – | – | – | – | F | T | T |
 | C9 | – | – | – | – | – | – | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 | A9 | A10 |
-| Giá trị kiểm thử (từ mục a–g) | X1-N1, X1-N2 | dữ liệu hợp lệ | X2-R1, R2, R3 | X3-R1, R2, R3 | X4-R1, R2, R3 | X5-N1 | X6-N1 | X7-R1, R2 | X1-N3 | các giá trị hợp lệ của X1–X7 |
-| Số ca kiểm thử | 2 | 1 | 4 | 3 | 4 | 1 | 1 | 4 | 1 | 14 |
+| Giá trị kiểm thử (từ mục a–g) | X1-N1, X1-N2 | dữ liệu hợp lệ | X2-R1, R2, R3; RB3 (hai trường sai) | X3-R1 (×2), R2 (×2), R3 | X4-R1, R2, R3 | X5-N1 | X6-N1 | X7-R1, R2 (×4) | X1-N3 | các giá trị hợp lệ của X1–X7 |
+| Số ca kiểm thử | 2 | 1 | 5 | 5 | 4 | 1 | 1 | 5 | 1 | 16 |
 
 *Kiểm tra đầy đủ:* 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 + 1 = 512 = 2⁹.
+
+*Vì sao một luật có nhiều ca:* số ca của mỗi luật = số giá trị kiểm thử không hợp lệ của biến tương ứng ở mục a–g (mỗi giá trị một ca, chỉ thay một giá trị so với bộ D); riêng R3 có thêm TC_UC1.12_41 cố ý sai **hai** trường để kiểm tra RB3 (chỉ báo trường sai đầu tiên).
 
 *Số ca của luật R10 (thành công):* theo quy tắc giá trị biên, mỗi lần chỉ cho **một** biến chạy qua các giá trị biên, các biến còn lại giữ giá trị danh nghĩa:
 
 - 1 ca danh nghĩa: X1 `Phòng Thiết bị` (X1-V1), X2 nom, X3 nom, X4 nom, X5-V1, X6 `Sáp nhập`, X7 `Phòng Hành chính`.
 - X2 chạy qua min, min+, max-, max: **4** ca. X3 chạy qua min, min+, max-, max: **4** ca. X4 chạy qua min, min+, max-, max: **4** ca.
-- X1 nhận vùng hợp lệ còn lại X1-V2 (`Khoa Cơ khí` có 2 đơn vị con, Đơn vị nhận `Khoa Điện - Điện tử`, Lý do `Khác`): **1** ca.
-- R10 = 1 + 4 + 4 + 4 + 1 = **14** ca; mọi giá trị hợp lệ của X1–X7 đều xuất hiện ít nhất một lần.
+- X1 nhận 2 vùng hợp lệ còn lại: X1-V2 (`Khoa Cơ khí` có 2 đơn vị con, Đơn vị nhận `Khoa Điện - Điện tử`, Lý do `Khác`) và X1-V3 (`Viện Thủy điện và Năng lượng tái tạo` có cả nhân sự và đơn vị con, Lý do `Tái cơ cấu`): **2** ca.
+- 1 ca giá trị đặc biệt của X3: Số quyết định `"  85  "` (bỏ khoảng trắng đầu/cuối): **1** ca.
+- R10 = 1 + 4 + 4 + 4 + 2 + 1 = **16** ca; mọi giá trị hợp lệ của X1–X7 đều xuất hiện ít nhất một lần (X6 phủ cả `Sáp nhập`, `Khác`, `Tái cơ cấu`).
 
-*Kết luận:* bảng quyết định có 10 luật, suy ra **2 + 1 + 4 + 3 + 4 + 1 + 1 + 4 + 1 + 14 = 35 ca kiểm thử** (21 ca không hợp lệ / hủy, 14 ca thành công).
+*Kết luận:* bảng quyết định có 10 luật, suy ra **2 + 1 + 5 + 5 + 4 + 1 + 1 + 5 + 1 + 16 = 41 ca kiểm thử** (25 ca không hợp lệ / hủy, 16 ca thành công).
+
+*Ngoài phạm vi hộp đen giao diện (RB7):* (1) thông báo máy chủ "Đơn vị nhận sáp nhập không hợp lệ" không tạo ra được qua giao diện vì danh sách Đơn vị nhận đã lọc bỏ mọi đơn vị không thỏa X7 (TC_UC1.12_18–20, TC_UC1.12_36 chỉ kiểm tra được việc lọc); (2) giá trị trả về "số nhân sự đã chuyển" là kết quả của hàm `mergeOrgUnit`, giao diện không hiển thị. Cả hai được kiểm tra ở kiểm thử đơn vị hàm `mergeOrgUnit` (gọi trực tiếp với `targetId` không hợp lệ và kiểm tra `{ moved: n }`); ở hộp đen, số nhân sự được chuyển được kiểm tra gián tiếp qua đơn vị công tác của từng nhân sự (TC_UC1.12_22, TC_UC1.12_37).
 
 **i) Bảng ca kiểm thử của chức năng**
 
-*Dữ liệu chung:* "bộ D" = Đơn vị `Phòng Thiết bị`, Ngày hiệu lực `14/02/2026`, Số quyết định `2150/QĐ-ĐHTL-TCCB-SN-2026` (25 ký tự), Ngày quyết định `16/01/2026`, File `QD_2150_SapNhap.pdf`, Lý do `Sáp nhập`, Đơn vị nhận `Phòng Hành chính`. Mỗi ca không hợp lệ chỉ thay **một** giá trị so với bộ D. CSDL có sẵn: `Phòng Thiết bị` (đang hoạt động, không có đơn vị con, 2 nhân sự `CB2026011`, `CB2026013` hợp đồng "Còn hiệu lực", "Đang công tác", không ai giữ chức vụ quản lý); `Khoa Cơ khí` (đang hoạt động, 2 đơn vị con `Bộ môn Kỹ thuật cơ khí`, `Bộ môn Ô tô`, không có nhân sự trực tiếp – nhân sự thuộc các bộ môn); `Phòng Hành chính`, `Khoa Điện - Điện tử` (đang hoạt động); `Phòng Đào tạo` (có nhân sự giữ chức vụ "Trưởng phòng"); `Trung tâm Tin học` (Giải thể); `Phòng Quản trị` (Sáp nhập); `Phòng thí nghiệm Phần mềm` (đơn vị nút). Trước mỗi ca thành công, CSDL được khôi phục về trạng thái trên. Ký hiệu `X×n` là chuỗi gồm n chữ `X`.
+*Dữ liệu chung:* "bộ D" = Đơn vị `Phòng Thiết bị`, Ngày hiệu lực `14/02/2026`, Số quyết định `2150/QĐ-ĐHTL-TCCB-SN-2026` (25 ký tự), Ngày quyết định `16/01/2026`, File `QD_2150_SapNhap.pdf`, Lý do `Sáp nhập`, Đơn vị nhận `Phòng Hành chính`. Mỗi ca không hợp lệ chỉ thay **một** giá trị so với bộ D (riêng TC_UC1.12_41 cố ý thay hai giá trị để kiểm tra RB3). CSDL có sẵn: `Phòng Thiết bị` (đang hoạt động, không có đơn vị con, 2 nhân sự `CB2026011`, `CB2026013` hợp đồng "Còn hiệu lực", "Đang công tác", không ai giữ chức vụ quản lý); `Khoa Cơ khí` (đang hoạt động, 2 đơn vị con `Bộ môn Kỹ thuật cơ khí`, `Bộ môn Ô tô`, không có nhân sự trực tiếp – nhân sự thuộc các bộ môn); `Viện Thủy điện và Năng lượng tái tạo` (đang hoạt động, 2 nhân sự trực tiếp `CB2026021`, `CB2026022` hợp đồng "Còn hiệu lực", "Đang công tác", 1 đơn vị con đang hoạt động `Phòng thí nghiệm Thủy lực` có 1 nhân sự `CB2026023`; không ai giữ chức vụ quản lý); `Phòng Hành chính`, `Khoa Điện - Điện tử` (đang hoạt động); `Phòng Đào tạo` (có nhân sự giữ chức vụ "Trưởng phòng"); `Trung tâm Tin học` (Giải thể); `Phòng Quản trị` (Sáp nhập); `Phòng thí nghiệm Phần mềm` (đơn vị nút). Trước mỗi ca thành công, CSDL được khôi phục về trạng thái trên. Ký hiệu `X×n` là chuỗi gồm n chữ `X`.
 
 | Mã Test Case | Tên ca kiểm thử | Luật – giá trị | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
@@ -910,3 +983,58 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợ
 | **TC_UC1.12_33** | Ngày quyết định 30/01/2026 (max-) | R10 – X4 max- | Như TC_UC1.12_22. | Ngày quyết định: `30/01/2026` | Như TC_UC1.12_22. |
 | **TC_UC1.12_34** | Ngày quyết định 31/01/2026 (max) | R10 – X4 max | Như TC_UC1.12_22. | Ngày quyết định: `31/01/2026` | Như TC_UC1.12_22. |
 | **TC_UC1.12_35** | Sáp nhập đơn vị có đơn vị con | R10 – X1-V2 | 1. Chọn `Khoa Cơ khí` → "Sáp nhập đơn vị"; kiểm tra danh sách 2 đơn vị con.<br>2. Nhập bộ D, thay Đơn vị nhận và Lý do như cột Dữ liệu.<br>3. Nhấn "Lưu xác nhận". | Đơn vị: `Khoa Cơ khí`; Đơn vị nhận: `Khoa Điện - Điện tử`; Lý do: `Khác` | Báo "Sáp nhập thành công"; `Khoa Cơ khí` "Sáp nhập"; `Bộ môn Kỹ thuật cơ khí`, `Bộ môn Ô tô` vẫn "Đang hoạt động", hiển thị dưới `Khoa Điện - Điện tử` trên cây; nhân sự của 2 bộ môn vẫn thuộc bộ môn đó (khoa không có nhân sự trực tiếp nên không có nhân sự nào được chuyển). |
+| **TC_UC1.12_36** | Tìm đơn vị con của đơn vị cần sáp nhập trong danh sách Đơn vị nhận | R8 – X7-R2 (X7-N4, đơn vị trực thuộc) | 1. Chọn `Khoa Cơ khí` → "Sáp nhập đơn vị".<br>2. Nhập bộ D (trừ đơn vị và Đơn vị nhận).<br>3. Mở danh sách Đơn vị nhận, tìm đơn vị như cột Dữ liệu. | Đơn vị: `Khoa Cơ khí`; tìm: `Bộ môn Ô tô` | `Bộ môn Ô tô` (và `Bộ môn Kỹ thuật cơ khí`, `Khoa Cơ khí`) không có trong danh sách, không chọn được. |
+| **TC_UC1.12_37** | Sáp nhập đơn vị có cả nhân sự và đơn vị con | R10 – X1-V3 (RB5) | 1. Chọn `Viện Thủy điện và Năng lượng tái tạo` → "Sáp nhập đơn vị"; kiểm tra danh sách đơn vị con (`Phòng thí nghiệm Thủy lực`).<br>2. Nhập bộ D, thay Đơn vị nhận và Lý do như cột Dữ liệu.<br>3. Nhấn "Lưu xác nhận". | Đơn vị: `Viện Thủy điện và Năng lượng tái tạo`; Đơn vị nhận: `Khoa Điện - Điện tử`; Lý do: `Tái cơ cấu` | Báo "Sáp nhập thành công"; viện "Sáp nhập"; 2 nhân sự `CB2026021`, `CB2026022` chuyển sang `Khoa Điện - Điện tử`, giữ nguyên trạng thái hợp đồng và "Đang công tác"; `Phòng thí nghiệm Thủy lực` vẫn "Đang hoạt động", hiển thị dưới `Khoa Điện - Điện tử`; `CB2026023` vẫn thuộc `Phòng thí nghiệm Thủy lực`. |
+| **TC_UC1.12_38** | Số quyết định chỉ gồm khoảng trắng | R4 – X3-R1 (X3-N2) | Như TC_UC1.12_04. | Số quyết định: `   ` (3 khoảng trắng) | Báo "Số quyết định không được để trống"; đơn vị vẫn "Đang hoạt động". |
+| **TC_UC1.12_39** | Số quyết định có khoảng trắng ở giữa | R4 – X3-R2 (X3-N1) | Như TC_UC1.12_04. | Số quyết định: `2150/QĐ ĐHTL` | Báo "Số quyết định chỉ gồm chữ cái, chữ số, dấu / và dấu -"; đơn vị vẫn "Đang hoạt động". |
+| **TC_UC1.12_40** | Số quyết định có khoảng trắng đầu/cuối được bỏ | R10 – X3 giá trị đặc biệt | Như TC_UC1.12_22. | Số quyết định: `"  85  "` (2 khoảng trắng + `85` + 2 khoảng trắng) | Như TC_UC1.12_22; lịch sử lưu Số QĐ `85` (không còn khoảng trắng đầu/cuối). |
+| **TC_UC1.12_41** | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | R3 – X2-R1 (RB3) | Như TC_UC1.12_04. | Ngày hiệu lực: *(trống)*, Đơn vị nhận: *(trống)* (các trường khác như bộ D) | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Đơn vị nhận; Số QĐ, Ngày QĐ, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". |
+
+**j) Sơ đồ chuyển trạng thái của đơn vị (dùng chung UC 1.8, 1.10, 1.12)**
+
+Ba Use Case cùng thay đổi một thuộc tính của đơn vị – **trạng thái** – nên ghép thành một máy trạng thái hữu hạn và kiểm thử bằng kỹ thuật sơ đồ chuyển trạng thái (§I.4 của bài giảng).
+
+*Trạng thái:* (0) **Chưa tồn tại** – trạng thái khởi đầu giả, đơn vị chưa có trong CSDL; (1) **Đang hoạt động**; (2) **Giải thể** – trạng thái kết thúc; (3) **Sáp nhập** – trạng thái kết thúc. "Giải thể" và "Sáp nhập" là trạng thái kết thúc vì không Use Case nào đưa đơn vị trở lại "Đang hoạt động" (bản ghi chỉ đổi trạng thái, không xóa).
+
+*Sự kiện:* **E1** *Tạo mới* đơn vị (UC 1.8, tác động lên chính đơn vị mới); **E2** *Thêm đơn vị con* (UC 1.8, tác động lên đơn vị cha); **E3** *Giải thể* (UC 1.10); **E4** *Sáp nhập* (UC 1.12).
+
+*Bảng trạng thái* (hàng = trạng thái, cột = sự kiện, ô = trạng thái kế tiếp; `–` = chuyển không hợp lệ, hệ thống phải chặn):
+
+| Trạng thái \ Sự kiện | E1 Tạo mới | E2 Thêm đơn vị con | E3 Giải thể | E4 Sáp nhập |
+| :--- | :---: | :---: | :---: | :---: |
+| Chưa tồn tại (khởi đầu) | Đang hoạt động (T1) | – | – | – |
+| Đang hoạt động | – | Đang hoạt động (T2) | Giải thể (T3) | Sáp nhập (T4) |
+| Giải thể | – | – | – | – |
+| Sáp nhập | – | – | – | – |
+
+Bảng có 4 × 4 = 16 ô: **4 ô hợp lệ** (T1–T4) và **12 ô `–`**.
+
+*Ca phủ chuyển hợp lệ:*
+
+| Mã | Trạng thái hiện tại | Sự kiện | Trạng thái kế tiếp | Ca kiểm thử |
+| :--- | :--- | :--- | :--- | :--- |
+| T1 | Chưa tồn tại | Tạo mới (mã chưa có) | Đang hoạt động | TC_UC1.8_17 |
+| T2 | Đang hoạt động | Thêm đơn vị con | Đang hoạt động (đơn vị cha không đổi, có thêm con) | TC_UC1.8_28 (cha `Khoa CNTT`) |
+| T3 | Đang hoạt động | Giải thể | Giải thể | TC_UC1.10_22 |
+| T4 | Đang hoạt động | Sáp nhập | Sáp nhập | TC_UC1.12_22 |
+
+*Ca phủ chuyển không hợp lệ (ô `–`):*
+
+| Trạng thái hiện tại | Sự kiện | Kết quả mong đợi | Ca kiểm thử |
+| :--- | :--- | :--- | :--- |
+| Giải thể | E2 Thêm đơn vị con | Chặn, "Không thể tạo đơn vị trực thuộc đơn vị đã giải thể hoặc sáp nhập." | TC_UC1.8_01 |
+| Sáp nhập | E2 Thêm đơn vị con | Như trên | TC_UC1.8_02 |
+| Giải thể | E3 Giải thể | Chức năng bị vô hiệu hóa, "Đơn vị này không còn hoạt động" | TC_UC1.10_01 |
+| Sáp nhập | E3 Giải thể | Như trên | TC_UC1.10_02 |
+| Giải thể | E4 Sáp nhập | Chức năng bị vô hiệu hóa, "Đơn vị này không còn hoạt động" | TC_UC1.12_01 |
+| Sáp nhập | E4 Sáp nhập | Như trên | TC_UC1.12_02 |
+| Đang hoạt động | E1 Tạo mới (lại đơn vị đã có, cùng mã) | Chặn, "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | TC_UC1.8_15 |
+| Giải thể | E1 Tạo mới (lại đơn vị đã có, cùng mã) | Như trên | TC_UC1.8_31 |
+| Sáp nhập | E1 Tạo mới (lại đơn vị đã có, cùng mã) | Như trên – cùng lớp "mã của đơn vị không còn hoạt động" với TC_UC1.8_31, không thêm ca riêng | (TC_UC1.8_31) |
+| Chưa tồn tại | E2, E3, E4 | Không thực hiện được qua giao diện (đơn vị chưa có thì không chọn được trên cây); máy chủ báo "Không tìm thấy đơn vị tổ chức" / "Đơn vị này không còn hoạt động" – kiểm tra ở kiểm thử đơn vị | – |
+
+*Mức bao phủ đạt được:*
+
+- **Mọi trạng thái** (mức của slide): TC_UC1.8_17 (Đang hoạt động), TC_UC1.10_22 (Giải thể), TC_UC1.12_22 (Sáp nhập) → 3/3 trạng thái thật được đi qua. *Vì sao 3 ca:* "Giải thể" và "Sáp nhập" đều là trạng thái kết thúc nên không có đường nào đi qua cả hai; mỗi ca xuất phát từ CSDL dựng sẵn (đơn vị đã "Đang hoạt động") và thực hiện đúng một chuyển, nên cần 1 ca cho mỗi trạng thái.
+- **Mọi chuyển hợp lệ / 0-switch** *(mở rộng ngoài slide)*: 4/4 chuyển T1–T4 → 4 ca. *Vì sao 4 ca:* số ca = số chuyển hợp lệ vì mỗi ca chỉ thực hiện một chuyển; không thể ghép T3 với T4 trong một ca vì sau T3 đơn vị đã ở trạng thái kết thúc.
+- **Chuyển không hợp lệ:** 8/12 ô `–` có ca riêng, 1 ô gộp lớp với TC_UC1.8_31, 3 ô của trạng thái "Chưa tồn tại" không tạo được qua giao diện (đã nêu lý do). Không có ca mới phát sinh – mọi chuyển đều đã có trong bảng ca của ba Use Case, nên tổng số ca của từng Use Case không đổi.

@@ -28,7 +28,7 @@ const STD_REWARD = {
   rewardType: "Khen thưởng vật chất",
   rewardName: "Chiến sĩ thi đua",
   decisionOn: "2026-05-15",
-  decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026",
+  decisionNo: "1020/QĐ-ĐHTL-TCCB-KT-2026",
   content: "Hoàn thành xuất sắc nhiệm vụ năm học",
   rewardAmount: "1500000.50",
 };

@@ -21,7 +21,7 @@ const STD_REWARD: RewardData = {
   rewardType: "Khen thưởng vật chất",
   rewardName: "T".repeat(128),
   decisionOn: "15/05/2026",
-  decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026",
+  decisionNo: "1020/QĐ-ĐHTL-TCCB-KT-2026",
   content: "Hoàn thành xuất sắc nhiệm vụ năm học",
   rewardAmount: "1500000.50",
   visibleToEmployee: true,
@@ -42,7 +42,7 @@ const MSG = {
   actionFormEmpty: "Hình thức xử lý không được để trống",
   disciplineSuccess: "Ghi nhận kỷ luật thành công",
   rewardTypeEmpty: "Loại khen thưởng không được để trống",
-  contentEmpty: "Nội dung khen thưởng không được để trống",
+  contentEmpty: "Nội dung không được để trống",
   decisionNoEmpty: "Số quyết định không được để trống",
   decisionNoMax: "Số quyết định không được vượt quá 50 ký tự",
   amountInvalid: "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân",
@@ -71,7 +71,7 @@ async function latestEval(staffCode: string) {
 }
 
 async function seedEvaluationFixtures() {
-  await sql(`delete from employee_evaluations where decision_no like '102/QĐ%' or decision_no like '010/QĐ%' or decision_no in ('1', '12') or reward_name in ('A', 'AB')`);
+  await sql(`delete from employee_evaluations where decision_no like '102/QĐ%' or decision_no like '1020/QĐ%' or decision_no like '010/QĐ%' or decision_no in ('1', '12') or reward_name in ('A', 'AB')`);
   // Bảo đảm CB2026001 có sẵn bản ghi QĐ 099/QĐ-KT-2026 (năm 2026) và 010/QĐ-KT-2025 (năm 2025) để kiểm tra trùng số QĐ
   await sql(
     `insert into employee_evaluations (employee_id, eval_type, reward_type, reward_name, decision_on, decision_no, content)
@@ -199,9 +199,9 @@ test.describe("UC 1.6 – Ghi nhận đánh giá cho nhân sự", () => {
   test("TC_UC1.6_15 – Khen thưởng thiếu Loại khen thưởng", async ({ page }) => submitRewardAndExpectError(page, { rewardType: "" }, MSG.rewardTypeEmpty));
   test("TC_UC1.6_16 – Khen thưởng thiếu Nội dung", async ({ page }) => submitRewardAndExpectError(page, { content: "" }, MSG.contentEmpty));
   test("TC_UC1.6_17 – Số quyết định để trống", async ({ page }) => submitRewardAndExpectError(page, { decisionNo: "" }, MSG.decisionNoEmpty));
-  test("TC_UC1.6_18 – Số quyết định 51 ký tự (max+)", async ({ page }) => submitRewardAndExpectError(page, { decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(26) }, MSG.decisionNoMax));
+  test("TC_UC1.6_18 – Số quyết định 51 ký tự (max+)", async ({ page }) => submitRewardAndExpectError(page, { decisionNo: "1020/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(26) }, MSG.decisionNoMax));
   test("TC_UC1.6_19 – Số tiền thưởng quá 2 chữ số thập phân", async ({ page }) => submitRewardAndExpectError(page, { rewardAmount: "1000.123" }, MSG.amountInvalid));
-  test("TC_UC1.6_20 – Số tiền thưởng âm (min-)", async ({ page }) => submitRewardAndExpectError(page, { rewardAmount: "-1" }, MSG.amountInvalid));
+  test("TC_UC1.6_20 – Số tiền thưởng âm (min-)", async ({ page }) => submitRewardAndExpectError(page, { rewardAmount: "-0.01" }, MSG.amountInvalid));
   test("TC_UC1.6_21 – Khen thưởng tinh thần nhưng nhập tiền > 0", async ({ page }) => submitRewardAndExpectError(page, { rewardType: "Khen thưởng tinh thần", rewardAmount: "500000" }, MSG.spiritualHasAmount));
 
   test("TC_UC1.6_22 – Trùng Số QĐ cùng nhân sự cùng năm", async ({ page }) =>
@@ -223,13 +223,13 @@ test.describe("UC 1.6 – Ghi nhận đánh giá cho nhân sự", () => {
     ["TC_UC1.6_31", "Ngày QĐ hôm nay (max)", { decisionOn: "09/10/2026" }],
     ["TC_UC1.6_32", "Số QĐ 1 ký tự (min)", { decisionNo: "1" }],
     ["TC_UC1.6_33", "Số QĐ 2 ký tự (min+)", { decisionNo: "12" }],
-    ["TC_UC1.6_34", "Số QĐ 49 ký tự (max-)", { decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(24) }],
-    ["TC_UC1.6_35", "Số QĐ 50 ký tự (max)", { decisionNo: "102/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(25) }],
+    ["TC_UC1.6_34", "Số QĐ 49 ký tự (max-)", { decisionNo: "1020/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(24) }],
+    ["TC_UC1.6_35", "Số QĐ 50 ký tự (max)", { decisionNo: "1020/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(25) }],
     ["TC_UC1.6_36", "Trùng Số QĐ cũ cùng nhân sự nhưng khác năm", { decisionNo: "010/QĐ-KT-2025", decisionOn: "15/05/2026" }],
     ["TC_UC1.6_37", "Trùng Số QĐ cùng năm nhưng khác nhân sự", { decisionNo: "200/QĐ-KT-2026" }],
     ["TC_UC1.6_38", "Số tiền thưởng để trống", { rewardAmount: "" }],
     ["TC_UC1.6_39", "Số tiền thưởng bằng 0 (min)", { rewardAmount: "0" }],
-    ["TC_UC1.6_40", "Số tiền thưởng bằng 1 (min+)", { rewardAmount: "1" }],
+    ["TC_UC1.6_40", "Số tiền thưởng bằng 0.01 (min+)", { rewardAmount: "0.01" }],
     ["TC_UC1.6_41", "Khen thưởng tinh thần không nhập tiền", { rewardType: "Khen thưởng tinh thần", rewardAmount: "" }],
   ];
 
