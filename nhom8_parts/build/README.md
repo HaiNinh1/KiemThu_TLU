@@ -6,7 +6,7 @@
 | `2_HopTrang/` | Kiểm thử hộp trắng: bản nhóm `Nhom8_BaoCao_KiemThuHopTrang.docx` và bản từng người `<Tên>_KiemThuHopTrang.docx` | `build_hop_trang.py` | `hop_trang/` |
 | `3_KiemThuDonVi/` | Kiểm thử đơn vị (Vitest): bản nhóm `Nhom8_BaoCao_KiemThuDonVi.docx` và bản từng người `<Tên>_KiemThuDonVi.docx` | `build_don_vi.py` | `don_vi/` (mã test: `don_vi/code/`) |
 | `5_KiemThuTuDong/` | Kiểm thử tự động (Playwright): bản nhóm `Nhom8_BaoCao_KiemThuTuDong.docx` và bản từng người `<Tên>_KiemThuTuDong.docx` | `build_tu_dong.py` | `tu_dong/` (mã test: `tu_dong/code/`) |
-| `4_BaoCaoHoanChinh/` | **Báo cáo hoàn chỉnh để nộp** `Nhom8_65KTPM_KiemThu_copy.docx`: bìa + mục lục + (theo từng UC) đặc tả + hộp đen + hộp trắng + kiểm thử đơn vị + kiểm thử tự động | `merge_hop_trang.py` | 4 thư mục trên + `trang_bia_muc_luc.docx` |
+| `4_BaoCaoHoanChinh/` | **Báo cáo hoàn chỉnh để nộp** `Nhom8_65KTPM_KiemThu_copy.docx`: bìa + mục lục + phương pháp chung + (theo từng UC) đặc tả, hộp đen, hộp trắng, kiểm thử đơn vị, kiểm thử tự động + tổng hợp kết quả tự động cuối báo cáo | `merge_hop_trang.py` | 4 thư mục trên + `trang_bia_muc_luc.docx` |
 | `backup/` | Bản cũ / bản sửa tay trong Word, không script nào ghi đè | – | – |
 
 Thứ tự build (chạy trong `nhom8_parts/`):
@@ -18,6 +18,8 @@ python build_don_vi.py       # → 3_KiemThuDonVi/
 python build_tu_dong.py      # → 5_KiemThuTuDong/
 python merge_hop_trang.py    # → 4_BaoCaoHoanChinh/
 ```
+
+Hướng dẫn dựng môi trường và chạy lại Playwright nằm trong [tài liệu kiểm thử tự động](../tu_dong/00_kiem_thu_tu_dong_chung.md#hướng-dẫn-kỹ-thuật-kiểm-thử-tự-động), không lặp lại trong báo cáo hoàn chỉnh. Khi chỉ sửa phần này, chạy `python build_tu_dong.py` rồi `python merge_hop_trang.py` để dùng lại các bản build hộp đen, hộp trắng và đơn vị hiện có.
 
 ## Làm việc nhóm – tránh xung đột file Word
 
@@ -33,7 +35,6 @@ File `.docx` trong `build/` **do script sinh ra**, git không trộn được ha
    (`git checkout --theirs <file>`), chạy lại 5 lệnh build, `git add` rồi commit — bản build mới đã gồm
    thay đổi nguồn của cả hai bên.
 
-Ví dụ: heading “Tên thành viên (MSSV)” trước UC đầu tiên của mỗi người (thay cho dòng “Phụ trách: …”
-dưới từng bảng hộp đen) được sinh bởi hàm `owner_headings()` trong `merge_hop_trang.py`.
+Trong báo cáo hoàn chỉnh, mục lục theo cấp **Chương → Phân hệ → Thành viên → UC → Phần kiểm thử**. Script ghép đánh số thứ tự các UC từ `01` đến `12` theo vị trí xuất hiện, nhưng giữ mã gốc trong ngoặc, ví dụ `01. Đổi mật khẩu (UC 1.3)`. Mã UC, mã ca và tên tệp kịch bản ở các nguồn không đổi. Nếu Word chưa cập nhật mục lục khi mở, chọn **Update Table → Update entire table**.
 
 Trên Windows nếu lỗi `UnicodeEncodeError` khi in, chạy với `PYTHONIOENCODING=utf-8`.

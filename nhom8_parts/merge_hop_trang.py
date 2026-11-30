@@ -13,9 +13,10 @@ Chạy:  uv run --no-project --with python-docx --with docxcompose --with pillow
   UC 1.N chèn ngay sau phần hộp trắng của UC 1.N (phần tổng hợp của thành viên đi theo UC cuối của người đó);
   lý thuyết, hướng dẫn công cụ và phần dùng chung của thành viên chèn sau phần phương pháp hộp trắng.
 - Nguồn kiểm thử tự động (tùy chọn): build/5_KiemThuTuDong/Nhom8_BaoCao_KiemThuTuDong.docx (build_tu_dong.py), chèn sau
-  phần kiểm thử đơn vị của từng UC; phần chung chèn sau phần chung của kiểm thử đơn vị.
-- Heading: La Mã → H1, phân hệ (… (UC …)) → H2, "1.N. Use Case" → H3,
-  "BẢNG CA KIỂM THỬ HỘP ĐEN…", "KIỂM THỬ HỘP TRẮNG…", "KIỂM THỬ ĐƠN VỊ…" → H4 (mục a), b)… giữ nguyên).
+  phần kiểm thử đơn vị của từng UC. Chỉ đưa phương pháp chung ngắn vào trước Phần II, tổng hợp kết quả vào cuối báo cáo;
+  hướng dẫn kỹ thuật chi tiết giữ trong tài liệu kiểm thử tự động riêng.
+- Heading: chương → H1, phân hệ → H2, thành viên → H3, chức năng → H4, các phần kiểm thử → H5.
+  Đánh số phân hệ và chức năng theo thứ tự trình bày; giữ mã UC gốc để đối chiếu bảng ca và kịch bản.
 - Mọi section: A4 dọc; ảnh co về bề rộng vùng in; cột bảng chia theo nội dung, không tách từ;
   comment đánh số trong khối mã nằm cùng dòng với lệnh.
 """
@@ -54,10 +55,14 @@ UT_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - ')
 UT_UC_HEAD = re.compile(r'^KIỂM THỬ ĐƠN VỊ - USE CASE 1\.(\d+):')
 TA_HEAD = re.compile(r'^KIỂM THỬ TỰ ĐỘNG - ')
 TA_UC_HEAD = re.compile(r'^KIỂM THỬ TỰ ĐỘNG - USE CASE 1\.(\d+):')
+TA_METHOD = 'Phương pháp kiểm thử tự động chung'
+TA_GUIDE = 'Hướng dẫn kỹ thuật kiểm thử tự động'
+TA_SUMMARY = 'Tổng hợp kết quả kiểm thử tự động'
 BB_HEAD = re.compile(r'^(?:BẢNG CA KIỂM THỬ HỘP ĐEN|KIỂM THỬ HỘP ĐEN CHO TOÀN BỘ CHỨC NĂNG) - USE CASE 1\.(\d+):')
 SPEC_HEAD = re.compile(r'^ĐẶC TẢ CHỨC NĂNG - USE CASE 1\.(\d+):')
-UC_HEAD = re.compile(r'^1\.\d+\.\s*Use Case')
-MODULE_HEAD = re.compile(r'^\d+(\.\d+)?\.\s.*\(UC')
+UC_HEAD = re.compile(r'^(1\.\d+)\.\s*Use Case:\s*')
+MODULE_HEAD = re.compile(r'^\d+(?:\.\d+)?\.\s+(?=.*\(UC)')
+TOC_LEVELS = re.compile(r'(?<=\\o ")[1-9]-[1-9](?=")')
 
 
 def text(el):
@@ -95,6 +100,22 @@ def wb_ranges(body, head=WB_HEAD):
         ranges[int(head.match(text(kids[h])).group(1))] = (h, end)
     intro = next(i for i, el in enumerate(kids) if is_p(el) and style(el) == 'Heading1')
     return ranges, (intro, heads[-1])
+
+
+def automation_shared_ranges(body):
+    """Các khối phương pháp và tổng hợp; không lấy hướng dẫn kỹ thuật hay tiêu đề thành viên."""
+    kids = list(body)
+    headings = {text(el): i for i, el in enumerate(kids) if is_p(el) and style(el) == 'Heading1'}
+    try:
+        method, guide, summary = (headings[title] for title in (TA_METHOD, TA_GUIDE, TA_SUMMARY))
+    except KeyError as exc:
+        raise ValueError('Thiếu mục kiểm thử tự động. Hãy chạy lại build_tu_dong.py trước khi ghép.') from exc
+    end = next(i for i in range(summary + 1, len(kids)) if is_page_break(kids[i]))
+    # Pandoc có thể đặt dấu trang ở ngoài đoạn tiêu đề. Không mang dấu trang lẻ sang báo cáo ghép.
+    bookmarks = {qn('w:bookmarkStart'), qn('w:bookmarkEnd')}
+    while kids[guide - 1].tag in bookmarks:
+        guide -= 1
+    return (method, guide), (summary, end)
 
 
 def part_doc(start, end, drop_heads=False, src=SRC, head=WB_HEAD):
@@ -200,21 +221,49 @@ def set_style(p, sid):
     ps.set(qn('w:val'), sid)
 
 
+def set_heading_text(p, value):
+    """Đổi nhãn tiêu đề dạng chữ thuần, giữ định dạng của run đầu."""
+    first, *rest = p.iter(qn('w:t'))
+    first.text = value
+    for node in rest:
+        node.text = ''
+
+
 def restyle(body):
-    started = False
+    in_part2 = False
+    module_no = uc_no = 0
     for p in body.iterchildren(qn('w:p')):
         st, t = style(p), text(p)
-        started = started or st == 'Heading1'
-        if not started or not t:
+        if st == 'Heading1':
+            in_part2 = t.startswith('II. ĐẶC TẢ')
+        if not in_part2 or not t:
             continue
-        if st == 'Heading1' or st == 'Heading2':
-            continue
-        if MODULE_HEAD.match(t) and is_bold(p):
+        module = MODULE_HEAD.match(t)
+        uc = UC_HEAD.match(t)
+        if module and is_bold(p):
+            module_no += 1
+            title = t[module.end():].replace('1.1–.12', '1.1–1.12').replace('1.25– 1.37', '1.25–1.37')
+            set_heading_text(p, f'{module_no}. {title}')
             set_style(p, 'Heading2')
-        elif UC_HEAD.match(t) and is_bold(p):
-            set_style(p, 'Heading3')
-        elif SPEC_HEAD.match(t) or BB_HEAD.match(t) or WB_HEAD.match(t) or UT_HEAD.match(t) or TA_HEAD.match(t):
+        elif uc and is_bold(p):
+            uc_no += 1
+            set_heading_text(p, f'{uc_no:02d}. {t[uc.end():]} (UC {uc[1]})')
             set_style(p, 'Heading4')
+        elif SPEC_HEAD.match(t) or BB_HEAD.match(t) or WB_HEAD.match(t) or UT_HEAD.match(t) or TA_HEAD.match(t):
+            set_style(p, 'Heading5')
+
+
+def update_toc(doc):
+    """Mở rộng mục lục Word để hiển thị phân hệ, thành viên, UC và các phần kiểm thử."""
+    for instr in doc.element.iter(qn('w:instrText')):
+        if instr.text and instr.text.lstrip().startswith('TOC '):
+            instr.text = TOC_LEVELS.sub('1-5', instr.text)
+    settings = doc.settings.element
+    update = settings.find(qn('w:updateFields'))
+    if update is None:
+        update = settings.makeelement(qn('w:updateFields'), {})
+        settings.append(update)
+    update.set(qn('w:val'), 'true')
 
 
 def a4_portrait(root):
@@ -562,19 +611,22 @@ def main():
         return part_doc(*rng, src=UT_SRC, head=UT_UC_HEAD, **kw)
 
     # Kiểm thử tự động (Playwright): chèn sau kiểm thử đơn vị của từng UC, nếu đã build.
-    ta_ranges, ta_intro = ({}, None)
+    ta_ranges, ta_method = {}, []
+    jobs = []
     if os.path.exists(TA_SRC):
-        ta_ranges, ta_intro = wb_ranges(Document(TA_SRC).element.body, TA_UC_HEAD)
+        ta_body = Document(TA_SRC).element.body
+        ta_ranges, _ = wb_ranges(ta_body, TA_UC_HEAD)
+        method, summary = automation_shared_ranges(ta_body)
+        ta_method = [part_doc(*method, src=TA_SRC), page_break_doc()]
+        # Chèn tổng hợp trước nếu trùng chỉ số với UC cuối, để khối UC nằm trước tổng hợp.
+        jobs.append((len(kids) - 1, [part_doc(*summary, src=TA_SRC)]))
 
-    def ta_part(*rng, **kw):
-        return part_doc(*rng, src=TA_SRC, head=TA_UC_HEAD, **kw)
-
-    jobs = [(points[n], [part_doc(*ranges[n]), page_break_doc()]
-             + ([ut_part(*ut_ranges[n]), page_break_doc()] if n in ut_ranges else [])
-             + ([ta_part(*ta_ranges[n]), page_break_doc()] if n in ta_ranges else [])) for n in ranges]
+    jobs.extend((points[n], [part_doc(*ranges[n]), page_break_doc()]
+                 + ([ut_part(*ut_ranges[n]), page_break_doc()] if n in ut_ranges else [])
+                 + ([part_doc(*ta_ranges[n], src=TA_SRC), page_break_doc()] if n in ta_ranges else []))
+                for n in ranges)
     jobs.append((part2, [part_doc(*intro, drop_heads=True), page_break_doc(),
-                         ut_part(*ut_intro, drop_heads=True), page_break_doc()]
-                 + ([ta_part(*ta_intro, drop_heads=True), page_break_doc()] if ta_ranges else [])))
+                         ut_part(*ut_intro, drop_heads=True), page_break_doc()] + ta_method))
     for idx, docs in sorted(jobs, key=lambda j: -j[0]):
         for d in reversed(docs):
             composer.insert(idx, d)
@@ -594,10 +646,7 @@ def main():
     fit_code(root)
     fit_images(root)
 
-    settings = composer.doc.settings.element
-    if settings.find(qn('w:updateFields')) is None:  # Word cập nhật mục lục khi mở
-        uf = settings.makeelement(qn('w:updateFields'), {qn('w:val'): 'true'})
-        settings.append(uf)
+    update_toc(composer.doc)
     os.makedirs(os.path.dirname(DST), exist_ok=True)
     composer.save(DST)
     print('merged', len(ranges), 'UC →', os.path.relpath(DST, HERE))

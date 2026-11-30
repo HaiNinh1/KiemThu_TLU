@@ -65,13 +65,13 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* 4 lệnh `throw` (câu 3, 6, 8, 11) và lệnh `return` (câu 13) nằm trên 5 nhánh khác nhau, mỗi lệnh kết thúc hàm, nên cần 5 đường: một đường thành công đi nhánh Sai ở mọi điểm quyết định, và 4 đường dừng ở từng lệnh `throw`. Đầu vào chọn sao cho các điểm quyết định đứng trước nhận nhánh Sai, điểm ngay trước lệnh `throw` nhận nhánh Đúng; đầu ra mong đợi là giá trị trả về hoặc thông báo lỗi ở cuối đường.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.25_01 | 1, 2, 4, 5, 7, 9, 10, 12, 13 | `employeeId` = CB2026101 ("Chưa hợp đồng"); `contractTypeId` = L1, `contractNo` = "HĐ-2026-101" (chưa có), `effectiveFrom` = "2026-10-10", `effectiveTo` = "2028-10-09" | Trả về hợp đồng mới `HĐ-2026-101` | Đúng như mong đợi |
-| WB_UC1.25_02 | 1, 2, 3 | `employeeId` = CB9999999 (không tồn tại); data như ca 01 | Lỗi "Không thể tạo hợp đồng mới" | Đúng như mong đợi |
-| WB_UC1.25_04 | 1, 2, 4, 5, 6 | `employeeId` = CB2026101; data như ca 01 nhưng `contractTypeId` = L2 (ngừng sử dụng) | Lỗi "Loại hợp đồng đã ngừng sử dụng" | Đúng như mong đợi |
-| WB_UC1.25_05 | 1, 2, 4, 5, 7, 8 | `employeeId` = CB2026101; data như ca 01 nhưng `effectiveTo` = "2026-01-01" (trước ngày hiệu lực) | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | Đúng như mong đợi |
-| WB_UC1.25_06 | 1, 2, 4, 5, 7, 9, 10, 11 | `employeeId` = CB2026101; data như ca 01 nhưng `contractNo` = "HĐ-2025-102" (đã có) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.25_01 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 12 → 13 → end | `employeeId` = CB2026101 ("Chưa hợp đồng"); `contractTypeId` = L1, `contractNo` = "HĐ-2026-101" (chưa có), `effectiveFrom` = "2026-10-10", `effectiveTo` = "2028-10-09" | Trả về hợp đồng mới `HĐ-2026-101` | Đúng như mong đợi |
+| WB_UC1.25_02 | start → 1 → 2 → 3 → end | `employeeId` = CB9999999 (không tồn tại); data như ca 01 | Lỗi "Không thể tạo hợp đồng mới" | Đúng như mong đợi |
+| WB_UC1.25_04 | start → 1 → 2 → 4 → 5 → 6 → end | `employeeId` = CB2026101; data như ca 01 nhưng `contractTypeId` = L2 (ngừng sử dụng) | Lỗi "Loại hợp đồng đã ngừng sử dụng" | Đúng như mong đợi |
+| WB_UC1.25_05 | start → 1 → 2 → 4 → 5 → 7 → 8 → end | `employeeId` = CB2026101; data như ca 01 nhưng `effectiveTo` = "2026-01-01" (trước ngày hiệu lực) | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | Đúng như mong đợi |
+| WB_UC1.25_06 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → end | `employeeId` = CB2026101; data như ca 01 nhưng `contractNo` = "HĐ-2025-102" (đã có) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
 
 **Độ bao phủ C1 = 13/13 câu lệnh = 100%.**
 
@@ -88,13 +88,13 @@ flowchart TD
 | 7 | `data.effectiveTo <= data.effectiveFrom` | WB_UC1.25_05 | WB_UC1.25_01, 06 |
 | 10 | `existing` | WB_UC1.25_06 | WB_UC1.25_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.25_01 | 1, 2, 4, 5, 7, 9, 10, 12, 13 | `employeeId` = CB2026101 ("Chưa hợp đồng"); L1, "HĐ-2026-101", "2026-10-10" – "2028-10-09" | Trả về hợp đồng mới `HĐ-2026-101` | Đúng như mong đợi |
-| WB_UC1.25_02 | 1, 2, 3 | `employeeId` = CB9999999 | Lỗi "Không thể tạo hợp đồng mới" | Đúng như mong đợi |
-| WB_UC1.25_04 | 1, 2, 4, 5, 6 | `employeeId` = CB2026101; `contractTypeId` = L2 (ngừng sử dụng) | Lỗi "Loại hợp đồng đã ngừng sử dụng" | Đúng như mong đợi |
-| WB_UC1.25_05 | 1, 2, 4, 5, 7, 8 | `employeeId` = CB2026101; `effectiveTo` = "2026-01-01" (trước `effectiveFrom`) | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | Đúng như mong đợi |
-| WB_UC1.25_06 | 1, 2, 4, 5, 7, 9, 10, 11 | `employeeId` = CB2026101; `contractNo` = "HĐ-2025-102" (đã có) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.25_01 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 12 → 13 → end | `employeeId` = CB2026101 ("Chưa hợp đồng"); L1, "HĐ-2026-101", "2026-10-10" – "2028-10-09" | Trả về hợp đồng mới `HĐ-2026-101` | Đúng như mong đợi |
+| WB_UC1.25_02 | start → 1 → 2 → 3 → end | `employeeId` = CB9999999 | Lỗi "Không thể tạo hợp đồng mới" | Đúng như mong đợi |
+| WB_UC1.25_04 | start → 1 → 2 → 4 → 5 → 6 → end | `employeeId` = CB2026101; `contractTypeId` = L2 (ngừng sử dụng) | Lỗi "Loại hợp đồng đã ngừng sử dụng" | Đúng như mong đợi |
+| WB_UC1.25_05 | start → 1 → 2 → 4 → 5 → 7 → 8 → end | `employeeId` = CB2026101; `effectiveTo` = "2026-01-01" (trước `effectiveFrom`) | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | Đúng như mong đợi |
+| WB_UC1.25_06 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → end | `employeeId` = CB2026101; `contractNo` = "HĐ-2025-102" (đã có) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
 
@@ -145,14 +145,14 @@ flowchart TD
 | 7 | `data.effectiveTo <= data.effectiveFrom` | WB_UC1.25_05 | WB_UC1.25_01, 06 |
 | 10 | `existing` | WB_UC1.25_06 | WB_UC1.25_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.25_01 | 1, 2a, 2b, 4, 5, 7, 9, 10, 12, 13 | `employeeId` = CB2026101 ("Chưa hợp đồng"); L1, "HĐ-2026-101", "2026-10-10" – "2028-10-09" | Trả về hợp đồng mới `HĐ-2026-101` | Đúng như mong đợi |
-| WB_UC1.25_02 | 1, 2a, 3 | `employeeId` = CB9999999 | Lỗi "Không thể tạo hợp đồng mới" | Đúng như mong đợi |
-| WB_UC1.25_03 | 1, 2a, 2b, 3 | `employeeId` = CB2026105 (có `HĐ-2025-105` đang `valid`, còn 31 ngày); data như ca 01 | Lỗi "Không thể tạo hợp đồng mới" | Đúng như mong đợi |
-| WB_UC1.25_04 | 1, 2a, 2b, 4, 5, 6 | `employeeId` = CB2026101; `contractTypeId` = L2 (ngừng sử dụng) | Lỗi "Loại hợp đồng đã ngừng sử dụng" | Đúng như mong đợi |
-| WB_UC1.25_05 | 1, 2a, 2b, 4, 5, 7, 8 | `employeeId` = CB2026101; `effectiveTo` = "2026-01-01" | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | Đúng như mong đợi |
-| WB_UC1.25_06 | 1, 2a, 2b, 4, 5, 7, 9, 10, 11 | `employeeId` = CB2026101; `contractNo` = "HĐ-2025-102" (đã có) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.25_01 | start → 1 → 2a → 2b → 4 → 5 → 7 → 9 → 10 → 12 → 13 → end | `employeeId` = CB2026101 ("Chưa hợp đồng"); L1, "HĐ-2026-101", "2026-10-10" – "2028-10-09" | Trả về hợp đồng mới `HĐ-2026-101` | Đúng như mong đợi |
+| WB_UC1.25_02 | start → 1 → 2a → 3 → end | `employeeId` = CB9999999 | Lỗi "Không thể tạo hợp đồng mới" | Đúng như mong đợi |
+| WB_UC1.25_03 | start → 1 → 2a → 2b → 3 → end | `employeeId` = CB2026105 (có `HĐ-2025-105` đang `valid`, còn 31 ngày); data như ca 01 | Lỗi "Không thể tạo hợp đồng mới" | Đúng như mong đợi |
+| WB_UC1.25_04 | start → 1 → 2a → 2b → 4 → 5 → 6 → end | `employeeId` = CB2026101; `contractTypeId` = L2 (ngừng sử dụng) | Lỗi "Loại hợp đồng đã ngừng sử dụng" | Đúng như mong đợi |
+| WB_UC1.25_05 | start → 1 → 2a → 2b → 4 → 5 → 7 → 8 → end | `employeeId` = CB2026101; `effectiveTo` = "2026-01-01" | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | Đúng như mong đợi |
+| WB_UC1.25_06 | start → 1 → 2a → 2b → 4 → 5 → 7 → 9 → 10 → 11 → end | `employeeId` = CB2026101; `contractNo` = "HĐ-2025-102" (đã có) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (2a, 2b, 5, 7, 10 đều nhận cả Đ và S).
 
@@ -353,13 +353,13 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* 4 lệnh `throw` (câu 4, 6, 8, 11) và lệnh `return` (câu 13) nằm trên 5 nhánh khác nhau nên cần 5 đường: một đường sửa thành công và 4 đường dừng ở từng lệnh `throw`. Đầu vào chọn sao cho các điểm quyết định đứng trước nhận nhánh Sai, điểm ngay trước lệnh `throw` nhận nhánh Đúng (so sánh ngày với hôm nay = "2026-10-09"); đầu ra mong đợi là giá trị trả về hoặc thông báo lỗi ở cuối đường.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.27_01 | 1, 2, 3, 5, 7, 9, 10, 12, 13 | `contractId` = HĐ-2026-130 (`not_effective`, hiệu lực từ "2026-10-19"); data = `{ contractNo: "HĐ-2026-130A", effectiveFrom: "2026-10-20", effectiveTo: "2028-10-19" }` | Trả về hợp đồng số `HĐ-2026-130A`, hiệu lực "2026-10-20" – "2028-10-19", vẫn `not_effective` | Đúng như mong đợi |
-| WB_UC1.27_02 | 1, 2, 3, 4 | `contractId` = UUID-0; data như ca 01 | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
-| WB_UC1.27_03 | 1, 2, 3, 5, 6 | `contractId` = HĐ-2025-131 (đang `valid`); data = `{ contractNo: "HĐ-2025-131", effectiveFrom: "2026-10-20", effectiveTo: "2028-10-19" }` | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đúng như mong đợi |
-| WB_UC1.27_05 | 1, 2, 3, 5, 7, 8 | `contractId` = HĐ-2026-130; data = `{ contractNo: "HĐ-2026-130A", effectiveFrom: "2026-10-09", effectiveTo: "2028-10-19" }` (ngày hiệu lực mới = hôm nay) | Lỗi "Ngày hiệu lực phải sau ngày hiện tại" | Đúng như mong đợi |
-| WB_UC1.27_06 | 1, 2, 3, 5, 7, 9, 10, 11 | `contractId` = HĐ-2026-130; data như ca 01 nhưng `contractNo` = "HĐ-2026-101" (của CB2026101) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.27_01 | start → 1 → 2 → 3 → 5 → 7 → 9 → 10 → 12 → 13 → end | `contractId` = HĐ-2026-130 (`not_effective`, hiệu lực từ "2026-10-19"); data = `{ contractNo: "HĐ-2026-130A", effectiveFrom: "2026-10-20", effectiveTo: "2028-10-19" }` | Trả về hợp đồng số `HĐ-2026-130A`, hiệu lực "2026-10-20" – "2028-10-19", vẫn `not_effective` | Đúng như mong đợi |
+| WB_UC1.27_02 | start → 1 → 2 → 3 → 4 → end | `contractId` = UUID-0; data như ca 01 | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
+| WB_UC1.27_03 | start → 1 → 2 → 3 → 5 → 6 → end | `contractId` = HĐ-2025-131 (đang `valid`); data = `{ contractNo: "HĐ-2025-131", effectiveFrom: "2026-10-20", effectiveTo: "2028-10-19" }` | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đúng như mong đợi |
+| WB_UC1.27_05 | start → 1 → 2 → 3 → 5 → 7 → 8 → end | `contractId` = HĐ-2026-130; data = `{ contractNo: "HĐ-2026-130A", effectiveFrom: "2026-10-09", effectiveTo: "2028-10-19" }` (ngày hiệu lực mới = hôm nay) | Lỗi "Ngày hiệu lực phải sau ngày hiện tại" | Đúng như mong đợi |
+| WB_UC1.27_06 | start → 1 → 2 → 3 → 5 → 7 → 9 → 10 → 11 → end | `contractId` = HĐ-2026-130; data như ca 01 nhưng `contractNo` = "HĐ-2026-101" (của CB2026101) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
 
 **Độ bao phủ C1 = 13/13 câu lệnh = 100%.**
 
@@ -376,13 +376,13 @@ flowchart TD
 | 7 | `data.effectiveFrom <= today` | WB_UC1.27_05 | WB_UC1.27_01, 06 |
 | 10 | `duplicate` | WB_UC1.27_06 | WB_UC1.27_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.27_01 | 1, 2, 3, 5, 7, 9, 10, 12, 13 | `contractId` = HĐ-2026-130 (`not_effective`, từ "2026-10-19"); số "HĐ-2026-130A", hiệu lực mới "2026-10-20" – "2028-10-19" | Trả về hợp đồng đã sửa, vẫn `not_effective` | Đúng như mong đợi |
-| WB_UC1.27_02 | 1, 2, 3, 4 | `contractId` = UUID-0 | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
-| WB_UC1.27_03 | 1, 2, 3, 5, 6 | `contractId` = HĐ-2025-131 (đang `valid`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đúng như mong đợi |
-| WB_UC1.27_05 | 1, 2, 3, 5, 7, 8 | `contractId` = HĐ-2026-130; `effectiveFrom` mới = "2026-10-09" (= hôm nay) | Lỗi "Ngày hiệu lực phải sau ngày hiện tại" | Đúng như mong đợi |
-| WB_UC1.27_06 | 1, 2, 3, 5, 7, 9, 10, 11 | `contractId` = HĐ-2026-130; `contractNo` = "HĐ-2026-101" (thuộc hợp đồng khác) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.27_01 | start → 1 → 2 → 3 → 5 → 7 → 9 → 10 → 12 → 13 → end | `contractId` = HĐ-2026-130 (`not_effective`, từ "2026-10-19"); số "HĐ-2026-130A", hiệu lực mới "2026-10-20" – "2028-10-19" | Trả về hợp đồng đã sửa, vẫn `not_effective` | Đúng như mong đợi |
+| WB_UC1.27_02 | start → 1 → 2 → 3 → 4 → end | `contractId` = UUID-0 | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
+| WB_UC1.27_03 | start → 1 → 2 → 3 → 5 → 6 → end | `contractId` = HĐ-2025-131 (đang `valid`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đúng như mong đợi |
+| WB_UC1.27_05 | start → 1 → 2 → 3 → 5 → 7 → 8 → end | `contractId` = HĐ-2026-130; `effectiveFrom` mới = "2026-10-09" (= hôm nay) | Lỗi "Ngày hiệu lực phải sau ngày hiện tại" | Đúng như mong đợi |
+| WB_UC1.27_06 | start → 1 → 2 → 3 → 5 → 7 → 9 → 10 → 11 → end | `contractId` = HĐ-2026-130; `contractNo` = "HĐ-2026-101" (thuộc hợp đồng khác) | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
 
@@ -432,14 +432,14 @@ flowchart TD
 | 7 | `data.effectiveFrom <= today` | WB_UC1.27_05 | WB_UC1.27_01, 06 |
 | 10 | `duplicate` | WB_UC1.27_06 | WB_UC1.27_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.27_01 | 1, 2, 3, 5a, 5b, 7, 9, 10, 12, 13 | `contractId` = HĐ-2026-130 (`not_effective`, từ "2026-10-19"); số "HĐ-2026-130A", hiệu lực mới "2026-10-20" – "2028-10-19" | Trả về hợp đồng đã sửa | Đúng như mong đợi |
-| WB_UC1.27_02 | 1, 2, 3, 4 | `contractId` = UUID-0 | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
-| WB_UC1.27_03 | 1, 2, 3, 5a, 6 | `contractId` = HĐ-2025-131 (đang `valid`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đúng như mong đợi |
-| WB_UC1.27_04 | 1, 2, 3, 5a, 5b, 6 | `contractId` = HĐ-2026-134 (vẫn `not_effective` nhưng hiệu lực từ "2026-10-09" = hôm nay); data = `{ contractNo: "HĐ-2026-134", effectiveFrom: "2026-10-09", effectiveTo: "2028-10-08" }` (giữ ngày hiện có) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đúng như mong đợi |
-| WB_UC1.27_05 | 1, 2, 3, 5a, 5b, 7, 8 | `contractId` = HĐ-2026-130; `effectiveFrom` mới = "2026-10-09" | Lỗi "Ngày hiệu lực phải sau ngày hiện tại" | Đúng như mong đợi |
-| WB_UC1.27_06 | 1, 2, 3, 5a, 5b, 7, 9, 10, 11 | `contractId` = HĐ-2026-130; `contractNo` = "HĐ-2026-101" | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.27_01 | start → 1 → 2 → 3 → 5a → 5b → 7 → 9 → 10 → 12 → 13 → end | `contractId` = HĐ-2026-130 (`not_effective`, từ "2026-10-19"); số "HĐ-2026-130A", hiệu lực mới "2026-10-20" – "2028-10-19" | Trả về hợp đồng đã sửa | Đúng như mong đợi |
+| WB_UC1.27_02 | start → 1 → 2 → 3 → 4 → end | `contractId` = UUID-0 | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
+| WB_UC1.27_03 | start → 1 → 2 → 3 → 5a → 6 → end | `contractId` = HĐ-2025-131 (đang `valid`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đúng như mong đợi |
+| WB_UC1.27_04 | start → 1 → 2 → 3 → 5a → 5b → 6 → end | `contractId` = HĐ-2026-134 (vẫn `not_effective` nhưng hiệu lực từ "2026-10-09" = hôm nay); data = `{ contractNo: "HĐ-2026-134", effectiveFrom: "2026-10-09", effectiveTo: "2028-10-08" }` (giữ ngày hiện có) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực." | Đúng như mong đợi |
+| WB_UC1.27_05 | start → 1 → 2 → 3 → 5a → 5b → 7 → 8 → end | `contractId` = HĐ-2026-130; `effectiveFrom` mới = "2026-10-09" | Lỗi "Ngày hiệu lực phải sau ngày hiện tại" | Đúng như mong đợi |
+| WB_UC1.27_06 | start → 1 → 2 → 3 → 5a → 5b → 7 → 9 → 10 → 11 → end | `contractId` = HĐ-2026-130; `contractNo` = "HĐ-2026-101" | Lỗi "Số hợp đồng đã tồn tại" | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (3, 5a, 5b, 7, 10 đều nhận cả Đ và S).
 
@@ -640,13 +640,13 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* 4 lệnh `throw` (câu 2, 5, 7, 9) và lệnh `return` (câu 12) nằm trên 5 nhánh khác nhau nên cần 5 đường: một đường chấm dứt thành công và 4 đường dừng ở từng lệnh `throw`. Đầu vào chọn sao cho các điểm quyết định đứng trước nhận nhánh Sai, điểm ngay trước lệnh `throw` nhận nhánh Đúng; đầu ra mong đợi là giá trị trả về hoặc thông báo lỗi ở cuối đường.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.28_01 | 1, 3, 4, 6, 8, 10, 11, 12 | `contractId` = HĐ-2025-120 (`valid`, "2025-10-01" – "2027-09-30", HĐ duy nhất của CB2026120); data = `{ terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` | `{ noValidContractLeft: true }`; `HĐ-2025-120` chuyển `expired`, lưu ngày chấm dứt và lý do | Đúng như mong đợi |
-| WB_UC1.28_02 | 1, 2 | `contractId` = HĐ-2025-120; data = `{ terminatedOn: "2026-09-30", reason: "" }` | Lỗi "Lý do chấm dứt không được để trống" | Đúng như mong đợi |
-| WB_UC1.28_03 | 1, 3, 4, 5 | `contractId` = UUID-0; data = `{ terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
-| WB_UC1.28_04 | 1, 3, 4, 6, 7 | `contractId` = HĐ-2026-123 (của CB2026122, đang `not_effective`); data = `{ terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực" | Đúng như mong đợi |
-| WB_UC1.28_05 | 1, 3, 4, 6, 8, 9 | `contractId` = HĐ-2025-120; data = `{ terminatedOn: "2025-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` (trước ngày hiệu lực "2025-10-01") | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đúng như mong đợi |
+| WB_UC1.28_01 | start → 1 → 3 → 4 → 6 → 8 → 10 → 11 → 12 → end | `contractId` = HĐ-2025-120 (`valid`, "2025-10-01" – "2027-09-30", HĐ duy nhất của CB2026120); data = `{ terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` | `{ noValidContractLeft: true }`; `HĐ-2025-120` chuyển `expired`, lưu ngày chấm dứt và lý do | Đúng như mong đợi |
+| WB_UC1.28_02 | start → 1 → 2 → end | `contractId` = HĐ-2025-120; data = `{ terminatedOn: "2026-09-30", reason: "" }` | Lỗi "Lý do chấm dứt không được để trống" | Đúng như mong đợi |
+| WB_UC1.28_03 | start → 1 → 3 → 4 → 5 → end | `contractId` = UUID-0; data = `{ terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
+| WB_UC1.28_04 | start → 1 → 3 → 4 → 6 → 7 → end | `contractId` = HĐ-2026-123 (của CB2026122, đang `not_effective`); data = `{ terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực" | Đúng như mong đợi |
+| WB_UC1.28_05 | start → 1 → 3 → 4 → 6 → 8 → 9 → end | `contractId` = HĐ-2025-120; data = `{ terminatedOn: "2025-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` (trước ngày hiệu lực "2025-10-01") | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đúng như mong đợi |
 
 **Độ bao phủ C1 = 12/12 câu lệnh = 100%.**
 
@@ -663,14 +663,14 @@ flowchart TD
 | 6 | `contract.status !== "valid"` | WB_UC1.28_04 | WB_UC1.28_01, 05, 07 |
 | 8 | `data.terminatedOn < contract.effectiveFrom \|\| data.terminatedOn >= contract.effectiveTo` | WB_UC1.28_05 | WB_UC1.28_01, 07 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.28_01 | 1, 3, 4, 6, 8, 10, 11, 12 | `contractId` = HĐ-2025-120 (`valid`, HĐ duy nhất của CB2026120); `terminatedOn` = "2026-09-30"; có lý do | `{ noValidContractLeft: true }`; HĐ chuyển `expired` | Đúng như mong đợi |
-| WB_UC1.28_02 | 1, 2 | `reason` = "" | Lỗi "Lý do chấm dứt không được để trống" | Đúng như mong đợi |
-| WB_UC1.28_03 | 1, 3, 4, 5 | `contractId` = UUID-0; có lý do | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
-| WB_UC1.28_04 | 1, 3, 4, 6, 7 | `contractId` = HĐ-2026-123 (`not_effective`); `terminatedOn` = "2026-09-30" | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực" | Đúng như mong đợi |
-| WB_UC1.28_05 | 1, 3, 4, 6, 8, 9 | `contractId` = HĐ-2025-120; `terminatedOn` = "2025-09-30" (trước ngày hiệu lực) | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đúng như mong đợi |
-| WB_UC1.28_07 | 1, 3, 4, 6, 8, 10, 11, 12 | `contractId` = HĐ-2025-121; data = `{ terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }`; CB2026121 có 2 HĐ `valid`: `HĐ-2025-121`, `HĐ-2026-122` | `{ noValidContractLeft: false }`; `HĐ-2025-121` chuyển `expired`, `HĐ-2026-122` vẫn `valid` | Đúng như mong đợi |
+| WB_UC1.28_01 | start → 1 → 3 → 4 → 6 → 8 → 10 → 11 → 12 → end | `contractId` = HĐ-2025-120 (`valid`, HĐ duy nhất của CB2026120); `terminatedOn` = "2026-09-30"; có lý do | `{ noValidContractLeft: true }`; HĐ chuyển `expired` | Đúng như mong đợi |
+| WB_UC1.28_02 | start → 1 → 2 → end | `reason` = "" | Lỗi "Lý do chấm dứt không được để trống" | Đúng như mong đợi |
+| WB_UC1.28_03 | start → 1 → 3 → 4 → 5 → end | `contractId` = UUID-0; có lý do | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
+| WB_UC1.28_04 | start → 1 → 3 → 4 → 6 → 7 → end | `contractId` = HĐ-2026-123 (`not_effective`); `terminatedOn` = "2026-09-30" | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực" | Đúng như mong đợi |
+| WB_UC1.28_05 | start → 1 → 3 → 4 → 6 → 8 → 9 → end | `contractId` = HĐ-2025-120; `terminatedOn` = "2025-09-30" (trước ngày hiệu lực) | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đúng như mong đợi |
+| WB_UC1.28_07 | start → 1 → 3 → 4 → 6 → 8 → 10 → 11 → 12 → end | `contractId` = HĐ-2025-121; data = `{ terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }`; CB2026121 có 2 HĐ `valid`: `HĐ-2025-121`, `HĐ-2026-122` | `{ noValidContractLeft: false }`; `HĐ-2025-121` chuyển `expired`, `HĐ-2026-122` vẫn `valid` | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca 01–05 ứng với 5 đường cơ sở; ca 07 đi lại đường của ca 01 để kiểm giá trị trả về `false` ở câu 12).
 
@@ -719,14 +719,14 @@ flowchart TD
 | 8a | `data.terminatedOn < contract.effectiveFrom` | WB_UC1.28_05 | WB_UC1.28_01, 06 |
 | 8b | `data.terminatedOn >= contract.effectiveTo` | WB_UC1.28_06 | WB_UC1.28_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.28_01 | 1, 3, 4, 6, 8a, 8b, 10, 11, 12 | `contractId` = HĐ-2025-120 (`valid`, "2025-10-01" – "2027-09-30"); `terminatedOn` = "2026-09-30"; có lý do | `{ noValidContractLeft: true }` | Đúng như mong đợi |
-| WB_UC1.28_02 | 1, 2 | `reason` = "" | Lỗi "Lý do chấm dứt không được để trống" | Đúng như mong đợi |
-| WB_UC1.28_03 | 1, 3, 4, 5 | `contractId` = UUID-0; có lý do | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
-| WB_UC1.28_04 | 1, 3, 4, 6, 7 | `contractId` = HĐ-2026-123 (`not_effective`) | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực" | Đúng như mong đợi |
-| WB_UC1.28_05 | 1, 3, 4, 6, 8a, 9 | `contractId` = HĐ-2025-120; `terminatedOn` = "2025-09-30" (< "2025-10-01") | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đúng như mong đợi |
-| WB_UC1.28_06 | 1, 3, 4, 6, 8a, 8b, 9 | `contractId` = HĐ-2025-120; data = `{ terminatedOn: "2027-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` (= ngày hết hạn) | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đúng như mong đợi |
+| WB_UC1.28_01 | start → 1 → 3 → 4 → 6 → 8a → 8b → 10 → 11 → 12 → end | `contractId` = HĐ-2025-120 (`valid`, "2025-10-01" – "2027-09-30"); `terminatedOn` = "2026-09-30"; có lý do | `{ noValidContractLeft: true }` | Đúng như mong đợi |
+| WB_UC1.28_02 | start → 1 → 2 → end | `reason` = "" | Lỗi "Lý do chấm dứt không được để trống" | Đúng như mong đợi |
+| WB_UC1.28_03 | start → 1 → 3 → 4 → 5 → end | `contractId` = UUID-0; có lý do | Lỗi "Không tìm thấy hợp đồng" | Đúng như mong đợi |
+| WB_UC1.28_04 | start → 1 → 3 → 4 → 6 → 7 → end | `contractId` = HĐ-2026-123 (`not_effective`) | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực" | Đúng như mong đợi |
+| WB_UC1.28_05 | start → 1 → 3 → 4 → 6 → 8a → 9 → end | `contractId` = HĐ-2025-120; `terminatedOn` = "2025-09-30" (< "2025-10-01") | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đúng như mong đợi |
+| WB_UC1.28_06 | start → 1 → 3 → 4 → 6 → 8a → 8b → 9 → end | `contractId` = HĐ-2025-120; data = `{ terminatedOn: "2027-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" }` (= ngày hết hạn) | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn" | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (1, 4, 6, 8a, 8b đều nhận cả Đ và S).
 

@@ -1374,7 +1374,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **m) Bảng quyết định cho toàn bộ chức năng**
 
-*Luồng chính (biểu mẫu).* Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (luật hợp lệ của bảng quyết định từng biến ở mục a–k); thứ tự điều kiện là thứ tự kiểm tra ở RB1–RB4.
+*Luồng chính (biểu mẫu).* Các điều kiện được tổng hợp từ kết quả phân tích ở mục a–k, theo thứ tự kiểm tra RB1–RB4. C8–C11 kiểm tra cả các nhóm trường có quan hệ với nhau, không chỉ tính hợp lệ của từng ô nhập riêng lẻ.
 
 - **C1:** Người dùng nhấn "Lưu" (không nhấn "Hủy"). **C2:** Họ tên hợp lệ (X1). **C3:** Ngày sinh hợp lệ (X2). **C4:** Đã chọn giới tính (X3). **C5:** CCCD đúng loại ký tự và độ dài (X4-R1…R3 không xảy ra). **C6:** Email hợp lệ (X5). **C7:** SĐT hợp lệ (X6). **C8:** Thông tin bắt buộc khác hợp lệ (X7). **C9:** Quá trình công tác hợp lệ (X8). **C10:** Chứng chỉ hợp lệ (X9). **C11:** Người nước ngoài hợp lệ (X10). **C12:** CCCD chưa có trong CSDL (X4-C4).
 - **A1:** Quay lại danh sách, không lưu. **A2:** Báo lỗi Họ tên. **A3:** Báo lỗi Ngày sinh. **A4:** "Giới tính không được để trống". **A5:** "Số CCCD/CMND không hợp lệ". **A6:** Báo lỗi Email. **A7:** Báo lỗi SĐT. **A8:** Báo lỗi thông tin bắt buộc khác. **A9:** Báo lỗi quá trình công tác. **A10:** Báo lỗi chứng chỉ. **A11:** Báo lỗi trường mở rộng. **A12:** "Số CCCD/CMND đã tồn tại". **A13:** Thêm hồ sơ thành công.
@@ -1419,7 +1419,17 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Kiểm tra đầy đủ:* 4 + 2 + 1 + 1 = 8 = 2³.
 
-*Kết luận:* luồng chính có 13 luật, suy ra **1 + 2 + 2 + 1 + 4 + 2 + 2 + 3 + 3 + 3 + 3 + 1 + 6 = 33 ca**; luồng A1 có 4 luật, suy ra **4 ca**. Tổng **37 ca kiểm thử** (30 ca không hợp lệ / hủy, 7 ca thành công).
+*Truy vết các ràng buộc liên trường đã có:* các giá trị ngày được xét như một cặp; hai ngày đều có thể hợp lệ riêng lẻ nhưng cặp ngày vẫn có thể vi phạm thứ tự. Cờ Người nước ngoài quyết định có áp dụng kiểm tra các trường mở rộng hay không.
+
+| Ràng buộc liên trường | Từ phân vùng / giá trị biên đến luật | Ca kiểm thử tương ứng |
+| :--- | :--- | :--- |
+| Đến ngày công tác phải **sau** Từ ngày | X8: hai ngày bằng nhau → R9; sau 1 hoặc 2 ngày → R13 | `TC_UC1.31_20` (không đạt điều kiện); `TC_UC1.31_29`, `TC_UC1.31_30` (thỏa điều kiện) |
+| Ngày hết hạn chứng chỉ không được **trước** Ngày cấp | X9: trước 1 ngày → R10; bằng hoặc sau 1 ngày → R13 | `TC_UC1.31_23` (không đạt điều kiện); `TC_UC1.31_31`, `TC_UC1.31_32` (thỏa điều kiện) |
+| Cờ Người nước ngoài chi phối 7 trường mở rộng (RB3) | X10: có tích nhưng thiếu hoặc sai dữ liệu → R11; có tích và đủ dữ liệu, hoặc không tích → R13 | `TC_UC1.31_24`–`TC_UC1.31_26` (có lỗi); `TC_UC1.31_33` (có tích, dữ liệu hợp lệ), `TC_UC1.31_28` (không tích) |
+
+*Giới hạn đặc tả:* chưa có quy tắc liên trường giữa Ngày sinh và thông tin Đảng/Đoàn. Không dùng ví dụ tuổi Đảng làm tiêu chí Đạt/Không đạt cho UC này khi yêu cầu và đầu ra mong đợi chưa được xác nhận.
+
+*Kết luận:* luồng chính có 13 luật, suy ra **1 + 2 + 2 + 1 + 4 + 2 + 2 + 3 + 3 + 3 + 3 + 1 + 6 = 33 ca**; luồng A1 có 4 luật, suy ra **4 ca**. Tổng **37 ca kiểm thử** (30 ca không hợp lệ / hủy, 7 ca thành công). Bảng truy vết trên làm rõ cơ sở của các ca đã có, không cộng thêm ca.
 
 **n) Bảng ca kiểm thử của chức năng**
 

@@ -55,11 +55,11 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* câu 4 và câu 7 là hai lệnh `throw` nằm trên hai nhánh khác nhau, còn câu 8, 9 chỉ chạy khi không có lỗi, nên cần ít nhất 3 đường đi: đường thành công (WB_UC1.8_01) và một đường cho mỗi lệnh `throw` (WB_UC1.8_03, WB_UC1.8_05). Đầu vào được chọn sao cho các điểm quyết định trên đường nhận đúng giá trị Đ/S; đầu ra mong đợi là lệnh `return` / `throw` ở cuối đường.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.8_01 | 1, 2, 3, 5, 6, 8, 9 | `parentId` = Khoa CNTT (đang hoạt động), `unitCode` = "BM-HTTT" (chưa có), `unitName` = "Bộ môn Hệ thống thông tin" | Trả về đơn vị mới thuộc Khoa CNTT | Đúng như mong đợi |
-| WB_UC1.8_03 | 1, 2, 3, 4 | `parentId` = "id-khong-ton-tai", `unitCode` = "BM-X" | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động" | Đúng như mong đợi |
-| WB_UC1.8_05 | 1, 5, 6, 7 | Không có `parentId`, `unitCode` = "CNTT" (đã có) | Lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | Đúng như mong đợi |
+| WB_UC1.8_01 | start → 1 → 2 → 3 → 5 → 6 → 8 → 9 → end | `parentId` = Khoa CNTT (đang hoạt động), `unitCode` = "BM-HTTT" (chưa có), `unitName` = "Bộ môn Hệ thống thông tin" | Trả về đơn vị mới thuộc Khoa CNTT | Đúng như mong đợi |
+| WB_UC1.8_03 | start → 1 → 2 → 3 → 4 → end | `parentId` = "id-khong-ton-tai", `unitCode` = "BM-X" | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động" | Đúng như mong đợi |
+| WB_UC1.8_05 | start → 1 → 5 → 6 → 7 → end | Không có `parentId`, `unitCode` = "CNTT" (đã có) | Lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | Đúng như mong đợi |
 
 **Độ bao phủ C1 = 9/9 câu lệnh = 100%.**
 
@@ -75,11 +75,11 @@ flowchart TD
 | 3 | `!parent \|\| parent.status !== "active"` | WB_UC1.8_03 | WB_UC1.8_01 |
 | 6 | `existing` | WB_UC1.8_05 | WB_UC1.8_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.8_01 | 1, 2, 3, 5, 6, 8, 9 | `parentId` = Khoa CNTT (đang hoạt động), `unitCode` = "BM-HTTT" (chưa có) | Trả về đơn vị mới thuộc Khoa CNTT | Đúng như mong đợi |
-| WB_UC1.8_03 | 1, 2, 3, 4 | `parentId` = "id-khong-ton-tai", `unitCode` = "BM-X" | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động" | Đúng như mong đợi |
-| WB_UC1.8_05 | 1, 5, 6, 7 | Không có `parentId`, `unitCode` = "CNTT" (đã có) | Lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | Đúng như mong đợi |
+| WB_UC1.8_01 | start → 1 → 2 → 3 → 5 → 6 → 8 → 9 → end | `parentId` = Khoa CNTT (đang hoạt động), `unitCode` = "BM-HTTT" (chưa có) | Trả về đơn vị mới thuộc Khoa CNTT | Đúng như mong đợi |
+| WB_UC1.8_03 | start → 1 → 2 → 3 → 4 → end | `parentId` = "id-khong-ton-tai", `unitCode` = "BM-X" | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động" | Đúng như mong đợi |
+| WB_UC1.8_05 | start → 1 → 5 → 6 → 7 → end | Không có `parentId`, `unitCode` = "CNTT" (đã có) | Lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 6/6 nhánh = 100%.**
 
@@ -89,14 +89,14 @@ flowchart TD
 
 | Đường cơ sở | Đường đi | Cách có được | Cạnh mới | Ca |
 |---|---|---|---|---|
-| B1 | 1, 2, 3, 5, 6, 8, 9 | Đường cơ sở ban đầu (thành công) | – | WB_UC1.8_01 |
-| B2 | 1, 5, 6, 8, 9 | Lật câu 1 của B1 | 1→5 | WB_UC1.8_02 |
-| B3 | 1, 2, 3, 4 | Lật câu 3 của B1 | 3→4, 4→end | WB_UC1.8_03 |
-| B4 | 1, 5, 6, 7 | Lật câu 6 của B2 | 6→7, 7→end | WB_UC1.8_05 |
+| B1 | start → 1 → 2 → 3 → 5 → 6 → 8 → 9 → end | Đường cơ sở ban đầu (thành công) | – | WB_UC1.8_01 |
+| B2 | start → 1 → 5 → 6 → 8 → 9 → end | Lật câu 1 của B1 | 1→5 | WB_UC1.8_02 |
+| B3 | start → 1 → 2 → 3 → 4 → end | Lật câu 3 của B1 | 3→4, 4→end | WB_UC1.8_03 |
+| B4 | start → 1 → 5 → 6 → 7 → end | Lật câu 6 của B2 | 6→7, 7→end | WB_UC1.8_05 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.8_02 | 1, 5, 6, 8, 9 | Không có `parentId`, `unitCode` = "TT-DBCL" (chưa có), `unitName` = "Trung tâm Đảm bảo chất lượng" | Trả về đơn vị cấp gốc | Đúng như mong đợi |
+| WB_UC1.8_02 | start → 1 → 5 → 6 → 8 → 9 → end | Không có `parentId`, `unitCode` = "TT-DBCL" (chưa có), `unitName` = "Trung tâm Đảm bảo chất lượng" | Trả về đơn vị cấp gốc | Đúng như mong đợi |
 
 **e) Đồ thị dòng điều khiển ứng với C3**
 
@@ -135,12 +135,12 @@ flowchart TD
 | 3b | `parent.status !== "active"` | WB_UC1.8_04 | WB_UC1.8_01 |
 | 6 | `existing` | WB_UC1.8_05 | WB_UC1.8_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.8_01 | 1, 2, 3a, 3b, 5, 6, 8, 9 | `parentId` = Khoa CNTT (đang hoạt động), `unitCode` = "BM-HTTT" (chưa có) | Trả về đơn vị mới thuộc Khoa CNTT | Đúng như mong đợi |
-| WB_UC1.8_03 | 1, 2, 3a, 4 | `parentId` = "id-khong-ton-tai", `unitCode` = "BM-X" | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động" | Đúng như mong đợi |
-| WB_UC1.8_04 | 1, 2, 3a, 3b, 4 | `parentId` = Trung tâm Tin học (đã giải thể), `unitCode` = "TO-HTKT" | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động" | Đúng như mong đợi |
-| WB_UC1.8_05 | 1, 5, 6, 7 | Không có `parentId`, `unitCode` = "CNTT" (đã có) | Lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | Đúng như mong đợi |
+| WB_UC1.8_01 | start → 1 → 2 → 3a → 3b → 5 → 6 → 8 → 9 → end | `parentId` = Khoa CNTT (đang hoạt động), `unitCode` = "BM-HTTT" (chưa có) | Trả về đơn vị mới thuộc Khoa CNTT | Đúng như mong đợi |
+| WB_UC1.8_03 | start → 1 → 2 → 3a → 4 → end | `parentId` = "id-khong-ton-tai", `unitCode` = "BM-X" | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động" | Đúng như mong đợi |
+| WB_UC1.8_04 | start → 1 → 2 → 3a → 3b → 4 → end | `parentId` = Trung tâm Tin học (đã giải thể), `unitCode` = "TO-HTKT" | Lỗi "Đơn vị cha không tồn tại hoặc đã ngừng hoạt động" | Đúng như mong đợi |
+| WB_UC1.8_05 | start → 1 → 5 → 6 → 7 → end | Không có `parentId`, `unitCode` = "CNTT" (đã có) | Lỗi "Mã đơn vị đã tồn tại. Vui lòng nhập mã khác." | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 8/8 giá trị điều kiện con = 100%** (1, 3a, 3b, 6 đều nhận cả Đ và S).
 
@@ -260,7 +260,7 @@ Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đườ
 
 *Đơn vị kiểm thử:* hàm `dissolveOrgUnit(id, body)` – giải thể một đơn vị, được gọi bởi `POST /api/org-units/:id/dissolve`
 
-*Dữ liệu:* `decisionNo`, `effectiveOn` của các ca dưới đây lấy từ bộ D của bảng ca kiểm thử hộp đen UC 1.10 (Số quyết định `1250/QĐ-ĐHTL-TCCB-GT-2026`, Ngày hiệu lực `14/02/2026`); đơn vị lấy từ CSDL có sẵn của bảng đó.
+*Tiền đề của hàm:* dùng số quyết định `1250/QĐ-ĐHTL-TCCB-GT-2026` và ngày hiệu lực `14/02/2026` làm giá trị nền. Trạng thái và quan hệ của đơn vị được thiết lập theo nhánh cần kiểm tra trong từng ca.
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -312,13 +312,13 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* mỗi lệnh `throw` (câu 3, 5, 7, 10) kết thúc hàm nên phải nằm trên một đường riêng; cộng với đường thành công (câu 11–13) cần 5 ca. Với mỗi ca lỗi, các điểm quyết định đứng trước đi nhánh Sai, điểm ngay trước lệnh `throw` đi nhánh Đúng; đầu vào được chọn để thỏa các giá trị đó, đầu ra mong đợi là thông báo của lệnh `throw` / `return` cuối đường.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.10_01 | 1, 2, 4, 6, 8, 9, 11, 12, 13 | `id` = Khoa Môi trường (đang hoạt động, 2 bộ môn trực thuộc); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026", `newParentId` = Khoa Kỹ thuật tài nguyên nước | "Giải thể đơn vị thành công"; 2 bộ môn chuyển sang Khoa Kỹ thuật tài nguyên nước | Đúng như mong đợi |
-| WB_UC1.10_03 | 1, 2, 3 | `id` = "id-khong-ton-tai" | Lỗi "Không tìm thấy đơn vị tổ chức" | Đúng như mong đợi |
-| WB_UC1.10_04 | 1, 2, 4, 5 | `id` = Trung tâm Tin học (đã giải thể) | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
-| WB_UC1.10_05 | 1, 2, 4, 6, 7 | `id` = Bộ môn Tin học ứng dụng (đang hoạt động); `effectiveOn` = "14/02/2026", thiếu `decisionNo` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đúng như mong đợi |
-| WB_UC1.10_07 | 1, 2, 4, 6, 8, 9, 10 | `id` = Khoa Môi trường (2 bộ môn); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026", không có `newParentId` | Lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc" | Đúng như mong đợi |
+| WB_UC1.10_01 | start → 1 → 2 → 4 → 6 → 8 → 9 → 11 → 12 → 13 → end | `id` = Khoa Môi trường (đang hoạt động, 2 bộ môn trực thuộc); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026", `newParentId` = Khoa Kỹ thuật tài nguyên nước | "Giải thể đơn vị thành công"; 2 bộ môn chuyển sang Khoa Kỹ thuật tài nguyên nước | Đúng như mong đợi |
+| WB_UC1.10_03 | start → 1 → 2 → 3 → end | `id` = "id-khong-ton-tai" | Lỗi "Không tìm thấy đơn vị tổ chức" | Đúng như mong đợi |
+| WB_UC1.10_04 | start → 1 → 2 → 4 → 5 → end | `id` = Trung tâm Tin học (đã giải thể) | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
+| WB_UC1.10_05 | start → 1 → 2 → 4 → 6 → 7 → end | `id` = Bộ môn Tin học ứng dụng (đang hoạt động); `effectiveOn` = "14/02/2026", thiếu `decisionNo` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đúng như mong đợi |
+| WB_UC1.10_07 | start → 1 → 2 → 4 → 6 → 8 → 9 → 10 → end | `id` = Khoa Môi trường (2 bộ môn); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026", không có `newParentId` | Lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc" | Đúng như mong đợi |
 
 **Độ bao phủ C1 = 13/13 câu lệnh = 100%.**
 
@@ -335,13 +335,13 @@ flowchart TD
 | 6 | `!body.decisionNo \|\| !body.effectiveOn` | WB_UC1.10_05 | WB_UC1.10_01, WB_UC1.10_07 |
 | 9 | `children.length > 0 && !body.newParentId` | WB_UC1.10_07 | WB_UC1.10_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.10_01 | 1, 2, 4, 6, 8, 9, 11, 12, 13 | `id` = Khoa Môi trường (đang hoạt động, 2 bộ môn); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026", `newParentId` = Khoa Kỹ thuật tài nguyên nước | "Giải thể đơn vị thành công" | Đúng như mong đợi |
-| WB_UC1.10_03 | 1, 2, 3 | `id` = "id-khong-ton-tai" | Lỗi "Không tìm thấy đơn vị tổ chức" | Đúng như mong đợi |
-| WB_UC1.10_04 | 1, 2, 4, 5 | `id` = Trung tâm Tin học (đã giải thể) | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
-| WB_UC1.10_05 | 1, 2, 4, 6, 7 | `id` = Bộ môn Tin học ứng dụng; `effectiveOn` = "14/02/2026", thiếu `decisionNo` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đúng như mong đợi |
-| WB_UC1.10_07 | 1, 2, 4, 6, 8, 9, 10 | `id` = Khoa Môi trường (2 bộ môn); đủ `decisionNo`, `effectiveOn`; không có `newParentId` | Lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc" | Đúng như mong đợi |
+| WB_UC1.10_01 | start → 1 → 2 → 4 → 6 → 8 → 9 → 11 → 12 → 13 → end | `id` = Khoa Môi trường (đang hoạt động, 2 bộ môn); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026", `newParentId` = Khoa Kỹ thuật tài nguyên nước | "Giải thể đơn vị thành công" | Đúng như mong đợi |
+| WB_UC1.10_03 | start → 1 → 2 → 3 → end | `id` = "id-khong-ton-tai" | Lỗi "Không tìm thấy đơn vị tổ chức" | Đúng như mong đợi |
+| WB_UC1.10_04 | start → 1 → 2 → 4 → 5 → end | `id` = Trung tâm Tin học (đã giải thể) | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
+| WB_UC1.10_05 | start → 1 → 2 → 4 → 6 → 7 → end | `id` = Bộ môn Tin học ứng dụng; `effectiveOn` = "14/02/2026", thiếu `decisionNo` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đúng như mong đợi |
+| WB_UC1.10_07 | start → 1 → 2 → 4 → 6 → 8 → 9 → 10 → end | `id` = Khoa Môi trường (2 bộ môn); đủ `decisionNo`, `effectiveOn`; không có `newParentId` | Lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc" | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
 
@@ -351,11 +351,11 @@ flowchart TD
 
 | Đường cơ sở | Đường đi | Cách có được | Cạnh mới | Ca |
 |---|---|---|---|---|
-| B1 | 1, 2, 4, 6, 8, 9, 11, 12, 13 | Đường cơ sở ban đầu (thành công) | – | WB_UC1.10_01 |
-| B2 | 1, 2, 3 | Lật câu 2 của B1 | 2→3, 3→end | WB_UC1.10_03 |
-| B3 | 1, 2, 4, 5 | Lật câu 4 của B1 | 4→5, 5→end | WB_UC1.10_04 |
-| B4 | 1, 2, 4, 6, 7 | Lật câu 6 của B1 | 6→7, 7→end | WB_UC1.10_05 |
-| B5 | 1, 2, 4, 6, 8, 9, 10 | Lật câu 9 của B1 | 9→10, 10→end | WB_UC1.10_07 |
+| B1 | start → 1 → 2 → 4 → 6 → 8 → 9 → 11 → 12 → 13 → end | Đường cơ sở ban đầu (thành công) | – | WB_UC1.10_01 |
+| B2 | start → 1 → 2 → 3 → end | Lật câu 2 của B1 | 2→3, 3→end | WB_UC1.10_03 |
+| B3 | start → 1 → 2 → 4 → 5 → end | Lật câu 4 của B1 | 4→5, 5→end | WB_UC1.10_04 |
+| B4 | start → 1 → 2 → 4 → 6 → 7 → end | Lật câu 6 của B1 | 6→7, 7→end | WB_UC1.10_05 |
+| B5 | start → 1 → 2 → 4 → 6 → 8 → 9 → 10 → end | Lật câu 9 của B1 | 9→10, 10→end | WB_UC1.10_07 |
 
 **e) Đồ thị dòng điều khiển ứng với C3**
 
@@ -402,15 +402,15 @@ flowchart TD
 | 9a | `children.length > 0` | WB_UC1.10_01, WB_UC1.10_07 | WB_UC1.10_02 |
 | 9b | `!body.newParentId` | WB_UC1.10_07 | WB_UC1.10_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.10_01 | 1, 2, 4, 6a, 6b, 8, 9a, 9b, 11, 12, 13 | `id` = Khoa Môi trường (đang hoạt động, 2 bộ môn); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026", `newParentId` = Khoa Kỹ thuật tài nguyên nước | "Giải thể đơn vị thành công" | Đúng như mong đợi |
-| WB_UC1.10_02 | 1, 2, 4, 6a, 6b, 8, 9a, 11, 12, 13 | `id` = Bộ môn Tin học ứng dụng (không có đơn vị con); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026" | "Giải thể đơn vị thành công" | Đúng như mong đợi |
-| WB_UC1.10_03 | 1, 2, 3 | `id` = "id-khong-ton-tai" | Lỗi "Không tìm thấy đơn vị tổ chức" | Đúng như mong đợi |
-| WB_UC1.10_04 | 1, 2, 4, 5 | `id` = Trung tâm Tin học (đã giải thể) | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
-| WB_UC1.10_05 | 1, 2, 4, 6a, 7 | `id` = Bộ môn Tin học ứng dụng; `effectiveOn` = "14/02/2026", thiếu `decisionNo` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đúng như mong đợi |
-| WB_UC1.10_06 | 1, 2, 4, 6a, 6b, 7 | `id` = Bộ môn Tin học ứng dụng; `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", thiếu `effectiveOn` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đúng như mong đợi |
-| WB_UC1.10_07 | 1, 2, 4, 6a, 6b, 8, 9a, 9b, 10 | `id` = Khoa Môi trường (2 bộ môn); đủ `decisionNo`, `effectiveOn`; không có `newParentId` | Lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc" | Đúng như mong đợi |
+| WB_UC1.10_01 | start → 1 → 2 → 4 → 6a → 6b → 8 → 9a → 9b → 11 → 12 → 13 → end | `id` = Khoa Môi trường (đang hoạt động, 2 bộ môn); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026", `newParentId` = Khoa Kỹ thuật tài nguyên nước | "Giải thể đơn vị thành công" | Đúng như mong đợi |
+| WB_UC1.10_02 | start → 1 → 2 → 4 → 6a → 6b → 8 → 9a → 11 → 12 → 13 → end | `id` = Bộ môn Tin học ứng dụng (không có đơn vị con); `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", `effectiveOn` = "14/02/2026" | "Giải thể đơn vị thành công" | Đúng như mong đợi |
+| WB_UC1.10_03 | start → 1 → 2 → 3 → end | `id` = "id-khong-ton-tai" | Lỗi "Không tìm thấy đơn vị tổ chức" | Đúng như mong đợi |
+| WB_UC1.10_04 | start → 1 → 2 → 4 → 5 → end | `id` = Trung tâm Tin học (đã giải thể) | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
+| WB_UC1.10_05 | start → 1 → 2 → 4 → 6a → 7 → end | `id` = Bộ môn Tin học ứng dụng; `effectiveOn` = "14/02/2026", thiếu `decisionNo` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đúng như mong đợi |
+| WB_UC1.10_06 | start → 1 → 2 → 4 → 6a → 6b → 7 → end | `id` = Bộ môn Tin học ứng dụng; `decisionNo` = "1250/QĐ-ĐHTL-TCCB-GT-2026", thiếu `effectiveOn` | Lỗi "Vui lòng nhập số và ngày hiệu lực của quyết định" | Đúng như mong đợi |
+| WB_UC1.10_07 | start → 1 → 2 → 4 → 6a → 6b → 8 → 9a → 9b → 10 → end | `id` = Khoa Môi trường (2 bộ môn); đủ `decisionNo`, `effectiveOn`; không có `newParentId` | Lỗi "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc" | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 12/12 giá trị điều kiện con = 100%** (2, 4, 6a, 6b, 9a, 9b đều nhận cả Đ và S).
 
@@ -602,11 +602,11 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* câu 3 và câu 6 là hai lệnh `throw` trên hai nhánh khác nhau; câu 9 nằm trong thân vòng lặp nên đường thành công phải có đơn vị có ít nhất 1 nhân sự. Vì vậy cần 3 ca: WB_UC1.12_01 (thành công, 2 nhân sự), WB_UC1.12_02 (đến câu 3), WB_UC1.12_04 (đến câu 6); đầu ra mong đợi là lệnh `return` / `throw` cuối đường.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.12_01 | 1, 2, 4, 5, 7, 8, 9, 8, 9, 8, 10, 11 | `id` = Phòng Thiết bị (đang hoạt động, 2 nhân sự `CB2026011`, `CB2026013`), `targetId` = Phòng Hành chính | `{ moved: 2 }`; 2 nhân sự chuyển sang Phòng Hành chính; Phòng Thiết bị `merged` | Đúng như mong đợi |
-| WB_UC1.12_02 | 1, 2, 3 | `id` = "id-khong-ton-tai", `targetId` = Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
-| WB_UC1.12_04 | 1, 2, 4, 5, 6 | `id` = Phòng Thiết bị, `targetId` = "id-khong-ton-tai" | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.12_01 | start → 1 → 2 → 4 → 5 → 7 → 8 → 9 → 8 → 9 → 8 → 10 → 11 → end | `id` = Phòng Thiết bị (đang hoạt động, 2 nhân sự `CB2026011`, `CB2026013`), `targetId` = Phòng Hành chính | `{ moved: 2 }`; 2 nhân sự chuyển sang Phòng Hành chính; Phòng Thiết bị `merged` | Đúng như mong đợi |
+| WB_UC1.12_02 | start → 1 → 2 → 3 → end | `id` = "id-khong-ton-tai", `targetId` = Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
+| WB_UC1.12_04 | start → 1 → 2 → 4 → 5 → 6 → end | `id` = Phòng Thiết bị, `targetId` = "id-khong-ton-tai" | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | Đúng như mong đợi |
 
 **Độ bao phủ C1 = 11/11 câu lệnh = 100%.**
 
@@ -622,11 +622,11 @@ flowchart TD
 | 5 | `!target \|\| target.id === id` | WB_UC1.12_04 | WB_UC1.12_01 |
 | 8 | còn nhân sự chưa chuyển | WB_UC1.12_01 | WB_UC1.12_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.12_01 | 1, 2, 4, 5, 7, 8, 9, 8, 9, 8, 10, 11 | `id` = Phòng Thiết bị (đang hoạt động, 2 nhân sự), `targetId` = Phòng Hành chính | `{ moved: 2 }`; Phòng Thiết bị `merged` | Đúng như mong đợi |
-| WB_UC1.12_02 | 1, 2, 3 | `id` = "id-khong-ton-tai", `targetId` = Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
-| WB_UC1.12_04 | 1, 2, 4, 5, 6 | `id` = Phòng Thiết bị, `targetId` = "id-khong-ton-tai" | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.12_01 | start → 1 → 2 → 4 → 5 → 7 → 8 → 9 → 8 → 9 → 8 → 10 → 11 → end | `id` = Phòng Thiết bị (đang hoạt động, 2 nhân sự), `targetId` = Phòng Hành chính | `{ moved: 2 }`; Phòng Thiết bị `merged` | Đúng như mong đợi |
+| WB_UC1.12_02 | start → 1 → 2 → 3 → end | `id` = "id-khong-ton-tai", `targetId` = Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
+| WB_UC1.12_04 | start → 1 → 2 → 4 → 5 → 6 → end | `id` = Phòng Thiết bị, `targetId` = "id-khong-ton-tai" | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 6/6 nhánh = 100%.**
 
@@ -636,14 +636,14 @@ flowchart TD
 
 | Đường cơ sở | Đường đi | Cách có được | Cạnh mới | Ca |
 |---|---|---|---|---|
-| B1 | 1, 2, 4, 5, 7, 8, 10, 11 | Đường cơ sở ban đầu (thành công, vòng lặp 0 lần) | – | WB_UC1.12_06 |
-| B2 | 1, 2, 4, 5, 7, 8, 9, 8, 9, 8, 10, 11 | Lật câu 8 của B1 (vào thân vòng lặp) | 8→9, 9→8 | WB_UC1.12_01 |
-| B3 | 1, 2, 3 | Lật câu 2 của B1 | 2→3, 3→end | WB_UC1.12_02 |
-| B4 | 1, 2, 4, 5, 6 | Lật câu 5 của B1 | 5→6, 6→end | WB_UC1.12_04 |
+| B1 | start → 1 → 2 → 4 → 5 → 7 → 8 → 10 → 11 → end | Đường cơ sở ban đầu (thành công, vòng lặp 0 lần) | – | WB_UC1.12_06 |
+| B2 | start → 1 → 2 → 4 → 5 → 7 → 8 → 9 → 8 → 9 → 8 → 10 → 11 → end | Lật câu 8 của B1 (vào thân vòng lặp) | 8→9, 9→8 | WB_UC1.12_01 |
+| B3 | start → 1 → 2 → 3 → end | Lật câu 2 của B1 | 2→3, 3→end | WB_UC1.12_02 |
+| B4 | start → 1 → 2 → 4 → 5 → 6 → end | Lật câu 5 của B1 | 5→6, 6→end | WB_UC1.12_04 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.12_06 | 1, 2, 4, 5, 7, 8, 10, 11 | `id` = Khoa Cơ khí (đang hoạt động, không có nhân sự trực tiếp), `targetId` = Khoa Điện - Điện tử | `{ moved: 0 }`; Khoa Cơ khí `merged` | Đúng như mong đợi |
+| WB_UC1.12_06 | start → 1 → 2 → 4 → 5 → 7 → 8 → 10 → 11 → end | `id` = Khoa Cơ khí (đang hoạt động, không có nhân sự trực tiếp), `targetId` = Khoa Điện - Điện tử | `{ moved: 0 }`; Khoa Cơ khí `merged` | Đúng như mong đợi |
 
 **e) Đồ thị dòng điều khiển ứng với C3**
 
@@ -687,13 +687,13 @@ flowchart TD
 | 5b | `target.id === id` | WB_UC1.12_05 | WB_UC1.12_01 |
 | 8 | còn nhân sự chưa chuyển | WB_UC1.12_01 | WB_UC1.12_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.12_01 | 1, 2a, 2b, 4, 5a, 5b, 7, 8, 9, 8, 9, 8, 10, 11 | `id` = Phòng Thiết bị (đang hoạt động, 2 nhân sự), `targetId` = Phòng Hành chính | `{ moved: 2 }`; Phòng Thiết bị `merged` | Đúng như mong đợi |
-| WB_UC1.12_02 | 1, 2a, 3 | `id` = "id-khong-ton-tai", `targetId` = Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
-| WB_UC1.12_03 | 1, 2a, 2b, 3 | `id` = Trung tâm Tin học (đã giải thể), `targetId` = Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
-| WB_UC1.12_04 | 1, 2a, 2b, 4, 5a, 6 | `id` = Phòng Thiết bị, `targetId` = "id-khong-ton-tai" | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | Đúng như mong đợi |
-| WB_UC1.12_05 | 1, 2a, 2b, 4, 5a, 5b, 6 | `id` = Phòng Thiết bị, `targetId` = Phòng Thiết bị (trùng chính nó) | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.12_01 | start → 1 → 2a → 2b → 4 → 5a → 5b → 7 → 8 → 9 → 8 → 9 → 8 → 10 → 11 → end | `id` = Phòng Thiết bị (đang hoạt động, 2 nhân sự), `targetId` = Phòng Hành chính | `{ moved: 2 }`; Phòng Thiết bị `merged` | Đúng như mong đợi |
+| WB_UC1.12_02 | start → 1 → 2a → 3 → end | `id` = "id-khong-ton-tai", `targetId` = Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
+| WB_UC1.12_03 | start → 1 → 2a → 2b → 3 → end | `id` = Trung tâm Tin học (đã giải thể), `targetId` = Phòng Hành chính | Lỗi "Đơn vị này không còn hoạt động" | Đúng như mong đợi |
+| WB_UC1.12_04 | start → 1 → 2a → 2b → 4 → 5a → 6 → end | `id` = Phòng Thiết bị, `targetId` = "id-khong-ton-tai" | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.12_05 | start → 1 → 2a → 2b → 4 → 5a → 5b → 6 → end | `id` = Phòng Thiết bị, `targetId` = Phòng Thiết bị (trùng chính nó) | Lỗi "Đơn vị nhận sáp nhập không hợp lệ" | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (2a, 2b, 5a, 5b, 8 đều nhận cả Đ và S).
 
@@ -703,7 +703,7 @@ flowchart TD
 
 Số lần lặp = số nhân sự của đơn vị bị sáp nhập (danh sách do câu 7 trả về). Giả thiết một phòng có tối đa **n = 5** nhân sự, k = 3. Mọi ca dùng `id` = Phòng Thiết bị (đang hoạt động), `targetId` = Phòng Hành chính; ký hiệu `(9, 8)×m` là thân vòng lặp chạy m lần.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
 | tcl0 | 1, 2, 4, 5, 7, 8, 10, 11 | Đơn vị có 0 nhân sự | `{ moved: 0 }` | Đúng như mong đợi |
 | tcl1 | 1, 2, 4, 5, 7, 8, 9, 8, 10, 11 | Đơn vị có 1 nhân sự | `{ moved: 1 }` | Đúng như mong đợi |

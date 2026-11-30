@@ -28,7 +28,7 @@ async function searchEmployees(keyword, orgUnitId) {
 }
 ```
 
-*Tiền đề chung:* dùng **CSDL mẫu của bảng ca kiểm thử hộp đen UC 1.29**: Khoa CNTT có CB2025101 "Nguyễn Văn An", CB2025102 "Trần Minh Đức" (`db.findEmployees` trả về theo thứ tự này); Khoa Kinh tế có CB2025103 "Lê Văn Cường", CB2025104 "Phạm Thị Dung", CB2025105 "Nguyễn Thị Hoa"; Khoa Môi trường chưa có hồ sơ nào.
+*Tiền đề của hàm `searchEmployees`:* thiết lập dữ liệu trả về của `db.findEmployees` như sau: Khoa CNTT có CB2025101 "Nguyễn Văn An", CB2025102 "Trần Minh Đức" (`db.findEmployees` trả về theo thứ tự này); Khoa Kinh tế có CB2025103 "Lê Văn Cường", CB2025104 "Phạm Thị Dung", CB2025105 "Nguyễn Thị Hoa"; Khoa Môi trường chưa có hồ sơ nào.
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -55,10 +55,10 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* lệnh `throw` (câu 2) và lệnh `return` (câu 8) nằm trên hai nhánh khác nhau của câu 1 nên cần 2 đường. WB_UC1.29_01 cho 1 Sai (có từ khóa) và chọn Khoa CNTT (2 hồ sơ): CB2025101 khớp "Nguyễn" nên 6 Đúng, phủ câu 7; CB2025102 không khớp. WB_UC1.29_02 cho 1 Đúng (từ khóa rỗng). Đầu ra mong đợi là giá trị `return` / thông báo `throw` ở cuối đường.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.29_01 | 1, 3, 4, 5, 6, 7, 5, 6, 5, 8 | `keyword` = "Nguyễn", `orgUnitId` = Khoa CNTT (CB2025101, CB2025102) | `{ total: 1, items: [CB2025101] }` | Đúng như mong đợi |
-| WB_UC1.29_02 | 1, 2 | `keyword` = "", `orgUnitId` = Khoa CNTT | Lỗi "Vui lòng nhập từ khóa tìm kiếm" | Đúng như mong đợi |
+| WB_UC1.29_01 | start → 1 → 3 → 4 → 5 → 6 → 7 → 5 → 6 → 5 → 8 → end | `keyword` = "Nguyễn", `orgUnitId` = Khoa CNTT (CB2025101, CB2025102) | `{ total: 1, items: [CB2025101] }` | Đúng như mong đợi |
+| WB_UC1.29_02 | start → 1 → 2 → end | `keyword` = "", `orgUnitId` = Khoa CNTT | Lỗi "Vui lòng nhập từ khóa tìm kiếm" | Đúng như mong đợi |
 
 **Độ bao phủ C1 = 8/8 câu lệnh = 100%.**
 
@@ -74,12 +74,12 @@ flowchart TD
 | 5 | còn hồ sơ trong `employees` | WB_UC1.29_01, 04 | WB_UC1.29_01, 03, 04 |
 | 6 | `emp.fullName.includes(keyword) \|\| emp.staffCode === keyword` | WB_UC1.29_01 | WB_UC1.29_01, 04 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.29_01 | 1, 3, 4, 5, 6, 7, 5, 6, 5, 8 | `keyword` = "Nguyễn", `orgUnitId` = Khoa CNTT | `{ total: 1, items: [CB2025101] }` | Đúng như mong đợi |
-| WB_UC1.29_02 | 1, 2 | `keyword` = "", `orgUnitId` = Khoa CNTT | Lỗi "Vui lòng nhập từ khóa tìm kiếm" | Đúng như mong đợi |
-| WB_UC1.29_03 | 1, 3, 4, 5, 8 | `keyword` = "Nguyễn", `orgUnitId` = Khoa Môi trường (0 hồ sơ) | `{ total: 0, items: [] }` (giao diện báo "Không tìm thấy hồ sơ phù hợp.") | Đúng như mong đợi |
-| WB_UC1.29_04 | 1, 3, 4, 5, 6, 5, 6, 5, 8 | `keyword` = "Trịnh Xuân Quang", `orgUnitId` = Khoa CNTT | `{ total: 0, items: [] }` (cả hai hồ sơ không khớp tên, không khớp mã) | Đúng như mong đợi |
+| WB_UC1.29_01 | start → 1 → 3 → 4 → 5 → 6 → 7 → 5 → 6 → 5 → 8 → end | `keyword` = "Nguyễn", `orgUnitId` = Khoa CNTT | `{ total: 1, items: [CB2025101] }` | Đúng như mong đợi |
+| WB_UC1.29_02 | start → 1 → 2 → end | `keyword` = "", `orgUnitId` = Khoa CNTT | Lỗi "Vui lòng nhập từ khóa tìm kiếm" | Đúng như mong đợi |
+| WB_UC1.29_03 | start → 1 → 3 → 4 → 5 → 8 → end | `keyword` = "Nguyễn", `orgUnitId` = Khoa Môi trường (0 hồ sơ) | `{ total: 0, items: [] }` (giao diện báo "Không tìm thấy hồ sơ phù hợp.") | Đúng như mong đợi |
+| WB_UC1.29_04 | start → 1 → 3 → 4 → 5 → 6 → 5 → 6 → 5 → 8 → end | `keyword` = "Trịnh Xuân Quang", `orgUnitId` = Khoa CNTT | `{ total: 0, items: [] }` (cả hai hồ sơ không khớp tên, không khớp mã) | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 6/6 nhánh = 100%** (4 ca ứng với 4 đường cơ sở).
 
@@ -91,10 +91,10 @@ flowchart TD
 
 | Đường cơ sở | Đường đi | Cạnh mới | Ca |
 |---|---|---|---|
-| B1 | start, 1, 2, end | start→1, 1→2, 2→end | WB_UC1.29_02 |
-| B2 | start, 1, "3,4", 5, 8, end | 1→"3,4", "3,4"→5, 5→8, 8→end | WB_UC1.29_03 |
-| B3 | start, 1, "3,4", 5, 6, 5, 6, 5, 8, end | 5→6, 6→5 | WB_UC1.29_04 |
-| B4 | start, 1, "3,4", 5, 6, 7, 5, 6, 5, 8, end | 6→7, 7→5 | WB_UC1.29_01 |
+| B1 | start → 1 → 2 → end | start→1, 1→2, 2→end | WB_UC1.29_02 |
+| B2 | start → 1 → 3 → 4 → 5 → 8 → end | 1→"3,4", "3,4"→5, 5→8, 8→end | WB_UC1.29_03 |
+| B3 | start → 1 → 3 → 4 → 5 → 6 → 5 → 6 → 5 → 8 → end | 5→6, 6→5 | WB_UC1.29_04 |
+| B4 | start → 1 → 3 → 4 → 5 → 6 → 7 → 5 → 6 → 5 → 8 → end | 6→7, 7→5 | WB_UC1.29_01 |
 
 **e) Đồ thị dòng điều khiển ứng với C3**
 
@@ -132,11 +132,11 @@ flowchart TD
 | 6a | `emp.fullName.includes(keyword)` | WB_UC1.29_01 | WB_UC1.29_01, 05 |
 | 6b | `emp.staffCode === keyword` | WB_UC1.29_05 | WB_UC1.29_01, 05 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.29_01 | 1, 3, 4, 5, 6a, 7, 5, 6a, 6b, 5, 8 | `keyword` = "Nguyễn", `orgUnitId` = Khoa CNTT | `{ total: 1, items: [CB2025101] }` | Đúng như mong đợi |
-| WB_UC1.29_02 | 1, 2 | `keyword` = "", `orgUnitId` = Khoa CNTT | Lỗi "Vui lòng nhập từ khóa tìm kiếm" | Đúng như mong đợi |
-| WB_UC1.29_05 | 1, 3, 4, 5, 6a, 6b, 5, 6a, 6b, 7, 5, 8 | `keyword` = "CB2025102" (mã của Trần Minh Đức), `orgUnitId` = Khoa CNTT | `{ total: 1, items: [CB2025102] }` (khớp theo mã cán bộ) | Đúng như mong đợi |
+| WB_UC1.29_01 | start → 1 → 3 → 4 → 5 → 6a → 7 → 5 → 6a → 6b → 5 → 8 → end | `keyword` = "Nguyễn", `orgUnitId` = Khoa CNTT | `{ total: 1, items: [CB2025101] }` | Đúng như mong đợi |
+| WB_UC1.29_02 | start → 1 → 2 → end | `keyword` = "", `orgUnitId` = Khoa CNTT | Lỗi "Vui lòng nhập từ khóa tìm kiếm" | Đúng như mong đợi |
+| WB_UC1.29_05 | start → 1 → 3 → 4 → 5 → 6a → 6b → 5 → 6a → 6b → 7 → 5 → 8 → end | `keyword` = "CB2025102" (mã của Trần Minh Đức), `orgUnitId` = Khoa CNTT | `{ total: 1, items: [CB2025102] }` (khớp theo mã cán bộ) | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 8/8 giá trị điều kiện con = 100%** (1, 5, 6a, 6b đều nhận cả Đ và S).
 
@@ -146,7 +146,7 @@ flowchart TD
 
 Số lần lặp = số hồ sơ của đơn vị `orgUnitId`. Giả thiết một bộ môn có tối đa **n = 5** nhân sự, k = 3. CSDL mẫu không có đơn vị đủ 0…6 hồ sơ họ Nguyễn nên các ca vòng lặp dùng đơn vị giả lập (dữ liệu bổ sung từ hộp trắng). Mọi ca dùng `keyword` = "Nguyễn" và mọi hồ sơ trong đơn vị đều mang họ Nguyễn (câu 6 luôn Đúng); ký hiệu `(6, 7, 5)×m` là thân vòng lặp chạy m lần.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
 | tcl0 | 1, 3, 4, 5, 8 | Đơn vị có 0 hồ sơ | `{ total: 0, items: [] }` | Đúng như mong đợi |
 | tcl1 | 1, 3, 4, 5, 6, 7, 5, 8 | Đơn vị có 1 hồ sơ | `total = 1` | Đúng như mong đợi |
@@ -301,7 +301,7 @@ async function createEmployee(data) {
 }
 ```
 
-*Dữ liệu gốc `B`:* `fullName: "Lê Hoàng Long"`, `dob: "1985-05-15"`, `gender: "NAM"`, `email: "long.lh@tlu.edu.vn"`, `phone: "0987650001"`. Tiền đề (CSDL mẫu của hộp đen UC 1.31): CCCD `034088034567` đã thuộc hồ sơ CB2025103 Lê Văn Cường; Khoa CNTT tồn tại; năm 2026 đã có 14 hồ sơ, CSDL được khôi phục trước mỗi ca nên mã sinh cho hồ sơ mới là `CB2026015`.
+*Dữ liệu gốc `B`:* `fullName: "Lê Hoàng Long"`, `dob: "1985-05-15"`, `gender: "NAM"`, `email: "long.lh@tlu.edu.vn"`, `phone: "0987650001"`. Tiền đề của hàm `createEmployee`: CCCD `034088034567` đã thuộc hồ sơ CB2025103 Lê Văn Cường; Khoa CNTT tồn tại; năm 2026 đã có 14 hồ sơ, CSDL được khôi phục trước mỗi ca nên mã sinh cho hồ sơ mới là `CB2026015`.
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -332,16 +332,16 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* ba lệnh `throw` (câu 2, 5, 9) và lệnh `return` (câu 12) nằm trên bốn nhánh khác nhau nên cần 4 đường. WB_UC1.31_01 đi đường thành công có chọn đơn vị (1 S, 4 S, 6 Đ, 8 S) để phủ cả câu 7; mỗi ca lỗi giữ các điểm đứng trước ở nhánh Sai và cho điểm ngay trước lệnh `throw` nhận Đúng (thiếu CCCD, CCCD trùng, đơn vị không tồn tại). Đầu ra mong đợi là thông báo của lệnh `throw` hoặc hồ sơ được `return`.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.31_01 | 1, 3, 4, 6, 7, 8, 10, 11, 12 | `{ ...B, nationalId: "001085012399", orgUnitId: <id Khoa CNTT> }` (CCCD chưa có) | Tạo thành công, `staffCode = "CB2026015"`, `workStatus = "pending"`, thuộc Khoa CNTT | Đúng như mong đợi |
-| WB_UC1.31_02 | 1, 2 | `{ ...B }` (không nhập `nationalId`) | Lỗi "Số CCCD/CMND không hợp lệ" | Đúng như mong đợi |
-| WB_UC1.31_04 | 1, 3, 4, 5 | `{ ...B, nationalId: "034088034567" }` (CCCD của CB2025103, đã có trong CSDL) | Lỗi "Số CCCD/CMND đã tồn tại" | Đúng như mong đợi |
-| WB_UC1.31_06 | 1, 3, 4, 6, 7, 8, 9 | `{ ...B, nationalId: "001085012401", orgUnitId: "00000000-0000-4000-8000-000000000000" }` | Lỗi "Đơn vị không tồn tại" | Đúng như mong đợi |
+| WB_UC1.31_01 | start → 1 → 3 → 4 → 6 → 7 → 8 → 10 → 11 → 12 → end | `{ ...B, nationalId: "001085012399", orgUnitId: <id Khoa CNTT> }` (CCCD chưa có) | Tạo thành công, `staffCode = "CB2026015"`, `workStatus = "pending"`, thuộc Khoa CNTT | Đúng như mong đợi |
+| WB_UC1.31_02 | start → 1 → 2 → end | `{ ...B }` (không nhập `nationalId`) | Lỗi "Số CCCD/CMND không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.31_04 | start → 1 → 3 → 4 → 5 → end | `{ ...B, nationalId: "034088034567" }` (CCCD của CB2025103, đã có trong CSDL) | Lỗi "Số CCCD/CMND đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.31_06 | start → 1 → 3 → 4 → 6 → 7 → 8 → 9 → end | `{ ...B, nationalId: "001085012401", orgUnitId: "00000000-0000-4000-8000-000000000000" }` | Lỗi "Đơn vị không tồn tại" | Đúng như mong đợi |
 
-**Độ bao phủ C1 = 12/12 câu lệnh = 100%.**
+*Đối chiếu C1:* `WB_UC1.31_01` phủ các câu 1, 3, 4, 6, 7, 8, 10, 11, 12; ba ca `WB_UC1.31_02`, `WB_UC1.31_04`, `WB_UC1.31_06` lần lượt bổ sung các câu 2, 5, 9. Hợp các tập này phủ đủ 12 câu được đánh số ở mục a.
 
-*Kết luận C1:* bộ ca **{WB_UC1.31_01, WB_UC1.31_02, WB_UC1.31_04, WB_UC1.31_06}** (4 ca) đạt C1 = 100%.
+*Kết luận C1:* bộ ca **{WB_UC1.31_01, WB_UC1.31_02, WB_UC1.31_04, WB_UC1.31_06}** (4 ca) phủ **12/12 câu lệnh** của đoạn mã được phân tích.
 
 **d) Độ đo C2 – bao phủ nhánh**
 
@@ -354,13 +354,13 @@ flowchart TD
 | 6 | `data.orgUnitId` | WB_UC1.31_01, 06 | WB_UC1.31_05 |
 | 8 | `!unit` | WB_UC1.31_06 | WB_UC1.31_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.31_01 | 1, 3, 4, 6, 7, 8, 10, 11, 12 | `{ ...B, nationalId: "001085012399", orgUnitId: <id Khoa CNTT> }` | Tạo thành công, `staffCode = "CB2026015"`, thuộc Khoa CNTT | Đúng như mong đợi |
-| WB_UC1.31_02 | 1, 2 | `{ ...B }` (không nhập `nationalId`) | Lỗi "Số CCCD/CMND không hợp lệ" | Đúng như mong đợi |
-| WB_UC1.31_04 | 1, 3, 4, 5 | `{ ...B, nationalId: "034088034567" }` (CCCD đã có) | Lỗi "Số CCCD/CMND đã tồn tại" | Đúng như mong đợi |
-| WB_UC1.31_05 | 1, 3, 4, 6, 10, 11, 12 | `{ ...B, nationalId: "001085012400" }` (không chọn đơn vị) | Tạo thành công, `staffCode = "CB2026015"`, `workStatus = "pending"`, chưa có đơn vị | Đúng như mong đợi |
-| WB_UC1.31_06 | 1, 3, 4, 6, 7, 8, 9 | `{ ...B, nationalId: "001085012401", orgUnitId: "00000000-0000-4000-8000-000000000000" }` | Lỗi "Đơn vị không tồn tại" | Đúng như mong đợi |
+| WB_UC1.31_01 | start → 1 → 3 → 4 → 6 → 7 → 8 → 10 → 11 → 12 → end | `{ ...B, nationalId: "001085012399", orgUnitId: <id Khoa CNTT> }` | Tạo thành công, `staffCode = "CB2026015"`, thuộc Khoa CNTT | Đúng như mong đợi |
+| WB_UC1.31_02 | start → 1 → 2 → end | `{ ...B }` (không nhập `nationalId`) | Lỗi "Số CCCD/CMND không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.31_04 | start → 1 → 3 → 4 → 5 → end | `{ ...B, nationalId: "034088034567" }` (CCCD đã có) | Lỗi "Số CCCD/CMND đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.31_05 | start → 1 → 3 → 4 → 6 → 10 → 11 → 12 → end | `{ ...B, nationalId: "001085012400" }` (không chọn đơn vị) | Tạo thành công, `staffCode = "CB2026015"`, `workStatus = "pending"`, chưa có đơn vị | Đúng như mong đợi |
+| WB_UC1.31_06 | start → 1 → 3 → 4 → 6 → 7 → 8 → 9 → end | `{ ...B, nationalId: "001085012401", orgUnitId: "00000000-0000-4000-8000-000000000000" }` | Lỗi "Đơn vị không tồn tại" | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
 
@@ -372,11 +372,11 @@ flowchart TD
 
 | Đường cơ sở | Đường đi | Cạnh mới | Ca |
 |---|---|---|---|
-| B1 | start, 1, 3, 4, 6, 7, 8, "10,11,12", end | start→1, 1→3, 3→4, 4→6, 6→7, 7→8, 8→"10,11,12", "10,11,12"→end | WB_UC1.31_01 |
-| B2 | start, 1, 2, end | 1→2, 2→end | WB_UC1.31_02 |
-| B3 | start, 1, 3, 4, 5, end | 4→5, 5→end | WB_UC1.31_04 |
-| B4 | start, 1, 3, 4, 6, "10,11,12", end | 6→"10,11,12" | WB_UC1.31_05 |
-| B5 | start, 1, 3, 4, 6, 7, 8, 9, end | 8→9, 9→end | WB_UC1.31_06 |
+| B1 | start → 1 → 3 → 4 → 6 → 7 → 8 → 10 → 11 → 12 → end | start→1, 1→3, 3→4, 4→6, 6→7, 7→8, 8→"10,11,12", "10,11,12"→end | WB_UC1.31_01 |
+| B2 | start → 1 → 2 → end | 1→2, 2→end | WB_UC1.31_02 |
+| B3 | start → 1 → 3 → 4 → 5 → end | 4→5, 5→end | WB_UC1.31_04 |
+| B4 | start → 1 → 3 → 4 → 6 → 10 → 11 → 12 → end | 6→"10,11,12" | WB_UC1.31_05 |
+| B5 | start → 1 → 3 → 4 → 6 → 7 → 8 → 9 → end | 8→9, 9→end | WB_UC1.31_06 |
 
 **e) Đồ thị dòng điều khiển ứng với C3**
 
@@ -419,14 +419,14 @@ flowchart TD
 | 6 | `data.orgUnitId` | WB_UC1.31_01, 06 | WB_UC1.31_05 |
 | 8 | `!unit` | WB_UC1.31_06 | WB_UC1.31_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.31_01 | 1a, 1b, 3, 4, 6, 7, 8, 10, 11, 12 | `{ ...B, nationalId: "001085012399", orgUnitId: <id Khoa CNTT> }` | Tạo thành công, `staffCode = "CB2026015"` | Đúng như mong đợi |
-| WB_UC1.31_02 | 1a, 2 | `{ ...B }` (không nhập `nationalId`) | Lỗi "Số CCCD/CMND không hợp lệ" | Đúng như mong đợi |
-| WB_UC1.31_03 | 1a, 1b, 2 | `{ ...B, nationalId: "00108501239" }` (11 chữ số) | Lỗi "Số CCCD/CMND không hợp lệ" | Đúng như mong đợi |
-| WB_UC1.31_04 | 1a, 1b, 3, 4, 5 | `{ ...B, nationalId: "034088034567" }` (CCCD đã có) | Lỗi "Số CCCD/CMND đã tồn tại" | Đúng như mong đợi |
-| WB_UC1.31_05 | 1a, 1b, 3, 4, 6, 10, 11, 12 | `{ ...B, nationalId: "001085012400" }` (không chọn đơn vị) | Tạo thành công, `staffCode = "CB2026015"`, chưa có đơn vị | Đúng như mong đợi |
-| WB_UC1.31_06 | 1a, 1b, 3, 4, 6, 7, 8, 9 | `{ ...B, nationalId: "001085012401", orgUnitId: "00000000-0000-4000-8000-000000000000" }` | Lỗi "Đơn vị không tồn tại" | Đúng như mong đợi |
+| WB_UC1.31_01 | start → 1a → 1b → 3 → 4 → 6 → 7 → 8 → 10 → 11 → 12 → end | `{ ...B, nationalId: "001085012399", orgUnitId: <id Khoa CNTT> }` | Tạo thành công, `staffCode = "CB2026015"` | Đúng như mong đợi |
+| WB_UC1.31_02 | start → 1a → 2 → end | `{ ...B }` (không nhập `nationalId`) | Lỗi "Số CCCD/CMND không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.31_03 | start → 1a → 1b → 2 → end | `{ ...B, nationalId: "00108501239" }` (11 chữ số) | Lỗi "Số CCCD/CMND không hợp lệ" | Đúng như mong đợi |
+| WB_UC1.31_04 | start → 1a → 1b → 3 → 4 → 5 → end | `{ ...B, nationalId: "034088034567" }` (CCCD đã có) | Lỗi "Số CCCD/CMND đã tồn tại" | Đúng như mong đợi |
+| WB_UC1.31_05 | start → 1a → 1b → 3 → 4 → 6 → 10 → 11 → 12 → end | `{ ...B, nationalId: "001085012400" }` (không chọn đơn vị) | Tạo thành công, `staffCode = "CB2026015"`, chưa có đơn vị | Đúng như mong đợi |
+| WB_UC1.31_06 | start → 1a → 1b → 3 → 4 → 6 → 7 → 8 → 9 → end | `{ ...B, nationalId: "001085012401", orgUnitId: "00000000-0000-4000-8000-000000000000" }` | Lỗi "Đơn vị không tồn tại" | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (1a, 1b, 4, 6, 8 đều nhận cả Đ và S).
 
@@ -585,7 +585,7 @@ async function terminateEmployee(id, data) {
 }
 ```
 
-*Tiền đề chung:* đăng nhập Phòng TCCB; dùng CSDL mẫu của hộp đen UC 1.33 – CB2025107 "Lê Hoàng Long" (đang công tác, HĐ "Còn hiệu lực", không chức vụ), CB2025104 "Phạm Thị Dung" (đang chờ xét, chưa có HĐ), CB2025105 "Nguyễn Thị Hoa" (đã thôi việc), CB2025101 "Nguyễn Văn An" (Trưởng khoa).
+*Tiền đề của hàm `terminateEmployee`:* dữ liệu nhân sự dùng để tạo các trạng thái cần kiểm tra – CB2025107 "Lê Hoàng Long" (đang công tác, HĐ "Còn hiệu lực", không chức vụ), CB2025104 "Phạm Thị Dung" (đang chờ xét, chưa có HĐ), CB2025105 "Nguyễn Thị Hoa" (đã thôi việc), CB2025101 "Nguyễn Văn An" (Trưởng khoa).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -616,13 +616,13 @@ flowchart TD
 
 *Cách sinh ca kiểm thử:* bốn lệnh `throw` (câu 3, 5, 7, 9) và lệnh `return` (câu 12) nằm trên năm nhánh khác nhau nên cần 5 đường. WB_UC1.33_01 đi đường thành công (2, 4, 6, 8 đều Sai); mỗi ca lỗi giữ các điểm đứng trước ở nhánh Sai và cho điểm ngay trước lệnh `throw` nhận Đúng (không tìm thấy, đã thôi việc, đang giữ chức vụ, HĐ còn hiệu lực mà thiếu lý do thanh lý). Đầu ra mong đợi là thông báo `throw` hoặc giá trị `return` ở cuối đường.
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.33_01 | 1, 2, 4, 6, 8, 10, 11, 12 | `id` = Lê Hoàng Long; data = `{ terminatedOn: "2026-09-30", reason: "Định cư nước ngoài", contractLiquidationReason: "Thỏa thuận chấm dứt HĐ trước hạn" }` | "Đánh dấu thôi việc thành công"; `workStatus = "terminated"`, HĐ chuyển "expired" | Đúng như mong đợi |
-| WB_UC1.33_03 | 1, 2, 3 | `id` = "00000000-0000-4000-8000-000000000000" | Lỗi "Không tìm thấy hồ sơ nhân sự" | Đúng như mong đợi |
-| WB_UC1.33_04 | 1, 2, 4, 5 | `id` = Nguyễn Thị Hoa (đã thôi việc); data = `{ terminatedOn: "2026-09-30", reason: "Nghỉ việc" }` | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó." | Đúng như mong đợi |
-| WB_UC1.33_05 | 1, 2, 4, 6, 7 | `id` = Nguyễn Văn An (Trưởng khoa); data = `{ terminatedOn: "2026-09-30", reason: "Nghỉ hưu" }` | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đúng như mong đợi |
-| WB_UC1.33_06 | 1, 2, 4, 6, 8, 9 | `id` = Lê Hoàng Long; data = `{ terminatedOn: "2026-09-30", reason: "Định cư nước ngoài" }` (không có lý do thanh lý) | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." | Đúng như mong đợi |
+| WB_UC1.33_01 | start → 1 → 2 → 4 → 6 → 8 → 10 → 11 → 12 → end | `id` = Lê Hoàng Long; data = `{ terminatedOn: "2026-09-30", reason: "Định cư nước ngoài", contractLiquidationReason: "Thỏa thuận chấm dứt HĐ trước hạn" }` | "Đánh dấu thôi việc thành công"; `workStatus = "terminated"`, HĐ chuyển "expired" | Đúng như mong đợi |
+| WB_UC1.33_03 | start → 1 → 2 → 3 → end | `id` = "00000000-0000-4000-8000-000000000000" | Lỗi "Không tìm thấy hồ sơ nhân sự" | Đúng như mong đợi |
+| WB_UC1.33_04 | start → 1 → 2 → 4 → 5 → end | `id` = Nguyễn Thị Hoa (đã thôi việc); data = `{ terminatedOn: "2026-09-30", reason: "Nghỉ việc" }` | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó." | Đúng như mong đợi |
+| WB_UC1.33_05 | start → 1 → 2 → 4 → 6 → 7 → end | `id` = Nguyễn Văn An (Trưởng khoa); data = `{ terminatedOn: "2026-09-30", reason: "Nghỉ hưu" }` | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đúng như mong đợi |
+| WB_UC1.33_06 | start → 1 → 2 → 4 → 6 → 8 → 9 → end | `id` = Lê Hoàng Long; data = `{ terminatedOn: "2026-09-30", reason: "Định cư nước ngoài" }` (không có lý do thanh lý) | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." | Đúng như mong đợi |
 
 **Độ bao phủ C1 = 12/12 câu lệnh = 100%.**
 
@@ -639,13 +639,13 @@ flowchart TD
 | 6 | `emp.isManager` | WB_UC1.33_05 | WB_UC1.33_01, 06 |
 | 8 | `emp.contractStatus === "valid" && !data.contractLiquidationReason` | WB_UC1.33_06 | WB_UC1.33_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.33_01 | 1, 2, 4, 6, 8, 10, 11, 12 | `id` = Lê Hoàng Long; data có `terminatedOn`, `reason`, `contractLiquidationReason` | "Đánh dấu thôi việc thành công"; HĐ chuyển "expired" | Đúng như mong đợi |
-| WB_UC1.33_03 | 1, 2, 3 | `id` = "00000000-0000-4000-8000-000000000000" | Lỗi "Không tìm thấy hồ sơ nhân sự" | Đúng như mong đợi |
-| WB_UC1.33_04 | 1, 2, 4, 5 | `id` = Nguyễn Thị Hoa (đã thôi việc) | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó." | Đúng như mong đợi |
-| WB_UC1.33_05 | 1, 2, 4, 6, 7 | `id` = Nguyễn Văn An (Trưởng khoa) | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đúng như mong đợi |
-| WB_UC1.33_06 | 1, 2, 4, 6, 8, 9 | `id` = Lê Hoàng Long; data không có `contractLiquidationReason` | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." | Đúng như mong đợi |
+| WB_UC1.33_01 | start → 1 → 2 → 4 → 6 → 8 → 10 → 11 → 12 → end | `id` = Lê Hoàng Long; data có `terminatedOn`, `reason`, `contractLiquidationReason` | "Đánh dấu thôi việc thành công"; HĐ chuyển "expired" | Đúng như mong đợi |
+| WB_UC1.33_03 | start → 1 → 2 → 3 → end | `id` = "00000000-0000-4000-8000-000000000000" | Lỗi "Không tìm thấy hồ sơ nhân sự" | Đúng như mong đợi |
+| WB_UC1.33_04 | start → 1 → 2 → 4 → 5 → end | `id` = Nguyễn Thị Hoa (đã thôi việc) | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó." | Đúng như mong đợi |
+| WB_UC1.33_05 | start → 1 → 2 → 4 → 6 → 7 → end | `id` = Nguyễn Văn An (Trưởng khoa) | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đúng như mong đợi |
+| WB_UC1.33_06 | start → 1 → 2 → 4 → 6 → 8 → 9 → end | `id` = Lê Hoàng Long; data không có `contractLiquidationReason` | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." | Đúng như mong đợi |
 
 **Độ bao phủ C2 = 8/8 nhánh = 100%** (5 ca ứng với 5 đường cơ sở).
 
@@ -657,11 +657,11 @@ flowchart TD
 
 | Đường cơ sở | Đường đi | Cạnh mới | Ca |
 |---|---|---|---|
-| B1 | start, 1, 2, 4, 6, 8, "10,11,12", end | start→1, 1→2, 2→4, 4→6, 6→8, 8→"10,11,12", "10,11,12"→end | WB_UC1.33_01 |
-| B2 | start, 1, 2, 3, end | 2→3, 3→end | WB_UC1.33_03 |
-| B3 | start, 1, 2, 4, 5, end | 4→5, 5→end | WB_UC1.33_04 |
-| B4 | start, 1, 2, 4, 6, 7, end | 6→7, 7→end | WB_UC1.33_05 |
-| B5 | start, 1, 2, 4, 6, 8, 9, end | 8→9, 9→end | WB_UC1.33_06 |
+| B1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 11 → 12 → end | start→1, 1→2, 2→4, 4→6, 6→8, 8→"10,11,12", "10,11,12"→end | WB_UC1.33_01 |
+| B2 | start → 1 → 2 → 3 → end | 2→3, 3→end | WB_UC1.33_03 |
+| B3 | start → 1 → 2 → 4 → 5 → end | 4→5, 5→end | WB_UC1.33_04 |
+| B4 | start → 1 → 2 → 4 → 6 → 7 → end | 6→7, 7→end | WB_UC1.33_05 |
+| B5 | start → 1 → 2 → 4 → 6 → 8 → 9 → end | 8→9, 9→end | WB_UC1.33_06 |
 
 **e) Đồ thị dòng điều khiển ứng với C3**
 
@@ -704,14 +704,14 @@ flowchart TD
 | 8a | `emp.contractStatus === "valid"` | WB_UC1.33_01, 06 | WB_UC1.33_02 |
 | 8b | `!data.contractLiquidationReason` | WB_UC1.33_06 | WB_UC1.33_01 |
 
-| TT | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.33_01 | 1, 2, 4, 6, 8a, 8b, 10, 11, 12 | `id` = Lê Hoàng Long; data có `contractLiquidationReason` | "Đánh dấu thôi việc thành công" | Đúng như mong đợi |
-| WB_UC1.33_02 | 1, 2, 4, 6, 8a, 10, 11, 12 | `id` = Phạm Thị Dung (`contractStatus = "none"`); data = `{ terminatedOn: "2026-09-30", reason: "Không nhận việc" }` (không có lý do thanh lý) | "Đánh dấu thôi việc thành công"; không đòi lý do thanh lý | Đúng như mong đợi |
-| WB_UC1.33_03 | 1, 2, 3 | `id` = "00000000-0000-4000-8000-000000000000" | Lỗi "Không tìm thấy hồ sơ nhân sự" | Đúng như mong đợi |
-| WB_UC1.33_04 | 1, 2, 4, 5 | `id` = Nguyễn Thị Hoa (đã thôi việc) | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó." | Đúng như mong đợi |
-| WB_UC1.33_05 | 1, 2, 4, 6, 7 | `id` = Nguyễn Văn An (Trưởng khoa) | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đúng như mong đợi |
-| WB_UC1.33_06 | 1, 2, 4, 6, 8a, 8b, 9 | `id` = Lê Hoàng Long; data không có `contractLiquidationReason` | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn."; nhân sự vẫn đang công tác | Đúng như mong đợi |
+| WB_UC1.33_01 | start → 1 → 2 → 4 → 6 → 8a → 8b → 10 → 11 → 12 → end | `id` = Lê Hoàng Long; data có `contractLiquidationReason` | "Đánh dấu thôi việc thành công" | Đúng như mong đợi |
+| WB_UC1.33_02 | start → 1 → 2 → 4 → 6 → 8a → 10 → 11 → 12 → end | `id` = Phạm Thị Dung (`contractStatus = "none"`); data = `{ terminatedOn: "2026-09-30", reason: "Không nhận việc" }` (không có lý do thanh lý) | "Đánh dấu thôi việc thành công"; không đòi lý do thanh lý | Đúng như mong đợi |
+| WB_UC1.33_03 | start → 1 → 2 → 3 → end | `id` = "00000000-0000-4000-8000-000000000000" | Lỗi "Không tìm thấy hồ sơ nhân sự" | Đúng như mong đợi |
+| WB_UC1.33_04 | start → 1 → 2 → 4 → 5 → end | `id` = Nguyễn Thị Hoa (đã thôi việc) | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó." | Đúng như mong đợi |
+| WB_UC1.33_05 | start → 1 → 2 → 4 → 6 → 7 → end | `id` = Nguyễn Văn An (Trưởng khoa) | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đúng như mong đợi |
+| WB_UC1.33_06 | start → 1 → 2 → 4 → 6 → 8a → 8b → 9 → end | `id` = Lê Hoàng Long; data không có `contractLiquidationReason` | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn."; nhân sự vẫn đang công tác | Đúng như mong đợi |
 
 **Độ bao phủ C3 = 10/10 giá trị điều kiện con = 100%** (2, 4, 6, 8a, 8b đều nhận cả Đ và S).
 

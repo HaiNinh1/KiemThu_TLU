@@ -193,15 +193,16 @@ def summary(bb, res, stats):
             tot[0] += len(cases)
             tot[1] += ok
             rows.append(f'| {uc} | {bb[uc]["name"]} | {who.split(" – ")[0]} | {len(cases)} | {ok} | {len(cases) - ok} |')
+    uc_count = len(rows) - 2  # không tính tiêu đề và hàng căn cột
     rows.append(f'| **Tổng** | | | **{tot[0]}** | **{tot[1]}** | **{tot[0] - tot[1]}** |')
     when = ''
     if stats.get('startTime'):
         t0 = datetime.fromisoformat(stats['startTime'].replace('Z', '+00:00')).astimezone(VN)
         t1 = t0 + timedelta(milliseconds=stats.get('duration', 0))
-        when = f'từ {t0:%H:%M %d/%m/%Y} đến {t1:%H:%M %d/%m/%Y}'
-    head = (f'Lần chạy toàn bộ {when}: `npx playwright test` – {tot[0]} kịch bản, '
-            f'{tot[1]} đạt, {tot[0] - tot[1]} không đạt, thời gian {stats.get("duration", 0) / 60000:.0f} phút '
-            f'(trình duyệt Chromium, 1 worker).')
+        when = f' từ {t0:%H:%M %d/%m/%Y} đến {t1:%H:%M %d/%m/%Y}'
+    head = (f'Lần chạy toàn bộ{when} mất {stats.get("duration", 0) / 60000:.0f} phút '
+            f'(Chromium, 1 worker). Kết quả tổng hợp của {uc_count} UC: **{tot[0]} ca**, '
+            f'**{tot[1]} đạt**, **{tot[0] - tot[1]} không đạt**.')
     return head + '\n\n' + '\n'.join(rows)
 
 

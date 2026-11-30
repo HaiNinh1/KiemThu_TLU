@@ -1,6 +1,12 @@
-# Kiểm thử tự động – Công cụ, môi trường và cách chạy
+# Phương pháp kiểm thử tự động chung
 
-Phần này dùng chung cho cả nhóm. Mỗi ca kiểm thử trong **bảng ca kiểm thử hộp đen** của 12 Use Case được cài đặt thành **một kịch bản Playwright** chạy trên **giao diện web thật** của hệ thống HRMS (`ptdapm`), dùng đúng dữ liệu kiểm thử và kết quả mong đợi của bảng đó. Kết quả trong tài liệu là kết quả **chạy thực tế** (ngày chạy ghi ở mục 7); ca nào hệ thống làm khác đặc tả được ghi **Không đạt** kèm lý do – đó là lỗi phát hiện được. Kịch bản **không** được sửa để "xanh" và mã nguồn hệ thống **không** bị sửa.
+Nhóm dùng **Playwright Test 1.55.0** (TypeScript, Chromium) để kiểm thử giao diện web của hệ thống HRMS (`ptdapm`) với frontend React/Vite, backend Express và CSDL PostgreSQL. Các kịch bản chạy tuần tự vì dùng chung CSDL kiểm thử.
+
+Mỗi ca trong bảng hộp đen tương ứng với một kịch bản mang cùng mã ca. Kịch bản thực hiện thao tác trên giao diện, đối chiếu kết quả mong đợi với phản hồi hiển thị và kiểm tra thay đổi trong CSDL khi ca có yêu cầu. Dữ liệu được chuẩn bị theo từng UC; các ngoại lệ về khôi phục dữ liệu hoặc điều chỉnh dữ liệu theo ngày chạy được ghi tại UC liên quan.
+
+Bảng ánh xạ, mã kịch bản và kết quả thực tế nằm trong mục **Kiểm thử tự động** của từng UC. Hướng dẫn dựng môi trường và chạy lại nằm trong tài liệu `nhom8_parts/tu_dong/00_kiem_thu_tu_dong_chung.md` của repository, mục **Hướng dẫn kỹ thuật kiểm thử tự động**.
+
+# Hướng dẫn kỹ thuật kiểm thử tự động
 
 | Thành viên | Use Case | Tệp tài liệu |
 | :--- | :--- | :--- |
@@ -90,7 +96,7 @@ test.describe("UC 1.N – <Tên chức năng>", () => {
 **4. Quy ước khi chuyển bảng ca kiểm thử hộp đen thành kịch bản**
 
 1. **Một ca – một test.** Tên test bắt đầu bằng mã ca (`TC_UC1.8_17 – …`); bảng ánh xạ của từng UC ghi tệp và dòng của test.
-2. **Dữ liệu.** "Dữ liệu chuẩn" và "CSDL có sẵn" của bảng ca được tạo đúng tên, mã, trạng thái (ví dụ tài khoản `cb004` / `Canbo@2026`, đơn vị `Trung tâm Tin học` "Giải thể", HĐ `HĐ-2025-102` "Chờ gia hạn") và **khôi phục trước mỗi ca**. Ký hiệu `B×n`, `M×n`, `E(m)`, `L×n`, `T×n`, `X×n` được sinh đúng độ dài và được kiểm tra độ dài ngay trong kịch bản.
+2. **Dữ liệu.** "Dữ liệu chuẩn" và "CSDL có sẵn" được chuẩn bị theo từng UC. Các kịch bản khôi phục dữ liệu theo thiết kế của từng UC; ví dụ UC 1.31 không khôi phục toàn bộ CSDL giữa các ca và đối chiếu mã cán bộ mới với mã kế tiếp tại thời điểm chạy. Ký hiệu `B×n`, `M×n`, `E(m)`, `L×n`, `T×n`, `X×n` được sinh đúng độ dài và được kiểm tra độ dài ngay trong kịch bản.
 3. **"Báo <thông báo>"** đạt khi trên màn hình có phần tử (toast hoặc dòng lỗi dưới trường) chứa **nguyên văn** câu thông báo của bảng ca. Khi không thấy, kịch bản ghi lại mọi thông báo hệ thống thực sự hiển thị (kể cả toast đã tự ẩn và thông báo chặn gửi biểu mẫu của trình duyệt) – đó chính là cột "lý do không đạt".
 4. **"Thay đổi dữ liệu"** (bản ghi được tạo / không tạo, trạng thái, lưu đủ độ dài, dòng lịch sử, tài khoản bị khóa…) được kiểm tra bằng truy vấn CSDL sau thao tác trên giao diện.
 5. **Kiểm tra mềm cho câu thông báo thành công** (`expect.soft`): nếu câu thông báo khác đặc tả, ca vẫn chạy tiếp để kiểm tra phần dữ liệu rồi mới được tính là Không đạt; nhờ vậy lý do ghi rõ "chỉ sai câu thông báo" hay "sai cả dữ liệu".
@@ -133,10 +139,10 @@ python ../gen_tu_dong_md.py                           # sinh lại 4 tệp tài 
 
 `playwright.config.ts`: `baseURL = http://localhost:5173`, `workers: 1` (các ca dùng chung một CSDL), `locale: vi-VN`, múi giờ `Asia/Ho_Chi_Minh`, reporter `list` + `html` + `json` (`results/results.json`), lưu ảnh chụp và trace khi ca không đạt. `global-setup.ts` báo lỗi rõ nếu backend / frontend chưa chạy rồi nạp dữ liệu kiểm thử chung.
 
-**7. Tổng hợp kết quả chạy thực tế**
+# Tổng hợp kết quả kiểm thử tự động
 
 <!-- TONG_HOP -->
-Lần chạy toàn bộ từ 09:36 27/11/2026 đến 10:34 27/11/2026: `npx playwright test` – 293 kịch bản, 169 đạt, 124 không đạt, thời gian 57 phút (trình duyệt Chromium, 1 worker).
+Lần chạy toàn bộ từ 09:36 27/11/2026 đến 10:34 27/11/2026 mất 57 phút (Chromium, 1 worker). Kết quả tổng hợp của 12 UC: **293 ca**, **169 đạt**, **124 không đạt**.
 
 | UC | Chức năng | Thành viên | Số ca | Đạt | Không đạt |
 | :--- | :--- | :--- | ---: | ---: | ---: |
@@ -155,11 +161,9 @@ Lần chạy toàn bộ từ 09:36 27/11/2026 đến 10:34 27/11/2026: `npx play
 | **Tổng** | | | **293** | **169** | **124** |
 <!-- /TONG_HOP -->
 
-Riêng TC_UC1.27_21 bị ngắt kết nối khi tải tệp lên trong lần chạy toàn bộ (`ECONNRESET`, lỗi môi trường – máy chủ không khởi động lại, không ghi lỗi) nên được chạy lại riêng (`npx playwright test -g "TC_UC1.27_21 "`) và đạt; bảng ghi kết quả lần chạy lại.
+Bảng tổng hợp dùng kết quả chạy lại của `TC_UC1.27_21` (Đạt). Ca này bị ngắt kết nối khi tải tệp trong lần chạy toàn bộ (`ECONNRESET`), nên lần chạy đó không được dùng để kết luận lỗi chức năng.
 
-Chi tiết từng ca (bảng ánh xạ, mã kịch bản, kết quả và lý do không đạt, trích đầu ra reporter) nằm trong tệp của từng thành viên; ảnh chụp màn hình và trace của mọi ca không đạt có trong báo cáo HTML (`npx playwright show-report`).
-
-**8. Các nhóm lỗi chính phát hiện được**
+**Các nhóm lỗi chính phát hiện được**
 
 - **Thông báo khác nguyên văn đặc tả** – nhóm lớn nhất. Nhiều ca thành công lưu dữ liệu đúng hoàn toàn nhưng câu thông báo khác ("Thêm đơn vị thành công" / "Thêm mới đơn vị thành công"; "Thêm hợp đồng thành công (…)" / "Thêm mới hợp đồng thành công"; "Đã chấm dứt hợp đồng trước hạn"; "Thêm nhân sự thành công"); nhiều câu báo lỗi trường cũng khác (UC 1.3, 1.5, 1.7, 1.10, 1.12, 1.25, 1.27, 1.31).
 - **Thiếu kiểm tra loại ký tự** của Tên / Mã đơn vị (UC 1.8), Số quyết định (UC 1.10, 1.12), Số hợp đồng (UC 1.25, 1.27), Họ tên (UC 1.31): dữ liệu sai được lưu.
@@ -168,5 +172,5 @@ Chi tiết từng ca (bảng ánh xạ, mã kịch bản, kết quả và lý do
 - **Ẩn chức năng thay vì báo lỗi**: loại HĐ ngừng sử dụng bị ẩn (UC 1.25), nút chấm dứt chỉ có trên HĐ "Còn hiệu lực" (UC 1.28), câu "đã thôi việc trước đó" chỉ nằm trong `title` của nút bị vô hiệu hóa (UC 1.33); khóa chính tài khoản đang dùng vẫn hỏi xác nhận trước khi báo lỗi (UC 1.7). Ngược lại, nút "Sửa hợp đồng" vẫn bấm được với HĐ đã có hiệu lực thay vì bị ẩn / vô hiệu hóa (UC 1.27), và khi xác nhận thiếu Lý do thanh lý không hiện lại cảnh báo thanh lý (UC 1.33).
 - **Biểu mẫu thiếu trường so với đặc tả** (UC 1.31: ngày cấp / hết hạn chứng chỉ, đơn vị công tác, lương & phụ cấp); Loại đơn vị không để trống được (UC 1.8).
 - **"Hủy" không quay về màn hình đặc tả nêu** (UC 1.8, 1.10, 1.12, 1.25).
-- **Cấu hình:** `SMTP_SECURE=false` bị hiểu là `true` – không gửi được thư (mục 2).
+- **Cấu hình:** `SMTP_SECURE=false` bị hiểu là `true`, làm môi trường kiểm thử không gửi được thư trước khi điều chỉnh cấu hình.
 - **Giao diện:** chuỗi dài liền không dấu cách đẩy nút "Xác nhận" ra ngoài màn hình (UC 1.8), lý do 1000 ký tự làm hộp thoại dài hơn màn hình (UC 1.33).
