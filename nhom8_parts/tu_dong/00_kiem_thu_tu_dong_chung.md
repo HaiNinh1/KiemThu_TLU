@@ -145,11 +145,11 @@ Khi chỉ chạy một vài ca, lưu JSON riêng (biến `PLAYWRIGHT_JSON_OUTPUT
 # Tổng hợp kết quả kiểm thử tự động
 
 <!-- TONG_HOP -->
-Báo cáo Playwright từ 21:52 30/11/2026 đến 23:03 30/11/2026: **446 ca thiết kế**, **243 đạt**, **203 không đạt**, **0 chưa có kết quả**.
+Báo cáo Playwright từ 21:52 30/11/2026 đến 23:03 30/11/2026: **450 ca thiết kế**, **243 đạt**, **203 không đạt**, **4 chưa có kết quả**.
 
 | UC | Chức năng | Thành viên | Số ca thiết kế | Đạt | Không đạt | Chưa có kết quả | Tỷ lệ đạt |
 | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 18 | 12 | 6 | 0 | 66,7% |
+| 1.5 | Thêm mới tài khoản người dùng | Nguyễn Hồng Phúc | 22 | 12 | 6 | 4 | 54,5% |
 | 1.6 | Ghi nhận đánh giá cho nhân sự | Nguyễn Hồng Phúc | 56 | 42 | 14 | 0 | 75,0% |
 | 1.7 | Bổ nhiệm và điều chuyển nhân sự cho đơn vị tổ chức nhân sự | Nguyễn Hồng Phúc | 30 | 16 | 14 | 0 | 53,3% |
 | 1.8 | Tạo mới đơn vị tổ chức nhân sự | Nguyễn Hải Ninh | 37 | 13 | 24 | 0 | 35,1% |
@@ -161,7 +161,7 @@ Báo cáo Playwright từ 21:52 30/11/2026 đến 23:03 30/11/2026: **446 ca thi
 | 1.25 | Thêm mới hợp đồng lao động | Ngô Đức Nam Khánh | 55 | 13 | 42 | 0 | 23,6% |
 | 1.27 | Chỉnh sửa hợp đồng lao động chưa có hiệu lực | Ngô Đức Nam Khánh | 42 | 28 | 14 | 0 | 66,7% |
 | 1.28 | Chấm dứt hợp đồng lao động trước hạn | Ngô Đức Nam Khánh | 21 | 9 | 12 | 0 | 42,9% |
-| **Tổng** | | | **446** | **243** | **203** | **0** | **54,5%** |
+| **Tổng** | | | **450** | **243** | **203** | **4** | **54,0%** |
 <!-- /TONG_HOP -->
 
 **Lần chạy bổ sung ngày 30/11/2026:** chạy riêng hai ca RB5 của UC 1.25 và UC 1.27 trên Chromium, HRMS và PostgreSQL kiểm thử cục bộ (Windows, 1 worker, khoảng 30 giây): **1 đạt, 1 không đạt**. Cả hai thao tác đều lưu được hợp đồng với ngày hiệu lực sau ngày chấm dứt và trước ngày hết hạn ban đầu của hợp đồng trước. `TC_UC1.27_37` đạt; `TC_UC1.25_39` không đạt do câu thông báo khác đặc tả, dù kiểm tra dữ liệu đều đạt.

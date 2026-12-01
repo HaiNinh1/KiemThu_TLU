@@ -10,11 +10,12 @@ const ACTOR = "u-tccb";
 const TK_CB002 = { id: "u-cb002", email: "binh.tt@tlu.edu.vn", status: "active" };
 const HS_CB010 = { id: "e-cb010", staffCode: "CB010", userId: null, workStatus: "pending", contractStatus: "valid", hiredOn: "2026-01-01" };
 const HS_CB004 = { id: "e-cb004", staffCode: "CB004", userId: "u-cb004", workStatus: "working", contractStatus: "valid", hiredOn: "2020-09-01" };
+const HS_CB016 = { id: "e-cb016", staffCode: "CB016", userId: null, workStatus: "working", contractStatus: "valid", hiredOn: "2024-01-01" };
 const HS_CB001 = { id: "e-cb001", staffCode: "CB2026001", workStatus: "working", contractStatus: "valid", hiredOn: "2020-09-01" };
 const HS_CB011 = { id: "e-cb011", staffCode: "CB2026011", workStatus: "working", contractStatus: "valid", hiredOn: "2021-01-01" };
 const HS_CB012 = { id: "e-cb012", staffCode: "CB2026012", workStatus: "pending", contractStatus: "renewal_wait", hiredOn: "2024-11-01" };
 const HS_CB015 = { id: "e-cb015", staffCode: "CB2026015", workStatus: "pending", contractStatus: "none", hiredOn: "2026-01-01" };
-const HS_NGHI = { id: "e-cb108", staffCode: "CB2025108", workStatus: "terminated", contractStatus: "expired", hiredOn: "2019-09-01" };
+const HS_NGHI = { id: "e-cb108", staffCode: "CB2025108", userId: null, workStatus: "terminated", contractStatus: "expired", hiredOn: "2019-09-01" };
 const ROLES = ["ADMIN", "TCCB", "TCKT", "EMPLOYEE"];
 
 const KHOA_CNTT = { id: "org-cntt", status: "active", foundedOn: "2000-09-01" };
@@ -35,7 +36,7 @@ const STD_REWARD = {
 
 function givenAccountData() {
   vi.mocked(db.findUserByEmail).mockImplementation(async (email) => (email === TK_CB002.email ? TK_CB002 : undefined));
-  vi.mocked(db.findEmployee).mockImplementation(async (id) => [HS_CB010, HS_CB004].find((e) => e.id === id));
+  vi.mocked(db.findEmployee).mockImplementation(async (id) => [HS_CB010, HS_CB004, HS_NGHI, HS_CB016].find((e) => e.id === id));
   vi.mocked(db.findRole).mockImplementation(async (code) => (ROLES.includes(code) ? { code } : undefined));
   vi.mocked(db.insertUser).mockImplementation(async (_, emp) => ({ id: "u-new", username: emp.staffCode.toLowerCase() }));
 }
@@ -124,6 +125,22 @@ describe("createAccount – UC 1.5 Thêm mới tài khoản người dùng", () 
     givenAccountData();
     await expect(createAccount({ email: "long.dvtlu.edu.vn", employeeId: HS_CB010.id, roleCode: "EMPLOYEE" }),
       "đặc tả X1: email phải có dạng tên@tên-miền").rejects.toThrow("Email không đúng định dạng");
+  });
+
+  test("UT_UC1.5_08 Test_CreateAccount_HoSoDaThoiViec_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.5_21 (ca đặc tả phát hiện BUG_UC1.5_02)
+    givenAccountData();
+    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_NGHI.id, roleCode: "EMPLOYEE" }),
+      "đặc tả X2/RB4: không cấp tài khoản cho nhân sự đã thôi việc")
+      .rejects.toThrow("Không thể tạo tài khoản cho nhân sự đã thôi việc");
+  });
+
+  test("UT_UC1.5_09 Test_CreateAccount_TrungTenDangNhap_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.5_22 (ca đặc tả phát hiện BUG_UC1.5_03)
+    givenAccountData();
+    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB016.id, roleCode: "EMPLOYEE" }),
+      "đặc tả X2/RB4: tên đăng nhập (staffCode) không được trùng tài khoản khác")
+      .rejects.toThrow("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác");
   });
 });
 

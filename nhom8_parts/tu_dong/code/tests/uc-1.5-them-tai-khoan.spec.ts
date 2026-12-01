@@ -1,10 +1,10 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_18.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_22.
 import type { Locator, Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, loginOk, test } from "./support/fixtures";
 import { SmtpSink, decodeMail } from "./support/smtp-sink";
-import { auditCount, resetAccountsOfCB010, userRow } from "./support/test-data";
+import { auditCount, ensureEmployee, resetAccountsOfCB010, userRow } from "./support/test-data";
 
 /** Chuỗi Email biên E(m) của mục a: dài 196 + m ký tự, mọi nhãn tên miền ≤ 63 ký tự. */
 const E = (m: number) =>
@@ -22,6 +22,8 @@ const MSG = {
   emailLength: "Email không được vượt quá 255 ký tự",
   emailExists: "Email đã tồn tại",
   employeeInvalid: "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác",
+  employeeTerminated: "Không thể tạo tài khoản cho nhân sự đã thôi việc",
+  usernameTaken: "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác",
   mailFailed: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.",
   success: "Tạo tài khoản thành công",
 };
@@ -212,5 +214,55 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
     await expectRejected(page, { ...STD, email: "", role: null }, MSG.emailEmpty);
     await expect(page.getByText(MSG.roleEmpty), "không báo lỗi Vai trò").toHaveCount(0);
     await expect(dialog(page).getByText(/CB010/).first(), "vẫn giữ Hồ sơ CB010").toBeVisible();
+  });
+
+  test("TC_UC1.5_19 – Email chứa khoảng trắng ở giữa", async ({ page }) => {
+    await expectRejected(page, { ...STD, email: "long dv@tlu.edu.vn" }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_20 – Email chứa hai dấu chấm liên tiếp", async ({ page }) => {
+    await expectRejected(page, { ...STD, email: "long..dv@tlu.edu.vn" }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_21 – Hồ sơ nhân sự đã thôi việc", async ({ page }) => {
+    const empId = await ensureEmployee({
+      code: "CB2025108",
+      name: "Nguyễn Văn Nghỉ",
+      workStatus: "terminated",
+      contractStatus: "expired",
+      terminatedOn: "2025-12-31",
+    });
+    await sql(`delete from auth_users where employee_id = $1 or username = 'cb2025108'`, [empId]);
+    try {
+      await fill(page, { ...STD, employee: "CB2025108" });
+      await save(page);
+      await expectMessage(page, MSG.employeeTerminated);
+      expect(await userRow("CB2025108"), "không tạo tài khoản cho nhân sự đã thôi việc").toBeNull();
+    } finally {
+      await sql(`delete from auth_users where employee_id = $1 or username = 'cb2025108'`, [empId]);
+    }
+  });
+
+  test("TC_UC1.5_22 – Mã cán bộ trùng tên đăng nhập đã có", async ({ page }) => {
+    const empId = await ensureEmployee({
+      code: "CB016",
+      name: "Trần Minh Hải",
+      workStatus: "working",
+      contractStatus: "valid",
+    });
+    await sql(`delete from auth_users where employee_id = $1 or username = 'cb016'`, [empId]);
+    await sql(
+      `insert into auth_users (username, "displayUsername", full_name, email, employee_id, role_id, status)
+       values ('cb016', 'CB016', 'Tài khoản CB016 cũ', 'cb016.cu@tlu.edu.vn', null,
+               (select id from auth_roles where role_code = 'EMPLOYEE' limit 1), 'active')`,
+    );
+    try {
+      await fill(page, { ...STD, employee: "CB016" });
+      await save(page);
+      await expectMessage(page, MSG.usernameTaken);
+      expect(await accountsCountOfEmployee("CB016"), "không liên kết hồ sơ CB016").toBe(0);
+    } finally {
+      await sql(`delete from auth_users where employee_id = $1 or username = 'cb016'`, [empId]);
+    }
   });
 });

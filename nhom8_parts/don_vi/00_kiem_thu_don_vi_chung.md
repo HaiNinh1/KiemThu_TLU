@@ -4,11 +4,11 @@ Mỗi thành viên dùng Vitest kiểm thử **3 hàm trong mã rút gọn đư�
 
 | Thành viên | Phân hệ | Use Case | Đơn vị kiểm thử (hàm) | Số test |
 | :--- | :--- | :--- | :--- | :---: |
-| **Nguyễn Hồng Phúc** | Quản lý Tài khoản & Biến động Nhân sự | UC 1.5, 1.6, 1.7 | `createAccount()`, `createEvaluation()`, `appointEmployee()` | 30 |
+| **Nguyễn Hồng Phúc** | Quản lý Tài khoản & Biến động Nhân sự | UC 1.5, 1.6, 1.7 | `createAccount()`, `createEvaluation()`, `appointEmployee()` | 32 |
 | **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | `createOrgUnit()`, `dissolveOrgUnit()`, `mergeOrgUnit()` | 28 |
 | **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | `searchEmployees()`, `createEmployee()`, `terminateEmployee()` | 26 |
 | **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | `createContract()`, `updateContract()`, `terminateContract()` | 23 |
-| **Tổng** | | **12 Use Case** | **12 hàm** | **107** |
+| **Tổng** | | **12 Use Case** | **12 hàm** | **109** |
 
 ## 1. Tìm hiểu về kiểm thử đơn vị
 

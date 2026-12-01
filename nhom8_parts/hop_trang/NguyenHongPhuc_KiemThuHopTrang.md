@@ -277,6 +277,8 @@ Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đườ
 
 *Kết luận dòng dữ liệu:* bộ 4 ca **{DF_UC1.5_01 … DF_UC1.5_04}** (trùng WB_UC1.5_01, 02, 03, 05) đạt **All-du-paths** cho cả 6 biến `data`, `email`, `existing`, `employee`, `role`, `user`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
+*Ghi chú đối chiếu đặc tả:* hàm `createAccount` rút gọn chưa có nhánh kiểm tra định dạng Email (`X1`), trạng thái `"Đã thôi việc"` và trùng `username` theo `staffCode` (`X2`); các điều kiện này được bổ sung từ đặc tả trong phần kiểm thử đơn vị (`UT_UC1.5_07…09`, phát hiện `BUG_UC1.5_01…03`).
+
 ---
 
 ### KIỂM THỬ HỘP TRẮNG - USE CASE 1.6: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ

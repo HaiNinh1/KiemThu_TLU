@@ -21,11 +21,12 @@ const ACTOR = "u-tccb";
 const TK_CB002 = { id: "u-cb002", email: "binh.tt@tlu.edu.vn", status: "active" };
 const HS_CB010 = { id: "e-cb010", staffCode: "CB010", userId: null, workStatus: "pending", contractStatus: "valid", hiredOn: "2026-01-01" };
 const HS_CB004 = { id: "e-cb004", staffCode: "CB004", userId: "u-cb004", workStatus: "working", contractStatus: "valid", hiredOn: "2020-09-01" };
+const HS_CB016 = { id: "e-cb016", staffCode: "CB016", userId: null, workStatus: "working", contractStatus: "valid", hiredOn: "2024-01-01" };
 const HS_CB001 = { id: "e-cb001", staffCode: "CB2026001", workStatus: "working", contractStatus: "valid", hiredOn: "2020-09-01" };
 const HS_CB011 = { id: "e-cb011", staffCode: "CB2026011", workStatus: "working", contractStatus: "valid", hiredOn: "2021-01-01" };
 const HS_CB012 = { id: "e-cb012", staffCode: "CB2026012", workStatus: "pending", contractStatus: "renewal_wait", hiredOn: "2024-11-01" };
 const HS_CB015 = { id: "e-cb015", staffCode: "CB2026015", workStatus: "pending", contractStatus: "none", hiredOn: "2026-01-01" };
-const HS_NGHI = { id: "e-cb108", staffCode: "CB2025108", workStatus: "terminated", contractStatus: "expired", hiredOn: "2019-09-01" };
+const HS_NGHI = { id: "e-cb108", staffCode: "CB2025108", userId: null, workStatus: "terminated", contractStatus: "expired", hiredOn: "2019-09-01" };
 const ROLES = ["ADMIN", "TCCB", "TCKT", "EMPLOYEE"];
 
 const KHOA_CNTT = { id: "org-cntt", status: "active", foundedOn: "2000-09-01" };
@@ -46,7 +47,7 @@ const STD_REWARD = {
 
 function givenAccountData() {
   vi.mocked(db.findUserByEmail).mockImplementation(async (email) => (email === TK_CB002.email ? TK_CB002 : undefined));
-  vi.mocked(db.findEmployee).mockImplementation(async (id) => [HS_CB010, HS_CB004].find((e) => e.id === id));
+  vi.mocked(db.findEmployee).mockImplementation(async (id) => [HS_CB010, HS_CB004, HS_NGHI, HS_CB016].find((e) => e.id === id));
   vi.mocked(db.findRole).mockImplementation(async (code) => (ROLES.includes(code) ? { code } : undefined));
   vi.mocked(db.insertUser).mockImplementation(async (_, emp) => ({ id: "u-new", username: emp.staffCode.toLowerCase() }));
 }
@@ -125,12 +126,13 @@ async function createAccount(data) {
 | Câu 9 `if (!role)` | Đ | `roleCode` = `KHACH` ⇒ stub `findRole` → `undefined` | Câu 10: lỗi "Vai trò không hợp lệ"; `insertUser` không được gọi | UT_05 |
 | | S | `roleCode` = `EMPLOYEE` (Cán bộ nhân sự) ⇒ stub → vai trò `EMPLOYEE` | Câu 11–13: stub `insertUser` → `{ id: "u-new", username: "cb010" }`; `linkEmployee(e-cb010, u-new)` được gọi; trả về `{ username: "cb010", message: "Tạo tài khoản thành công" }` | UT_01 |
 
-Sáu ca trên đi đúng các đường của ca hộp trắng WB_UC1.5_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Mã nguồn **không có câu lệnh nào** kiểm tra định dạng email, nên phân tích mã không sinh ra ca cho ràng buộc định dạng của X1; vì vậy bổ sung ca UT_UC1.5_07 thiết kế theo đặc tả.
+Sáu ca trên đi đúng các đường của ca hộp trắng WB_UC1.5_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Mã nguồn **chưa có câu lệnh** kiểm tra định dạng Email (`X1`), trạng thái `"Đã thôi việc"` và trùng `username` theo `staffCode` (`X2`), nên phân tích mã không sinh ra ca cho các ràng buộc này; vì vậy bổ sung các ca **UT_UC1.5_07, UT_UC1.5_08, UT_UC1.5_09** thiết kế theo đặc tả.
 
-*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.5 (cột *Dữ liệu kiểm thử*, kèm "dữ liệu chuẩn": Email `long.dv@tlu.edu.vn`, Hồ sơ `CB010 - Đỗ Văn Long`, Vai trò `Cán bộ nhân sự`); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.5_01–06). Mỗi ca hộp đen được chuyển thành tham số `data` và giá trị stub tương ứng: hồ sơ → `employeeId` + giá trị `findEmployee` trả về; "Email đã có trong CSDL" → giá trị `findUserByEmail` trả về; vai trò "Cán bộ nhân sự" → `roleCode` = `EMPLOYEE`. Nhánh "mã vai trò không có trong hệ thống" (câu 9 Đúng) không xảy ra được từ giao diện (danh sách chỉ có 4 vai trò, vùng X3-N2 của hộp đen) nên không có ca hộp đen; dữ liệu của UT_UC1.5_05 **bổ sung từ hộp trắng**. Các ràng buộc của X1 được phân thành hai loại:
+*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.5 (cột *Dữ liệu kiểm thử*, kèm "dữ liệu chuẩn": Email `long.dv@tlu.edu.vn`, Hồ sơ `CB010 - Đỗ Văn Long`, Vai trò `Cán bộ nhân sự`); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.5_01–06). Mỗi ca hộp đen được chuyển thành tham số `data` và giá trị stub tương ứng: hồ sơ → `employeeId` + giá trị `findEmployee` trả về; "Email đã có trong CSDL" → giá trị `findUserByEmail` trả về; vai trò "Cán bộ nhân sự" → `roleCode` = `EMPLOYEE`. Nhánh "mã vai trò không có trong hệ thống" (câu 9 Đúng) không xảy ra được từ giao diện (danh sách chỉ có 4 vai trò, vùng X3-N2 của hộp đen) nên không có ca hộp đen; dữ liệu của UT_UC1.5_05 **bổ sung từ hộp trắng**. Các ràng buộc mới/chi tiết của X1, X2 được phân loại như sau:
 
-- **Định dạng Email – máy chủ phải kiểm tra lại.** API `POST /api/accounts` gọi được trực tiếp, bỏ qua biểu mẫu (giống nhánh vai trò không hợp lệ ở trên). Nếu hàm nhận Email sai định dạng thì tài khoản được lưu với Email không dùng được, nên mật khẩu tạm thời không bao giờ tới được người dùng. Vì vậy hàm `createAccount` thiếu kiểm tra này là một lỗi: ca UT_UC1.5_07 (dữ liệu TC_UC1.5_05) phát hiện **BUG_UC1.5_01**. TC_UC1.5_06 thuộc cùng luật (X1-R2) nên không viết thêm ca.
+- **Định dạng Email – máy chủ phải kiểm tra lại.** API `POST /api/accounts` gọi được trực tiếp, bỏ qua biểu mẫu (giống nhánh vai trò không hợp lệ ở trên). Nếu hàm nhận Email sai định dạng (thiếu `@`, thiếu tên miền, có khoảng trắng ở giữa, hoặc có `..`) thì tài khoản được lưu với Email không dùng được. Vì vậy hàm `createAccount` thiếu kiểm tra này là một lỗi: ca UT_UC1.5_07 (dữ liệu TC_UC1.5_05) phát hiện **BUG_UC1.5_01**; các ca TC_UC1.5_06, 19, 20 thuộc cùng luật (R5) nên không viết thêm ca đơn vị.
 - **Độ dài Email ≤ 255 – chỉ biểu mẫu kiểm tra** *(giả định)*. Giới hạn này trùng độ dài cột Email trong CSDL, nên khi bị vượt qua thì chính CSDL từ chối lưu, không có dữ liệu sai được ghi. Do đó không đòi hàm kiểm tra lại, và các ca biên TC_UC1.5_07, 14, 15 không có ca đơn vị.
+- **Nhân sự đã thôi việc & trùng `username` theo `staffCode` (X2/RB4):** hàm `createAccount` chưa kiểm tra `employee.workStatus === "terminated"` (UT_UC1.5_08, dữ liệu TC_UC1.5_21 → **BUG_UC1.5_02**) và chưa đối chiếu `staffCode` viết thường với `username` tài khoản đã có (UT_UC1.5_09, dữ liệu TC_UC1.5_22 → **BUG_UC1.5_03**).
 
 Các ca hộp đen về trường bắt buộc, Hủy và gửi email (TC_UC1.5_01–04, 12) không có ca đơn vị riêng vì các kiểm tra đó do biểu mẫu và dịch vụ gửi thư đảm nhận, không nằm trong hàm `createAccount`.
 
@@ -145,6 +147,8 @@ Các ca hộp đen về trường bắt buộc, Hủy và gửi email (TC_UC1.5_
 | UT_UC1.5_05 | WB_UC1.5_05 (P4) | – (bổ sung từ hộp trắng: vai trò ngoài danh sách không chọn được trên giao diện) | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb010`, `roleCode` = `KHACH` | `findUserByEmail` → `undefined`; `findEmployee` → hồ sơ `CB010`; `findRole` → `undefined` | Lỗi "Vai trò không hợp lệ"; `insertUser` không được gọi | Đạt |
 | UT_UC1.5_06 | WB_UC1.5_06 (P2, dữ liệu 2) | TC_UC1.5_09 | `email` = `Binh.TT@tlu.edu.vn`, `employeeId` = `e-cb010`, `roleCode` = `EMPLOYEE` | `findUserByEmail("binh.tt@tlu.edu.vn")` → tài khoản `cb002` | Lỗi "Email đã tồn tại"; `findUserByEmail` nhận `binh.tt@tlu.edu.vn`; `linkEmployee` không được gọi | Đạt |
 | UT_UC1.5_07 | – (đặc tả X1: định dạng Email) | TC_UC1.5_05 | `email` = `long.dvtlu.edu.vn` (thiếu `@`), `employeeId` = `e-cb010`, `roleCode` = `EMPLOYEE` | Như UT_UC1.5_01 | Lỗi "Email không đúng định dạng" | **Không đạt** – `promise resolved "{ username: 'cb010', …(1) }" instead of rejecting` |
+| UT_UC1.5_08 | – (đặc tả X2/RB4: đã thôi việc) | TC_UC1.5_21 | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb108`, `roleCode` = `EMPLOYEE` | `findUserByEmail` → `undefined`; `findEmployee` → `HS_NGHI` (`workStatus: "terminated"`, `userId: null`) | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | **Không đạt** – `promise resolved "{ username: 'cb2025108', …(1) }" instead of rejecting` |
+| UT_UC1.5_09 | – (đặc tả X2/RB4: trùng `username`) | TC_UC1.5_22 | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb016`, `roleCode` = `EMPLOYEE` | `findUserByEmail` → `undefined`; `findEmployee` → `HS_CB016` (`staffCode: "CB016"`, `userId: null`); thiếu bước tra trùng `username = "cb016"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | **Không đạt** – `promise resolved "{ username: 'cb016', …(1) }" instead of rejecting` |
 
 **d) Mã kiểm thử**
 
@@ -206,13 +210,31 @@ describe("createAccount – UC 1.5 Thêm mới tài khoản người dùng", () 
     expect(db.linkEmployee).not.toHaveBeenCalled();
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.5 (không có trong bộ ca hộp trắng).
+  // Các ca dưới thiết kế theo đặc tả UC 1.5 (không có trong bộ ca hộp trắng).
   test("UT_UC1.5_07 Test_CreateAccount_EmailSaiDinhDang_BaoLoi", async () => {
     // Dữ liệu: TC_UC1.5_05
     givenAccountData();
 
     await expect(createAccount({ email: "long.dvtlu.edu.vn", employeeId: HS_CB010.id, roleCode: "EMPLOYEE" }),
       "đặc tả X1: email phải có dạng tên@tên-miền").rejects.toThrow("Email không đúng định dạng");
+  });
+
+  test("UT_UC1.5_08 Test_CreateAccount_HoSoDaThoiViec_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.5_21
+    givenAccountData();
+
+    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_NGHI.id, roleCode: "EMPLOYEE" }),
+      "đặc tả X2/RB4: không cấp tài khoản cho nhân sự đã thôi việc")
+      .rejects.toThrow("Không thể tạo tài khoản cho nhân sự đã thôi việc");
+  });
+
+  test("UT_UC1.5_09 Test_CreateAccount_TrungTenDangNhap_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.5_22
+    givenAccountData();
+
+    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB016.id, roleCode: "EMPLOYEE" }),
+      "đặc tả X2/RB4: tên đăng nhập (staffCode) không được trùng tài khoản khác")
+      .rejects.toThrow("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác");
   });
 });
 ```
@@ -234,8 +256,10 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | UT_UC1.5_05 | Bổ sung từ hộp trắng: `roleCode` = `"KHACH"` → `findRole` trả `undefined` → câu 9 Đúng | `createAccount({ …, employeeId: HS_CB010.id, roleCode: "KHACH" })` | `rejects.toThrow` đúng thông báo câu 10; `insertUser` không được gọi |
 | UT_UC1.5_06 | Dữ liệu TC_UC1.5_09: `"Binh.TT@tlu.edu.vn"` → sau câu 1 thành `binh.tt@tlu.edu.vn` → câu 3 Đúng | `createAccount({ email: "Binh.TT@tlu.edu.vn", employeeId: HS_CB010.id, … })` | `rejects.toThrow("Email đã tồn tại")`; `findUserByEmail` được gọi với `"binh.tt@tlu.edu.vn"`; `linkEmployee` không được gọi |
 | UT_UC1.5_07 | Dữ liệu TC_UC1.5_05: Email `"long.dvtlu.edu.vn"` (hợp lệ theo mã, sai định dạng theo đặc tả X1) | `createAccount({ email: "long.dvtlu.edu.vn", … })` | `rejects.toThrow("Email không đúng định dạng")` |
+| UT_UC1.5_08 | Dữ liệu TC_UC1.5_21: `HS_NGHI` (`workStatus: "terminated"`, `userId: null`) | `createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_NGHI.id, … })` | `rejects.toThrow("Không thể tạo tài khoản cho nhân sự đã thôi việc")` |
+| UT_UC1.5_09 | Dữ liệu TC_UC1.5_22: `HS_CB016` (`staffCode: "CB016"`, `userId: null`) | `createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB016.id, … })` | `rejects.toThrow("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác")` |
 
-Ca UT_UC1.5_07 được thiết kế theo đặc tả UC 1.5 (ràng buộc định dạng của X1, ca hộp đen TC_UC1.5_05), không có trong bộ ca hộp trắng.
+Các ca UT_UC1.5_07, UT_UC1.5_08, UT_UC1.5_09 được thiết kế theo đặc tả UC 1.5 (ràng buộc định dạng của X1 và trạng thái / tên đăng nhập của X2), không có trong bộ ca hộp trắng.
 
 ---
 
@@ -602,15 +626,19 @@ describe("appointEmployee – UC 1.7 Bổ nhiệm và điều chuyển nhân s�
 **a) Kết quả chạy** – lệnh `npx vitest run tests/auth.test.ts --reporter=verbose`
 
 ```text
- ✓ createAccount – UC 1.5 Thêm mới tài khoản người dùng (7)
-   ✓ UT_UC1.5_01 Test_CreateAccount_DuLieuHopLe_TaoVaLienKetHoSo 3ms
-   ✓ UT_UC1.5_02 Test_CreateAccount_EmailDaTonTai_BaoLoi 1ms
+ ✓ createAccount – UC 1.5 Thêm mới tài khoản người dùng (9)
+   ✓ UT_UC1.5_01 Test_CreateAccount_DuLieuHopLe_TaoVaLienKetHoSo 4ms
+   ✓ UT_UC1.5_02 Test_CreateAccount_EmailDaTonTai_BaoLoi 2ms
    ✓ UT_UC1.5_03 Test_CreateAccount_HoSoKhongTonTai_BaoLoi 0ms
    ✓ UT_UC1.5_04 Test_CreateAccount_HoSoDaCoTaiKhoan_BaoLoi 0ms
    ✓ UT_UC1.5_05 Test_CreateAccount_VaiTroKhongHopLe_BaoLoi 0ms
    ✓ UT_UC1.5_06 Test_CreateAccount_EmailKhacHoaThuong_VanBaoTrung 0ms
    × UT_UC1.5_07 Test_CreateAccount_EmailSaiDinhDang_BaoLoi 11ms
      → promise resolved "{ username: 'cb010', …(1) }" instead of rejecting
+   × UT_UC1.5_08 Test_CreateAccount_HoSoDaThoiViec_BaoLoi 1ms
+     → promise resolved "{ username: 'cb2025108', …(1) }" instead of rejecting
+   × UT_UC1.5_09 Test_CreateAccount_TrungTenDangNhap_BaoLoi 1ms
+     → promise resolved "{ username: 'cb016', …(1) }" instead of rejecting
  ✓ createEvaluation – UC 1.6 Ghi nhận đánh giá cho nhân sự (11)
    ✓ UT_UC1.6_01 Test_CreateEvaluation_KhenThuongHopLe_LuuVaGhiLog 1ms
    ✓ UT_UC1.6_02 Test_CreateEvaluation_KyLuatHopLe_KhongTraTrungSoQD 0ms
@@ -641,8 +669,8 @@ describe("appointEmployee – UC 1.7 Bổ nhiệm và điều chuyển nhân s�
    × UT_UC1.7_12 Test_AppointEmployee_DonViDaCoTruongKhoa_BaoLoi 1ms
      → promise resolved "{ id: 'as-new', …(1) }" instead of rejecting
  Test Files  1 failed (1)
-      Tests  5 failed | 25 passed (30)
-   Duration  920ms
+      Tests  7 failed | 25 passed (32)
+   Duration  803ms
 ```
 
 **b) Độ bao phủ** – lệnh `npx vitest run tests/auth.test.ts --coverage`, đo trên `auth.service.ts`
@@ -663,7 +691,9 @@ Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạ
 
 | Mã lỗi (ca phát hiện) | Mô tả và nguyên nhân | Đề xuất sửa |
 | :--- | :--- | :--- |
-| BUG_UC1.5_01<br>(UT_UC1.5_07, dữ liệu TC_UC1.5_05) | Tạo được tài khoản với email **sai định dạng** (`long.dvtlu.edu.vn`, thiếu `@`). *Nguyên nhân:* `createAccount` chưa kiểm tra định dạng email. | Sau câu 1 thêm kiểm tra `!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(email)` |
+| BUG_UC1.5_01<br>(UT_UC1.5_07, dữ liệu TC_UC1.5_05) | Tạo được tài khoản với email **sai định dạng** (`long.dvtlu.edu.vn`, hoặc có khoảng trắng giữa / dấu `..` liên tiếp). *Nguyên nhân:* `createAccount` chưa kiểm tra định dạng email. | Sau câu 1 thêm kiểm tra cấu trúc email (không khoảng trắng, không `..`, không chấm đầu/cuối phần tên hoặc nhãn miền, đúng dạng `tên@tên-miền` đuôi `≥ 2` chữ cái) |
+| BUG_UC1.5_02<br>(UT_UC1.5_08, dữ liệu TC_UC1.5_21) | Tạo được tài khoản cho nhân sự **đã thôi việc** (`CB2025108`). *Nguyên nhân:* câu 6 chỉ kiểm tra `!employee \|\| employee.userId`, không kiểm tra `employee.workStatus === "terminated"`. | Sau câu 6 thêm `if (employee.workStatus === "terminated") throw new Error("Không thể tạo tài khoản cho nhân sự đã thôi việc")` |
+| BUG_UC1.5_03<br>(UT_UC1.5_09, dữ liệu TC_UC1.5_22) | Tạo được tài khoản ngay cả khi `staffCode` viết thường trùng `username` của tài khoản khác (`CB016`). *Nguyên nhân:* `createAccount` thiếu bước truy vấn `findUserByUsername(employee.staffCode.toLowerCase())` như `accounts.service.ts` của HRMS. | Trước câu 11 thêm kiểm tra trùng `username` theo `staffCode.toLowerCase()`, trùng thì ném lỗi `"Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"` |
 | BUG_UC1.6_01<br>(UT_UC1.6_10, dữ liệu TC_UC1.6_10) | Cho phép ghi nhận quyết định có `decisionOn` (`2020-08-31`) **trước ngày tuyển dụng** `hiredOn` (`2020-09-01`) của nhân sự. *Nguyên nhân:* câu 10 chỉ kiểm tra chặn trên `decisionOn <= today`, bỏ sót chặn dưới `decisionOn >= employee.hiredOn`. | Sau câu 10 thêm `if (data.decisionOn < employee.hiredOn) throw new Error(...)` |
 | BUG_UC1.6_02<br>(UT_UC1.6_11, dữ liệu TC_UC1.6_21) | Cho phép lưu **Khen thưởng tinh thần** kèm `rewardAmount = 500000 > 0`. *Nguyên nhân:* `createEvaluation` không kiểm tra chéo giữa `rewardType` và `rewardAmount`. | Kiểm tra nếu `rewardType === "Khen thưởng tinh thần"` và `Number(rewardAmount) > 0` thì báo lỗi |
 | BUG_UC1.7_01<br>(UT_UC1.7_11, dữ liệu TC_UC1.7_14) | Cho phép bổ nhiệm ngày bắt đầu (`2026-10-10`) **trước ngày thành lập đơn vị** (`2026-10-15`). *Nguyên nhân:* câu 4 chỉ so `startedOn < today`, không đối chiếu với `unit.foundedOn`. | Sau câu 4 kiểm tra thêm `if (data.startedOn < unit.foundedOn) throw new Error(...)` |
@@ -673,7 +703,7 @@ Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạ
 
 | Use Case | Đơn vị (hàm) | Số test | Đạt | Không đạt | Bao phủ câu lệnh / nhánh |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| 1.5 Thêm mới tài khoản người dùng | `createAccount()` | 7 | 6 | 1 | 100% / 100% |
+| 1.5 Thêm mới tài khoản người dùng | `createAccount()` | 9 | 6 | 3 | 100% / 100% |
 | 1.6 Ghi nhận đánh giá cho nhân sự | `createEvaluation()` | 11 | 9 | 2 | 100% / 100% |
 | 1.7 Bổ nhiệm và điều chuyển nhân sự | `appointEmployee()` | 12 | 10 | 2 | 100% / 100% |
-| **Tổng** | | **30** | **25** | **5** | |
+| **Tổng** | | **32** | **25** | **7** | |

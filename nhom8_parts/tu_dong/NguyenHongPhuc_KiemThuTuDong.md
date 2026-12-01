@@ -6,7 +6,7 @@
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.5-them-tai-khoan.spec.ts`. Trong 18 ca hộp đen đã thiết kế: **12 đạt / 6 không đạt / 0 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 66,7%).
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.5-them-tai-khoan.spec.ts`. Trong 22 ca hộp đen đã thiết kế: **12 đạt / 6 không đạt / 4 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 54,5%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -30,6 +30,10 @@
 | TC_UC1.5_16 | Email có khoảng trắng đầu/cuối và chữ hoa | Email: `"  Long.DV@TLU.edu.vn "` (2 khoảng trắng đầu, 1 khoảng trắng cuối), các trường khác như dữ liệu chuẩn | Như TC_UC1.5_13; Email được lưu là `long.dv@tlu.edu.vn` (đã bỏ khoảng trắng, chữ thường); email mật khẩu gửi tới `long.dv@tlu.edu.vn`. | `tests/uc-1.5-them-tai-khoan.spec.ts:248` |
 | TC_UC1.5_17 | Email chỉ gồm khoảng trắng | Email: `"   "` (3 khoảng trắng) | Báo "Vui lòng nhập Email"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:263` |
 | TC_UC1.5_18 | Hai trường sai cùng lúc – chỉ báo lỗi đầu tiên | Email: *(trống)*, Hồ sơ: `CB010 - Đỗ Văn Long`, Vai trò: *(chưa chọn)* | Chỉ báo "Vui lòng nhập Email" (không báo "Vui lòng chọn vai trò"); biểu mẫu vẫn giữ Hồ sơ `CB010` đã chọn; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:271` |
+| TC_UC1.5_19 | Email chứa khoảng trắng ở giữa | Email: `"long dv@tlu.edu.vn"` | Báo "Email không đúng định dạng"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:219` *(chưa chạy thực tế)* |
+| TC_UC1.5_20 | Email chứa hai dấu chấm liên tiếp | Email: `"long..dv@tlu.edu.vn"` | Báo "Email không đúng định dạng"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:223` *(chưa chạy thực tế)* |
+| TC_UC1.5_21 | Hồ sơ nhân sự đã thôi việc | Hồ sơ: `CB2025108 - Nguyễn Văn Nghỉ` (`Đã thôi việc`) | Báo "Không thể tạo tài khoản cho nhân sự đã thôi việc"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:227` *(chưa chạy thực tế)* |
+| TC_UC1.5_22 | Mã cán bộ trùng tên đăng nhập đã có | Hồ sơ: `CB016 - Trần Minh Hải` (`userId` rỗng, đã có `username = "cb016"`) | Báo "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:246` *(chưa chạy thực tế)* |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -37,12 +41,12 @@ Tệp `tests/uc-1.5-them-tai-khoan.spec.ts` (các hàm dùng chung – đăng nh
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_18.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_22.
 import type { Locator, Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, loginOk, test } from "./support/fixtures";
 import { SmtpSink, decodeMail } from "./support/smtp-sink";
-import { auditCount, resetAccountsOfCB010, userRow } from "./support/test-data";
+import { auditCount, ensureEmployee, resetAccountsOfCB010, userRow } from "./support/test-data";
 
 /** Chuỗi Email biên E(m) của mục a: dài 196 + m ký tự, mọi nhãn tên miền ≤ 63 ký tự. */
 const E = (m: number) =>
@@ -60,6 +64,8 @@ const MSG = {
   emailLength: "Email không được vượt quá 255 ký tự",
   emailExists: "Email đã tồn tại",
   employeeInvalid: "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác",
+  employeeTerminated: "Không thể tạo tài khoản cho nhân sự đã thôi việc",
+  usernameTaken: "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác",
   mailFailed: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.",
   success: "Tạo tài khoản thành công",
 };
@@ -251,6 +257,56 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
     await expect(page.getByText(MSG.roleEmpty), "không báo lỗi Vai trò").toHaveCount(0);
     await expect(dialog(page).getByText(/CB010/).first(), "vẫn giữ Hồ sơ CB010").toBeVisible();
   });
+
+  test("TC_UC1.5_19 – Email chứa khoảng trắng ở giữa", async ({ page }) => {
+    await expectRejected(page, { ...STD, email: "long dv@tlu.edu.vn" }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_20 – Email chứa hai dấu chấm liên tiếp", async ({ page }) => {
+    await expectRejected(page, { ...STD, email: "long..dv@tlu.edu.vn" }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_21 – Hồ sơ nhân sự đã thôi việc", async ({ page }) => {
+    const empId = await ensureEmployee({
+      code: "CB2025108",
+      name: "Nguyễn Văn Nghỉ",
+      workStatus: "terminated",
+      contractStatus: "expired",
+      terminatedOn: "2025-12-31",
+    });
+    await sql(`delete from auth_users where employee_id = $1 or username = 'cb2025108'`, [empId]);
+    try {
+      await fill(page, { ...STD, employee: "CB2025108" });
+      await save(page);
+      await expectMessage(page, MSG.employeeTerminated);
+      expect(await userRow("CB2025108"), "không tạo tài khoản cho nhân sự đã thôi việc").toBeNull();
+    } finally {
+      await sql(`delete from auth_users where employee_id = $1 or username = 'cb2025108'`, [empId]);
+    }
+  });
+
+  test("TC_UC1.5_22 – Mã cán bộ trùng tên đăng nhập đã có", async ({ page }) => {
+    const empId = await ensureEmployee({
+      code: "CB016",
+      name: "Trần Minh Hải",
+      workStatus: "working",
+      contractStatus: "valid",
+    });
+    await sql(`delete from auth_users where employee_id = $1 or username = 'cb016'`, [empId]);
+    await sql(
+      `insert into auth_users (username, "displayUsername", full_name, email, employee_id, role_id, status)
+       values ('cb016', 'CB016', 'Tài khoản CB016 cũ', 'cb016.cu@tlu.edu.vn', null,
+               (select id from auth_roles where role_code = 'EMPLOYEE' limit 1), 'active')`,
+    );
+    try {
+      await fill(page, { ...STD, employee: "CB016" });
+      await save(page);
+      await expectMessage(page, MSG.usernameTaken);
+      expect(await accountsCountOfEmployee("CB016"), "không liên kết hồ sơ CB016").toBe(0);
+    } finally {
+      await sql(`delete from auth_users where employee_id = $1 or username = 'cb016'`, [empId]);
+    }
+  });
 });
 ```
 
@@ -276,6 +332,10 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 | TC_UC1.5_16 | Đạt | 4.9 | Đạt các kiểm tra trong kịch bản. |
 | TC_UC1.5_17 | Đạt | 4.2 | Đạt các kiểm tra trong kịch bản. |
 | TC_UC1.5_18 | Không đạt | 11.3 | không báo lỗi Vai trò (Expected: 0; Received: 1) |
+| TC_UC1.5_19 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X1). |
+| TC_UC1.5_20 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X1). |
+| TC_UC1.5_21 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X2/RB4). |
+| TC_UC1.5_22 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X2/RB4). |
 
 **d) Các ca không đạt – đối chiếu mong đợi và thực tế** (6 ca)
 
@@ -319,6 +379,7 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 - **TC_UC1.5_11:** danh sách gợi ý vẫn có hồ sơ đã liên kết tài khoản; máy chủ báo "Hồ sơ nhân sự đã được liên kết với tài khoản khác" – khác câu chung của đặc tả.
 - **Điều kiện môi trường của TC_UC1.5_12–15:** cấu hình mẫu ghi `SMTP_SECURE=false`, nhưng ứng dụng hiểu chuỗi `"false"` là `true` và bật TLS, không kết nối được tới máy chủ thư kiểm thử. Nhóm để trống biến này để tắt TLS, rồi kiểm thử cả hai trường hợp gửi thư thành công và thất bại.
 - **Ca bổ sung (TC_UC1.5_16–18):** Email có khoảng trắng hai đầu và chữ hoa được chuẩn hóa về `long.dv@tlu.edu.vn` (đạt); Email chỉ gồm khoảng trắng bị chặn đúng (đạt). TC_18 không đạt: Email trống và chưa chọn Vai trò thì hệ thống báo **cả hai** lỗi cùng lúc, không theo RB2 "chỉ báo lỗi đầu tiên".
+- **Ca mới mở rộng đặc tả (TC_UC1.5_19–22):** Đã viết kịch bản Playwright cho email có khoảng trắng ở giữa / `..`, hồ sơ `"Đã thôi việc"` (`CB2025108`) và trùng `username` theo `staffCode` (`CB016`); các ca này đang ở trạng thái *Chưa có kết quả* (chờ chạy bổ sung trên môi trường `ptdapm` + PostgreSQL).
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.6: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ
 
