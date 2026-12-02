@@ -13,7 +13,7 @@
 
 **b) Các trường dữ liệu và ràng buộc của từng trường**
 
-Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả đủ chặt cho kiểm thử và khớp với hàm xử lý `searchEmployees(keyword, orgUnitId)`; đặc tả gốc của Use Case không nêu.
+Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả đủ chặt cho kiểm thử và khớp với hàm xử lý `searchEmployees(keyword, orgUnitId)`; đặc tả gốc của Use Case không nêu. Riêng phạm vi tìm kiếm trong đặc tả thu hẹp ở **Họ tên** và **Mã cán bộ** để thống nhất với hàm xử lý (trên giao diện HRMS, ô tìm kiếm gợi ý tìm thêm theo CCCD, email, SĐT).
 
 | Biến | Trường | Kiểu / cách nhập | Bắt buộc | Ràng buộc | Thông báo khi vi phạm |
 | :---: | :--- | :--- | :---: | :--- | :--- |
@@ -877,7 +877,7 @@ test.describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự", () => {
 
 - **TC_UC1.29_01:** kết quả mong đợi "đủ 7 hồ sơ" ứng với CSDL mẫu của bảng ca; CSDL kiểm thử tự động có thêm hồ sơ do các UC khác tạo, nên kịch bản so số dòng hiển thị với **toàn bộ** hồ sơ trong CSDL (cùng ý "để trống thì hiện đủ danh sách"). Hệ thống không có thông báo "Vui lòng nhập từ khóa tìm kiếm" – để trống từ khóa thì hiển thị toàn bộ danh sách (phần này đúng đặc tả).
 - Các ca tìm theo họ tên đầy đủ, một phần họ tên, không phân biệt hoa thường, lọc theo đơn vị, tìm theo mã bằng tài khoản Phòng TCKT đều đạt; danh sách cập nhật ngay khi gõ, không cần nhấn Enter.
-- **Ca bổ sung (TC_UC1.29_08–12):** tìm theo **một phần** Mã cán bộ và Mã viết thường vẫn ra kết quả (TC_08, 09 – hệ thống so khớp gần đúng, không phân biệt hoa thường); từ khóa chỉ gồm khoảng trắng không báo "Vui lòng nhập từ khóa tìm kiếm" (TC_10). TC_11: CSDL kiểm thử có thêm hồ sơ seed tên không dấu ("Nguyen Van An"), nên kịch bản chỉ xét 7 hồ sơ mẫu – không hồ sơ tên có dấu "Nguyễn" nào khớp với `nguyen` (đạt). Lọc đơn vị cha không gồm đơn vị con (TC_12, đạt).
+- **Ca bổ sung (TC_UC1.29_08–12):** tìm theo **một phần** Mã cán bộ và Mã viết thường vẫn ra kết quả (TC_08, 09 – hệ thống so khớp gần đúng, không phân biệt hoa thường); từ khóa chỉ gồm khoảng trắng không báo "Vui lòng nhập từ khóa tìm kiếm" (TC_10). TC_11: CSDL kiểm thử có thêm hồ sơ seed tên không dấu ("Nguyen Van An"), nên kịch bản chỉ xét 7 hồ sơ mẫu – không hồ sơ tên có dấu "Nguyễn" nào khớp với `nguyen` (đạt). Lọc đơn vị cha không gồm đơn vị con (TC_12, đạt). *(Lưu ý: trên giao diện HRMS, ô tìm kiếm gợi ý tìm thêm theo CCCD, email, SĐT, nhưng 12 ca kiểm thử bám đúng phạm vi đặc tả thu hẹp ở Họ tên và Mã cán bộ.)*
 
 ### Thêm mới Hồ sơ nhân sự (UC 1.31)
 
@@ -887,8 +887,8 @@ test.describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự", () => {
 
 - *Mục đích:* tạo hồ sơ gốc cho một nhân sự mới về trường, chứa đủ thông tin cá nhân, gia đình, ngân hàng, quá trình công tác, học vấn, bằng cấp, chứng chỉ, lương. Hồ sơ này là điều kiện để ký hợp đồng (UC 1.25), tìm kiếm (UC 1.29) và đánh dấu thôi việc (UC 1.33).
 - *Người dùng:* Phòng TCCB (đã đăng nhập).
-- *Phạm vi:* luồng chính tạo **một** hồ sơ qua biểu mẫu nhiều tab; luồng A1 tạo **nhiều** hồ sơ từ một file Excel theo file mẫu. Mã cán bộ, Trạng thái hợp đồng, Trạng thái làm việc do hệ thống gán, người dùng không nhập.
-- *Cách dùng:* tại màn hình danh sách nhấn "Thêm mới" → nhập các tab → nhấn "Lưu" (hoặc "Hủy"). Luồng A1: nhấn "Thêm mới từ Excel" → tải file mẫu, điền dữ liệu → tải file lên → nhấn "Lưu".
+- *Phạm vi:* luồng chính tạo **một** hồ sơ qua biểu mẫu nhiều mục thông tin cuộn dọc (gọi tắt là các mục); luồng A1 tạo **nhiều** hồ sơ từ một file Excel theo file mẫu. Mã cán bộ, Trạng thái hợp đồng, Trạng thái làm việc do hệ thống gán, người dùng không nhập.
+- *Cách dùng:* tại màn hình danh sách nhấn "Thêm mới" → nhập các mục → nhấn "Lưu" (hoặc "Hủy"). Luồng A1: nhấn "Thêm mới từ Excel" → tải file mẫu, điền dữ liệu → tải file lên → nhấn "Lưu".
 
 **b) Các trường dữ liệu và ràng buộc của từng trường**
 
@@ -902,7 +902,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | X4 | Số CCCD | Chuỗi ký tự | Có | (1) Chỉ gồm chữ số `0–9`.<br>(2) Độ dài đúng 12 chữ số (`12 ≤ độ dài ≤ 12`).<br>(3) Chưa có hồ sơ nào trong CSDL dùng số CCCD này *(giả định, theo hàm `createEmployee`)*. | Trống, có ký tự khác chữ số hoặc sai độ dài: "Số CCCD/CMND không hợp lệ"; đã có: "Số CCCD/CMND đã tồn tại" |
 | X5 | Email | Chuỗi ký tự | Có | (1) Đúng dạng `tên@tên-miền` (có đúng một `@`, sau `@` có ít nhất một dấu `.`). | Trống: "Email không được để trống"; sai: "Email không hợp lệ" |
 | X6 | SĐT liên hệ | Chuỗi ký tự | Có | (1) Chỉ gồm chữ số, các ký tự `+ - ( )` và khoảng trắng. | Trống: "SĐT liên hệ không được để trống"; ký tự khác: "Số điện thoại không hợp lệ (chỉ được nhập số)" |
-| X7 | Các thông tin bắt buộc khác: Quê quán, Địa chỉ, Thông tin gia đình (ít nhất 1 dòng *(giả định)*), Ngân hàng (Tên ngân hàng, Số tài khoản), Đảng/Đoàn, Ảnh chân dung, Trình độ học vấn, Bằng cấp (kèm bản PDF), Lương & Phụ cấp | Nhập / chọn / tải tệp theo từng tab | Có | (1) Đủ dữ liệu bắt buộc ở cả 9 tab; hệ số lương, phụ cấp, trình độ chọn từ danh mục đã cấu hình.<br>(2) Ảnh chân dung là tệp `.jpg` hoặc `.png` *(giả định)*.<br>(3) Bản bằng cấp là tệp `.pdf`. | Thiếu: "<Tên trường> không được để trống" (ví dụ "Ảnh chân dung không được để trống"); tệp sai loại: "Ảnh chân dung phải là tệp .jpg hoặc .png" *(giả định)*, "Bằng cấp phải là tệp PDF" *(giả định)* |
+| X7 | Các thông tin bắt buộc khác: Quê quán, Địa chỉ, Thông tin gia đình (ít nhất 1 dòng *(giả định)*), Ngân hàng (Tên ngân hàng, Số tài khoản), Đảng/Đoàn, Ảnh chân dung, Trình độ học vấn, Bằng cấp (kèm bản PDF), Lương & Phụ cấp | Nhập / chọn / tải tệp theo từng mục | Có | (1) Đủ dữ liệu bắt buộc ở cả 9 mục; hệ số lương, phụ cấp, trình độ chọn từ danh mục đã cấu hình.<br>(2) Ảnh chân dung là tệp `.jpg` hoặc `.png` *(giả định)*.<br>(3) Bản bằng cấp là tệp `.pdf`. | Thiếu: "<Tên trường> không được để trống" (ví dụ "Ảnh chân dung không được để trống"); tệp sai loại: "Ảnh chân dung phải là tệp .jpg hoặc .png" *(giả định)*, "Bằng cấp phải là tệp PDF" *(giả định)* |
 | X8 | Quá trình công tác trước khi về trường: Nơi công tác, Từ ngày, Đến ngày | Bảng nhiều dòng; ngày `dd/mm/yyyy` | Có | (1) Có ít nhất 1 dòng và đủ Nơi công tác.<br>(2) Hai ngày có thật trên lịch, đúng định dạng.<br>(3) `Đến ngày > Từ ngày` (bằng nhau không hợp lệ). | Trống (không có dòng hoặc dòng thiếu Nơi công tác): "Quá trình công tác không được để trống"; ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; `Đến ngày ≤ Từ ngày`: "Ngày kết thúc phải sau ngày bắt đầu" |
 | X9 | Chứng chỉ: Tên, Nơi cấp, Ngày cấp, Ngày hết hạn, Bản PDF | Bảng nhiều dòng; ngày `dd/mm/yyyy` | Có | (1) Có ít nhất 1 dòng và đủ Tên, Nơi cấp.<br>(2) Hai ngày có thật trên lịch, đúng định dạng.<br>(3) `Ngày hết hạn ≥ Ngày cấp` (bằng nhau hợp lệ).<br>(4) Bản chứng chỉ là tệp `.pdf`. | Trống (không có dòng hoặc thiếu Tên / Nơi cấp): "Thông tin chứng chỉ không được để trống"; ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; `Ngày hết hạn < Ngày cấp`: "Ngày hết hạn không được trước ngày cấp"; tệp sai loại: "Chứng chỉ phải là tệp PDF" *(giả định)* |
 | X10 | Người nước ngoài và 7 trường mở rộng: Số Visa, Ngày hết hạn Visa, Số Hộ chiếu, Ngày hết hạn Hộ chiếu, Số GPLĐ, Ngày hết hạn GPLĐ, PDF GPLĐ | Hộp chọn (mặc định Không); tích Có thì hiện 7 trường | Không (7 trường bắt buộc khi tích Có) | (1) Không tích thì 7 trường ẩn, không kiểm tra.<br>(2) Tích Có thì đủ 7 trường, ba ngày hết hạn là ngày có thật đúng định dạng.<br>(3) PDF GPLĐ là tệp `.pdf`. | Thiếu: "<Tên trường> không được để trống" (ví dụ "Số Visa không được để trống"); ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; tệp sai loại: "Giấy phép lao động phải là tệp PDF" *(giả định)* |
@@ -914,7 +914,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Mã | Các trường liên quan | Ràng buộc |
 | :--- | :--- | :--- |
 | RB1 | Nút "Hủy" | Nhấn "Hủy" khi đang nhập (luồng chính hoặc A1) thì quay lại danh sách nhân sự, không kiểm tra, không lưu (E2). |
-| RB2 | X1 → X10 | Khi nhấn "Lưu", hệ thống kiểm tra lần lượt X1, X2, X3, X4 (loại ký tự, độ dài), X5, X6, X7, X8, X9, X10 và báo lỗi ở **trường sai đầu tiên**, đánh dấu tab chứa trường đó *(giả định thứ tự)*; dữ liệu đã nhập được giữ lại (E1). |
+| RB2 | X1 → X10 | Khi nhấn "Lưu", hệ thống kiểm tra lần lượt X1, X2, X3, X4 (loại ký tự, độ dài), X5, X6, X7, X8, X9, X10 và báo lỗi ở **trường sai đầu tiên**, đánh dấu mục chứa trường đó *(giả định thứ tự)*; dữ liệu đã nhập được giữ lại (E1). |
 | RB3 | X10 → 7 trường mở rộng | Chỉ khi tích "Người nước ngoài" thì 7 trường mở rộng mới hiện ra và mới được kiểm tra. |
 | RB4 | X4 ↔ CSDL | Chỉ khi mọi trường hợp lệ, hệ thống mới tra CSDL xem số CCCD đã có chưa (giống thứ tự trong hàm `createEmployee`: kiểm tra định dạng CCCD trước, rồi mới tra trùng). |
 | RB5 | Mã cán bộ, Trạng thái | Khi lưu thành công: Mã cán bộ sinh theo mẫu mã đang cấu hình tại thời điểm tạo; Trạng thái hợp đồng "Chưa hợp đồng"; Trạng thái làm việc "Đang chờ xét". Người dùng không nhập. |
@@ -924,8 +924,8 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 | Đầu vào | Đầu ra trên giao diện | Thay đổi dữ liệu |
 | :--- | :--- | :--- |
-| Biểu mẫu: mọi trường hợp lệ, CCCD chưa có, nhấn "Lưu" | "Thêm mới hồ sơ nhân sự thành công"; hồ sơ mới hiện trên danh sách với Mã cán bộ vừa sinh | Thêm 1 hồ sơ (Mã tự sinh, "Chưa hợp đồng", "Đang chờ xét") cùng dữ liệu các tab, tệp đính kèm; ghi lịch sử tạo hồ sơ |
-| Một trường X1–X10 sai | Thông báo lỗi của trường sai đầu tiên theo thứ tự RB2 (ví dụ `"Họ tên không được để trống"`, `"Số CCCD/CMND không hợp lệ"`, `"Email không hợp lệ"`…), đánh dấu tab chứa trường đó | Không thay đổi |
+| Biểu mẫu: mọi trường hợp lệ, CCCD chưa có, nhấn "Lưu" | "Thêm mới hồ sơ nhân sự thành công"; hồ sơ mới hiện trên danh sách với Mã cán bộ vừa sinh | Thêm 1 hồ sơ (Mã tự sinh, "Chưa hợp đồng", "Đang chờ xét") cùng dữ liệu các mục, tệp đính kèm; ghi lịch sử tạo hồ sơ |
+| Một trường X1–X10 sai | Thông báo lỗi của trường sai đầu tiên theo thứ tự RB2 (ví dụ `"Họ tên không được để trống"`, `"Số CCCD/CMND không hợp lệ"`, `"Email không hợp lệ"`…), đánh dấu mục chứa trường đó | Không thay đổi |
 | CCCD đã có trong CSDL | "Số CCCD/CMND đã tồn tại" | Không thay đổi |
 | Nhấn "Hủy" | Quay lại danh sách nhân sự | Không thay đổi |
 | A1: file `.xlsx` đúng mẫu, mọi dòng hợp lệ | "Thêm mới hồ sơ nhân sự thành công" | Thêm k hồ sơ (k = số dòng dữ liệu), mã sinh liên tiếp, cùng trạng thái mặc định |
@@ -1140,10 +1140,10 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 | Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
 | :--- | :--- | :--- |
-| Bắt buộc (`Có`) và (1) đủ thông tin ở cả 9 tab | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Gộp 9 tab cùng quy tắc bắt buộc; tách 3 đại diện thiếu khác kiểu trong `X7-N1` (tệp ảnh, tệp bằng cấp, bảng gia đình). |
+| Bắt buộc (`Có`) và (1) đủ thông tin ở cả 9 mục | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Gộp 9 mục cùng quy tắc bắt buộc; tách 3 đại diện thiếu khác kiểu trong `X7-N1` (tệp ảnh, tệp bằng cấp, bảng gia đình). |
 | (2)–(3) Định dạng tệp ảnh (`.jpg`/`.png`) và bằng cấp (`.pdf`) | **Phân vùng tương đương** | Tách các lớp sai loại tệp (`X7-N2`, `X7-N3`) và chấp nhận cả hai đuôi ảnh hợp lệ trong `X7-V1`. |
 
-*Phân vùng tương đương:* các tab Quê quán, Địa chỉ, Gia đình, Ngân hàng, Đảng/Đoàn, Ảnh chân dung, Trình độ, Bằng cấp, Lương & Phụ cấp đều phải có dữ liệu; ảnh chân dung là `.jpg` / `.png`; bản bằng cấp là `.pdf`. Các trường này cùng một loại ràng buộc ("có dữ liệu") nên gộp thành một biến, mỗi vùng chọn một trường đại diện:
+*Phân vùng tương đương:* các mục Quê quán, Địa chỉ, Gia đình, Ngân hàng, Đảng/Đoàn, Ảnh chân dung, Trình độ, Bằng cấp, Lương & Phụ cấp đều phải có dữ liệu; ảnh chân dung là `.jpg` / `.png`; bản bằng cấp là `.pdf`. Các trường này cùng một loại ràng buộc ("có dữ liệu") nên gộp thành một biến, mỗi vùng chọn một trường đại diện:
 
 | Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
 | :--- | :--- | :--- | :---: | :--- | :--- |
@@ -1152,7 +1152,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | (2) Ảnh `.jpg`/`.png` | X7-N2 | Đủ mọi trường nhưng ảnh chân dung không phải `.jpg` / `.png` | Không | `chan_dung.pdf` | "Ảnh chân dung phải là tệp .jpg hoặc .png" |
 | (3) Bằng cấp `.pdf` | X7-N3 | Đủ mọi trường, ảnh đúng loại nhưng bản bằng cấp không phải `.pdf` | Không | `bang_ths.docx` | "Bằng cấp phải là tệp PDF" |
 
-*Giải thích:* X7 gộp 9 tab nên vùng X7-N1 lấy 3 đại diện thuộc 3 kiểu thiếu khác nhau – tệp ảnh, tệp đính kèm của bằng cấp, bảng nhiều dòng rỗng (Gia đình, giả định ít nhất 1 dòng) – thay vì chỉ một trường; các trường văn bản đơn (Quê quán, Địa chỉ…) cùng kiểu với Họ tên trống đã có ở X1. X7-V1 lấy cả `.jpg` và `.png` vì đặc tả cho phép hai đuôi, mỗi đuôi phải được chấp nhận.
+*Giải thích:* X7 gộp 9 mục nên vùng X7-N1 lấy 3 đại diện thuộc 3 kiểu thiếu khác nhau – tệp ảnh, tệp đính kèm của bằng cấp, bảng nhiều dòng rỗng (Gia đình, giả định ít nhất 1 dòng) – thay vì chỉ một trường; các trường văn bản đơn (Quê quán, Địa chỉ…) cùng kiểu với Họ tên trống đã có ở X1. X7-V1 lấy cả `.jpg` và `.png` vì đặc tả cho phép hai đuôi, mỗi đuôi phải được chấp nhận.
 
 *Giá trị biên:* không có.
 
@@ -1160,7 +1160,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 |
 | :--- | :---: | :---: | :---: | :---: |
-| **C1:** Đủ trường bắt buộc ở các tab | F | T | T | T |
+| **C1:** Đủ trường bắt buộc ở các mục | F | T | T | T |
 | **C2:** Ảnh chân dung là `.jpg` hoặc `.png` | – | F | T | T |
 | **C3:** Bản bằng cấp là `.pdf` | – | – | F | T |
 | **A1:** "<Tên trường> không được để trống" | X | | | |
@@ -1456,7 +1456,7 @@ Không áp dụng sơ đồ chuyển trạng thái riêng cho UC 1.31: chức n�
 | Mã Test Case | Tên ca kiểm thử | Luật – giá trị | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.31_01** | Hủy khi đang nhập | R1 | 1. Nhấn "Thêm mới".<br>2. Nhập dữ liệu chuẩn.<br>3. Nhấn "Hủy". | Dữ liệu chuẩn | Quay lại danh sách nhân sự; không có hồ sơ CCCD `001085012399`. |
-| **TC_UC1.31_02** | Họ tên để trống | R2 – X1-N2 (trống) | 1. Tại danh sách nhân sự nhấn "Thêm mới".<br>2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu.<br>3. Nhấn "Lưu". | Họ tên: *(trống)* | Báo "Họ tên không được để trống"; đánh dấu tab Thông tin chung; không tạo hồ sơ. |
+| **TC_UC1.31_02** | Họ tên để trống | R2 – X1-N2 (trống) | 1. Tại danh sách nhân sự nhấn "Thêm mới".<br>2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu.<br>3. Nhấn "Lưu". | Họ tên: *(trống)* | Báo "Họ tên không được để trống"; đánh dấu mục Thông tin chung; không tạo hồ sơ. |
 | **TC_UC1.31_03** | Họ tên có chữ số | R2 – X1-N1 | Như TC_UC1.31_02. | Họ tên: `Lê Hoàng Long 2` | Báo "Họ tên chỉ được chứa chữ cái và khoảng trắng"; không tạo hồ sơ. |
 | **TC_UC1.31_04** | Ngày sinh để trống | R3 – X2-N2 | Như TC_UC1.31_02. | Ngày sinh: *(trống)* | Báo "Ngày sinh không được để trống"; không tạo hồ sơ. |
 | **TC_UC1.31_05** | Ngày sinh không có thật | R3 – X2-N1 (31/02/1985) | Như TC_UC1.31_02. | Ngày sinh: `31/02/1985` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
@@ -1469,16 +1469,16 @@ Không áp dụng sơ đồ chuyển trạng thái riêng cho UC 1.31: chức n�
 | **TC_UC1.31_12** | Email sai định dạng | R6 – X5-N1 (long.lh@) | Như TC_UC1.31_02. | Email: `long.lh@` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_13** | SĐT để trống | R7 – X6-N2 | Như TC_UC1.31_02. | SĐT: *(trống)* | Báo "SĐT liên hệ không được để trống"; không tạo hồ sơ. |
 | **TC_UC1.31_14** | SĐT có chữ cái | R7 – X6-N1 | Như TC_UC1.31_02. | SĐT: `09876abc01` | Báo "Số điện thoại không hợp lệ (chỉ được nhập số)"; không tạo hồ sơ. |
-| **TC_UC1.31_15** | Thiếu ảnh chân dung | R8 – X7-N1 (ảnh) | Như TC_UC1.31_02. | Ảnh chân dung: *(không tải)* | Báo "Ảnh chân dung không được để trống"; đánh dấu tab Ảnh chân dung; không tạo hồ sơ. |
+| **TC_UC1.31_15** | Thiếu ảnh chân dung | R8 – X7-N1 (ảnh) | Như TC_UC1.31_02. | Ảnh chân dung: *(không tải)* | Báo "Ảnh chân dung không được để trống"; đánh dấu mục Ảnh chân dung; không tạo hồ sơ. |
 | **TC_UC1.31_16** | Ảnh chân dung sai loại tệp | R8 – X7-N2 | Như TC_UC1.31_02. | Ảnh chân dung: `chan_dung.pdf` | Báo "Ảnh chân dung phải là tệp .jpg hoặc .png"; không tạo hồ sơ. |
-| **TC_UC1.31_17** | Bằng cấp không phải tệp PDF | R8 – X7-N3 | Như TC_UC1.31_02. | Bản bằng cấp: `bang_ths.docx` | Báo "Bằng cấp phải là tệp PDF"; đánh dấu tab Bằng cấp; không tạo hồ sơ. |
-| **TC_UC1.31_18** | Không có quá trình công tác | R9 – X8-N2 | Như TC_UC1.31_02. | Quá trình công tác: *(trống)* | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. |
+| **TC_UC1.31_17** | Bằng cấp không phải tệp PDF | R8 – X7-N3 | Như TC_UC1.31_02. | Bản bằng cấp: `bang_ths.docx` | Báo "Bằng cấp phải là tệp PDF"; đánh dấu mục Bằng cấp; không tạo hồ sơ. |
+| **TC_UC1.31_18** | Không có quá trình công tác | R9 – X8-N2 | Như TC_UC1.31_02. | Quá trình công tác: *(trống)* | Báo "Quá trình công tác không được để trống"; đánh dấu mục Quá trình công tác; không tạo hồ sơ. |
 | **TC_UC1.31_19** | Ngày công tác không có thật | R9 – X8-N1 (Đến ngày) | Như TC_UC1.31_02. | Công tác từ `01/09/2008` đến `31/09/2008` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_20** | Đến ngày bằng Từ ngày (min-) | R9 – X8 min- | Như TC_UC1.31_02. | Công tác từ `01/09/2008` đến `01/09/2008` | Báo "Ngày kết thúc phải sau ngày bắt đầu"; không tạo hồ sơ. |
-| **TC_UC1.31_21** | Không có chứng chỉ | R10 – X9-N2 | Như TC_UC1.31_02. | Chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. |
+| **TC_UC1.31_21** | Không có chứng chỉ | R10 – X9-N2 | Như TC_UC1.31_02. | Chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu mục Chứng chỉ; không tạo hồ sơ. |
 | **TC_UC1.31_22** | Ngày hết hạn chứng chỉ không có thật | R10 – X9-N1 (hết hạn) | Như TC_UC1.31_02. | Chứng chỉ cấp `10/05/2024`, hết hạn `31/04/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_23** | Ngày hết hạn trước Ngày cấp 1 ngày (min-) | R10 – X9 min- | Như TC_UC1.31_02. | Chứng chỉ cấp `10/05/2024`, hết hạn `09/05/2024` | Báo "Ngày hết hạn không được trước ngày cấp"; không tạo hồ sơ. |
-| **TC_UC1.31_24** | Người nước ngoài thiếu Số Visa | R11 – X10-N1 | 1–2. Như TC_UC1.31_02.<br>3. Tích "Người nước ngoài", nhập 7 trường mở rộng như X10-V2, thay trường như cột Dữ liệu.<br>4. Nhấn "Lưu". | Số Visa: *(trống)* | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu tab Người nước ngoài; không tạo hồ sơ. |
+| **TC_UC1.31_24** | Người nước ngoài thiếu Số Visa | R11 – X10-N1 | 1–2. Như TC_UC1.31_02.<br>3. Tích "Người nước ngoài", nhập 7 trường mở rộng như X10-V2, thay trường như cột Dữ liệu.<br>4. Nhấn "Lưu". | Số Visa: *(trống)* | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu mục Người nước ngoài; không tạo hồ sơ. |
 | **TC_UC1.31_25** | Người nước ngoài – ngày hết hạn Visa không có thật | R11 – X10-N2 (31/06/2028) | Như TC_UC1.31_24. | Ngày hết hạn Visa: `31/06/2028` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_26** | Người nước ngoài – GPLĐ không phải PDF | R11 – X10-N3 | Như TC_UC1.31_24. | PDF GPLĐ: `gpld_anna.docx` | Báo "Giấy phép lao động phải là tệp PDF"; không tạo hồ sơ. |
 | **TC_UC1.31_27** | CCCD đã tồn tại | R12 – X4-N3 | Như TC_UC1.31_02. | CCCD: `034088034567` (của CB2025103) | Báo "Số CCCD/CMND đã tồn tại"; không tạo hồ sơ. |
@@ -1494,16 +1494,16 @@ Không áp dụng sơ đồ chuyển trạng thái riêng cho UC 1.31: chức n�
 | **TC_UC1.31_37** | Excel – file mẫu hợp lệ | R18 – X12-V1 | 1. Nhấn "Thêm mới từ Excel", tải file mẫu.<br>2. Điền 3 dòng hợp lệ, tải lên, nhấn "Lưu". | Tệp: `ds_3_nhansu.xlsx` (CCCD `001086012301` → `001086012303`) | Màn hình có liên kết tải file mẫu; tạo 3 hồ sơ mã `CB2026015` → `CB2026017`, đều "Chưa hợp đồng", "Đang chờ xét"; báo thành công. |
 | **TC_UC1.31_38** | Hủy ở luồng Excel | R1 – RB1 (A1) | 1. Nhấn "Thêm mới từ Excel".<br>2. Tải tệp lên.<br>3. Nhấn "Hủy". | Tệp: `ds_3_nhansu.xlsx` | Quay lại danh sách nhân sự; không tạo hồ sơ nào (không có CCCD `001086012301` → `001086012303`). |
 | **TC_UC1.31_39** | Họ tên chỉ gồm khoảng trắng | R2 – X1-N2 (khoảng trắng) | Như TC_UC1.31_02. | Họ tên: `"   "` (3 dấu cách) | Báo "Họ tên không được để trống"; không tạo hồ sơ *(giả định: chỉ khoảng trắng coi như trống)*. |
-| **TC_UC1.31_40** | Hai trường cùng sai – chỉ báo trường đầu tiên | R2 – RB2 | Như TC_UC1.31_02. | Họ tên: *(trống)*; Email: *(trống)* | Chỉ báo "Họ tên không được để trống", đánh dấu tab Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. |
+| **TC_UC1.31_40** | Hai trường cùng sai – chỉ báo trường đầu tiên | R2 – RB2 | Như TC_UC1.31_02. | Họ tên: *(trống)*; Email: *(trống)* | Chỉ báo "Họ tên không được để trống", đánh dấu mục Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. |
 | **TC_UC1.31_41** | Ngày sinh sai định dạng | R3 – X2-N1 (1985-05-15) | Như TC_UC1.31_02. | Ngày sinh: `1985-05-15` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_42** | Email có hai dấu @ | R6 – X5-N1 (hai @) | Như TC_UC1.31_02. | Email: `long@lh@tlu.edu.vn` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_43** | Email không có dấu chấm sau @ | R6 – X5-N1 (thiếu .) | Như TC_UC1.31_02. | Email: `long.lh@tlu` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_44** | Thiếu bản PDF bằng cấp | R8 – X7-N1 (bằng cấp) | Như TC_UC1.31_02. | Bản PDF bằng cấp: *(không tải)* | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu tab Bằng cấp; không tạo hồ sơ. |
-| **TC_UC1.31_45** | Thông tin gia đình 0 dòng | R8 – X7-N1 (gia đình) | Như TC_UC1.31_02. | Thông tin gia đình: *(xóa hết, 0 dòng)* | Báo "Thông tin gia đình không được để trống"; đánh dấu tab Gia đình; không tạo hồ sơ. |
-| **TC_UC1.31_46** | Quá trình công tác thiếu Nơi công tác | R9 – X8-N3 | Như TC_UC1.31_02. | Nơi công tác: *(trống)*; từ `01/09/2008` đến `01/09/2012` | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. |
+| **TC_UC1.31_44** | Thiếu bản PDF bằng cấp | R8 – X7-N1 (bằng cấp) | Như TC_UC1.31_02. | Bản PDF bằng cấp: *(không tải)* | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu mục Bằng cấp; không tạo hồ sơ. |
+| **TC_UC1.31_45** | Thông tin gia đình 0 dòng | R8 – X7-N1 (gia đình) | Như TC_UC1.31_02. | Thông tin gia đình: *(xóa hết, 0 dòng)* | Báo "Thông tin gia đình không được để trống"; đánh dấu mục Gia đình; không tạo hồ sơ. |
+| **TC_UC1.31_46** | Quá trình công tác thiếu Nơi công tác | R9 – X8-N3 | Như TC_UC1.31_02. | Nơi công tác: *(trống)*; từ `01/09/2008` đến `01/09/2012` | Báo "Quá trình công tác không được để trống"; đánh dấu mục Quá trình công tác; không tạo hồ sơ. |
 | **TC_UC1.31_47** | Từ ngày công tác không có thật | R9 – X8-N1 (Từ ngày) | Như TC_UC1.31_02. | Công tác từ `30/02/2008` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_48** | Từ ngày công tác sai định dạng | R9 – X8-N1 (sai định dạng) | Như TC_UC1.31_02. | Công tác từ `2008-09-01` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_49** | Chứng chỉ thiếu Tên | R10 – X9-N3 (Tên) | Như TC_UC1.31_02. | Tên chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. |
+| **TC_UC1.31_49** | Chứng chỉ thiếu Tên | R10 – X9-N3 (Tên) | Như TC_UC1.31_02. | Tên chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu mục Chứng chỉ; không tạo hồ sơ. |
 | **TC_UC1.31_50** | Chứng chỉ thiếu Nơi cấp | R10 – X9-N3 (Nơi cấp) | Như TC_UC1.31_02. | Nơi cấp: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; không tạo hồ sơ. |
 | **TC_UC1.31_51** | Ngày cấp chứng chỉ không có thật | R10 – X9-N1 (Ngày cấp) | Như TC_UC1.31_02. | Chứng chỉ cấp `31/04/2024`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_52** | Ngày cấp chứng chỉ sai định dạng | R10 – X9-N1 (sai định dạng) | Như TC_UC1.31_02. | Chứng chỉ cấp `2024-05-10`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
@@ -1985,7 +1985,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | Mã ca hộp đen | Tên ca kiểm thử | Dữ liệu kiểm thử (từ bảng hộp đen) | Kết quả mong đợi (từ bảng hộp đen) | Kịch bản Playwright |
 | :--- | :--- | :--- | :--- | :--- |
 | TC_UC1.31_01 | Hủy khi đang nhập | Dữ liệu chuẩn | Quay lại danh sách nhân sự; không có hồ sơ CCCD `001085012399`. | `TC_UC1.31_01` (mục b) |
-| TC_UC1.31_02 | Họ tên để trống | Họ tên: *(trống)* | Báo "Họ tên không được để trống"; đánh dấu tab Thông tin chung; không tạo hồ sơ. | `TC_UC1.31_02` (mục b) |
+| TC_UC1.31_02 | Họ tên để trống | Họ tên: *(trống)* | Báo "Họ tên không được để trống"; đánh dấu mục Thông tin chung; không tạo hồ sơ. | `TC_UC1.31_02` (mục b) |
 | TC_UC1.31_03 | Họ tên có chữ số | Họ tên: `Lê Hoàng Long 2` | Báo "Họ tên chỉ được chứa chữ cái và khoảng trắng"; không tạo hồ sơ. | `TC_UC1.31_03` (mục b) |
 | TC_UC1.31_04 | Ngày sinh để trống | Ngày sinh: *(trống)* | Báo "Ngày sinh không được để trống"; không tạo hồ sơ. | `TC_UC1.31_04` (mục b) |
 | TC_UC1.31_05 | Ngày sinh không có thật | Ngày sinh: `31/02/1985` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_05` (mục b) |
@@ -1998,16 +1998,16 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.31_12 | Email sai định dạng | Email: `long.lh@` | Báo "Email không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_12` (mục b) |
 | TC_UC1.31_13 | SĐT để trống | SĐT: *(trống)* | Báo "SĐT liên hệ không được để trống"; không tạo hồ sơ. | `TC_UC1.31_13` (mục b) |
 | TC_UC1.31_14 | SĐT có chữ cái | SĐT: `09876abc01` | Báo "Số điện thoại không hợp lệ (chỉ được nhập số)"; không tạo hồ sơ. | `TC_UC1.31_14` (mục b) |
-| TC_UC1.31_15 | Thiếu ảnh chân dung | Ảnh chân dung: *(không tải)* | Báo "Ảnh chân dung không được để trống"; đánh dấu tab Ảnh chân dung; không tạo hồ sơ. | `TC_UC1.31_15` (mục b) |
+| TC_UC1.31_15 | Thiếu ảnh chân dung | Ảnh chân dung: *(không tải)* | Báo "Ảnh chân dung không được để trống"; đánh dấu mục Ảnh chân dung; không tạo hồ sơ. | `TC_UC1.31_15` (mục b) |
 | TC_UC1.31_16 | Ảnh chân dung sai loại tệp | Ảnh chân dung: `chan_dung.pdf` | Báo "Ảnh chân dung phải là tệp .jpg hoặc .png"; không tạo hồ sơ. | `TC_UC1.31_16` (mục b) |
-| TC_UC1.31_17 | Bằng cấp không phải tệp PDF | Bản bằng cấp: `bang_ths.docx` | Báo "Bằng cấp phải là tệp PDF"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | `TC_UC1.31_17` (mục b) |
-| TC_UC1.31_18 | Không có quá trình công tác | Quá trình công tác: *(trống)* | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | `TC_UC1.31_18` (mục b) |
+| TC_UC1.31_17 | Bằng cấp không phải tệp PDF | Bản bằng cấp: `bang_ths.docx` | Báo "Bằng cấp phải là tệp PDF"; đánh dấu mục Bằng cấp; không tạo hồ sơ. | `TC_UC1.31_17` (mục b) |
+| TC_UC1.31_18 | Không có quá trình công tác | Quá trình công tác: *(trống)* | Báo "Quá trình công tác không được để trống"; đánh dấu mục Quá trình công tác; không tạo hồ sơ. | `TC_UC1.31_18` (mục b) |
 | TC_UC1.31_19 | Ngày công tác không có thật | Công tác từ `01/09/2008` đến `31/09/2008` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_19` (mục b) |
 | TC_UC1.31_20 | Đến ngày bằng Từ ngày (min-) | Công tác từ `01/09/2008` đến `01/09/2008` | Báo "Ngày kết thúc phải sau ngày bắt đầu"; không tạo hồ sơ. | `TC_UC1.31_20` (mục b) |
-| TC_UC1.31_21 | Không có chứng chỉ | Chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | `TC_UC1.31_21` (mục b) |
+| TC_UC1.31_21 | Không có chứng chỉ | Chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu mục Chứng chỉ; không tạo hồ sơ. | `TC_UC1.31_21` (mục b) |
 | TC_UC1.31_22 | Ngày hết hạn chứng chỉ không có thật | Chứng chỉ cấp `10/05/2024`, hết hạn `31/04/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_22` (mục b) |
 | TC_UC1.31_23 | Ngày hết hạn trước Ngày cấp 1 ngày (min-) | Chứng chỉ cấp `10/05/2024`, hết hạn `09/05/2024` | Báo "Ngày hết hạn không được trước ngày cấp"; không tạo hồ sơ. | `TC_UC1.31_23` (mục b) |
-| TC_UC1.31_24 | Người nước ngoài thiếu Số Visa | Số Visa: *(trống)* | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu tab Người nước ngoài; không tạo hồ sơ. | `TC_UC1.31_24` (mục b) |
+| TC_UC1.31_24 | Người nước ngoài thiếu Số Visa | Số Visa: *(trống)* | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu mục Người nước ngoài; không tạo hồ sơ. | `TC_UC1.31_24` (mục b) |
 | TC_UC1.31_25 | Người nước ngoài – ngày hết hạn Visa không có thật | Ngày hết hạn Visa: `31/06/2028` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_25` (mục b) |
 | TC_UC1.31_26 | Người nước ngoài – GPLĐ không phải PDF | PDF GPLĐ: `gpld_anna.docx` | Báo "Giấy phép lao động phải là tệp PDF"; không tạo hồ sơ. | `TC_UC1.31_26` (mục b) |
 | TC_UC1.31_27 | CCCD đã tồn tại | CCCD: `034088034567` (của CB2025103) | Báo "Số CCCD/CMND đã tồn tại"; không tạo hồ sơ. | `TC_UC1.31_27` (mục b) |
@@ -2023,16 +2023,16 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.31_37 | Excel – file mẫu hợp lệ | Tệp: `ds_3_nhansu.xlsx` (CCCD `001086012301` → `001086012303`) | Màn hình có liên kết tải file mẫu; tạo 3 hồ sơ mã `CB2026015` → `CB2026017`, đều "Chưa hợp đồng", "Đang chờ xét"; báo thành công. | `TC_UC1.31_37` (mục b) |
 | TC_UC1.31_38 | Hủy ở luồng Excel | Tệp: `ds_3_nhansu.xlsx` | Quay lại danh sách nhân sự; không tạo hồ sơ nào (không có CCCD `001086012301` → `001086012303`). | `TC_UC1.31_38` (mục b) |
 | TC_UC1.31_39 | Họ tên chỉ gồm khoảng trắng | Họ tên: `"   "` (3 dấu cách) | Báo "Họ tên không được để trống"; không tạo hồ sơ *(giả định: chỉ khoảng trắng coi như trống)*. | `TC_UC1.31_39` (mục b) |
-| TC_UC1.31_40 | Hai trường cùng sai – chỉ báo trường đầu tiên | Họ tên: *(trống)*; Email: *(trống)* | Chỉ báo "Họ tên không được để trống", đánh dấu tab Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. | `TC_UC1.31_40` (mục b) |
+| TC_UC1.31_40 | Hai trường cùng sai – chỉ báo trường đầu tiên | Họ tên: *(trống)*; Email: *(trống)* | Chỉ báo "Họ tên không được để trống", đánh dấu mục Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. | `TC_UC1.31_40` (mục b) |
 | TC_UC1.31_41 | Ngày sinh sai định dạng | Ngày sinh: `1985-05-15` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_41` (mục b) |
 | TC_UC1.31_42 | Email có hai dấu @ | Email: `long@lh@tlu.edu.vn` | Báo "Email không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_42` (mục b) |
 | TC_UC1.31_43 | Email không có dấu chấm sau @ | Email: `long.lh@tlu` | Báo "Email không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_43` (mục b) |
-| TC_UC1.31_44 | Thiếu bản PDF bằng cấp | Bản PDF bằng cấp: *(không tải)* | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | `TC_UC1.31_44` (mục b) |
-| TC_UC1.31_45 | Thông tin gia đình 0 dòng | Thông tin gia đình: *(xóa hết, 0 dòng)* | Báo "Thông tin gia đình không được để trống"; đánh dấu tab Gia đình; không tạo hồ sơ. | `TC_UC1.31_45` (mục b) |
-| TC_UC1.31_46 | Quá trình công tác thiếu Nơi công tác | Nơi công tác: *(trống)*; từ `01/09/2008` đến `01/09/2012` | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | `TC_UC1.31_46` (mục b) |
+| TC_UC1.31_44 | Thiếu bản PDF bằng cấp | Bản PDF bằng cấp: *(không tải)* | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu mục Bằng cấp; không tạo hồ sơ. | `TC_UC1.31_44` (mục b) |
+| TC_UC1.31_45 | Thông tin gia đình 0 dòng | Thông tin gia đình: *(xóa hết, 0 dòng)* | Báo "Thông tin gia đình không được để trống"; đánh dấu mục Gia đình; không tạo hồ sơ. | `TC_UC1.31_45` (mục b) |
+| TC_UC1.31_46 | Quá trình công tác thiếu Nơi công tác | Nơi công tác: *(trống)*; từ `01/09/2008` đến `01/09/2012` | Báo "Quá trình công tác không được để trống"; đánh dấu mục Quá trình công tác; không tạo hồ sơ. | `TC_UC1.31_46` (mục b) |
 | TC_UC1.31_47 | Từ ngày công tác không có thật | Công tác từ `30/02/2008` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_47` (mục b) |
 | TC_UC1.31_48 | Từ ngày công tác sai định dạng | Công tác từ `2008-09-01` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_48` (mục b) |
-| TC_UC1.31_49 | Chứng chỉ thiếu Tên | Tên chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | `TC_UC1.31_49` (mục b) |
+| TC_UC1.31_49 | Chứng chỉ thiếu Tên | Tên chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu mục Chứng chỉ; không tạo hồ sơ. | `TC_UC1.31_49` (mục b) |
 | TC_UC1.31_50 | Chứng chỉ thiếu Nơi cấp | Nơi cấp: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; không tạo hồ sơ. | `TC_UC1.31_50` (mục b) |
 | TC_UC1.31_51 | Ngày cấp chứng chỉ không có thật | Chứng chỉ cấp `31/04/2024`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_51` (mục b) |
 | TC_UC1.31_52 | Ngày cấp chứng chỉ sai định dạng | Chứng chỉ cấp `2024-05-10`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | `TC_UC1.31_52` (mục b) |
@@ -2617,13 +2617,13 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 | TC_UC1.31_12 | Báo "Email không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a part following '@'. 'long.lh@' is incomplete." |
 | TC_UC1.31_13 | Báo "SĐT liên hệ không được để trống"; không tạo hồ sơ. | Không thấy thông báo "SĐT liên hệ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CÁ NHÂN"; "Số điện thoại không được để trống" |
 | TC_UC1.31_16 | Báo "Ảnh chân dung phải là tệp .jpg hoặc .png"; không tạo hồ sơ. | Không thấy thông báo "Ảnh chân dung phải là tệp .jpg hoặc .png". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
-| TC_UC1.31_17 | Báo "Bằng cấp phải là tệp PDF"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | Không thấy thông báo "Bằng cấp phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" |
-| TC_UC1.31_18 | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_17 | Báo "Bằng cấp phải là tệp PDF"; đánh dấu mục Bằng cấp; không tạo hồ sơ. | Không thấy thông báo "Bằng cấp phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Thêm nhân sự thành công" |
+| TC_UC1.31_18 | Báo "Quá trình công tác không được để trống"; đánh dấu mục Quá trình công tác; không tạo hồ sơ. | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
 | TC_UC1.31_19 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
-| TC_UC1.31_21 | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_21 | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu mục Chứng chỉ; không tạo hồ sơ. | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
 | TC_UC1.31_22 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
 | TC_UC1.31_23 | Báo "Ngày hết hạn không được trước ngày cấp"; không tạo hồ sơ. | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
-| TC_UC1.31_24 | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu tab Người nước ngoài; không tạo hồ sơ. | Không thấy thông báo "Số Visa không được để trống". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI"; "Số visa là bắt buộc khi là người nước ngoài" |
+| TC_UC1.31_24 | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu mục Người nước ngoài; không tạo hồ sơ. | Không thấy thông báo "Số Visa không được để trống". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI"; "Số visa là bắt buộc khi là người nước ngoài" |
 | TC_UC1.31_25 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF giấy phép lao động thành công"; "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
 | TC_UC1.31_26 | Báo "Giấy phép lao động phải là tệp PDF"; không tạo hồ sơ. | Không thấy thông báo "Giấy phép lao động phải là tệp PDF". Hệ thống hiển thị: "Loại file không được hỗ trợ. Chỉ chấp nhận PDF, Excel, JPEG, PNG"; "Tải PDF thất bại"; "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: NGƯỜI NƯỚC NGOÀI" |
 | TC_UC1.31_28 | Báo "Thêm mới hồ sơ nhân sự thành công"; sinh mã `CB2026015`; Trạng thái hợp đồng "Chưa hợp đồng", Trạng thái làm việc "Đang chờ xét"; hồ sơ thuộc Khoa CNTT; lịch sử ghi nhận việc tạo hồ sơ. | Không thấy thông báo "Thêm mới hồ sơ nhân sự thành công"; hệ thống hiển thị (Expected value: "Thêm mới hồ sơ nhân sự thành công"; Received array: ["Tải PDF bằng cấp thành công", "Thêm nhân sự thành công"]) • hồ sơ thuộc Khoa CNTT (Expected: "Khoa CNTT"; Received: null) |
@@ -2633,14 +2633,14 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 | TC_UC1.31_32 | Như TC_UC1.31_28. | biểu mẫu có Ngày cấp, Ngày hết hạn chứng chỉ (Expected: 2; Received: 0) |
 | TC_UC1.31_35 | Báo "File không đúng cấu trúc cột của file mẫu"; không tạo hồ sơ nào. | Không thấy thông báo "File không đúng cấu trúc cột của file mẫu". Hệ thống hiển thị: "Cấu trúc cột dữ liệu không hợp lệ. Thiếu trường thông tin bắt buộc trong file: nationalId" |
 | TC_UC1.31_36 | Báo "Dòng 3: Email không được để trống", "Dòng 5: Ngày không hợp lệ"; không tạo hồ sơ nào (kể cả 3 dòng đúng); quay lại bước tải tệp. | báo "Dòng 3: Email không được để trống" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) • báo "Dòng 5: Ngày không hợp lệ" (hệ thống hiển thị: 4 Email không được để trống \| 6 Ngày sinh không hợp lệ) (Expected: true; Received: false) |
-| TC_UC1.31_40 | Chỉ báo "Họ tên không được để trống", đánh dấu tab Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. | không báo lỗi Email (Expected: 0; Received: 1) |
+| TC_UC1.31_40 | Chỉ báo "Họ tên không được để trống", đánh dấu mục Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. | không báo lỗi Email (Expected: 0; Received: 1) |
 | TC_UC1.31_42 | Báo "Email không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Email không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] A part following '@' should not contain the symbol '@'." |
-| TC_UC1.31_44 | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu tab Bằng cấp; không tạo hồ sơ. | Không thấy thông báo "Bản PDF bằng cấp không được để trống". Hệ thống hiển thị: "Thêm nhân sự thành công" |
-| TC_UC1.31_45 | Báo "Thông tin gia đình không được để trống"; đánh dấu tab Gia đình; không tạo hồ sơ. | Không thấy thông báo "Thông tin gia đình không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
-| TC_UC1.31_46 | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: LỊCH SỬ CÔNG TÁC"; "Nơi làm việc không được để trống" |
+| TC_UC1.31_44 | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu mục Bằng cấp; không tạo hồ sơ. | Không thấy thông báo "Bản PDF bằng cấp không được để trống". Hệ thống hiển thị: "Thêm nhân sự thành công" |
+| TC_UC1.31_45 | Báo "Thông tin gia đình không được để trống"; đánh dấu mục Gia đình; không tạo hồ sơ. | Không thấy thông báo "Thông tin gia đình không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
+| TC_UC1.31_46 | Báo "Quá trình công tác không được để trống"; đánh dấu mục Quá trình công tác; không tạo hồ sơ. | Không thấy thông báo "Quá trình công tác không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: LỊCH SỬ CÔNG TÁC"; "Nơi làm việc không được để trống" |
 | TC_UC1.31_47 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "[trình duyệt chặn gửi biểu mẫu] Please enter a valid value. The field is incomplete or has an invalid date." |
 | TC_UC1.31_48 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: LỊCH SỬ CÔNG TÁC"; "Ngày kết thúc phải sau ngày bắt đầu" |
-| TC_UC1.31_49 | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CHỨNG CHỈ"; "Tên chứng chỉ không được để trống" |
+| TC_UC1.31_49 | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu mục Chứng chỉ; không tạo hồ sơ. | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CHỨNG CHỈ"; "Tên chứng chỉ không được để trống" |
 | TC_UC1.31_50 | Báo "Thông tin chứng chỉ không được để trống"; không tạo hồ sơ. | Không thấy thông báo "Thông tin chứng chỉ không được để trống". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Dữ liệu chưa hợp lệ, vui lòng kiểm tra: THÔNG TIN CHỨNG CHỈ"; "Nơi cấp không được để trống" |
 | TC_UC1.31_51 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
 | TC_UC1.31_52 | Báo "Ngày không hợp lệ"; không tạo hồ sơ. | Không thấy thông báo "Ngày không hợp lệ". Hệ thống hiển thị: "Tải PDF bằng cấp thành công"; "Thêm nhân sự thành công" |
@@ -3584,7 +3584,7 @@ Công cụ xác nhận bộ test đạt **100% câu lệnh (C1)** và **100% nh�
 
 **c) Sai khác giữa mã rút gọn và đặc tả**
 
-Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạy với stub; chưa xác nhận lỗi trên HRMS.
+Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạy với stub; chưa xác nhận lỗi trên HRMS. Các ca kiểm thử thiết kế từ đặc tả tập trung vào những quy tắc cốt lõi ở tầng xử lý (`employees.service.ts`), còn toàn bộ ràng buộc kiểm tra trường trên biểu mẫu đầy đủ được kiểm thử ở phần Hộp đen và Tự động.
 
 | Mã lỗi (ca phát hiện) | Mô tả và nguyên nhân | Đề xuất sửa |
 | :--- | :--- | :--- |
@@ -3594,7 +3594,7 @@ Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạ
 | BUG_UC1.31_02<br>(UT_UC1.31_08, dữ liệu TC_UC1.31_03) | Tạo được hồ sơ với Họ tên **có chữ số** (`"Lê Hoàng Long 2"`). Đặc tả X1 yêu cầu Họ tên chỉ gồm chữ cái và khoảng trắng. *Nguyên nhân:* `createEmployee` chưa kiểm tra định dạng `data.fullName`. | Trước câu 1 kiểm tra `data.fullName` chỉ gồm chữ cái (Unicode) và khoảng trắng |
 | BUG_UC1.31_03<br>(UT_UC1.31_09, dữ liệu TC_UC1.31_12) | Tạo được hồ sơ với Email **sai định dạng** (`"long.lh@"`). Đặc tả X5 yêu cầu Email đúng dạng `tên@tên-miền`. *Nguyên nhân:* `createEmployee` chưa kiểm tra định dạng `data.email`. | Kiểm tra `!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email ?? "")` trước khi truy vấn CSDL |
 | BUG_UC1.33_01<br>(UT_UC1.33_01, dữ liệu TC_UC1.33_12) | Thôi việc thành công nhưng **không lưu Lý do thôi việc và Lý do thanh lý hợp đồng**. Đặc tả UC 1.33 (bảng đầu vào → đầu ra) yêu cầu lưu Ngày, Lý do thôi việc và Lý do thanh lý. *Nguyên nhân:* Câu 10 chỉ ghi `{ workStatus, terminatedOn }`. | Câu 10 ghi thêm `reason`, `contractLiquidationReason` |
-| BUG_UC1.33_02<br>(UT_UC1.33_02, dữ liệu TC_UC1.33_23) | Nhân sự "Chưa hợp đồng" (cũng như HĐ "Hết hiệu lực") vẫn bị gọi kết thúc hợp đồng. Đặc tả RB / bảng đầu ra: chỉ HĐ "Còn hiệu lực" hoặc "Chờ gia hạn" chuyển "Hết hiệu lực", trạng thái khác giữ nguyên. *Nguyên nhân:* Câu 11 `expireContracts(id)` chạy với mọi nhân sự, không xét `contractStatus`. | Chỉ gọi `expireContracts` khi `contractStatus` là `valid` hoặc `renewal` |
+| BUG_UC1.33_02<br>(UT_UC1.33_02, dữ liệu TC_UC1.33_23) | Nhân sự "Chưa hợp đồng" (cũng như HĐ "Hết hiệu lực") vẫn bị gọi kết thúc hợp đồng. Đặc tả RB / bảng đầu ra: chỉ HĐ "Còn hiệu lực" hoặc "Chờ gia hạn" chuyển "Hết hiệu lực", trạng thái khác giữ nguyên. *Nguyên nhân:* Câu 11 `expireContracts(id)` chạy với mọi nhân sự, không xét `contractStatus`. *(Lưu ý: ngay cả khi tầng CSDL có thể tự lọc khi cập nhật, tầng xử lý nghiệp vụ vẫn cần kiểm tra điều kiện theo đặc tả để tránh gọi dư.)* | Chỉ gọi `expireContracts` khi `contractStatus` là `valid` hoặc `renewal` |
 
 *Đề xuất sửa mã* (chưa áp dụng vào mã rút gọn; nhóm không sửa mã nguồn đơn vị được kiểm thử, các test trên giữ trạng thái "Không đạt" để làm bằng chứng lỗi). Sau khi sửa như dưới đây, cả 7 test đang không đạt được kỳ vọng sẽ đạt; cần chạy lại bộ kiểm thử đơn vị của phân hệ để xác nhận:
 
