@@ -1,14 +1,14 @@
 # Kiểm thử đơn vị – Lý thuyết, công cụ và phân công
 
-Mỗi thành viên dùng Vitest kiểm thử **3 hàm trong mã được trình bày ở phần hộp trắng** của các UC phụ trách (mã rút gọn; riêng Nguyễn Hồng Phúc và Ngô Quang Tùng dùng mã đầy đủ theo đặc tả). Bộ test thay lớp truy cập CSDL bằng stub và không chạy backend HRMS. Ca kiểm thử và mã Vitest được trình bày ngay sau phần hộp trắng của mỗi UC.
+Mỗi thành viên dùng Vitest kiểm thử **3 hàm trong mã được trình bày ở phần hộp trắng** của các UC phụ trách (Nguyễn Hồng Phúc, Ngô Quang Tùng và Ngô Đức Nam Khánh dùng mã đầy đủ theo đặc tả; Nguyễn Hải Ninh dùng mã rút gọn). Bộ test thay lớp truy cập CSDL bằng stub và không chạy backend HRMS. Ca kiểm thử và mã Vitest được trình bày ngay sau phần hộp trắng của mỗi UC.
 
 | Thành viên | Phân hệ | Use Case | Đơn vị kiểm thử (hàm) | Số test |
 | :--- | :--- | :--- | :--- | :---: |
 | **Nguyễn Hồng Phúc** | Quản lý Tài khoản & Biến động Nhân sự | UC 1.5, 1.6, 1.7 | `createAccount()`, `createEvaluation()`, `appointEmployee()` | 74 |
 | **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | `createOrgUnit()`, `dissolveOrgUnit()`, `mergeOrgUnit()` | 28 |
 | **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | `searchEmployees()`, `createEmployee()`, `terminateEmployee()` | 66 |
-| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | `createContract()`, `updateContract()`, `terminateContract()` | 23 |
-| **Tổng** | | **12 Use Case** | **12 hàm** | **191** |
+| **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | `createContract()`, `updateContract()`, `terminateContract()` | 55 |
+| **Tổng** | | **12 Use Case** | **12 hàm** | **223** |
 
 ## 1. Tìm hiểu về kiểm thử đơn vị
 
@@ -57,7 +57,7 @@ Hệ thống quản lý nhân sự của nhóm viết bằng **TypeScript** (bac
 
 - Chạy trực tiếp tệp `.ts`, không cần biên dịch trước.
 - Có sẵn bộ khẳng định `expect`, hàm tạo stub/mock `vi.fn()`, `vi.mock()` và đo độ bao phủ mã (`@vitest/coverage-v8`).
-- Trong báo cáo, các ca Vitest chạy trên mã được trình bày ở mục hộp trắng (mã rút gọn, riêng phần Nguyễn Hồng Phúc và Ngô Quang Tùng là mã đầy đủ theo đặc tả), không phải trên backend HRMS.
+- Trong báo cáo, các ca Vitest chạy trên mã được trình bày ở mục hộp trắng (Nguyễn Hồng Phúc, Ngô Quang Tùng và Ngô Đức Nam Khánh kiểm thử mã đầy đủ theo đặc tả; Nguyễn Hải Ninh kiểm thử mã rút gọn), không phải trên backend HRMS.
 
 Bảng đối chiếu khái niệm NUnit (theo slide) với Vitest:
 
@@ -157,7 +157,7 @@ code/
 │   ├── auth/          db.ts, mailer.ts, helpers.ts, auth.service.ts   (Nguyễn Hồng Phúc)
 │   ├── org-units/     db.ts, org-units.service.ts      (Nguyễn Hải Ninh)
 │   ├── employees/     db.ts, helpers.ts, employees.service.ts (Ngô Quang Tùng)
-│   └── contracts/     db.ts, contracts.service.ts      (Ngô Đức Nam Khánh)
+│   └── contracts/     db.ts, helpers.ts, contracts.service.ts (Ngô Đức Nam Khánh)
 └── tests/
     ├── auth.test.ts
     ├── org-units.test.ts
@@ -193,7 +193,7 @@ Khi một test thất bại, Vitest in tên test, vị trí dòng lỗi, giá tr
   d) *Mã kiểm thử* – cài đặt bảng c bằng Vitest;
   e) *Giải thích mã* – mỗi test gồm 3 phần **Arrange** (lấy từ cột đầu vào và stub), **Act** (gọi hàm cần kiểm thử), **Assert** (lấy từ cột đầu ra mong đợi).
 - **Tên test:** `<mã ca> Test_<TênHàm>_<TìnhHuống>_<KếtQuả>`, theo quy ước `Test_A_Do_B` của slide 3. Trong các bảng, cột *Mã ca* là phần đầu tên test.
-- **Kết quả:** "Đạt" khi test qua; "Không đạt" kèm thông báo lỗi của Vitest. Các sai khác được phân tích trên mã rút gọn trong mục kết quả của từng thành viên.
+- **Kết quả:** "Đạt" khi test qua; "Không đạt" kèm thông báo lỗi của Vitest. Các sai khác được phân tích trên mã rút gọn trong mục kết quả của Nguyễn Hải Ninh.
 
 **Tổng hợp kết quả lần chạy trên mã trình bày ở phần hộp trắng** (Vitest 3.2.4, Node.js 24; v8 đo độ bao phủ trên các tệp `*.service.ts` trong `don_vi/code/src/`)
 
@@ -202,7 +202,7 @@ Khi một test thất bại, Vitest in tên test, vị trí dòng lỗi, giá tr
 | Nguyễn Hồng Phúc | 74 | 74 | 0 | 100% | 100% | 0 |
 | Nguyễn Hải Ninh | 28 | 26 | 2 | 100% | 100% | 2 |
 | Ngô Quang Tùng | 66 | 66 | 0 | 100% | 100% | 0 |
-| Ngô Đức Nam Khánh | 23 | 19 | 4 | 100% | 100% | 4 |
-| **Tổng** | **191** | **185** | **6** | | | **6** |
+| Ngô Đức Nam Khánh | 55 | 55 | 0 | 100% | 100% | 0 |
+| **Tổng** | **223** | **221** | **2** | | | **2** |
 
-6 test không đạt ghi nhận **sai khác giữa mã rút gọn và đặc tả** (đơn vị nhận sáp nhập đã giải thể và chưa chuyển đơn vị con ở UC 1.12; ràng buộc thời hạn/nối tiếp hợp đồng ở UC 1.25, 1.27 và chuẩn hóa khoảng trắng lý do ở UC 1.28). Riêng phần Nguyễn Hồng Phúc (74/74 đạt) và Ngô Quang Tùng (66/66 đạt) kiểm thử mã đầy đủ theo đặc tả ở phần hộp trắng nên không ghi nhận sai khác. Kết quả đo C1/C2 và kết luận C3 từ các ca đường đi chỉ áp dụng cho mã nguồn tương ứng trong phần đơn vị; muốn kết luận HRMS có cùng lỗi hay không, cần bằng chứng từ kiểm thử trên HRMS.
+2 test không đạt ghi nhận **sai khác giữa mã rút gọn và đặc tả** thuộc phần Nguyễn Hải Ninh (đơn vị nhận sáp nhập đã giải thể và chưa chuyển đơn vị con ở UC 1.12). Ba thành viên còn lại — Nguyễn Hồng Phúc (74/74 đạt), Ngô Quang Tùng (66/66 đạt) và Ngô Đức Nam Khánh (55/55 đạt) — kiểm thử mã đầy đủ theo đặc tả ở phần hộp trắng nên đều đạt 100% và không ghi nhận sai khác. Kết quả đo C1/C2 và kết luận C3 từ các ca đường đi ở mã rút gọn chỉ áp dụng cho mã tương ứng; muốn kết luận HRMS có cùng lỗi hay không, cần bằng chứng từ kiểm thử trên HRMS.

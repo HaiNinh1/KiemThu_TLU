@@ -242,7 +242,7 @@ def render_mermaid_cached(md, mmdc=None):
             with tempfile.NamedTemporaryFile('w', suffix='.mmd', delete=False, encoding='utf-8') as f:
                 f.write(code)
             try:
-                subprocess.run([mmdc, '-i', f.name, '-o', png, '-s', '2', '-b', 'white', '-q'], check=True)
+                subprocess.run([*mmdc, '-i', f.name, '-o', png, '-s', '2', '-b', 'white', '-q'], check=True)
             finally:
                 os.remove(f.name)
         w, h = png_size(png)
@@ -317,7 +317,7 @@ def build_docx(full_md, out_path, render_missing_mermaid=False):
         pypandoc.convert_text(
             md_for_docx,
             'docx',
-            format='markdown',
+            format='markdown+lists_without_preceding_blankline',
             outputfile=out_path,
             extra_args=[f'--reference-doc={REF}', f'--lua-filter={lua}', f'--resource-path={HERE}'],
         )

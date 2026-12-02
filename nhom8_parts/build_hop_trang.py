@@ -2,10 +2,11 @@
 
 Chạy:  python build_hop_trang.py
 Cần:   pip install pypandoc_binary
-       mermaid-cli (mmdc) để vẽ CFG thành ảnh: npm i -g @mermaid-js/mermaid-cli
-       (hoặc đặt biến môi trường MMDC=/đường/dẫn/tới/mmdc)
+       Node.js (có npx) — script tự gọi mermaid-cli qua npx, không cần cài mmdc riêng.
+       Tùy chọn: npm i -g @mermaid-js/mermaid-cli, hoặc đặt MMDC=/đường/dẫn/tới/mmdc.
 
 - Mỗi khối ```mermaid được vẽ thành ảnh PNG (lưu ở hop_trang/media/, đặt tên theo hash nội dung).
+  Ảnh đã có trong media/ được dùng lại luôn; chỉ CFG mới/đã sửa mới cần mmdc.
 - Bảng ca kiểm thử (mục "f) Bảng ca kiểm thử") đặt ở trang ngang, phần còn lại ở trang dọc.
 - Style lấy từ ../my-style.docx, giống build.py.
 """
@@ -38,19 +39,34 @@ MAX_W_IN, MAX_H_IN, DPI = 6.0, 8.0, 192  # mmdc -s 2 → ảnh gấp đôi 96 dp
 
 
 CHROME_PATHS = [r'C:\Program Files\Google\Chrome\Application\chrome.exe',
-                r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe']
+                r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+                '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
+CHROME_NAMES = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser',
+                'microsoft-edge', 'microsoft-edge-stable']
+MMDC_PKG = '@mermaid-js/mermaid-cli@11'
 
 
 def find_mmdc():
-    # mmdc cần Chrome; nếu puppeteer chưa tải Chrome riêng thì dùng Chrome/Edge đã cài trên máy.
+    """Trả về lệnh gọi mermaid-cli dạng list, hoặc None nếu không có cách nào.
+
+    Thứ tự: biến MMDC → mmdc trên PATH → npx tự tải @mermaid-js/mermaid-cli (lần đầu cần mạng).
+    """
+    # mmdc cần Chrome; nếu puppeteer chưa tải Chrome riêng thì dùng Chrome/Edge đã cài trên máy
+    # (khi đó npx cũng bỏ qua bước tải Chrome ~150 MB của puppeteer).
     if not os.environ.get('PUPPETEER_EXECUTABLE_PATH'):
-        chrome = next((c for c in CHROME_PATHS if os.path.exists(c)), None)
+        chrome = (next((c for c in CHROME_PATHS if os.path.exists(c)), None)
+                  or next(filter(None, map(shutil.which, CHROME_NAMES)), None))
         if chrome:
             os.environ['PUPPETEER_EXECUTABLE_PATH'] = chrome
+            os.environ.setdefault('PUPPETEER_SKIP_DOWNLOAD', '1')
     exe = os.environ.get('MMDC') or shutil.which('mmdc')
-    if not exe:
-        print('! Không tìm thấy mmdc — các CFG sẽ giữ nguyên dạng mã Mermaid')
-    return exe
+    if exe:
+        return [exe]
+    npx = shutil.which('npx')
+    if npx:
+        return [npx, '--yes', '--package', MMDC_PKG, 'mmdc']
+    print('! Không tìm thấy mmdc lẫn npx (cần cài Node.js) — CFG chưa có ảnh trong media/ sẽ giữ dạng mã Mermaid')
+    return None
 
 
 def png_size(path):
@@ -60,8 +76,6 @@ def png_size(path):
 
 
 def render_mermaid(md, mmdc):
-    if not mmdc:
-        return md
     os.makedirs(MEDIA, exist_ok=True)
 
     def repl(m):
@@ -69,10 +83,13 @@ def render_mermaid(md, mmdc):
         name = hashlib.sha1(code.encode('utf-8')).hexdigest()[:12] + '.png'
         png = os.path.join(MEDIA, name)
         if not os.path.exists(png):
+            if not mmdc:
+                return m.group(0)
             with tempfile.NamedTemporaryFile('w', suffix='.mmd', delete=False, encoding='utf-8') as f:
                 f.write(code)
             try:
-                subprocess.run([mmdc, '-i', f.name, '-o', png, '-s', '2', '-b', 'white', '-q'], check=True)
+                print('  vẽ CFG →', name)
+                subprocess.run([*mmdc, '-i', f.name, '-o', png, '-s', '2', '-b', 'white', '-q'], check=True)
             finally:
                 os.remove(f.name)
         w, h = png_size(png)
@@ -98,7 +115,7 @@ def add_section_breaks(md):
 def build(md, out_name, lua, mmdc):
     md, ends_landscape = add_section_breaks(render_mermaid(md, mmdc))
     out = os.path.join(OUT, out_name)
-    pypandoc.convert_text(md, 'docx', format='markdown', outputfile=out,
+    pypandoc.convert_text(md, 'docx', format='markdown+lists_without_preceding_blankline', outputfile=out,
                           extra_args=[f'--reference-doc={REF}', f'--lua-filter={lua}',
                                       f'--resource-path={HERE}'])
     if ends_landscape:

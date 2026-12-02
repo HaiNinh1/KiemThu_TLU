@@ -1,631 +1,1448 @@
-**Ngô Đức Nam Khánh – 2351060452**
+### KIỂM THỬ ĐƠN VỊ - USE CASE 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG
 
-**Phân hệ: Hợp đồng Lao động & Khen thưởng - Kỷ luật**
+**a) Đối tượng kiểm thử (`createContract`)**
 
-**Kiểm thử đơn vị (Unit testing)**
+Hàm `createContract(employeeId, data, actorUserId)` trong `src/contracts/contracts.service.ts` (đánh số `1..58` khớp phần kiểm thử hộp trắng; dùng stub `db` tại `src/contracts/db.ts` và các hàm thuần ở `src/contracts/helpers.ts` nằm ngoài phạm vi đo coverage):
 
-*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* `createContract()` (UC 1.25), `updateContract()` (UC 1.27), `terminateContract()` (UC 1.28) trong `src/contracts/contracts.service.ts`. Lớp truy cập CSDL `src/contracts/db.ts` được thay bằng stub. Tệp kiểm thử: `tests/contracts.test.ts`.
+```ts
+export async function createContract(
+  employeeId: string,
+  data: ContractFormData,
+  actorUserId: string
+) {
+  const empId = employeeId.trim();                                              // 1
+  if (!empId) {                                                                 // 2
+    throw new Error("Không thể tạo hợp đồng mới");                              // 3
+  }
+  const employee = await db.findEmployee(empId);                                // 4
+  if (!employee || employee.contractStatus === "valid") {                       // 5
+    throw new Error("Không thể tạo hợp đồng mới");                              // 6
+  }
+  const type = await db.findContractType(data.contractTypeId);                  // 7
+  if (!type || type.status !== "active") {                                      // 8
+    throw new Error("Loại hợp đồng đã ngừng sử dụng");                          // 9
+  }
+  const signedCount = await db.countContractsByType(empId, type.id);            // 10
+  if (signedCount >= 1 + type.maxRenewals) {                                    // 11
+    throw new Error("Vui lòng chọn loại hợp đồng khác.");                       // 12
+  }
+  const contractNo = data.contractNo.trim();                                    // 13
+  if (!contractNo) {                                                            // 14
+    throw new Error("Số hợp đồng không được để trống");                         // 15
+  }
+  if (!isValidContractNo(contractNo)) {                                         // 16
+    throw new Error("Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /");      // 17
+  }
+  if (!data.signedOn.trim()) {                                                  // 18
+    throw new Error("Ngày ký không được để trống");                             // 19
+  }
+  const signedOn = toIsoDate(data.signedOn);                                    // 20
+  if (!signedOn) {                                                              // 21
+    throw new Error("Ngày ký không hợp lệ");                                    // 22
+  }
+  const today = db.today();                                                     // 23
+  if (signedOn > today) {                                                       // 24
+    throw new Error("Ngày ký không được trong tương lai");                      // 25
+  }
+  if (!data.effectiveFrom.trim()) {                                             // 26
+    throw new Error("Ngày hiệu lực không được để trống");                       // 27
+  }
+  const effectiveFrom = toIsoDate(data.effectiveFrom);                          // 28
+  if (!effectiveFrom) {                                                         // 29
+    throw new Error("Ngày hiệu lực không hợp lệ");                              // 30
+  }
+  if (!data.effectiveTo.trim()) {                                               // 31
+    throw new Error("Ngày hết hạn không được để trống");                        // 32
+  }
+  const effectiveTo = toIsoDate(data.effectiveTo);                              // 33
+  if (!effectiveTo) {                                                           // 34
+    throw new Error("Ngày hết hạn không hợp lệ");                               // 35
+  }
+  const orgUnitId = data.orgUnitId.trim();                                      // 36
+  if (!orgUnitId) {                                                             // 37
+    throw new Error("Vui lòng chọn đơn vị công tác");                           // 38
+  }
+  const fileName = trimOptional(data.fileName);                                 // 39
+  if (fileName && !isPdfFile(fileName)) {                                       // 40
+    throw new Error("Chỉ chấp nhận tệp PDF");                                   // 41
+  }
+  if (                                                                          // 42
+    effectiveTo <= effectiveFrom ||
+    !isDurationWithin(effectiveFrom, effectiveTo, type.minMonths, type.maxMonths)
+  ) {
+    throw new Error("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"); // 43
+  }
+  const existing = await db.findEmployeeContracts(empId);                       // 44
+  if (hasContractOverlap(effectiveFrom, existing)) {                            // 45
+    throw new Error("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"); // 46
+  }
+  const duplicated = await db.findContractByNo(contractNo);                     // 47
+  if (duplicated) {                                                             // 48
+    throw new Error("Số hợp đồng đã tồn tại");                                  // 49
+  }
+  let status: string;                                                           // 50
+  if (effectiveFrom > today) {                                                  // 51
+    status = "not_effective";                                                   // 52
+  } else {
+    status = "valid";                                                           // 53
+  }
+  const created = await db.insertContract(empId, {                              // 54
+    contractTypeId: type.id,
+    contractNo,
+    signedOn,
+    effectiveFrom,
+    effectiveTo,
+    orgUnitId,
+    content: trimOptional(data.content),
+    fileName,
+    status,
+  });
+  if (status === "valid") {                                                     // 55
+    await db.updateEmployeeContractStatus(empId, "valid");                      // 56
+  }
+  await db.insertAuditLog(actorUserId, "CREATE", created.id);                   // 57
+  return {                                                                      // 58
+    id: created.id,
+    contractNo,
+    status,
+    message: "Thêm mới hợp đồng thành công",
+  };
+}
+```
 
-*Phần dùng chung của tệp kiểm thử:*
+**b) Bảng các điểm quyết định và nguồn dữ liệu**
+
+| Câu lệnh | Điểm quyết định | Vai trò trong kiểm thử đơn vị |
+| :---: | :--- | :--- |
+| `2, 5` | Mã nhân sự rỗng / không tồn tại / đang `"Còn hiệu lực"` | Kiểm tra thứ tự RB2 và đủ 3 tổ hợp C3 tại nút ghép `5` |
+| `8, 11` | Loại HĐ không tồn tại hoặc ngừng sử dụng; vượt số lần ký `k` | Kiểm tra thứ tự RB3 và đủ 3 tổ hợp C3 tại nút ghép `8` |
+| `14..40` | Biểu mẫu RB4: Số HĐ, Ngày ký, Ngày hiệu lực, Ngày hết hạn, Đơn vị, Tệp PDF | Kiểm tra chặn đúng thứ tự trường sai đầu tiên; phủ đủ nhánh có/không đính kèm PDF tại `40` |
+| `42, 45, 48` | Thứ tự ngày / thời hạn 12–36 tháng, trùng HĐ cũ, trùng Số HĐ | Kiểm tra RB5 (`effectiveTo <= effectiveFrom` và `!isDurationWithin`), chồng lấn và RB6 |
+| `51, 55` | Phân loại `"not_effective"` vs `"valid"` và cập nhật trạng thái nhân sự | Kiểm tra RB7 khi ngày hiệu lực `> today` (giữ trạng thái nhân sự) và `≤ today` (cập nhật `"valid"`) |
+
+*Dữ liệu kiểm thử lấy từ đâu:* Toàn bộ **24 ca** tương ứng **1–1 với `Tc1..Tc24`** (đã đồng thời phủ C1, C2, C3 và 100% du-path ở mục hộp trắng). Trong đó **23 ca** dùng trực tiếp đầu vào từ bảng ca kiểm thử hộp đen UC 1.25 (`TC_UC1.25_02..22, 24, 25, 38, 47`); riêng **Tc22 (`UT_UC1.25_22`)** dùng mã loại `"L999"` không có trong CSDL để phủ nhánh phòng vệ `!type` cho C3 (chỉ tạo được khi gọi trực tiếp dịch vụ).
+
+**c) Bảng ca kiểm thử đơn vị (24 ca)**
+
+| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Tên ca kiểm thử (UT) | Đầu vào & trạng thái stub CSDL | Kết quả mong đợi |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **UT_UC1.25_01** | Tc1 | TC_UC1.25_25 | `Test_CreateContract_DuLieuHopLeHieuLucTuongLai_TaoHopDongChuaCoHieuLuc` | `CB2026101` (`"none"`), bộ chuẩn `STD` (`10/10/2026` – `09/10/2028`, `HD_2026_101.pdf`) | Trả về `status: "not_effective"`, `"Thêm mới hợp đồng thành công"`; lưu HĐ, ghi log, **không** gọi `updateEmployeeContractStatus` |
+| **UT_UC1.25_02** | Tc2 | TC_UC1.25_24 | `Test_CreateContract_NgayHieuLucHomNay_TaoConHieuLucVaCapNhatNhanSu` | `CB2026101`, `effectiveFrom = "09/10/2026"`, `effectiveTo = "08/10/2028"` | Trả về `status: "valid"`, gọi `updateEmployeeContractStatus("CB2026101", "valid")` |
+| **UT_UC1.25_03** | Tc3 | TC_UC1.25_02 | `Test_CreateContract_MaNhanSuDeTrong_BaoLoi` | `employeeId = ""`, `STD` | Ném `"Không thể tạo hợp đồng mới"`; không ghi CSDL |
+| **UT_UC1.25_04** | Tc4 | TC_UC1.25_03 | `Test_CreateContract_MaNhanSuKhongTonTai_BaoLoi` | `employeeId = "CB9999999"`, `STD` | Ném `"Không thể tạo hợp đồng mới"` |
+| **UT_UC1.25_05** | Tc5 | TC_UC1.25_05 | `Test_CreateContract_LoaiHopDongNgungSuDung_BaoLoi` | `CB2026101`, `contractTypeId = "L2"` (`inactive`) | Ném `"Loại hợp đồng đã ngừng sử dụng"` |
+| **UT_UC1.25_06** | Tc6 | TC_UC1.25_06 | `Test_CreateContract_VuotSoLanKyLoaiHopDong_BaoLoi` | `CB2026106` (đã ký `L1` 2 lần), `L1` (`maxRenewals = 1`) | Ném `"Vui lòng chọn loại hợp đồng khác."` |
+| **UT_UC1.25_07** | Tc7 | TC_UC1.25_07 | `Test_CreateContract_SoHopDongDeTrong_BaoLoi` | `CB2026101`, `contractNo = ""` | Ném `"Số hợp đồng không được để trống"` |
+| **UT_UC1.25_08** | Tc8 | TC_UC1.25_08 | `Test_CreateContract_SoHopDongSaiKyTu_BaoLoi` | `CB2026101`, `contractNo = "hđ 2026#101"` | Ném `"Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /"` |
+| **UT_UC1.25_09** | Tc9 | TC_UC1.25_09 | `Test_CreateContract_NgayKyDeTrong_BaoLoi` | `CB2026101`, `signedOn = ""` | Ném `"Ngày ký không được để trống"` |
+| **UT_UC1.25_10** | Tc10 | TC_UC1.25_10 | `Test_CreateContract_NgayKyKhongCoThat_BaoLoi` | `CB2026101`, `signedOn = "31/09/2026"` | Ném `"Ngày ký không hợp lệ"` |
+| **UT_UC1.25_11** | Tc11 | TC_UC1.25_11 | `Test_CreateContract_NgayKySauHomNay_BaoLoi` | `CB2026101`, `signedOn = "10/10/2026"` | Ném `"Ngày ký không được trong tương lai"` |
+| **UT_UC1.25_12** | Tc12 | TC_UC1.25_12 | `Test_CreateContract_NgayHieuLucDeTrong_BaoLoi` | `CB2026101`, `effectiveFrom = ""` | Ném `"Ngày hiệu lực không được để trống"` |
+| **UT_UC1.25_13** | Tc13 | TC_UC1.25_47 | `Test_CreateContract_NgayHieuLucKhongPhaiNgay_BaoLoi` | `CB2026101`, `effectiveFrom = "abc"` | Ném `"Ngày hiệu lực không hợp lệ"` |
+| **UT_UC1.25_14** | Tc14 | TC_UC1.25_14 | `Test_CreateContract_NgayHetHanDeTrong_BaoLoi` | `CB2026101`, `effectiveTo = ""` | Ném `"Ngày hết hạn không được để trống"` |
+| **UT_UC1.25_15** | Tc15 | TC_UC1.25_15 | `Test_CreateContract_NgayHetHanKhongCoThat_BaoLoi` | `CB2026101`, `effectiveTo = "30/02/2028"` | Ném `"Ngày hết hạn không hợp lệ"` |
+| **UT_UC1.25_16** | Tc16 | TC_UC1.25_16 | `Test_CreateContract_ChuaChonDonViCongTac_BaoLoi` | `CB2026101`, `orgUnitId = ""` | Ném `"Vui lòng chọn đơn vị công tác"` |
+| **UT_UC1.25_17** | Tc17 | TC_UC1.25_17 | `Test_CreateContract_TepKhongPhaiPdf_BaoLoi` | `CB2026101`, `fileName = "HD_2026_101.docx"` | Ném `"Chỉ chấp nhận tệp PDF"` |
+| **UT_UC1.25_18** | Tc18 | TC_UC1.25_18 | `Test_CreateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi` | `CB2026101`, `effectiveTo = "01/01/2026"` | Ném `"Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"` |
+| **UT_UC1.25_19** | Tc19 | TC_UC1.25_21 | `Test_CreateContract_NgayHieuLucTrungHopDongCu_BaoLoi` | `CB2026102` (`HĐ-2025-102` hết hạn `24/10/2026`), `effectiveFrom = "24/10/2026"` | Ném `"Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"` |
+| **UT_UC1.25_20** | Tc20 | TC_UC1.25_22 | `Test_CreateContract_SoHopDongDaTonTai_BaoLoi` | `CB2026101`, `contractNo = "HĐ-2025-102"` | Ném `"Số hợp đồng đã tồn tại"` |
+| **UT_UC1.25_21** | Tc21 | TC_UC1.25_04 | `Test_CreateContract_NhanSuConHieuLucQua30Ngay_BaoLoi` | `CB2026105` (`contractStatus = "valid"`), `STD` | Ném `"Không thể tạo hợp đồng mới"` |
+| **UT_UC1.25_22** | Tc22 | Bổ sung từ hộp trắng | `Test_CreateContract_LoaiHopDongKhongTonTai_BaoLoi` | `CB2026101`, `contractTypeId = "L999"` | Ném `"Loại hợp đồng đã ngừng sử dụng"` |
+| **UT_UC1.25_23** | Tc23 | TC_UC1.25_38 | `Test_CreateContract_ChiNhapTruongBatBuocKhongTep_ThanhCong` | `CB2026101`, `content = ""`, `fileName = undefined` | Lưu thành công với `content = ""`, `fileName = ""` |
+| **UT_UC1.25_24** | Tc24 | TC_UC1.25_19 | `Test_CreateContract_ThoiHanThieu1NgaySoVoi12Thang_BaoLoi` | `CB2026101`, `effectiveTo = "08/10/2027"` | Ném `"Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"` |
+
+**d) Mã nguồn kiểm thử đơn vị (Vitest)**
+
+Trích phần đầu và khối `describe("createContract ...")` trong `tests/contracts.test.ts`:
 
 ```ts
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { createContract, terminateContract, updateContract } from "../src/contracts/contracts.service";
+import {
+  createContract,
+  terminateContract,
+  updateContract,
+} from "../src/contracts/contracts.service";
 import { db } from "../src/contracts/db";
 
 vi.mock("../src/contracts/db");
 
-// Dữ liệu mẫu lấy từ "Dữ liệu chung" của các bảng ca kiểm thử hộp đen UC 1.25, 1.27, 1.28 (hôm nay 09/10/2026).
-const HOM_NAY = "2026-10-09";
-const L1 = { id: "L1", name: "Hợp đồng xác định thời hạn", minMonths: 12, maxMonths: 36 };
-const NV = {
-  CB2026101: { id: "CB2026101", contractStatus: "none" },   // "Chưa hợp đồng"
-  CB2026105: { id: "CB2026105", contractStatus: "valid" },  // "Còn hiệu lực", HĐ-2025-105 còn 31 ngày
-  // "Chờ gia hạn": HĐ cũ HĐ-2025-102 (L1) hết hạn 2026-10-24
-  CB2026102: { id: "CB2026102", contractStatus: "pending_renewal", currentContract: { contractNo: "HĐ-2025-102", effectiveTo: "2026-10-24" } },
-};
-const HD = {
-  "HĐ-2026-130": { id: "HĐ-2026-130", status: "not_effective", effectiveFrom: "2026-10-19", employeeId: "CB2026130" },
-  "HĐ-2025-131": { id: "HĐ-2025-131", status: "valid", effectiveFrom: "2025-10-01", employeeId: "CB2026131" },
-  "HĐ-2026-134": { id: "HĐ-2026-134", status: "not_effective", effectiveFrom: "2026-10-09", employeeId: "CB2026134" },
-  "HĐ-2025-120": { id: "HĐ-2025-120", status: "valid", effectiveFrom: "2025-10-01", effectiveTo: "2027-09-30", employeeId: "CB2026120" },
-  "HĐ-2025-121": { id: "HĐ-2025-121", status: "valid", effectiveFrom: "2025-10-01", effectiveTo: "2027-09-30", employeeId: "CB2026121" },
-  "HĐ-2026-123": { id: "HĐ-2026-123", status: "not_effective", effectiveFrom: "2026-10-20", effectiveTo: "2027-10-19", employeeId: "CB2026122" },
-};
-const SO_HD_DA_CO = "HĐ-2026-101";
-// Dữ liệu chuẩn của bảng ca hộp đen UC 1.25 (TC_UC1.25_25): L1, HĐ-2026-101, 10/10/2026 – 09/10/2028.
-const HOP_DONG_MOI = { contractTypeId: "L1", contractNo: "HĐ-2026-101", effectiveFrom: "2026-10-10", effectiveTo: "2028-10-09" };
-// Dữ liệu chuẩn của bảng ca hộp đen UC 1.27 (TC_UC1.27_22): sửa HĐ-2026-130.
-const SUA_HD_130 = { contractNo: "HĐ-2026-130A", effectiveFrom: "2026-10-20", effectiveTo: "2028-10-19" };
-// Dữ liệu chuẩn của bảng ca hộp đen UC 1.28 (TC_UC1.28_11).
-const CHAM_DUT = { terminatedOn: "2026-09-30", reason: "Nhân sự xin nghỉ việc theo nguyện vọng" };
-
-function givenContractData({ soHdDaCo = [] } = {}) {
-  vi.mocked(db.today).mockReturnValue(HOM_NAY);
-  vi.mocked(db.findEmployee).mockImplementation(async (id) => NV[id]);
-  vi.mocked(db.findActiveContractType).mockImplementation(async (id) => (id === "L1" ? L1 : null));
-  vi.mocked(db.findContractByNo).mockImplementation(async (no) => (soHdDaCo.includes(no) ? { contractNo: no } : null));
-  vi.mocked(db.findOtherContractByNo).mockImplementation(async (no) => (no === SO_HD_DA_CO ? { contractNo: no } : null));
-  vi.mocked(db.insertContract).mockImplementation(async (employeeId, data) => ({ employeeId, ...data }));
-  vi.mocked(db.findContract).mockImplementation(async (id) => HD[id]);
-  vi.mocked(db.updateContract).mockImplementation(async (id, data) => ({ ...HD[id], ...data }));
-  vi.mocked(db.countValidContracts).mockImplementation(async (employeeId) => (employeeId === "CB2026121" ? 1 : 0));
-}
+const TODAY = "2026-10-09"; // ngày chạy mẫu 09/10/2026 của hộp đen
+const ACTOR = "tccb_user"; // tài khoản thao tác (Phòng TCCB)
 
 beforeEach(() => {
   vi.resetAllMocks();
 });
-```
 
-- `HOM_NAY = "2026-10-09"` là giá trị stub `db.today()` trả về – trùng ngày thực hiện kiểm thử của các bảng ca hộp đen (`09/10/2026`) và quy ước "hôm nay" của phần hộp trắng.
-- `L1` là loại hợp đồng xác định thời hạn đang sử dụng (thời hạn 12–36 tháng); loại `L2` (`Hợp đồng theo mùa vụ`) đã ngừng sử dụng nên `findActiveContractType("L2")` trả về `null`.
-- `NV`, `HD` là nhân sự và hợp đồng lấy từ phần *Dữ liệu chung* của các bảng ca hộp đen; mã không có trong `NV` / `HD` (`CB9999999`, `UUID-0`) thì stub trả về `undefined`. Nhân sự CB2026102 mang kèm HĐ đang áp dụng (`currentContract`, hết hạn `2026-10-24`) đúng như dữ liệu chung của UC 1.25; hàm `createContract` hiện không đọc thông tin này.
-- `HOP_DONG_MOI`, `SUA_HD_130`, `CHAM_DUT` là **dữ liệu chuẩn** của bảng ca hộp đen UC 1.25, 1.27, 1.28; mỗi test chỉ ghi đè trường mà ca hộp đen tương ứng thay đổi (`{ ...HOP_DONG_MOI, <trường>: <giá trị> }`), đúng như cột *Dữ liệu kiểm thử* của ca đó.
-- `givenContractData(...)` dựng stub dùng chung cho cả ba hàm, tham số `soHdDaCo` cho biết số hợp đồng nào đã tồn tại.
-
----
-
-### KIỂM THỬ ĐƠN VỊ - USE CASE 1.25: THÊM MỚI HỢP ĐỒNG LAO ĐỘNG
-
-*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `createContract(employeeId, data)`; mã kiểm thử nằm trong khối `describe("createContract …")`.
-
-**a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
-
-```ts
-async function createContract(employeeId, data) {
-  const employee = await db.findEmployee(employeeId);                  // 1
-  if (!employee || employee.contractStatus === "valid")                // 2
-    throw new Error("Không thể tạo hợp đồng mới");                     // 3
-  const type = await db.findActiveContractType(data.contractTypeId);   // 4
-  if (!type)                                                           // 5
-    throw new Error("Loại hợp đồng đã ngừng sử dụng");                 // 6
-  if (data.effectiveTo <= data.effectiveFrom)                          // 7
-    throw new Error("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"); // 8
-  const existing = await db.findContractByNo(data.contractNo);         // 9
-  if (existing)                                                        // 10
-    throw new Error("Số hợp đồng đã tồn tại");                         // 11
-  const contract = await db.insertContract(employeeId, data);          // 12
-  return contract;                                                     // 13
-}
-```
-
-**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
-
-*Đầu vào của đơn vị* gồm hai phần: tham số `employeeId`, `data` (`contractTypeId`, `contractNo`, `effectiveFrom`, `effectiveTo`) và **giá trị do CSDL trả về** ở câu 1 (`db.findEmployee`), câu 4 (`db.findActiveContractType`), câu 9 (`db.findContractByNo`). Ba lời gọi này được thay bằng **stub** (dựng bởi `givenContractData`), nhờ đó test điều khiển được hàm đi vào nhánh mong muốn. *Đầu ra của đơn vị* là giá trị `return` ở câu 13 hoặc lỗi `throw` ở câu 3, 6, 8, 11; ngoài ra còn kiểm tra **tác dụng phụ** – câu 12 `db.insertContract` có được gọi hay không (có gọi nghĩa là đã ghi hợp đồng vào CSDL).
-
-| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
-| :--- | :--- | :--- | :--- | :--- |
-| Câu 2 `!employee` (2a) | Đ | `employeeId` = `CB9999999` → stub `findEmployee` → `undefined` | Câu 3: lỗi "Không thể tạo hợp đồng mới"; `insertContract` không được gọi | UT_02 |
-| Câu 2 `employee.contractStatus === "valid"` (2b) | Đ | Stub `findEmployee` → nhân sự `contractStatus: "valid"` (CB2026105) | Như câu 3 ở trên | UT_03 |
-| | S | Stub `findEmployee` → nhân sự `contractStatus: "none"` (CB2026101) | (đi tiếp câu 4) | UT_01, 04, 05, 06 |
-| Câu 5 `if (!type)` | Đ | `contractTypeId` = `L2` → stub `findActiveContractType` → `null` | Câu 6: lỗi "Loại hợp đồng đã ngừng sử dụng"; `insertContract` không được gọi | UT_04 |
-| | S | `contractTypeId` = `L1` → stub trả về `L1` | (đi tiếp câu 7) | UT_01, 05, 06 |
-| Câu 7 `data.effectiveTo <= data.effectiveFrom` | Đ | `effectiveTo` = `2026-01-01` ≤ `effectiveFrom` = `2026-10-10` | Câu 8: lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"; `insertContract` không được gọi | UT_05 |
-| | S | `effectiveTo` = `2028-10-09` > `effectiveFrom` | (đi tiếp câu 9) | UT_01, 06 |
-| Câu 10 `if (existing)` | Đ | `contractNo` = `HĐ-2025-102` → stub `findContractByNo` → hợp đồng đã có | Câu 11: lỗi "Số hợp đồng đã tồn tại"; `insertContract` không được gọi | UT_06 |
-| | S | Stub `findContractByNo` → `null` | Câu 12, 13: `insertContract` được gọi với `("CB2026101", data)`; trả về hợp đồng mới | UT_01 |
-| Đặc tả: thời hạn 12–36 tháng của L1 (câu 7 chưa kiểm) | Thời hạn thiếu 1 ngày so với 12 tháng | `effectiveFrom` = `2026-10-10`, `effectiveTo` = `2027-10-08` | Theo đặc tả: lỗi như câu 8 | UT_07 |
-| Đặc tả: Ngày hiệu lực sau ngày kết thúc HĐ cũ (hàm không đọc HĐ cũ) | Ngày hiệu lực trùng ngày hết hạn HĐ cũ | `employeeId` = `CB2026102` (HĐ cũ hết hạn `2026-10-24`), `effectiveFrom` = `2026-10-24`, `effectiveTo` = `2028-11-30` | Theo đặc tả: lỗi như câu 8 | UT_08 |
-
-*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.25 (cột *Dữ liệu kiểm thử*, trên nền *dữ liệu chuẩn* `HOP_DONG_MOI`); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.25_01–06). Mỗi ca hộp đen được chuyển thành tham số và giá trị stub: Mã nhân sự → `employeeId` + nhân sự `findEmployee` trả về (trạng thái "Còn hiệu lực" → `contractStatus: "valid"`); loại ngừng sử dụng → `findActiveContractType` trả `null`; "Số HĐ đã có trong CSDL" → `soHdDaCo`. Ngày `dd/mm/yyyy` của ca hộp đen được ghi theo dạng `yyyy-mm-dd` mà hàm nhận. Các ràng buộc do biểu mẫu kiểm tra (trường trống, ngày không có thật, Ngày ký, loại tệp, số lần ký – TC_UC1.25_06–17) và trạng thái HĐ được gán khi lưu không nằm trong hàm `createContract` nên không có ca đơn vị tương ứng. Riêng UT_UC1.25_07 (TC_UC1.25_19 – `min-` của Ngày hết hạn) và UT_UC1.25_08 (TC_UC1.25_21 – Ngày hiệu lực trùng ngày hết hạn HĐ cũ) kiểm tra hai phần của RB5 mà câu 7 chưa cài đặt; TC_UC1.25_20 (`max+` của thời hạn) cùng nguyên nhân với UT_UC1.25_07 nên không thêm ca đơn vị riêng.
-
-**c) Bảng ca kiểm thử**
-
-| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào (tham số) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.25_01 | WB_UC1.25_01 (P1) | TC_UC1.25_25 | `employeeId` = `CB2026101`; `data` = `HOP_DONG_MOI` (L1, `HĐ-2026-101`, `2026-10-10` – `2028-10-09`) | `findEmployee` → `contractStatus: "none"`; `findActiveContractType` → `L1`; `findContractByNo` → `null`; `insertContract` → `{ employeeId, ...data }` | Trả về hợp đồng `contractNo` = `HĐ-2026-101`; `insertContract` được gọi với `("CB2026101", HOP_DONG_MOI)` | Đạt |
-| UT_UC1.25_02 | WB_UC1.25_02 (P2, 2a Đ) | TC_UC1.25_03 | `employeeId` = `CB9999999`; `data` = `HOP_DONG_MOI` | `findEmployee` → `undefined` | Lỗi "Không thể tạo hợp đồng mới"; `insertContract` không được gọi | Đạt |
-| UT_UC1.25_03 | WB_UC1.25_03 (P2, 2b Đ) | TC_UC1.25_04 | `employeeId` = `CB2026105`; `data` = `HOP_DONG_MOI` | `findEmployee` → `contractStatus: "valid"` | Lỗi "Không thể tạo hợp đồng mới"; `insertContract` không được gọi | Đạt |
-| UT_UC1.25_04 | WB_UC1.25_04 (P3) | TC_UC1.25_05 | `employeeId` = `CB2026101`; `HOP_DONG_MOI` với `contractTypeId` = `L2` | `findEmployee` → `contractStatus: "none"`; `findActiveContractType("L2")` → `null` | Lỗi "Loại hợp đồng đã ngừng sử dụng"; `insertContract` không được gọi | Đạt |
-| UT_UC1.25_05 | WB_UC1.25_05 (P4) | TC_UC1.25_18 | `employeeId` = `CB2026101`; `HOP_DONG_MOI` với `effectiveTo` = `2026-01-01` | `findEmployee` → `contractStatus: "none"`; `findActiveContractType` → `L1` | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"; `insertContract` không được gọi | Đạt |
-| UT_UC1.25_06 | WB_UC1.25_06 (P5) | TC_UC1.25_22 | `employeeId` = `CB2026101`; `HOP_DONG_MOI` với `contractNo` = `HĐ-2025-102` | `findEmployee` → `contractStatus: "none"`; `findActiveContractType` → `L1`; `findContractByNo("HĐ-2025-102")` → hợp đồng đã có (`soHdDaCo`) | Lỗi "Số hợp đồng đã tồn tại"; `insertContract` không được gọi | Đạt |
-| UT_UC1.25_07 | – (đặc tả: thời hạn 12–36 tháng) | TC_UC1.25_19 | `employeeId` = `CB2026101`; `HOP_DONG_MOI` với `effectiveTo` = `2027-10-08` (12 tháng − 1 ngày) | Như UT_UC1.25_01 | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | **Không đạt** – `promise resolved "{ employeeId: 'CB2026101', …(4) }" instead of rejecting` |
-| UT_UC1.25_08 | – (đặc tả: không trùng HĐ cũ) | TC_UC1.25_21 | `employeeId` = `CB2026102`; `{ contractTypeId: "L1", contractNo: "HĐ-2026-102", effectiveFrom: "2026-10-24", effectiveTo: "2028-11-30" }` | `findEmployee` → CB2026102 (`pending_renewal`, HĐ cũ hết hạn `2026-10-24`); `findActiveContractType` → `L1`; `findContractByNo` → `null` | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | **Không đạt** – `promise resolved "{ employeeId: 'CB2026102', …(4) }" instead of rejecting` |
-
-Sáu ca UT_UC1.25_01–06 đi đúng 6 đường của ca hộp trắng WB_UC1.25_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Hai ca UT_UC1.25_07, 08 không có trong bộ ca hộp trắng: mã chỉ so sánh hai ngày của chính HĐ mới nên hai ca này kiểm tra phần yêu cầu mà mã còn thiếu.
-
-**d) Mã kiểm thử**
-
-```ts
 describe("createContract – UC 1.25 Thêm mới hợp đồng lao động", () => {
-  test("UT_UC1.25_01 Test_CreateContract_NhanSuChuaHopDong_TaoThanhCong", async () => {
-    // Dữ liệu: TC_UC1.25_25
-    givenContractData();
+  // "Dữ liệu chung" của bảng ca kiểm thử hộp đen UC 1.25
+  const EMPLOYEES = [
+    { id: "CB2026101", contractStatus: "none" },
+    { id: "CB2026102", contractStatus: "renewal_wait" },
+    { id: "CB2026105", contractStatus: "valid" },
+    { id: "CB2026106", contractStatus: "renewal_wait" },
+  ]; // không có CB9999999
+  const TYPES = [
+    { id: "L1", status: "active", minMonths: 12, maxMonths: 36, maxRenewals: 1 },
+    { id: "L2", status: "inactive", minMonths: 1, maxMonths: 12, maxRenewals: 1 },
+  ];
+  const CONTRACTS = [
+    {
+      id: "hd-102",
+      employeeId: "CB2026102",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2025-102",
+      effectiveFrom: "2025-10-25",
+      effectiveTo: "2026-10-24",
+      status: "renewal_wait",
+    },
+    {
+      id: "hd-105",
+      employeeId: "CB2026105",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2025-105",
+      effectiveFrom: "2025-11-10",
+      effectiveTo: "2026-11-09",
+      status: "valid",
+    },
+    {
+      id: "hd-106-1",
+      employeeId: "CB2026106",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2023-106",
+      effectiveFrom: "2023-11-01",
+      effectiveTo: "2024-10-31",
+      status: "expired",
+    },
+    {
+      id: "hd-106-2",
+      employeeId: "CB2026106",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2025-106",
+      effectiveFrom: "2024-11-01",
+      effectiveTo: "2026-10-31",
+      status: "renewal_wait",
+    },
+  ];
+  const STD = {
+    contractTypeId: "L1",
+    contractNo: "HĐ-2026-101",
+    signedOn: "01/10/2026",
+    effectiveFrom: "10/10/2026",
+    effectiveTo: "09/10/2028",
+    orgUnitId: "KHOA_CNTT",
+    content: "Giảng dạy, nghiên cứu khoa học theo phân công của Khoa",
+    fileName: "HD_2026_101.pdf",
+  };
 
-    const hd = await createContract("CB2026101", HOP_DONG_MOI);
+  function givenContractData() {
+    vi.mocked(db.today).mockReturnValue(TODAY);
+    vi.mocked(db.findEmployee).mockImplementation(async (id) =>
+      EMPLOYEES.find((e) => e.id === id)
+    );
+    vi.mocked(db.findContractType).mockImplementation(async (id) =>
+      TYPES.find((t) => t.id === id)
+    );
+    vi.mocked(db.countContractsByType).mockImplementation(
+      async (employeeId, typeId) =>
+        CONTRACTS.filter(
+          (c) => c.employeeId === employeeId && c.contractTypeId === typeId
+        ).length
+    );
+    vi.mocked(db.findEmployeeContracts).mockImplementation(async (employeeId) =>
+      CONTRACTS.filter((c) => c.employeeId === employeeId)
+    );
+    vi.mocked(db.findContractByNo).mockImplementation(async (no) =>
+      CONTRACTS.find((c) => c.contractNo === no)
+    );
+    vi.mocked(db.insertContract).mockResolvedValue({ id: "hd-new" });
+  }
 
-    expect(hd.contractNo).toBe("HĐ-2026-101");
-    expect(db.insertContract).toHaveBeenCalledWith("CB2026101", HOP_DONG_MOI);
-  });
-
-  test("UT_UC1.25_02 Test_CreateContract_NhanSuKhongTonTai_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.25_03
-    givenContractData();
-
-    await expect(createContract("CB9999999", HOP_DONG_MOI)).rejects.toThrow("Không thể tạo hợp đồng mới");
+  function expectNoContractSaved() {
     expect(db.insertContract).not.toHaveBeenCalled();
-  });
+    expect(db.updateEmployeeContractStatus).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
+  }
 
-  test("UT_UC1.25_03 Test_CreateContract_NhanSuConHopDongHieuLuc_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.25_04
+  test("UT_UC1.25_01 Test_CreateContract_DuLieuHopLeHieuLucTuongLai_TaoHopDongChuaCoHieuLuc", async () => {
+    // Tc1 – Dữ liệu: TC_UC1.25_25
     givenContractData();
-
-    await expect(createContract("CB2026105", HOP_DONG_MOI)).rejects.toThrow("Không thể tạo hợp đồng mới");
-    expect(db.insertContract).not.toHaveBeenCalled();
+    const res = await createContract("CB2026101", STD, ACTOR);
+    expect(res).toEqual({
+      id: "hd-new",
+      contractNo: "HĐ-2026-101",
+      status: "not_effective",
+      message: "Thêm mới hợp đồng thành công",
+    });
+    expect(db.insertContract).toHaveBeenCalledWith("CB2026101", {
+      contractTypeId: "L1",
+      contractNo: "HĐ-2026-101",
+      signedOn: "2026-10-01",
+      effectiveFrom: "2026-10-10",
+      effectiveTo: "2028-10-09",
+      orgUnitId: "KHOA_CNTT",
+      content: "Giảng dạy, nghiên cứu khoa học theo phân công của Khoa",
+      fileName: "HD_2026_101.pdf",
+      status: "not_effective",
+    });
+    expect(db.updateEmployeeContractStatus).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).toHaveBeenCalledWith(ACTOR, "CREATE", "hd-new");
   });
 
-  test("UT_UC1.25_04 Test_CreateContract_LoaiHopDongNgungSuDung_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.25_05
+  test("UT_UC1.25_02 Test_CreateContract_NgayHieuLucHomNay_TaoConHieuLucVaCapNhatNhanSu", async () => {
+    // Tc2 – Dữ liệu: TC_UC1.25_24
     givenContractData();
-
-    await expect(createContract("CB2026101", { ...HOP_DONG_MOI, contractTypeId: "L2" }))
-      .rejects.toThrow("Loại hợp đồng đã ngừng sử dụng");
-    expect(db.insertContract).not.toHaveBeenCalled();
+    const res = await createContract(
+      "CB2026101",
+      { ...STD, effectiveFrom: "09/10/2026", effectiveTo: "08/10/2028" },
+      ACTOR
+    );
+    expect(res).toEqual({
+      id: "hd-new",
+      contractNo: "HĐ-2026-101",
+      status: "valid",
+      message: "Thêm mới hợp đồng thành công",
+    });
+    expect(db.updateEmployeeContractStatus).toHaveBeenCalledWith(
+      "CB2026101",
+      "valid"
+    );
+    expect(db.insertAuditLog).toHaveBeenCalledWith(ACTOR, "CREATE", "hd-new");
   });
 
-  test("UT_UC1.25_05 Test_CreateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.25_18
+  test("UT_UC1.25_03 Test_CreateContract_MaNhanSuDeTrong_BaoLoi", async () => {
+    // Tc3 – Dữ liệu: TC_UC1.25_02
     givenContractData();
-
-    await expect(createContract("CB2026101", { ...HOP_DONG_MOI, effectiveTo: "2026-01-01" }))
-      .rejects.toThrow("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước");
-    expect(db.insertContract).not.toHaveBeenCalled();
+    await expect(createContract("", STD, ACTOR)).rejects.toThrow(
+      "Không thể tạo hợp đồng mới"
+    );
+    expectNoContractSaved();
   });
 
-  test("UT_UC1.25_06 Test_CreateContract_SoHopDongDaTonTai_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.25_22
-    givenContractData({ soHdDaCo: ["HĐ-2025-102"] });
-
-    await expect(createContract("CB2026101", { ...HOP_DONG_MOI, contractNo: "HĐ-2025-102" }))
-      .rejects.toThrow("Số hợp đồng đã tồn tại");
-    expect(db.insertContract).not.toHaveBeenCalled();
-  });
-
-  // Ca dưới thiết kế theo đặc tả UC 1.25 (không có trong bộ ca hộp trắng).
-  test("UT_UC1.25_07 Test_CreateContract_ThoiHanThieu1NgayDuoiToiThieu_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.25_19 (min- của Ngày hết hạn: 12 tháng − 1 ngày)
+  test("UT_UC1.25_04 Test_CreateContract_MaNhanSuKhongTonTai_BaoLoi", async () => {
+    // Tc4 – Dữ liệu: TC_UC1.25_03
     givenContractData();
-
-    await expect(createContract("CB2026101", { ...HOP_DONG_MOI, effectiveTo: "2027-10-08" }),
-      "đặc tả: loại L1 có thời hạn 12–36 tháng")
-      .rejects.toThrow("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước");
+    await expect(createContract("CB9999999", STD, ACTOR)).rejects.toThrow(
+      "Không thể tạo hợp đồng mới"
+    );
+    expectNoContractSaved();
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.25 (không có trong bộ ca hộp trắng).
-  test("UT_UC1.25_08 Test_CreateContract_NgayHieuLucTrungNgayHetHanHopDongCu_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.25_21 (BR5 min-: Ngày hiệu lực = ngày hết hạn HĐ cũ 2026-10-24)
+  test("UT_UC1.25_05 Test_CreateContract_LoaiHopDongNgungSuDung_BaoLoi", async () => {
+    // Tc5 – Dữ liệu: TC_UC1.25_05
     givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, contractTypeId: "L2" }, ACTOR)
+    ).rejects.toThrow("Loại hợp đồng đã ngừng sử dụng");
+    expectNoContractSaved();
+  });
 
-    await expect(createContract("CB2026102",
-      { contractTypeId: "L1", contractNo: "HĐ-2026-102", effectiveFrom: "2026-10-24", effectiveTo: "2028-11-30" }),
-      "đặc tả: Ngày hiệu lực phải sau ngày kết thúc HĐ cũ")
-      .rejects.toThrow("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước");
+  test("UT_UC1.25_06 Test_CreateContract_VuotSoLanKyLoaiHopDong_BaoLoi", async () => {
+    // Tc6 – Dữ liệu: TC_UC1.25_06
+    givenContractData();
+    await expect(createContract("CB2026106", STD, ACTOR)).rejects.toThrow(
+      "Vui lòng chọn loại hợp đồng khác."
+    );
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_07 Test_CreateContract_SoHopDongDeTrong_BaoLoi", async () => {
+    // Tc7 – Dữ liệu: TC_UC1.25_07
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, contractNo: "" }, ACTOR)
+    ).rejects.toThrow("Số hợp đồng không được để trống");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_08 Test_CreateContract_SoHopDongSaiKyTu_BaoLoi", async () => {
+    // Tc8 – Dữ liệu: TC_UC1.25_08
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, contractNo: "hđ 2026#101" }, ACTOR)
+    ).rejects.toThrow("Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_09 Test_CreateContract_NgayKyDeTrong_BaoLoi", async () => {
+    // Tc9 – Dữ liệu: TC_UC1.25_09
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, signedOn: "" }, ACTOR)
+    ).rejects.toThrow("Ngày ký không được để trống");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_10 Test_CreateContract_NgayKyKhongCoThat_BaoLoi", async () => {
+    // Tc10 – Dữ liệu: TC_UC1.25_10
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, signedOn: "31/09/2026" }, ACTOR)
+    ).rejects.toThrow("Ngày ký không hợp lệ");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_11 Test_CreateContract_NgayKySauHomNay_BaoLoi", async () => {
+    // Tc11 – Dữ liệu: TC_UC1.25_11
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, signedOn: "10/10/2026" }, ACTOR)
+    ).rejects.toThrow("Ngày ký không được trong tương lai");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_12 Test_CreateContract_NgayHieuLucDeTrong_BaoLoi", async () => {
+    // Tc12 – Dữ liệu: TC_UC1.25_12
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, effectiveFrom: "" }, ACTOR)
+    ).rejects.toThrow("Ngày hiệu lực không được để trống");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_13 Test_CreateContract_NgayHieuLucKhongPhaiNgay_BaoLoi", async () => {
+    // Tc13 – Dữ liệu: TC_UC1.25_47
+    givenContractData();
+    await expect(
+      createContract(
+        "CB2026101",
+        { ...STD, effectiveFrom: "abc" },
+        ACTOR
+      )
+    ).rejects.toThrow("Ngày hiệu lực không hợp lệ");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_14 Test_CreateContract_NgayHetHanDeTrong_BaoLoi", async () => {
+    // Tc14 – Dữ liệu: TC_UC1.25_14
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, effectiveTo: "" }, ACTOR)
+    ).rejects.toThrow("Ngày hết hạn không được để trống");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_15 Test_CreateContract_NgayHetHanKhongCoThat_BaoLoi", async () => {
+    // Tc15 – Dữ liệu: TC_UC1.25_15
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, effectiveTo: "30/02/2028" }, ACTOR)
+    ).rejects.toThrow("Ngày hết hạn không hợp lệ");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_16 Test_CreateContract_ChuaChonDonViCongTac_BaoLoi", async () => {
+    // Tc16 – Dữ liệu: TC_UC1.25_16
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, orgUnitId: "" }, ACTOR)
+    ).rejects.toThrow("Vui lòng chọn đơn vị công tác");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_17 Test_CreateContract_TepKhongPhaiPdf_BaoLoi", async () => {
+    // Tc17 – Dữ liệu: TC_UC1.25_17
+    givenContractData();
+    await expect(
+      createContract(
+        "CB2026101",
+        { ...STD, fileName: "HD_2026_101.docx" },
+        ACTOR
+      )
+    ).rejects.toThrow("Chỉ chấp nhận tệp PDF");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_18 Test_CreateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi", async () => {
+    // Tc18 – Dữ liệu: TC_UC1.25_18
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, effectiveTo: "01/01/2026" }, ACTOR)
+    ).rejects.toThrow(
+      "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"
+    );
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_19 Test_CreateContract_NgayHieuLucTrungHopDongCu_BaoLoi", async () => {
+    // Tc19 – Dữ liệu: TC_UC1.25_21
+    givenContractData();
+    await expect(
+      createContract(
+        "CB2026102",
+        {
+          ...STD,
+          contractNo: "HĐ-2026-102",
+          effectiveFrom: "24/10/2026",
+          effectiveTo: "30/11/2028",
+        },
+        ACTOR
+      )
+    ).rejects.toThrow(
+      "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"
+    );
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_20 Test_CreateContract_SoHopDongDaTonTai_BaoLoi", async () => {
+    // Tc20 – Dữ liệu: TC_UC1.25_22
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, contractNo: "HĐ-2025-102" }, ACTOR)
+    ).rejects.toThrow("Số hợp đồng đã tồn tại");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_21 Test_CreateContract_NhanSuConHieuLucQua30Ngay_BaoLoi", async () => {
+    // Tc21 – Dữ liệu: TC_UC1.25_04
+    givenContractData();
+    await expect(createContract("CB2026105", STD, ACTOR)).rejects.toThrow(
+      "Không thể tạo hợp đồng mới"
+    );
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_22 Test_CreateContract_LoaiHopDongKhongTonTai_BaoLoi", async () => {
+    // Tc22 – Dữ liệu bổ sung từ hộp trắng (loại hợp đồng không còn trong CSDL, chỉ tạo được khi gọi API)
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, contractTypeId: "L999" }, ACTOR)
+    ).rejects.toThrow("Loại hợp đồng đã ngừng sử dụng");
+    expectNoContractSaved();
+  });
+
+  test("UT_UC1.25_23 Test_CreateContract_ChiNhapTruongBatBuocKhongTep_ThanhCong", async () => {
+    // Tc23 – Dữ liệu: TC_UC1.25_38
+    givenContractData();
+    const res = await createContract(
+      "CB2026101",
+      { ...STD, content: "", fileName: undefined },
+      ACTOR
+    );
+    expect(res).toEqual({
+      id: "hd-new",
+      contractNo: "HĐ-2026-101",
+      status: "not_effective",
+      message: "Thêm mới hợp đồng thành công",
+    });
+    expect(db.insertContract).toHaveBeenCalledWith("CB2026101", {
+      contractTypeId: "L1",
+      contractNo: "HĐ-2026-101",
+      signedOn: "2026-10-01",
+      effectiveFrom: "2026-10-10",
+      effectiveTo: "2028-10-09",
+      orgUnitId: "KHOA_CNTT",
+      content: "",
+      fileName: "",
+      status: "not_effective",
+    });
+  });
+
+  test("UT_UC1.25_24 Test_CreateContract_ThoiHanThieu1NgaySoVoi12Thang_BaoLoi", async () => {
+    // Tc24 – Dữ liệu: TC_UC1.25_19
+    givenContractData();
+    await expect(
+      createContract("CB2026101", { ...STD, effectiveTo: "08/10/2027" }, ACTOR)
+    ).rejects.toThrow(
+      "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"
+    );
+    expectNoContractSaved();
   });
 });
 ```
 
-**e) Giải thích mã kiểm thử**
+**e) Diễn giải Arrange – Act – Assert**
 
-Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
-
-- **Arrange** (chuẩn bị) ← cột *Dữ liệu lấy từ ca hộp đen*, *Đầu vào* và *Giá trị stub*: `givenContractData()` dựng toàn bộ stub dùng chung (nhân sự trong `NV`, loại `L1`, hôm nay…); riêng UT_UC1.25_06 gọi `givenContractData({ soHdDaCo: ["HĐ-2025-102"] })` để `findContractByNo` báo số `HĐ-2025-102` đã tồn tại. Tham số `data` lấy từ dữ liệu chuẩn `HOP_DONG_MOI`, chỉ ghi đè trường mà ca hộp đen thay đổi – đúng như cột *Dữ liệu kiểm thử* của ca đó; chú thích `// Dữ liệu: TC_UC1.25_xx` ghi ca hộp đen nguồn.
-- **Act** (thực hiện) ← tên đơn vị: gọi `createContract(employeeId, data)`.
-- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: giá trị trả về kiểm tra bằng `expect(hd.contractNo).toBe(...)`; lỗi kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; việc có / không ghi CSDL kiểm tra bằng `toHaveBeenCalledWith(...)` / `not.toHaveBeenCalled()` trên `db.insertContract`.
-
-| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
-| :--- | :--- | :--- | :--- |
-| UT_UC1.25_01 | Dữ liệu TC_UC1.25_25: CB2026101 `none` → câu 2 Sai; `L1` → câu 5 Sai; `2026-10-10` – `2028-10-09` → câu 7 Sai; `findContractByNo` → `null` → câu 10 Sai | `createContract("CB2026101", HOP_DONG_MOI)` | `hd.contractNo` là `HĐ-2026-101`; `insertContract` được gọi với `("CB2026101", HOP_DONG_MOI)` (câu 12 đã chạy) |
-| UT_UC1.25_02 | Dữ liệu TC_UC1.25_03: `CB9999999` không có trong `NV` → `findEmployee` trả `undefined` → 2a Đúng | `createContract("CB9999999", HOP_DONG_MOI)` | `rejects.toThrow` đúng thông báo câu 3; `insertContract` không được gọi |
-| UT_UC1.25_03 | Dữ liệu TC_UC1.25_04: CB2026105 có `contractStatus: "valid"` → 2a Sai, 2b Đúng | `createContract("CB2026105", HOP_DONG_MOI)` | Như UT_UC1.25_02 |
-| UT_UC1.25_04 | Dữ liệu TC_UC1.25_05: `contractTypeId: "L2"` → `findActiveContractType` trả `null` → câu 5 Đúng | `createContract("CB2026101", { ...HOP_DONG_MOI, contractTypeId: "L2" })` | `rejects.toThrow` đúng thông báo câu 6; `insertContract` không được gọi |
-| UT_UC1.25_05 | Dữ liệu TC_UC1.25_18: `effectiveTo: "2026-01-01"` ≤ `effectiveFrom` → câu 7 Đúng | `createContract("CB2026101", { ...HOP_DONG_MOI, effectiveTo: "2026-01-01" })` | `rejects.toThrow` đúng thông báo câu 8; `insertContract` không được gọi |
-| UT_UC1.25_06 | Dữ liệu TC_UC1.25_22: `soHdDaCo: ["HĐ-2025-102"]` → `findContractByNo` trả hợp đồng → câu 10 Đúng | `createContract("CB2026101", { ...HOP_DONG_MOI, contractNo: "HĐ-2025-102" })` | `rejects.toThrow` đúng thông báo câu 11; `insertContract` không được gọi |
-| UT_UC1.25_07 | Dữ liệu TC_UC1.25_19: như ca 01 nhưng `effectiveTo: "2027-10-08"` (12 tháng − 1 ngày) | `createContract("CB2026101", { ...HOP_DONG_MOI, effectiveTo: "2027-10-08" })` | `rejects.toThrow` thông báo câu 8 (theo đặc tả); tham số thứ hai của `expect` là thông điệp giải thích khi test không đạt |
-| UT_UC1.25_08 | Dữ liệu TC_UC1.25_21: CB2026102 `pending_renewal` → câu 2 Sai; `effectiveFrom: "2026-10-24"` = ngày hết hạn HĐ cũ | `createContract("CB2026102", { …, effectiveFrom: "2026-10-24", … })` | `rejects.toThrow` thông báo câu 8 (theo đặc tả); hàm không tra HĐ cũ nên dự kiến không đạt |
+- **Arrange:** `givenContractData()` cấu hình `db.today()` trả `"2026-10-09"`, nạp danh sách nhân sự (`CB2026101`, `CB2026102`, `CB2026105`, `CB2026106`), loại hợp đồng (`L1`, `L2`) và hợp đồng sẵn có tương ứng "Dữ liệu chung" của bảng hộp đen.
+- **Act:** Gọi `await createContract(employeeId, input, ACTOR)` với từng bộ dữ liệu theo bảng `UT_UC1.25_01..24`.
+- **Assert:** Các ca hợp lệ (`01, 02, 23`) kiểm tra đối tượng trả về, tham số chuẩn hóa truyền cho `db.insertContract`, điều kiện gọi `db.updateEmployeeContractStatus` và `db.insertAuditLog`; các ca lỗi kiểm tra đúng thông báo ném ra và xác nhận `expectNoContractSaved()` (không có thao tác ghi CSDL).
 
 ---
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.27: CHỈNH SỬA HỢP ĐỒNG LAO ĐỘNG CHƯA CÓ HIỆU LỰC
 
-*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `updateContract(contractId, data)`; mã kiểm thử nằm trong khối `describe("updateContract …")`.
-
-**a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
+**a) Đối tượng kiểm thử (`updateContract`)**
 
 ```ts
-async function updateContract(contractId, data) {
-  const today = db.today();                                            // 1
-  const contract = await db.findContract(contractId);                  // 2
-  if (!contract)                                                       // 3
-    throw new Error("Không tìm thấy hợp đồng");                        // 4
-  if (contract.status !== "not_effective" || contract.effectiveFrom <= today) // 5
-    throw new Error("Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực.");  // 6
-  if (data.effectiveFrom <= today)                                     // 7
-    throw new Error("Ngày hiệu lực phải sau ngày hiện tại");           // 8
-  const duplicate = await db.findOtherContractByNo(data.contractNo, contractId); // 9
-  if (duplicate)                                                       // 10
-    throw new Error("Số hợp đồng đã tồn tại");                         // 11
-  const updated = await db.updateContract(contractId, data);           // 12
-  return updated;                                                      // 13
+export async function updateContract(
+  contractId: string,
+  data: ContractFormData,
+  actorUserId: string
+) {
+  const contractNo = data.contractNo.trim();                                    // 1
+  if (!contractNo) {                                                            // 2
+    throw new Error("Số hợp đồng không được để trống");                         // 3
+  }
+  if (!isValidContractNo(contractNo)) {                                         // 4
+    throw new Error("Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /");      // 5
+  }
+  if (!data.signedOn.trim()) {                                                  // 6
+    throw new Error("Ngày ký không được để trống");                             // 7
+  }
+  const signedOn = toIsoDate(data.signedOn);                                    // 8
+  if (!signedOn) {                                                              // 9
+    throw new Error("Ngày ký không hợp lệ");                                    // 10
+  }
+  const today = db.today();                                                     // 11
+  if (signedOn > today) {                                                       // 12
+    throw new Error("Ngày ký không được trong tương lai");                      // 13
+  }
+  if (!data.effectiveFrom.trim()) {                                             // 14
+    throw new Error("Ngày hiệu lực không được để trống");                       // 15
+  }
+  const effectiveFrom = toIsoDate(data.effectiveFrom);                          // 16
+  if (!effectiveFrom) {                                                         // 17
+    throw new Error("Ngày hiệu lực không hợp lệ");                              // 18
+  }
+  if (!data.effectiveTo.trim()) {                                               // 19
+    throw new Error("Ngày hết hạn không được để trống");                        // 20
+  }
+  const effectiveTo = toIsoDate(data.effectiveTo);                              // 21
+  if (!effectiveTo) {                                                           // 22
+    throw new Error("Ngày hết hạn không hợp lệ");                               // 23
+  }
+  const orgUnitId = data.orgUnitId.trim();                                      // 24
+  if (!orgUnitId) {                                                             // 25
+    throw new Error("Vui lòng chọn đơn vị công tác");                           // 26
+  }
+  const fileName = trimOptional(data.fileName);                                 // 27
+  if (fileName && !isPdfFile(fileName)) {                                       // 28
+    throw new Error("Chỉ chấp nhận tệp PDF");                                   // 29
+  }
+  const contract = await db.findContract(contractId);                           // 30
+  if (!contract) {                                                              // 31
+    throw new Error("Không tìm thấy hợp đồng");                                 // 32
+  }
+  if (contract.status !== "not_effective" || contract.effectiveFrom <= today) { // 33
+    throw new Error("Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực.");           // 34
+  }
+  if (effectiveFrom <= today) {                                                 // 35
+    throw new Error("Ngày hiệu lực phải sau ngày hiện tại");                    // 36
+  }
+  const type = await db.findContractType(data.contractTypeId);                  // 37
+  if (                                                                          // 38
+    effectiveTo <= effectiveFrom ||
+    !isDurationWithin(effectiveFrom, effectiveTo, type.minMonths, type.maxMonths)
+  ) {
+    throw new Error("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"); // 39
+  }
+  const others = await db.findOtherEmployeeContracts(contract.employeeId, contractId); // 40
+  if (hasContractOverlap(effectiveFrom, others)) {                              // 41
+    throw new Error("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"); // 42
+  }
+  const duplicated = await db.findOtherContractByNo(contractNo, contractId);    // 43
+  if (duplicated) {                                                             // 44
+    throw new Error("Số hợp đồng đã tồn tại");                                  // 45
+  }
+  const updated = await db.updateContract(contractId, {                         // 46
+    contractTypeId: data.contractTypeId,
+    contractNo,
+    signedOn,
+    effectiveFrom,
+    effectiveTo,
+    orgUnitId,
+    content: trimOptional(data.content),
+    fileName: resolveFileName(fileName, contract.fileName),
+  });
+  await db.insertAuditLog(actorUserId, "UPDATE", contractId);                   // 47
+  return {                                                                      // 48
+    id: updated.id,
+    contractNo,
+    status: contract.status,
+    message: "Cập nhật hợp đồng thành công",
+  };
 }
 ```
 
-**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+**b) Bảng các điểm quyết định và nguồn dữ liệu**
 
-*Đầu vào của đơn vị* gồm hai phần: tham số `contractId`, `data` (`contractNo`, `effectiveFrom`, `effectiveTo`) và **giá trị do CSDL trả về** ở câu 1 (`db.today()` – ngày hôm nay), câu 2 (`db.findContract`), câu 9 (`db.findOtherContractByNo`). Các lời gọi này được thay bằng **stub**; đặc biệt `db.today()` được cố định là `2026-10-09` để các phép so sánh ngày ở câu 5, 7 cho kết quả lặp lại được. *Đầu ra của đơn vị* là giá trị `return` ở câu 13 hoặc lỗi `throw` ở câu 4, 6, 8, 11; tác dụng phụ cần kiểm tra là câu 12 `db.updateContract` có được gọi hay không.
+| Câu lệnh | Điểm quyết định | Vai trò trong kiểm thử đơn vị |
+| :---: | :--- | :--- |
+| `2..28` | Kiểm tra biểu mẫu RB2 và điều kiện tệp PDF mới tại `28` | Kiểm tra chặn trường sai đầu tiên; phủ giữ tệp cũ (`""`), thay tệp `.pdf` và thay tệp `.docx` |
+| `31, 33, 35` | HĐ tồn tại, chưa có hiệu lực (`status` & `c.effectiveFrom > today`), hiệu lực mới `> today` | Kiểm tra RB3 (tách 2 nhánh C3 tại `33`) và RB4 |
+| `38, 41, 44` | Thứ tự ngày / thời hạn 12–36 tháng, trùng HĐ khác, trùng Số HĐ khác | Kiểm tra RB5 (`38, 41`) và RB6 (`44`, loại trừ chính `contractId`) |
 
-| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
-| :--- | :--- | :--- | :--- | :--- |
-| Câu 3 `if (!contract)` | Đ | `contractId` = `UUID-0` → stub `findContract` → `undefined` | Câu 4: lỗi "Không tìm thấy hợp đồng"; `updateContract` không được gọi | UT_02 |
-| | S | Stub `findContract` → hợp đồng có trong `HD` | (đi tiếp câu 5) | UT_01, 03–06 |
-| Câu 5 `contract.status !== "not_effective"` (5a) | Đ | Stub `findContract` → `HĐ-2025-131` (`valid`) | Câu 6: lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; `updateContract` không được gọi | UT_03 |
-| Câu 5 `contract.effectiveFrom <= today` (5b) | Đ | Stub `findContract` → `HĐ-2026-134` (`not_effective`, `effectiveFrom` = `2026-10-09`); `today` → `2026-10-09` | Như câu 6 ở trên | UT_04 |
-| | S | Stub `findContract` → `HĐ-2026-130` (`not_effective`, `effectiveFrom` = `2026-10-19` > hôm nay) | (đi tiếp câu 7) | UT_01, 05, 06 |
-| Câu 7 `data.effectiveFrom <= today` | Đ | `data.effectiveFrom` = `2026-10-09` (= `today`) | Câu 8: lỗi "Ngày hiệu lực phải sau ngày hiện tại"; `updateContract` không được gọi | UT_05 |
-| | S | `data.effectiveFrom` = `2026-10-20` | (đi tiếp câu 9) | UT_01, 06 |
-| Câu 10 `if (duplicate)` | Đ | `data.contractNo` = `HĐ-2026-101` → stub `findOtherContractByNo` → hợp đồng khác | Câu 11: lỗi "Số hợp đồng đã tồn tại"; `updateContract` không được gọi | UT_06 |
-| | S | `data.contractNo` = `HĐ-2026-130A` → stub → `null` | Câu 12, 13: `updateContract` được gọi với `("HĐ-2026-130", data)`; trả về hợp đồng đã sửa | UT_01 |
-| Đặc tả RB5 (hàm không có bước kiểm tra thời gian) | Ngày hết hạn trước Ngày hiệu lực | `effectiveFrom` = `2026-10-20`, `effectiveTo` = `2025-10-20` | Theo đặc tả: lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước" | UT_07 |
+*Dữ liệu kiểm thử lấy từ đâu:* Tất cả **21 ca** tương ứng **1–1 với `Tc1..Tc21`** ở mục hộp trắng UC 1.27 và dùng hoàn toàn dữ liệu từ bảng ca kiểm thử hộp đen UC 1.27 (`TC_UC1.27_01, 04..18, 20..22, 36, 41`).
 
-*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.27 (cột *Dữ liệu kiểm thử*, trên nền *dữ liệu chuẩn* `SUA_HD_130` – các giá trị sửa của `HĐ-2026-130`); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.27_01–06). HĐ được sửa → `contractId` + hợp đồng `findContract` trả về (trạng thái "Còn hiệu lực" → `status: "valid"`, "Chưa có hiệu lực" → `"not_effective"`); "Số HĐ của HĐ khác" → `findOtherContractByNo` trả hợp đồng. Ca TC_UC1.27_01 bị chặn ở giao diện (nút "Sửa hợp đồng" bị ẩn) nên `data` của UT_UC1.27_03 giữ nguyên số cũ; ca đơn vị kiểm tra rằng hàm vẫn từ chối nếu được gọi trực tiếp. Nhánh "không tìm thấy hợp đồng" không xảy ra được từ giao diện (luôn mở HĐ có thật) nên dữ liệu của UT_UC1.27_02 **bổ sung từ hộp trắng**. Các ràng buộc do biểu mẫu kiểm tra (TC_UC1.27_04–14) không nằm trong hàm `updateContract` nên không có ca đơn vị tương ứng. UT_UC1.27_04 giữ đúng ngày hiện có `2026-10-09` – `2028-10-08` như TC_UC1.27_15 (ca này chỉ sửa Nội dung). UT_UC1.27_07 lấy dữ liệu TC_UC1.27_17 (Ngày hết hạn `20/10/2025` trước Ngày hiệu lực) để kiểm tra RB5. Các ca TC_UC1.27_18–20 (thời hạn `min-`, `max+`, trùng HĐ trước) **không có UT riêng** vì cùng một nguyên nhân – hàm không có bước kiểm tra thời gian nào ngoài câu 7 (so với hôm nay) – nên một ca đại diện đủ để ghi nhận BUG_UC1.27_01; riêng TC_UC1.27_20 cần dữ liệu HĐ trước mà hàm hiện không truy vấn (không có lời gọi `db` nào để stub). Sau khi sửa lỗi cần bổ sung ca đơn vị cho ba giá trị này.
+**c) Bảng ca kiểm thử đơn vị (21 ca)**
 
-**c) Bảng ca kiểm thử**
+| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Tên ca kiểm thử (UT) | Đầu vào & trạng thái stub CSDL | Kết quả mong đợi |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **UT_UC1.27_01** | Tc1 | TC_UC1.27_22 | `Test_UpdateContract_HopLeGiuTepCu_CapNhatThanhCong` | `hd-130` (`not_effective`), bộ chuẩn `STD` (`fileName: ""` để giữ tệp cũ) | Cập nhật `HĐ-2026-130A`, giữ `HD_2026_130.pdf`, ghi audit log `"UPDATE"` |
+| **UT_UC1.27_02** | Tc2 | TC_UC1.27_04 | `Test_UpdateContract_SoHopDongTrong_BaoLoi` | `hd-130`, `contractNo = ""` | Ném `"Số hợp đồng không được để trống"` |
+| **UT_UC1.27_03** | Tc3 | TC_UC1.27_05 | `Test_UpdateContract_SoHopDongSaiKyTu_BaoLoi` | `hd-130`, `contractNo = "hđ 2026#130"` | Ném `"Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /"` |
+| **UT_UC1.27_04** | Tc4 | TC_UC1.27_06 | `Test_UpdateContract_NgayKyTrong_BaoLoi` | `hd-130`, `signedOn = ""` | Ném `"Ngày ký không được để trống"` |
+| **UT_UC1.27_05** | Tc5 | TC_UC1.27_07 | `Test_UpdateContract_NgayKyKhongCoThat_BaoLoi` | `hd-130`, `signedOn = "31/09/2026"` | Ném `"Ngày ký không hợp lệ"` |
+| **UT_UC1.27_06** | Tc6 | TC_UC1.27_08 | `Test_UpdateContract_NgayKySauHomNay_BaoLoi` | `hd-130`, `signedOn = "10/10/2026"` | Ném `"Ngày ký không được trong tương lai"` |
+| **UT_UC1.27_07** | Tc7 | TC_UC1.27_09 | `Test_UpdateContract_NgayHieuLucTrong_BaoLoi` | `hd-130`, `effectiveFrom = ""` | Ném `"Ngày hiệu lực không được để trống"` |
+| **UT_UC1.27_08** | Tc8 | TC_UC1.27_10 | `Test_UpdateContract_NgayHieuLucKhongCoThat_BaoLoi` | `hd-130`, `effectiveFrom = "31/11/2026"` | Ném `"Ngày hiệu lực không hợp lệ"` |
+| **UT_UC1.27_09** | Tc9 | TC_UC1.27_11 | `Test_UpdateContract_NgayHetHanTrong_BaoLoi` | `hd-130`, `effectiveTo = ""` | Ném `"Ngày hết hạn không được để trống"` |
+| **UT_UC1.27_10** | Tc10 | TC_UC1.27_12 | `Test_UpdateContract_NgayHetHanKhongCoThat_BaoLoi` | `hd-130`, `effectiveTo = "30/02/2028"` | Ném `"Ngày hết hạn không hợp lệ"` |
+| **UT_UC1.27_11** | Tc11 | TC_UC1.27_13 | `Test_UpdateContract_DonViCongTacTrong_BaoLoi` | `hd-130`, `orgUnitId = ""` | Ném `"Vui lòng chọn đơn vị công tác"` |
+| **UT_UC1.27_12** | Tc12 | TC_UC1.27_14 | `Test_UpdateContract_TepMoiKhongPhaiPdf_BaoLoi` | `hd-130`, `fileName = "HD_2026_130.docx"` | Ném `"Chỉ chấp nhận tệp PDF"` |
+| **UT_UC1.27_13** | Tc13 | TC_UC1.27_41 | `Test_UpdateContract_HopDongKhongTonTai_BaoLoi` | `contractId = "hd-deleted"`, `STD` | Ném `"Không tìm thấy hợp đồng"` |
+| **UT_UC1.27_14** | Tc14 | TC_UC1.27_01 | `Test_UpdateContract_HopDongConHieuLuc_BaoLoi` | `hd-131` (`status = "valid"`), `STD` | Ném `"Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."` |
+| **UT_UC1.27_15** | Tc15 | TC_UC1.27_16 | `Test_UpdateContract_NgayHieuLucMoiLaHomNay_BaoLoi` | `hd-130`, `effectiveFrom = "09/10/2026"` | Ném `"Ngày hiệu lực phải sau ngày hiện tại"` |
+| **UT_UC1.27_16** | Tc16 | TC_UC1.27_17 | `Test_UpdateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi` | `hd-130`, `effectiveTo = "20/10/2025"` | Ném `"Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"` |
+| **UT_UC1.27_17** | Tc17 | TC_UC1.27_20 | `Test_UpdateContract_NgayHieuLucTrungHopDongTruoc_BaoLoi` | `hd-045` (`CB2026021`), `effectiveFrom = "31/10/2026"` (trùng `hd-030`) | Ném `"Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"` |
+| **UT_UC1.27_18** | Tc18 | TC_UC1.27_21 | `Test_UpdateContract_SoHopDongTrungHopDongKhac_BaoLoi` | `hd-130`, `contractNo = "HĐ-2026-101"` | Ném `"Số hợp đồng đã tồn tại"` |
+| **UT_UC1.27_19** | Tc19 | TC_UC1.27_36 | `Test_UpdateContract_ThayTepPdfMoiXoaNoiDung_CapNhatThanhCong` | `hd-130`, `content = ""`, `fileName = "HD_2026_130_ky_lai.pdf"` | Cập nhật thành công với `content = ""` và `fileName = "HD_2026_130_ky_lai.pdf"` |
+| **UT_UC1.27_20** | Tc20 | TC_UC1.27_15 | `Test_UpdateContract_HopDongDenNgayHieuLucTrongLucSua_BaoLoi` | `hd-134` (`not_effective`, `effectiveFrom = "2026-10-09"`) | Ném `"Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."` |
+| **UT_UC1.27_21** | Tc21 | TC_UC1.27_18 | `Test_UpdateContract_ThoiHanThieu1NgaySoVoi12Thang_BaoLoi` | `hd-130`, `effectiveTo = "18/10/2027"` | Ném `"Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"` |
 
-| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào (tham số) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.27_01 | WB_UC1.27_01 (P1) | TC_UC1.27_22 | `contractId` = `HĐ-2026-130`; `data` = `SUA_HD_130` (`HĐ-2026-130A`, `2026-10-20` – `2028-10-19`) | `today` → `2026-10-09`; `findContract` → `HĐ-2026-130` (`not_effective`, từ `2026-10-19`); `findOtherContractByNo` → `null`; `updateContract` → hợp đồng cũ ghép `data` | Trả về hợp đồng có các trường của `data`, `status` vẫn `not_effective`; `updateContract` được gọi với `("HĐ-2026-130", SUA_HD_130)` | Đạt |
-| UT_UC1.27_02 | WB_UC1.27_02 (P2) | – (bổ sung từ hộp trắng) | `contractId` = `UUID-0`; `data` = `SUA_HD_130` | `findContract` → `undefined` | Lỗi "Không tìm thấy hợp đồng"; `updateContract` không được gọi | Đạt |
-| UT_UC1.27_03 | WB_UC1.27_03 (P3, 5a Đ) | TC_UC1.27_01 | `contractId` = `HĐ-2025-131`; `SUA_HD_130` với `contractNo` = `HĐ-2025-131` | `findContract` → `HĐ-2025-131` (`valid`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; `updateContract` không được gọi | Đạt |
-| UT_UC1.27_04 | WB_UC1.27_04 (P3, 5b Đ) | TC_UC1.27_15 | `contractId` = `HĐ-2026-134`; `{ contractNo: "HĐ-2026-134", effectiveFrom: "2026-10-09", effectiveTo: "2028-10-08" }` (giữ ngày hiện có) | `today` → `2026-10-09`; `findContract` → `HĐ-2026-134` (`not_effective`, từ `2026-10-09`) | Lỗi "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."; `updateContract` không được gọi | Đạt |
-| UT_UC1.27_05 | WB_UC1.27_05 (P4) | TC_UC1.27_16 | `contractId` = `HĐ-2026-130`; `SUA_HD_130` với `effectiveFrom` = `HOM_NAY` (`2026-10-09`) | `today` → `2026-10-09`; `findContract` → `HĐ-2026-130` | Lỗi "Ngày hiệu lực phải sau ngày hiện tại"; `updateContract` không được gọi | Đạt |
-| UT_UC1.27_06 | WB_UC1.27_06 (P5) | TC_UC1.27_21 | `contractId` = `HĐ-2026-130`; `SUA_HD_130` với `contractNo` = `SO_HD_DA_CO` (`HĐ-2026-101`) | `findContract` → `HĐ-2026-130`; `findOtherContractByNo("HĐ-2026-101")` → hợp đồng khác | Lỗi "Số hợp đồng đã tồn tại"; `updateContract` không được gọi | Đạt |
-| UT_UC1.27_07 | – (đặc tả RB5) | TC_UC1.27_17 | `contractId` = `HĐ-2026-130`; `SUA_HD_130` với `effectiveTo` = `2025-10-20` | Như UT_UC1.27_01 | Lỗi "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"; `updateContract` không được gọi | **Không đạt** – `promise resolved "{ id: 'HĐ-2026-130', …(5) }" instead of rejecting` |
+**d) Mã nguồn kiểm thử đơn vị (Vitest)**
 
-Sáu ca UT_UC1.27_01–06 đi đúng 6 đường của ca hộp trắng WB_UC1.27_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ca UT_UC1.27_07 không có trong bộ ca hộp trắng: hàm không kiểm tra `effectiveTo` nên ca này kiểm tra phần yêu cầu (RB5) mà mã còn thiếu.
-
-**d) Mã kiểm thử**
+Trích khối `describe("updateContract ...")` trong `tests/contracts.test.ts`:
 
 ```ts
-describe("updateContract – UC 1.27 Chỉnh sửa hợp đồng chưa có hiệu lực", () => {
-  test("UT_UC1.27_01 Test_UpdateContract_HopDongChuaHieuLuc_SuaThanhCong", async () => {
-    // Dữ liệu: TC_UC1.27_22
-    givenContractData();
+describe("updateContract – UC 1.27 Chỉnh sửa hợp đồng lao động chưa có hiệu lực", () => {
+  // "Dữ liệu chung" của bảng ca kiểm thử hộp đen UC 1.27
+  const TYPES = [
+    { id: "L1", status: "active", minMonths: 12, maxMonths: 36, maxRenewals: 1 },
+  ];
+  const CONTRACTS = [
+    {
+      id: "hd-130",
+      employeeId: "CB2026130",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2026-130",
+      effectiveFrom: "2026-10-19",
+      effectiveTo: "2028-10-18",
+      fileName: "HD_2026_130.pdf",
+      status: "not_effective",
+    },
+    {
+      id: "hd-131",
+      employeeId: "CB2026131",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2025-131",
+      effectiveFrom: "2025-10-01",
+      effectiveTo: "2027-09-30",
+      fileName: "HD_2025_131.pdf",
+      status: "valid",
+    },
+    {
+      id: "hd-134",
+      employeeId: "CB2026134",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2026-134",
+      effectiveFrom: "2026-10-09",
+      effectiveTo: "2028-10-08",
+      fileName: "HD_2026_134.pdf",
+      status: "not_effective",
+    },
+    {
+      id: "hd-030",
+      employeeId: "CB2026021",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2024-030",
+      effectiveFrom: "2024-11-01",
+      effectiveTo: "2026-10-31",
+      fileName: "HD_2024_030.pdf",
+      status: "renewal_wait",
+    },
+    {
+      id: "hd-045",
+      employeeId: "CB2026021",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2026-045",
+      effectiveFrom: "2026-11-01",
+      effectiveTo: "2028-10-31",
+      fileName: "HD_2026_045.pdf",
+      status: "not_effective",
+    },
+    {
+      id: "hd-101",
+      employeeId: "CB2026101",
+      contractTypeId: "L1",
+      contractNo: "HĐ-2026-101",
+      effectiveFrom: "2026-10-10",
+      effectiveTo: "2028-10-09",
+      fileName: "HD_2026_101.pdf",
+      status: "not_effective",
+    },
+  ];
+  const STD = {
+    contractTypeId: "L1",
+    contractNo: "HĐ-2026-130A",
+    signedOn: "01/10/2026",
+    effectiveFrom: "20/10/2026",
+    effectiveTo: "19/10/2028",
+    orgUnitId: "KHOA_CNTT",
+    content: "Bổ sung điều khoản làm việc tại cơ sở 2",
+    fileName: "",
+  };
 
-    const hd = await updateContract("HĐ-2026-130", SUA_HD_130);
+  function givenUpdateData() {
+    vi.mocked(db.today).mockReturnValue(TODAY);
+    vi.mocked(db.findContract).mockImplementation(async (id) =>
+      CONTRACTS.find((c) => c.id === id)
+    );
+    vi.mocked(db.findContractType).mockImplementation(async (id) =>
+      TYPES.find((t) => t.id === id)
+    );
+    vi.mocked(db.findOtherEmployeeContracts).mockImplementation(
+      async (employeeId, exceptId) =>
+        CONTRACTS.filter(
+          (c) => c.employeeId === employeeId && c.id !== exceptId
+        )
+    );
+    vi.mocked(db.findOtherContractByNo).mockImplementation(
+      async (no, exceptId) =>
+        CONTRACTS.find((c) => c.contractNo === no && c.id !== exceptId)
+    );
+    vi.mocked(db.updateContract).mockImplementation(async (id) => ({ id }));
+  }
 
-    expect(hd).toMatchObject({ ...SUA_HD_130, status: "not_effective" });
-    expect(db.updateContract).toHaveBeenCalledWith("HĐ-2026-130", SUA_HD_130);
-  });
-
-  test("UT_UC1.27_02 Test_UpdateContract_KhongTimThayHopDong_BaoLoi", async () => {
-    // Dữ liệu bổ sung từ hộp trắng (WB_UC1.27_02): giao diện luôn mở hợp đồng có thật
-    givenContractData();
-
-    await expect(updateContract("UUID-0", SUA_HD_130)).rejects.toThrow("Không tìm thấy hợp đồng");
+  function expectNoContractUpdated() {
     expect(db.updateContract).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
+  }
+
+  test("UT_UC1.27_01 Test_UpdateContract_HopLeGiuTepCu_CapNhatThanhCong", async () => {
+    // Tc1 – Dữ liệu: TC_UC1.27_22
+    givenUpdateData();
+    const res = await updateContract("hd-130", STD, ACTOR);
+    expect(res).toEqual({
+      id: "hd-130",
+      contractNo: "HĐ-2026-130A",
+      status: "not_effective",
+      message: "Cập nhật hợp đồng thành công",
+    });
+    expect(db.updateContract).toHaveBeenCalledWith("hd-130", {
+      contractTypeId: "L1",
+      contractNo: "HĐ-2026-130A",
+      signedOn: "2026-10-01",
+      effectiveFrom: "2026-10-20",
+      effectiveTo: "2028-10-19",
+      orgUnitId: "KHOA_CNTT",
+      content: "Bổ sung điều khoản làm việc tại cơ sở 2",
+      fileName: "HD_2026_130.pdf",
+    });
+    expect(db.insertAuditLog).toHaveBeenCalledWith(ACTOR, "UPDATE", "hd-130");
   });
 
-  test("UT_UC1.27_03 Test_UpdateContract_HopDongDangHieuLuc_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.27_01 (HĐ "Còn hiệu lực"; data giữ nguyên số cũ vì biểu mẫu không mở)
-    givenContractData();
-
-    await expect(updateContract("HĐ-2025-131", { ...SUA_HD_130, contractNo: "HĐ-2025-131" }))
-      .rejects.toThrow("Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực.");
-    expect(db.updateContract).not.toHaveBeenCalled();
+  test("UT_UC1.27_02 Test_UpdateContract_SoHopDongTrong_BaoLoi", async () => {
+    // Tc2 – Dữ liệu: TC_UC1.27_04
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, contractNo: "" }, ACTOR)
+    ).rejects.toThrow("Số hợp đồng không được để trống");
+    expectNoContractUpdated();
   });
 
-  test("UT_UC1.27_04 Test_UpdateContract_HopDongHieuLucTuHomNay_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.27_15 (chỉ sửa Nội dung, giữ ngày hiện có 2026-10-09 – 2028-10-08)
-    givenContractData();
-
-    await expect(updateContract("HĐ-2026-134", { contractNo: "HĐ-2026-134", effectiveFrom: "2026-10-09", effectiveTo: "2028-10-08" }))
-      .rejects.toThrow("Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực.");
-    expect(db.updateContract).not.toHaveBeenCalled();
+  test("UT_UC1.27_03 Test_UpdateContract_SoHopDongSaiKyTu_BaoLoi", async () => {
+    // Tc3 – Dữ liệu: TC_UC1.27_05
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, contractNo: "hđ 2026#130" }, ACTOR)
+    ).rejects.toThrow("Số hợp đồng chỉ gồm chữ in hoa, chữ số, dấu - và /");
+    expectNoContractUpdated();
   });
 
-  test("UT_UC1.27_05 Test_UpdateContract_NgayHieuLucMoiLaHomNay_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.27_16
-    givenContractData();
-
-    await expect(updateContract("HĐ-2026-130", { ...SUA_HD_130, effectiveFrom: HOM_NAY }))
-      .rejects.toThrow("Ngày hiệu lực phải sau ngày hiện tại");
-    expect(db.updateContract).not.toHaveBeenCalled();
+  test("UT_UC1.27_04 Test_UpdateContract_NgayKyTrong_BaoLoi", async () => {
+    // Tc4 – Dữ liệu: TC_UC1.27_06
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, signedOn: "" }, ACTOR)
+    ).rejects.toThrow("Ngày ký không được để trống");
+    expectNoContractUpdated();
   });
 
-  test("UT_UC1.27_06 Test_UpdateContract_SoHopDongTrungHopDongKhac_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.27_21
-    givenContractData();
-
-    await expect(updateContract("HĐ-2026-130", { ...SUA_HD_130, contractNo: SO_HD_DA_CO }))
-      .rejects.toThrow("Số hợp đồng đã tồn tại");
-    expect(db.updateContract).not.toHaveBeenCalled();
+  test("UT_UC1.27_05 Test_UpdateContract_NgayKyKhongCoThat_BaoLoi", async () => {
+    // Tc5 – Dữ liệu: TC_UC1.27_07
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, signedOn: "31/09/2026" }, ACTOR)
+    ).rejects.toThrow("Ngày ký không hợp lệ");
+    expectNoContractUpdated();
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.27 (không có trong bộ ca hộp trắng).
-  test("UT_UC1.27_07 Test_UpdateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.27_17
-    givenContractData();
+  test("UT_UC1.27_06 Test_UpdateContract_NgayKySauHomNay_BaoLoi", async () => {
+    // Tc6 – Dữ liệu: TC_UC1.27_08
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, signedOn: "10/10/2026" }, ACTOR)
+    ).rejects.toThrow("Ngày ký không được trong tương lai");
+    expectNoContractUpdated();
+  });
 
-    await expect(updateContract("HĐ-2026-130", { ...SUA_HD_130, effectiveTo: "2025-10-20" }),
-      "đặc tả RB5: Ngày hết hạn phải sau Ngày hiệu lực, thời hạn 12–36 tháng")
-      .rejects.toThrow("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước");
+  test("UT_UC1.27_07 Test_UpdateContract_NgayHieuLucTrong_BaoLoi", async () => {
+    // Tc7 – Dữ liệu: TC_UC1.27_09
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, effectiveFrom: "" }, ACTOR)
+    ).rejects.toThrow("Ngày hiệu lực không được để trống");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_08 Test_UpdateContract_NgayHieuLucKhongCoThat_BaoLoi", async () => {
+    // Tc8 – Dữ liệu: TC_UC1.27_10
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, effectiveFrom: "31/11/2026" }, ACTOR)
+    ).rejects.toThrow("Ngày hiệu lực không hợp lệ");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_09 Test_UpdateContract_NgayHetHanTrong_BaoLoi", async () => {
+    // Tc9 – Dữ liệu: TC_UC1.27_11
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, effectiveTo: "" }, ACTOR)
+    ).rejects.toThrow("Ngày hết hạn không được để trống");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_10 Test_UpdateContract_NgayHetHanKhongCoThat_BaoLoi", async () => {
+    // Tc10 – Dữ liệu: TC_UC1.27_12
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, effectiveTo: "30/02/2028" }, ACTOR)
+    ).rejects.toThrow("Ngày hết hạn không hợp lệ");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_11 Test_UpdateContract_DonViCongTacTrong_BaoLoi", async () => {
+    // Tc11 – Dữ liệu: TC_UC1.27_13
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, orgUnitId: "" }, ACTOR)
+    ).rejects.toThrow("Vui lòng chọn đơn vị công tác");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_12 Test_UpdateContract_TepMoiKhongPhaiPdf_BaoLoi", async () => {
+    // Tc12 – Dữ liệu: TC_UC1.27_14
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, fileName: "HD_2026_130.docx" }, ACTOR)
+    ).rejects.toThrow("Chỉ chấp nhận tệp PDF");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_13 Test_UpdateContract_HopDongKhongTonTai_BaoLoi", async () => {
+    // Tc13 – Dữ liệu: TC_UC1.27_41
+    givenUpdateData();
+    await expect(updateContract("hd-deleted", STD, ACTOR)).rejects.toThrow(
+      "Không tìm thấy hợp đồng"
+    );
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_14 Test_UpdateContract_HopDongConHieuLuc_BaoLoi", async () => {
+    // Tc14 – Dữ liệu: TC_UC1.27_01
+    givenUpdateData();
+    await expect(updateContract("hd-131", STD, ACTOR)).rejects.toThrow(
+      "Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực."
+    );
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_15 Test_UpdateContract_NgayHieuLucMoiLaHomNay_BaoLoi", async () => {
+    // Tc15 – Dữ liệu: TC_UC1.27_16
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, effectiveFrom: "09/10/2026" }, ACTOR)
+    ).rejects.toThrow("Ngày hiệu lực phải sau ngày hiện tại");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_16 Test_UpdateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi", async () => {
+    // Tc16 – Dữ liệu: TC_UC1.27_17
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, effectiveTo: "20/10/2025" }, ACTOR)
+    ).rejects.toThrow(
+      "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"
+    );
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_17 Test_UpdateContract_NgayHieuLucTrungHopDongTruoc_BaoLoi", async () => {
+    // Tc17 – Dữ liệu: TC_UC1.27_20
+    givenUpdateData();
+    await expect(
+      updateContract(
+        "hd-045",
+        {
+          ...STD,
+          contractNo: "HĐ-2026-045",
+          effectiveFrom: "31/10/2026",
+          effectiveTo: "31/10/2028",
+        },
+        ACTOR
+      )
+    ).rejects.toThrow(
+      "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"
+    );
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_18 Test_UpdateContract_SoHopDongTrungHopDongKhac_BaoLoi", async () => {
+    // Tc18 – Dữ liệu: TC_UC1.27_21
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, contractNo: "HĐ-2026-101" }, ACTOR)
+    ).rejects.toThrow("Số hợp đồng đã tồn tại");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_19 Test_UpdateContract_ThayTepPdfMoiXoaNoiDung_CapNhatThanhCong", async () => {
+    // Tc19 – Dữ liệu: TC_UC1.27_36
+    givenUpdateData();
+    const res = await updateContract(
+      "hd-130",
+      { ...STD, content: "", fileName: "HD_2026_130_ky_lai.pdf" },
+      ACTOR
+    );
+    expect(res).toEqual({
+      id: "hd-130",
+      contractNo: "HĐ-2026-130A",
+      status: "not_effective",
+      message: "Cập nhật hợp đồng thành công",
+    });
+    expect(db.updateContract).toHaveBeenCalledWith("hd-130", {
+      contractTypeId: "L1",
+      contractNo: "HĐ-2026-130A",
+      signedOn: "2026-10-01",
+      effectiveFrom: "2026-10-20",
+      effectiveTo: "2028-10-19",
+      orgUnitId: "KHOA_CNTT",
+      content: "",
+      fileName: "HD_2026_130_ky_lai.pdf",
+    });
+  });
+
+  test("UT_UC1.27_20 Test_UpdateContract_HopDongDenNgayHieuLucTrongLucSua_BaoLoi", async () => {
+    // Tc20 – Dữ liệu: TC_UC1.27_15
+    givenUpdateData();
+    await expect(
+      updateContract(
+        "hd-134",
+        {
+          ...STD,
+          contractNo: "HĐ-2026-134",
+          content: "Sửa đổi mô tả công việc",
+        },
+        ACTOR
+      )
+    ).rejects.toThrow("Chỉ được chỉnh sửa hợp đồng chưa có hiệu lực.");
+    expectNoContractUpdated();
+  });
+
+  test("UT_UC1.27_21 Test_UpdateContract_ThoiHanThieu1NgaySoVoi12Thang_BaoLoi", async () => {
+    // Tc21 – Dữ liệu: TC_UC1.27_18
+    givenUpdateData();
+    await expect(
+      updateContract("hd-130", { ...STD, effectiveTo: "18/10/2027" }, ACTOR)
+    ).rejects.toThrow(
+      "Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước"
+    );
+    expectNoContractUpdated();
   });
 });
 ```
 
-**e) Giải thích mã kiểm thử**
+**e) Diễn giải Arrange – Act – Assert**
 
-Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
-
-- **Arrange** (chuẩn bị) ← cột *Dữ liệu lấy từ ca hộp đen*, *Đầu vào* và *Giá trị stub*: `givenContractData()` cố định `db.today()` = `HOM_NAY`, cho `findContract` tra trong `HD`, cho `findOtherContractByNo` chỉ báo trùng với `SO_HD_DA_CO`; tham số `contractId` chọn hợp đồng mẫu có trạng thái / ngày hiệu lực đúng như ca hộp đen, `data` là dữ liệu chuẩn `SUA_HD_130` ghi đè đúng trường mà ca hộp đen thay đổi.
-- **Act** (thực hiện) ← tên đơn vị: gọi `updateContract(contractId, data)`.
-- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: hợp đồng trả về kiểm tra bằng `toMatchObject({ ...SUA_HD_130, status: "not_effective" })`; lỗi kiểm tra bằng `rejects.toThrow("<thông báo>")`; có / không ghi CSDL kiểm tra bằng `toHaveBeenCalledWith(...)` / `not.toHaveBeenCalled()` trên `db.updateContract`.
-
-| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
-| :--- | :--- | :--- | :--- |
-| UT_UC1.27_01 | Dữ liệu TC_UC1.27_22: `HĐ-2026-130` `not_effective`, từ `2026-10-19` > hôm nay → câu 3, 5 Sai; `effectiveFrom` = `2026-10-20` → câu 7 Sai; số `HĐ-2026-130A` không trùng → câu 10 Sai | `updateContract("HĐ-2026-130", SUA_HD_130)` | `hd` khớp `{ ...SUA_HD_130, status: "not_effective" }`; `updateContract` được gọi với `("HĐ-2026-130", SUA_HD_130)` (câu 12 đã chạy) |
-| UT_UC1.27_02 | Bổ sung từ hộp trắng: `UUID-0` không có trong `HD` → `findContract` trả `undefined` → câu 3 Đúng | `updateContract("UUID-0", SUA_HD_130)` | `rejects.toThrow` đúng thông báo câu 4; `updateContract` không được gọi |
-| UT_UC1.27_03 | Dữ liệu TC_UC1.27_01: `HĐ-2025-131` `valid` → 5a Đúng | `updateContract("HĐ-2025-131", { … })` | `rejects.toThrow` đúng thông báo câu 6; `updateContract` không được gọi |
-| UT_UC1.27_04 | Dữ liệu TC_UC1.27_15: `HĐ-2026-134` `not_effective` → 5a Sai; `effectiveFrom` = `2026-10-09` ≤ `HOM_NAY` → 5b Đúng | `updateContract("HĐ-2026-134", { … })` | Như UT_UC1.27_03 |
-| UT_UC1.27_05 | Dữ liệu TC_UC1.27_16: `HĐ-2026-130` → câu 5 Sai; `effectiveFrom: HOM_NAY` → câu 7 Đúng | `updateContract("HĐ-2026-130", { ...SUA_HD_130, effectiveFrom: HOM_NAY })` | `rejects.toThrow` đúng thông báo câu 8; `updateContract` không được gọi |
-| UT_UC1.27_06 | Dữ liệu TC_UC1.27_21: `contractNo: SO_HD_DA_CO` → `findOtherContractByNo` trả hợp đồng khác → câu 10 Đúng | `updateContract("HĐ-2026-130", { ...SUA_HD_130, contractNo: SO_HD_DA_CO })` | `rejects.toThrow` đúng thông báo câu 11; `updateContract` không được gọi |
-| UT_UC1.27_07 | Dữ liệu TC_UC1.27_17: như UT_UC1.27_01 nhưng `effectiveTo: "2025-10-20"` (trước Ngày hiệu lực) | `updateContract("HĐ-2026-130", { ...SUA_HD_130, effectiveTo: "2025-10-20" })` | `rejects.toThrow` thông báo E3 (theo đặc tả RB5); hàm không kiểm tra `effectiveTo` nên dự kiến không đạt |
+- **Arrange:** `givenUpdateData()` chuẩn bị các bản ghi HĐ tương ứng "Dữ liệu chung" của UC 1.27 (`hd-130`, `hd-131`, `hd-134`, `hd-030`, `hd-045`, `hd-101`) và tách riêng kiểm tra HĐ khác (`findOtherEmployeeContracts`, `findOtherContractByNo`).
+- **Act:** Gọi `await updateContract(contractId, data, ACTOR)` cho từng ca `UT_UC1.27_01..21`.
+- **Assert:** Ca `01` và `19` kiểm tra dữ liệu cập nhật giữ hoặc thay tệp PDF đúng quy tắc, ghi audit `"UPDATE"` và giữ trạng thái `"not_effective"`; các ca lỗi kiểm tra thông báo và xác nhận `expectNoContractUpdated()`.
 
 ---
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.28: CHẤM DỨT HỢP ĐỒNG LAO ĐỘNG TRƯỚC HẠN
 
-*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `terminateContract(contractId, data)`; mã kiểm thử nằm trong khối `describe("terminateContract …")`.
-
-**a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
+**a) Đối tượng kiểm thử (`terminateContract`)**
 
 ```ts
-async function terminateContract(contractId, data) {
-  if (!data.reason)                                                    // 1
-    throw new Error("Lý do chấm dứt không được để trống");             // 2
-  const contract = await db.findContract(contractId);                  // 3
-  if (!contract)                                                       // 4
-    throw new Error("Không tìm thấy hợp đồng");                        // 5
-  if (contract.status !== "valid")                                     // 6
-    throw new Error("Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"); // 7
-  if (data.terminatedOn < contract.effectiveFrom || data.terminatedOn >= contract.effectiveTo) // 8
-    throw new Error("Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"); // 9
-  await db.updateContract(contractId, { status: "expired", terminatedOn: data.terminatedOn, reason: data.reason }); // 10
-  const remaining = await db.countValidContracts(contract.employeeId); // 11
-  return { noValidContractLeft: remaining === 0 };                     // 12
+export async function terminateContract(
+  contractId: string,
+  data: TerminateContractData,
+  actorUserId: string
+) {
+  if (!data.terminatedOn.trim()) {                                              // 1
+    throw new Error("Ngày chấm dứt trước hạn không được để trống");             // 2
+  }
+  const terminatedOn = toIsoDate(data.terminatedOn);                            // 3
+  if (!terminatedOn) {                                                          // 4
+    throw new Error("Ngày chấm dứt trước hạn không hợp lệ");                    // 5
+  }
+  const reason = data.reason.trim();                                            // 6
+  if (!reason) {                                                                // 7
+    throw new Error("Lý do chấm dứt không được để trống");                      // 8
+  }
+  const contract = await db.findContract(contractId);                           // 9
+  if (!contract) {                                                              // 10
+    throw new Error("Không tìm thấy hợp đồng");                                 // 11
+  }
+  if (contract.status !== "valid") {                                            // 12
+    throw new Error("Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực");  // 13
+  }
+  if (terminatedOn < contract.effectiveFrom || terminatedOn >= contract.effectiveTo) { // 14
+    throw new Error("Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"); // 15
+  }
+  await db.updateContract(contractId, {                                         // 16
+    status: "expired",
+    terminatedOn,
+    reason,
+  });
+  await db.insertAuditLog(actorUserId, "TERMINATE", contractId);                // 17
+  const remaining = await db.findAppliedContracts(contract.employeeId);         // 18
+  let nextEmpStatus: string;                                                    // 19
+  if (remaining.length === 0) {                                                 // 20
+    nextEmpStatus = "none";                                                     // 21
+  } else if (hasValidContract(remaining)) {                                     // 22
+    nextEmpStatus = "valid";                                                    // 23
+  } else {
+    nextEmpStatus = "renewal_wait";                                             // 24
+  }
+  await db.updateEmployeeContractStatus(contract.employeeId, nextEmpStatus);    // 25
+  return {                                                                      // 26
+    noValidContractLeft: nextEmpStatus === "none",
+    message: "Chấm dứt hợp đồng trước hạn thành công",
+  };
 }
 ```
 
-**b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
+**b) Bảng các điểm quyết định và nguồn dữ liệu**
 
-*Đầu vào của đơn vị* gồm hai phần: tham số `contractId`, `data` (`terminatedOn`, `reason`) và **giá trị do CSDL trả về** ở câu 3 (`db.findContract` – trạng thái, ngày hiệu lực, ngày hết hạn của hợp đồng) và câu 11 (`db.countValidContracts` – số hợp đồng còn hiệu lực của nhân sự). Các lời gọi này được thay bằng **stub**. *Đầu ra của đơn vị* là đối tượng `return` ở câu 12 (`noValidContractLeft` đúng khi không còn hợp đồng nào hiệu lực) hoặc lỗi `throw` ở câu 2, 5, 7, 9; tác dụng phụ cần kiểm tra là câu 10 `db.updateContract` (ghi trạng thái `expired`, ngày và lý do chấm dứt) có được gọi hay không, và ở ca lý do rỗng thì `db.findContract` không được gọi vì hàm dừng ngay ở câu 2.
+| Câu lệnh | Điểm quyết định | Vai trò trong kiểm thử đơn vị |
+| :---: | :--- | :--- |
+| `1, 4, 7` | Ngày chấm dứt trống / không hợp lệ, Lý do rỗng | Kiểm tra RB2 trước khi xác nhận/truy vấn HĐ |
+| `10, 12, 14` | HĐ tồn tại, còn `"valid"`, `terminatedOn` trong `[effectiveFrom, effectiveTo)` | Kiểm tra RB4 và đủ 3 tổ hợp C3 tại nút `14` (`< effFrom`, `>= effTo`, trong khoảng) |
+| `20, 22` | Phân loại HĐ đang áp dụng còn lại của nhân sự (`none`, `valid`, `renewal_wait`) | Kiểm tra RB5 (cập nhật trạng thái nhân sự) và RB6 (`noValidContractLeft` cho bước 10 / UC 1.33) |
 
-| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
-| :--- | :--- | :--- | :--- | :--- |
-| Câu 1 `if (!data.reason)` | Đ | `reason` = `""` | Câu 2: lỗi "Lý do chấm dứt không được để trống"; `findContract` không được gọi | UT_02 |
-| | S | `reason` có nội dung | (đi tiếp câu 3) | UT_01, 03–07 |
-| Câu 4 `if (!contract)` | Đ | `contractId` = `UUID-0` → stub `findContract` → `undefined` | Câu 5: lỗi "Không tìm thấy hợp đồng"; `updateContract` không được gọi | UT_03 |
-| Câu 6 `contract.status !== "valid"` | Đ | Stub `findContract` → `HĐ-2026-123` (`not_effective`) | Câu 7: lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"; `updateContract` không được gọi | UT_04 |
-| | S | Stub `findContract` → `HĐ-2025-120` (`valid`, `2025-10-01` – `2027-09-30`) | (đi tiếp câu 8) | UT_01, 05, 06, 07 |
-| Câu 8 `terminatedOn < effectiveFrom` (8a) | Đ | `terminatedOn` = `2025-09-30` < `2025-10-01` | Câu 9: lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"; `updateContract` không được gọi | UT_05 |
-| Câu 8 `terminatedOn >= effectiveTo` (8b) | Đ | `terminatedOn` = `2027-09-30` (= ngày hết hạn) | Như câu 9 ở trên | UT_06 |
-| | S | `terminatedOn` = `2026-09-30` (trong thời hạn) | Câu 10: `updateContract` được gọi với `{ status: "expired", terminatedOn, reason }` | UT_01, 07 |
-| Câu 12 `remaining === 0` | `true` | Stub `countValidContracts("CB2026120")` → `0` | Trả về `{ noValidContractLeft: true }` | UT_01 |
-| | `false` | Stub `countValidContracts("CB2026121")` → `1` | Trả về `{ noValidContractLeft: false }`; `countValidContracts` được gọi với `CB2026121` | UT_07 |
-| Đặc tả: lý do không tính khoảng trắng (câu 1 chưa kiểm) | Lý do chỉ gồm khoảng trắng | `reason` = `"   "` | Theo đặc tả: lỗi như câu 2 | UT_08 |
+*Dữ liệu kiểm thử lấy từ đâu:* Tất cả **10 ca** tương ứng **1–1 với `Tc1..Tc10`** ở mục hộp trắng UC 1.28 và dùng hoàn toàn dữ liệu từ bảng ca kiểm thử hộp đen UC 1.28 (`TC_UC1.28_04..06, 09..11, 16, 18, 19, 21`).
 
-*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.28 (cột *Dữ liệu kiểm thử*, trên nền *dữ liệu chuẩn* `CHAM_DUT` – `HĐ-2025-120`, Ngày chấm dứt `30/09/2026` = nom, Lý do `Nhân sự xin nghỉ việc theo nguyện vọng`); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.28_01–07). HĐ cần chấm dứt → `contractId` + hợp đồng `findContract` trả về; "nhân sự còn HĐ đang áp dụng khác" → `countValidContracts` trả `1`. Hai giá trị biên `min-`, `max+` của Ngày chấm dứt (TC_UC1.28_09, 10) chính là hai giá trị làm 8a, 8b Đúng. Ca TC_UC1.28_01 bị chặn ở giao diện nên Ngày chấm dứt, Lý do của UT_UC1.28_04 lấy theo dữ liệu chuẩn. Nhánh "không tìm thấy hợp đồng" không xảy ra được từ giao diện nên dữ liệu của UT_UC1.28_03 **bổ sung từ hộp trắng**. Ngày trống / không có thật, hộp thoại Hủy (TC_UC1.28_04, 05, 08) do giao diện xử lý, không nằm trong hàm.
+**c) Bảng ca kiểm thử đơn vị (10 ca)**
 
-**c) Bảng ca kiểm thử**
+| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Tên ca kiểm thử (UT) | Đầu vào & trạng thái stub CSDL | Kết quả mong đợi |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **UT_UC1.28_01** | Tc1 | TC_UC1.28_11 | `Test_TerminateContract_HopDongDuyNhat_KhongConHopDongHieuLuc` | `hd-120` (`CB2026120`, không còn HĐ áp dụng khác), `STD` | Chuyển `hd-120` thành `"expired"`, cập nhật nhân sự `"none"`, `noValidContractLeft: true` |
+| **UT_UC1.28_02** | Tc2 | TC_UC1.28_16 | `Test_TerminateContract_VanConHopDongConHieuLucKhac_GiuTrangThaiConHieuLuc` | `hd-121` (`CB2026121` còn `hd-122` `"valid"`), `STD` | Nhân sự giữ `"valid"`, `noValidContractLeft: false` |
+| **UT_UC1.28_03** | Tc3 | TC_UC1.28_21 | `Test_TerminateContract_ConHopDongChoGiaHan_CapNhatChoGiaHan` | `hd-124` (`CB2026124` còn `hd-129` `"renewal_wait"`), `STD` | Cập nhật nhân sự `"renewal_wait"`, `noValidContractLeft: false` |
+| **UT_UC1.28_04** | Tc4 | TC_UC1.28_04 | `Test_TerminateContract_NgayChamDutDeTrong_BaoLoi` | `hd-120`, `terminatedOn = ""` | Ném `"Ngày chấm dứt trước hạn không được để trống"` |
+| **UT_UC1.28_05** | Tc5 | TC_UC1.28_05 | `Test_TerminateContract_NgayChamDutKhongCoThat_BaoLoi` | `hd-120`, `terminatedOn = "31/09/2026"` | Ném `"Ngày chấm dứt trước hạn không hợp lệ"` |
+| **UT_UC1.28_06** | Tc6 | TC_UC1.28_06 | `Test_TerminateContract_LyDoDeTrong_BaoLoi` | `hd-120`, `reason = ""` | Ném `"Lý do chấm dứt không được để trống"` |
+| **UT_UC1.28_07** | Tc7 | TC_UC1.28_18 | `Test_TerminateContract_HopDongKhongTonTai_BaoLoi` | `contractId = "hd-deleted"`, `STD` | Ném `"Không tìm thấy hợp đồng"` |
+| **UT_UC1.28_08** | Tc8 | TC_UC1.28_19 | `Test_TerminateContract_HopDongDaChuyenChoGiaHan_BaoLoi` | `hd-125` (`status = "renewal_wait"`), `STD` | Ném `"Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"` |
+| **UT_UC1.28_09** | Tc9 | TC_UC1.28_09 | `Test_TerminateContract_NgayChamDutTruocNgayHieuLuc_BaoLoi` | `hd-120`, `terminatedOn = "30/09/2025"` | Ném `"Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"` |
+| **UT_UC1.28_10** | Tc10 | TC_UC1.28_10 | `Test_TerminateContract_NgayChamDutBangNgayHetHan_BaoLoi` | `hd-120`, `terminatedOn = "30/09/2027"` | Ném `"Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"` |
 
-| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào (tham số) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.28_01 | WB_UC1.28_01 (P1) | TC_UC1.28_11 | `contractId` = `HĐ-2025-120`; `data` = `CHAM_DUT` (`2026-09-30`, "Nhân sự xin nghỉ việc theo nguyện vọng") | `findContract` → `HĐ-2025-120` (`valid`, `2025-10-01` – `2027-09-30`, CB2026120); `countValidContracts` → `0` | `{ noValidContractLeft: true }`; `updateContract` được gọi với `("HĐ-2025-120", { status: "expired", terminatedOn, reason })` | Đạt |
-| UT_UC1.28_02 | WB_UC1.28_02 (P2) | TC_UC1.28_06 | `contractId` = `HĐ-2025-120`; `CHAM_DUT` với `reason` = `""` | (không cần – hàm dừng trước khi gọi CSDL) | Lỗi "Lý do chấm dứt không được để trống"; `findContract` không được gọi | Đạt |
-| UT_UC1.28_03 | WB_UC1.28_03 (P3) | – (bổ sung từ hộp trắng) | `contractId` = `UUID-0`; `data` = `CHAM_DUT` | `findContract` → `undefined` | Lỗi "Không tìm thấy hợp đồng"; `updateContract` không được gọi | Đạt |
-| UT_UC1.28_04 | WB_UC1.28_04 (P4) | TC_UC1.28_01 | `contractId` = `HĐ-2026-123`; `data` = `CHAM_DUT` | `findContract` → `HĐ-2026-123` (`not_effective`) | Lỗi "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"; `updateContract` không được gọi | Đạt |
-| UT_UC1.28_05 | WB_UC1.28_05 (P5, 8a Đ) | TC_UC1.28_09 | `contractId` = `HĐ-2025-120`; `CHAM_DUT` với `terminatedOn` = `2025-09-30` | `findContract` → `HĐ-2025-120` (từ `2025-10-01`) | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"; `updateContract` không được gọi | Đạt |
-| UT_UC1.28_06 | WB_UC1.28_06 (P5, 8b Đ) | TC_UC1.28_10 | `contractId` = `HĐ-2025-120`; `CHAM_DUT` với `terminatedOn` = `2027-09-30` | `findContract` → `HĐ-2025-120` (đến `2027-09-30`) | Lỗi "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"; `updateContract` không được gọi | Đạt |
-| UT_UC1.28_07 | WB_UC1.28_07 (P1) | TC_UC1.28_16 | `contractId` = `HĐ-2025-121`; `data` = `CHAM_DUT` | `findContract` → `HĐ-2025-121` (`valid`, CB2026121); `countValidContracts("CB2026121")` → `1` | `{ noValidContractLeft: false }`; `countValidContracts` được gọi với `CB2026121` | Đạt |
-| UT_UC1.28_08 | – (đặc tả: lý do không tính khoảng trắng) | TC_UC1.28_07 | `contractId` = `HĐ-2025-120`; `CHAM_DUT` với `reason` = `"   "` | Như UT_UC1.28_01 | Lỗi "Lý do chấm dứt không được để trống" | **Không đạt** – `promise resolved "{ noValidContractLeft: true }" instead of rejecting` |
+**d) Mã nguồn kiểm thử đơn vị (Vitest)**
 
-Bảy ca UT_UC1.28_01–07 đi đúng 7 đường của ca hộp trắng WB_UC1.28_01–07 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ca UT_UC1.28_08 không có trong bộ ca hộp trắng: chuỗi `"   "` khác rỗng nên câu 1 vẫn đi nhánh Sai, ca này kiểm tra phần yêu cầu mà mã còn thiếu.
-
-**d) Mã kiểm thử**
+Trích khối `describe("terminateContract ...")` trong `tests/contracts.test.ts`:
 
 ```ts
-describe("terminateContract – UC 1.28 Chấm dứt hợp đồng trước hạn", () => {
-  test("UT_UC1.28_01 Test_TerminateContract_HopDongDuyNhat_ChamDutVaBaoHetHopDong", async () => {
-    // Dữ liệu: TC_UC1.28_11
-    givenContractData();
+describe("terminateContract – UC 1.28 Chấm dứt hợp đồng lao động trước hạn", () => {
+  // "Dữ liệu chung" của bảng ca kiểm thử hộp đen UC 1.28
+  const CONTRACTS = [
+    {
+      id: "hd-120",
+      employeeId: "CB2026120",
+      contractNo: "HĐ-2025-120",
+      effectiveFrom: "2025-10-01",
+      effectiveTo: "2027-09-30",
+      status: "valid",
+    },
+    {
+      id: "hd-121",
+      employeeId: "CB2026121",
+      contractNo: "HĐ-2025-121",
+      effectiveFrom: "2025-10-01",
+      effectiveTo: "2027-09-30",
+      status: "valid",
+    },
+    {
+      id: "hd-122",
+      employeeId: "CB2026121",
+      contractNo: "HĐ-2026-122",
+      effectiveFrom: "2026-01-01",
+      effectiveTo: "2027-12-31",
+      status: "valid",
+    },
+    {
+      id: "hd-124",
+      employeeId: "CB2026124",
+      contractNo: "HĐ-2025-124",
+      effectiveFrom: "2025-10-01",
+      effectiveTo: "2027-09-30",
+      status: "valid",
+    },
+    {
+      id: "hd-129",
+      employeeId: "CB2026124",
+      contractNo: "HĐ-2024-129",
+      effectiveFrom: "2024-11-01",
+      effectiveTo: "2026-10-31",
+      status: "renewal_wait",
+    },
+    {
+      id: "hd-125",
+      employeeId: "CB2026125",
+      contractNo: "HĐ-2025-125",
+      effectiveFrom: "2025-11-09",
+      effectiveTo: "2026-11-08",
+      status: "renewal_wait",
+    },
+  ];
+  const STD = {
+    terminatedOn: "30/09/2026",
+    reason: "Nhân sự xin nghỉ việc theo nguyện vọng",
+  };
 
-    const res = await terminateContract("HĐ-2025-120", CHAM_DUT);
+  function givenTerminateData() {
+    vi.mocked(db.findContract).mockImplementation(async (id) =>
+      CONTRACTS.find((c) => c.id === id)
+    );
+    vi.mocked(db.findAppliedContracts).mockImplementation(async (employeeId) =>
+      CONTRACTS.filter(
+        (c) =>
+          c.employeeId === employeeId &&
+          c.id !== terminatedContractId &&
+          (c.status === "valid" || c.status === "renewal_wait")
+      )
+    );
+    let terminatedContractId = "";
+    vi.mocked(db.updateContract).mockImplementation(async (id) => {
+      terminatedContractId = id;
+      return { id };
+    });
+  }
 
-    expect(res).toEqual({ noValidContractLeft: true });
-    expect(db.updateContract).toHaveBeenCalledWith("HĐ-2025-120", { status: "expired", ...CHAM_DUT });
-  });
-
-  test("UT_UC1.28_02 Test_TerminateContract_LyDoRong_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.28_06
-    givenContractData();
-
-    await expect(terminateContract("HĐ-2025-120", { ...CHAM_DUT, reason: "" }))
-      .rejects.toThrow("Lý do chấm dứt không được để trống");
-    expect(db.findContract).not.toHaveBeenCalled();
-  });
-
-  test("UT_UC1.28_03 Test_TerminateContract_KhongTimThayHopDong_BaoLoi", async () => {
-    // Dữ liệu bổ sung từ hộp trắng (WB_UC1.28_03): giao diện luôn mở hợp đồng có thật
-    givenContractData();
-
-    await expect(terminateContract("UUID-0", CHAM_DUT)).rejects.toThrow("Không tìm thấy hợp đồng");
+  function expectNoTerminateSaved() {
     expect(db.updateContract).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
+    expect(db.updateEmployeeContractStatus).not.toHaveBeenCalled();
+  }
+
+  test("UT_UC1.28_01 Test_TerminateContract_HopDongDuyNhat_KhongConHopDongHieuLuc", async () => {
+    // Tc1 – Dữ liệu: TC_UC1.28_11
+    givenTerminateData();
+    const res = await terminateContract("hd-120", STD, ACTOR);
+    expect(res).toEqual({
+      noValidContractLeft: true,
+      message: "Chấm dứt hợp đồng trước hạn thành công",
+    });
+    expect(db.updateContract).toHaveBeenCalledWith("hd-120", {
+      status: "expired",
+      terminatedOn: "2026-09-30",
+      reason: "Nhân sự xin nghỉ việc theo nguyện vọng",
+    });
+    expect(db.insertAuditLog).toHaveBeenCalledWith(ACTOR, "TERMINATE", "hd-120");
+    expect(db.updateEmployeeContractStatus).toHaveBeenCalledWith(
+      "CB2026120",
+      "none"
+    );
   });
 
-  test("UT_UC1.28_04 Test_TerminateContract_HopDongChuaHieuLuc_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.28_01 (HĐ "Chưa có hiệu lực")
-    givenContractData();
-
-    await expect(terminateContract("HĐ-2026-123", CHAM_DUT))
-      .rejects.toThrow("Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực");
-    expect(db.updateContract).not.toHaveBeenCalled();
+  test("UT_UC1.28_02 Test_TerminateContract_VanConHopDongConHieuLucKhac_GiuTrangThaiConHieuLuc", async () => {
+    // Tc2 – Dữ liệu: TC_UC1.28_16
+    givenTerminateData();
+    const res = await terminateContract("hd-121", STD, ACTOR);
+    expect(res).toEqual({
+      noValidContractLeft: false,
+      message: "Chấm dứt hợp đồng trước hạn thành công",
+    });
+    expect(db.updateEmployeeContractStatus).toHaveBeenCalledWith(
+      "CB2026121",
+      "valid"
+    );
   });
 
-  test("UT_UC1.28_05 Test_TerminateContract_NgayChamDutTruocNgayHieuLuc_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.28_09 (min-)
-    givenContractData();
-
-    await expect(terminateContract("HĐ-2025-120", { ...CHAM_DUT, terminatedOn: "2025-09-30" }))
-      .rejects.toThrow("Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn");
-    expect(db.updateContract).not.toHaveBeenCalled();
+  test("UT_UC1.28_03 Test_TerminateContract_ConHopDongChoGiaHan_CapNhatChoGiaHan", async () => {
+    // Tc3 – Dữ liệu: TC_UC1.28_21
+    givenTerminateData();
+    const res = await terminateContract("hd-124", STD, ACTOR);
+    expect(res).toEqual({
+      noValidContractLeft: false,
+      message: "Chấm dứt hợp đồng trước hạn thành công",
+    });
+    expect(db.updateEmployeeContractStatus).toHaveBeenCalledWith(
+      "CB2026124",
+      "renewal_wait"
+    );
   });
 
-  test("UT_UC1.28_06 Test_TerminateContract_NgayChamDutBangNgayHetHan_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.28_10 (max+)
-    givenContractData();
-
-    await expect(terminateContract("HĐ-2025-120", { ...CHAM_DUT, terminatedOn: "2027-09-30" }))
-      .rejects.toThrow("Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn");
-    expect(db.updateContract).not.toHaveBeenCalled();
+  test("UT_UC1.28_04 Test_TerminateContract_NgayChamDutDeTrong_BaoLoi", async () => {
+    // Tc4 – Dữ liệu: TC_UC1.28_04
+    givenTerminateData();
+    await expect(
+      terminateContract("hd-120", { ...STD, terminatedOn: "" }, ACTOR)
+    ).rejects.toThrow("Ngày chấm dứt trước hạn không được để trống");
+    expectNoTerminateSaved();
   });
 
-  test("UT_UC1.28_07 Test_TerminateContract_ConHopDongKhac_KhongBaoHetHopDong", async () => {
-    // Dữ liệu: TC_UC1.28_16
-    givenContractData();
-
-    const res = await terminateContract("HĐ-2025-121", CHAM_DUT);
-
-    expect(res).toEqual({ noValidContractLeft: false });
-    expect(db.countValidContracts).toHaveBeenCalledWith("CB2026121");
+  test("UT_UC1.28_05 Test_TerminateContract_NgayChamDutKhongCoThat_BaoLoi", async () => {
+    // Tc5 – Dữ liệu: TC_UC1.28_05
+    givenTerminateData();
+    await expect(
+      terminateContract("hd-120", { ...STD, terminatedOn: "31/09/2026" }, ACTOR)
+    ).rejects.toThrow("Ngày chấm dứt trước hạn không hợp lệ");
+    expectNoTerminateSaved();
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.28 (không có trong bộ ca hộp trắng).
-  test("UT_UC1.28_08 Test_TerminateContract_LyDoChiCoKhoangTrang_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.28_07
-    givenContractData();
+  test("UT_UC1.28_06 Test_TerminateContract_LyDoDeTrong_BaoLoi", async () => {
+    // Tc6 – Dữ liệu: TC_UC1.28_06
+    givenTerminateData();
+    await expect(
+      terminateContract("hd-120", { ...STD, reason: "" }, ACTOR)
+    ).rejects.toThrow("Lý do chấm dứt không được để trống");
+    expectNoTerminateSaved();
+  });
 
-    await expect(terminateContract("HĐ-2025-120", { ...CHAM_DUT, reason: "   " }),
-      "đặc tả: lý do bắt buộc, không tính khoảng trắng hai đầu")
-      .rejects.toThrow("Lý do chấm dứt không được để trống");
+  test("UT_UC1.28_07 Test_TerminateContract_HopDongKhongTonTai_BaoLoi", async () => {
+    // Tc7 – Dữ liệu: TC_UC1.28_18
+    givenTerminateData();
+    await expect(terminateContract("hd-deleted", STD, ACTOR)).rejects.toThrow(
+      "Không tìm thấy hợp đồng"
+    );
+    expectNoTerminateSaved();
+  });
+
+  test("UT_UC1.28_08 Test_TerminateContract_HopDongDaChuyenChoGiaHan_BaoLoi", async () => {
+    // Tc8 – Dữ liệu: TC_UC1.28_19
+    givenTerminateData();
+    await expect(terminateContract("hd-125", STD, ACTOR)).rejects.toThrow(
+      "Chỉ được chấm dứt trước hạn hợp đồng đang còn hiệu lực"
+    );
+    expectNoTerminateSaved();
+  });
+
+  test("UT_UC1.28_09 Test_TerminateContract_NgayChamDutTruocNgayHieuLuc_BaoLoi", async () => {
+    // Tc9 – Dữ liệu: TC_UC1.28_09
+    givenTerminateData();
+    await expect(
+      terminateContract("hd-120", { ...STD, terminatedOn: "30/09/2025" }, ACTOR)
+    ).rejects.toThrow(
+      "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"
+    );
+    expectNoTerminateSaved();
+  });
+
+  test("UT_UC1.28_10 Test_TerminateContract_NgayChamDutBangNgayHetHan_BaoLoi", async () => {
+    // Tc10 – Dữ liệu: TC_UC1.28_10
+    givenTerminateData();
+    await expect(
+      terminateContract("hd-120", { ...STD, terminatedOn: "30/09/2027" }, ACTOR)
+    ).rejects.toThrow(
+      "Ngày chấm dứt phải nằm trong thời hạn hợp đồng và trước ngày hết hạn"
+    );
+    expectNoTerminateSaved();
   });
 });
 ```
 
-**e) Giải thích mã kiểm thử**
+**e) Diễn giải Arrange – Act – Assert**
 
-Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
-
-- **Arrange** (chuẩn bị) ← cột *Dữ liệu lấy từ ca hộp đen*, *Đầu vào* và *Giá trị stub*: `givenContractData()` cho `findContract` tra trong `HD` và cho `countValidContracts` trả `1` với CB2026121 (còn hợp đồng khác), `0` với nhân sự còn lại; tham số `contractId` chọn hợp đồng mẫu đúng như ca hộp đen, `data` là dữ liệu chuẩn `CHAM_DUT` ghi đè đúng trường (`terminatedOn` hoặc `reason`) mà ca hộp đen thay đổi.
-- **Act** (thực hiện) ← tên đơn vị: gọi `terminateContract(contractId, data)`.
-- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: đối tượng trả về kiểm tra bằng `toEqual({ noValidContractLeft: … })`; lỗi kiểm tra bằng `rejects.toThrow("<thông báo>")`; việc ghi CSDL kiểm tra bằng `toHaveBeenCalledWith(...)` / `not.toHaveBeenCalled()` trên `db.updateContract`; riêng UT_UC1.28_02 kiểm tra `db.findContract` không được gọi để chứng minh hàm dừng ngay ở câu 2.
-
-| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
-| :--- | :--- | :--- | :--- |
-| UT_UC1.28_01 | Dữ liệu TC_UC1.28_11: có lý do → câu 1 Sai; `HĐ-2025-120` `valid` → câu 4, 6 Sai; `2026-09-30` trong `2025-10-01` – `2027-09-30` → câu 8 Sai; `countValidContracts("CB2026120")` → `0` | `terminateContract("HĐ-2025-120", CHAM_DUT)` | Kết quả bằng `{ noValidContractLeft: true }`; `updateContract` được gọi với `("HĐ-2025-120", { status: "expired", ...CHAM_DUT })` (câu 10 đã chạy) |
-| UT_UC1.28_02 | Dữ liệu TC_UC1.28_06: `reason: ""` → câu 1 Đúng | `terminateContract("HĐ-2025-120", { ...CHAM_DUT, reason: "" })` | `rejects.toThrow` đúng thông báo câu 2; `findContract` không được gọi |
-| UT_UC1.28_03 | Bổ sung từ hộp trắng: `UUID-0` không có trong `HD` → `findContract` trả `undefined` → câu 4 Đúng | `terminateContract("UUID-0", CHAM_DUT)` | `rejects.toThrow` đúng thông báo câu 5; `updateContract` không được gọi |
-| UT_UC1.28_04 | Dữ liệu TC_UC1.28_01: `HĐ-2026-123` `not_effective` → câu 6 Đúng | `terminateContract("HĐ-2026-123", CHAM_DUT)` | `rejects.toThrow` đúng thông báo câu 7; `updateContract` không được gọi |
-| UT_UC1.28_05 | Dữ liệu TC_UC1.28_09: `terminatedOn: "2025-09-30"` < `effectiveFrom` → 8a Đúng | `terminateContract("HĐ-2025-120", { ...CHAM_DUT, terminatedOn: "2025-09-30" })` | `rejects.toThrow` đúng thông báo câu 9; `updateContract` không được gọi |
-| UT_UC1.28_06 | Dữ liệu TC_UC1.28_10: `terminatedOn: "2027-09-30"` → 8a Sai, 8b Đúng (= `effectiveTo`) | `terminateContract("HĐ-2025-120", { ...CHAM_DUT, terminatedOn: "2027-09-30" })` | Như UT_UC1.28_05 |
-| UT_UC1.28_07 | Dữ liệu TC_UC1.28_16: `HĐ-2025-121` `valid`, ngày hợp lệ → đi P1; `countValidContracts("CB2026121")` → `1` | `terminateContract("HĐ-2025-121", CHAM_DUT)` | Kết quả bằng `{ noValidContractLeft: false }`; `countValidContracts` được gọi với `"CB2026121"` |
-| UT_UC1.28_08 | Dữ liệu TC_UC1.28_07: như UT_UC1.28_01 nhưng `reason: "   "` | `terminateContract("HĐ-2025-120", { ...CHAM_DUT, reason: "   " })` | `rejects.toThrow` thông báo câu 2 (theo đặc tả); tham số thứ hai của `expect` là thông điệp giải thích khi test không đạt |
+- **Arrange:** `givenTerminateData()` giả lập các HĐ tương ứng "Dữ liệu chung" của UC 1.28 (`hd-120`, `hd-121`/`hd-122`, `hd-124`/`hd-129`, `hd-125`) và loại bỏ HĐ vừa chấm dứt khi `db.findAppliedContracts` được gọi sau bước cập nhật.
+- **Act:** Gọi `await terminateContract(contractId, data, ACTOR)` cho các ca `UT_UC1.28_01..10`.
+- **Assert:** Ba ca thành công (`01..03`) kiểm tra trạng thái HĐ chuyển `"expired"`, ghi nhật ký `"TERMINATE"`, tính đúng `nextEmpStatus` (`"none"`, `"valid"`, `"renewal_wait"`) và `noValidContractLeft`; bảy ca lỗi kiểm tra đúng thông báo và đảm bảo `expectNoTerminateSaved()`.
 
 ---
 
 ### KIỂM THỬ ĐƠN VỊ - KẾT QUẢ CỦA NGÔ ĐỨC NAM KHÁNH
 
-**a) Kết quả chạy** – lệnh `npx vitest run tests/contracts.test.ts --reporter=verbose`
+**a) Kết quả chạy thực tế (Vitest)**
+
+Chạy `npx vitest run tests/contracts.test.ts --reporter=verbose` trong thư mục `nhom8_parts/don_vi/code`:
 
 ```text
- ✓ UT_UC1.25_01 Test_CreateContract_NhanSuChuaHopDong_TaoThanhCong 2ms
- ✓ UT_UC1.25_02 Test_CreateContract_NhanSuKhongTonTai_BaoLoi 1ms
- ✓ UT_UC1.25_03 Test_CreateContract_NhanSuConHopDongHieuLuc_BaoLoi 0ms
- ✓ UT_UC1.25_04 Test_CreateContract_LoaiHopDongNgungSuDung_BaoLoi 0ms
- ✓ UT_UC1.25_05 Test_CreateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi 0ms
- ✓ UT_UC1.25_06 Test_CreateContract_SoHopDongDaTonTai_BaoLoi 0ms
- × UT_UC1.25_07 Test_CreateContract_ThoiHanThieu1NgayDuoiToiThieu_BaoLoi 7ms
-   → promise resolved "{ employeeId: 'CB2026101', …(4) }" instead of rejecting
- × UT_UC1.25_08 Test_CreateContract_NgayHieuLucTrungNgayHetHanHopDongCu_BaoLoi 1ms
-   → promise resolved "{ employeeId: 'CB2026102', …(4) }" instead of rejecting
- ✓ UT_UC1.27_01 Test_UpdateContract_HopDongChuaHieuLuc_SuaThanhCong 1ms
- ✓ UT_UC1.27_02 Test_UpdateContract_KhongTimThayHopDong_BaoLoi 0ms
- ✓ UT_UC1.27_03 Test_UpdateContract_HopDongDangHieuLuc_BaoLoi 0ms
- ✓ UT_UC1.27_04 Test_UpdateContract_HopDongHieuLucTuHomNay_BaoLoi 0ms
- ✓ UT_UC1.27_05 Test_UpdateContract_NgayHieuLucMoiLaHomNay_BaoLoi 0ms
- ✓ UT_UC1.27_06 Test_UpdateContract_SoHopDongTrungHopDongKhac_BaoLoi 0ms
- × UT_UC1.27_07 Test_UpdateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi 1ms
-   → promise resolved "{ id: 'HĐ-2026-130', …(5) }" instead of rejecting
- ✓ UT_UC1.28_01 Test_TerminateContract_HopDongDuyNhat_ChamDutVaBaoHetHopDong 0ms
- ✓ UT_UC1.28_02 Test_TerminateContract_LyDoRong_BaoLoi 0ms
- ✓ UT_UC1.28_03 Test_TerminateContract_KhongTimThayHopDong_BaoLoi 0ms
- ✓ UT_UC1.28_04 Test_TerminateContract_HopDongChuaHieuLuc_BaoLoi 0ms
- ✓ UT_UC1.28_05 Test_TerminateContract_NgayChamDutTruocNgayHieuLuc_BaoLoi 0ms
- ✓ UT_UC1.28_06 Test_TerminateContract_NgayChamDutBangNgayHetHan_BaoLoi 0ms
- ✓ UT_UC1.28_07 Test_TerminateContract_ConHopDongKhac_KhongBaoHetHopDong 0ms
- × UT_UC1.28_08 Test_TerminateContract_LyDoChiCoKhoangTrang_BaoLoi 0ms
-   → promise resolved "{ noValidContractLeft: true }" instead of rejecting
- Test Files  1 failed (1)
-      Tests  4 failed | 19 passed (23)
-   Duration  438ms
+ ✓ tests/contracts.test.ts (55 tests) 33ms
+   ✓ createContract – UC 1.25 Thêm mới hợp đồng lao động (24)
+     ✓ UT_UC1.25_01 Test_CreateContract_DuLieuHopLeHieuLucTuongLai_TaoHopDongChuaCoHieuLuc 4ms
+     ✓ UT_UC1.25_02 Test_CreateContract_NgayHieuLucHomNay_TaoConHieuLucVaCapNhatNhanSu 1ms
+     ✓ UT_UC1.25_03 Test_CreateContract_MaNhanSuDeTrong_BaoLoi 3ms
+     ✓ UT_UC1.25_04 Test_CreateContract_MaNhanSuKhongTonTai_BaoLoi 1ms
+     ✓ UT_UC1.25_05 Test_CreateContract_LoaiHopDongNgungSuDung_BaoLoi 1ms
+     ✓ UT_UC1.25_06 Test_CreateContract_VuotSoLanKyLoaiHopDong_BaoLoi 1ms
+     ✓ UT_UC1.25_07 Test_CreateContract_SoHopDongDeTrong_BaoLoi 1ms
+     ✓ UT_UC1.25_08 Test_CreateContract_SoHopDongSaiKyTu_BaoLoi 0ms
+     ✓ UT_UC1.25_09 Test_CreateContract_NgayKyDeTrong_BaoLoi 0ms
+     ✓ UT_UC1.25_10 Test_CreateContract_NgayKyKhongCoThat_BaoLoi 0ms
+     ✓ UT_UC1.25_11 Test_CreateContract_NgayKySauHomNay_BaoLoi 0ms
+     ✓ UT_UC1.25_12 Test_CreateContract_NgayHieuLucDeTrong_BaoLoi 0ms
+     ✓ UT_UC1.25_13 Test_CreateContract_NgayHieuLucKhongPhaiNgay_BaoLoi 0ms
+     ✓ UT_UC1.25_14 Test_CreateContract_NgayHetHanDeTrong_BaoLoi 0ms
+     ✓ UT_UC1.25_15 Test_CreateContract_NgayHetHanKhongCoThat_BaoLoi 0ms
+     ✓ UT_UC1.25_16 Test_CreateContract_ChuaChonDonViCongTac_BaoLoi 0ms
+     ✓ UT_UC1.25_17 Test_CreateContract_TepKhongPhaiPdf_BaoLoi 0ms
+     ✓ UT_UC1.25_18 Test_CreateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi 1ms
+     ✓ UT_UC1.25_19 Test_CreateContract_NgayHieuLucTrungHopDongCu_BaoLoi 1ms
+     ✓ UT_UC1.25_20 Test_CreateContract_SoHopDongDaTonTai_BaoLoi 0ms
+     ✓ UT_UC1.25_21 Test_CreateContract_NhanSuConHieuLucQua30Ngay_BaoLoi 0ms
+     ✓ UT_UC1.25_22 Test_CreateContract_LoaiHopDongKhongTonTai_BaoLoi 1ms
+     ✓ UT_UC1.25_23 Test_CreateContract_ChiNhapTruongBatBuocKhongTep_ThanhCong 1ms
+     ✓ UT_UC1.25_24 Test_CreateContract_ThoiHanThieu1NgaySoVoi12Thang_BaoLoi 0ms
+   ✓ updateContract – UC 1.27 Chỉnh sửa hợp đồng lao động chưa có hiệu lực (21)
+     ✓ UT_UC1.27_01 Test_UpdateContract_HopLeGiuTepCu_CapNhatThanhCong 1ms
+     ✓ UT_UC1.27_02 Test_UpdateContract_SoHopDongTrong_BaoLoi 0ms
+     ✓ UT_UC1.27_03 Test_UpdateContract_SoHopDongSaiKyTu_BaoLoi 0ms
+     ✓ UT_UC1.27_04 Test_UpdateContract_NgayKyTrong_BaoLoi 0ms
+     ✓ UT_UC1.27_05 Test_UpdateContract_NgayKyKhongCoThat_BaoLoi 0ms
+     ✓ UT_UC1.27_06 Test_UpdateContract_NgayKySauHomNay_BaoLoi 0ms
+     ✓ UT_UC1.27_07 Test_UpdateContract_NgayHieuLucTrong_BaoLoi 0ms
+     ✓ UT_UC1.27_08 Test_UpdateContract_NgayHieuLucKhongCoThat_BaoLoi 0ms
+     ✓ UT_UC1.27_09 Test_UpdateContract_NgayHetHanTrong_BaoLoi 0ms
+     ✓ UT_UC1.27_10 Test_UpdateContract_NgayHetHanKhongCoThat_BaoLoi 0ms
+     ✓ UT_UC1.27_11 Test_UpdateContract_DonViCongTacTrong_BaoLoi 0ms
+     ✓ UT_UC1.27_12 Test_UpdateContract_TepMoiKhongPhaiPdf_BaoLoi 1ms
+     ✓ UT_UC1.27_13 Test_UpdateContract_HopDongKhongTonTai_BaoLoi 0ms
+     ✓ UT_UC1.27_14 Test_UpdateContract_HopDongConHieuLuc_BaoLoi 0ms
+     ✓ UT_UC1.27_15 Test_UpdateContract_NgayHieuLucMoiLaHomNay_BaoLoi 0ms
+     ✓ UT_UC1.27_16 Test_UpdateContract_NgayHetHanTruocNgayHieuLuc_BaoLoi 0ms
+     ✓ UT_UC1.27_17 Test_UpdateContract_NgayHieuLucTrungHopDongTruoc_BaoLoi 0ms
+     ✓ UT_UC1.27_18 Test_UpdateContract_SoHopDongTrungHopDongKhac_BaoLoi 0ms
+     ✓ UT_UC1.27_19 Test_UpdateContract_ThayTepPdfMoiXoaNoiDung_CapNhatThanhCong 1ms
+     ✓ UT_UC1.27_20 Test_UpdateContract_HopDongDenNgayHieuLucTrongLucSua_BaoLoi 1ms
+     ✓ UT_UC1.27_21 Test_UpdateContract_ThoiHanThieu1NgaySoVoi12Thang_BaoLoi 1ms
+   ✓ terminateContract – UC 1.28 Chấm dứt hợp đồng lao động trước hạn (10)
+     ✓ UT_UC1.28_01 Test_TerminateContract_HopDongDuyNhat_KhongConHopDongHieuLuc 1ms
+     ✓ UT_UC1.28_02 Test_TerminateContract_VanConHopDongConHieuLucKhac_GiuTrangThaiConHieuLuc 0ms
+     ✓ UT_UC1.28_03 Test_TerminateContract_ConHopDongChoGiaHan_CapNhatChoGiaHan 0ms
+     ✓ UT_UC1.28_04 Test_TerminateContract_NgayChamDutDeTrong_BaoLoi 0ms
+     ✓ UT_UC1.28_05 Test_TerminateContract_NgayChamDutKhongCoThat_BaoLoi 0ms
+     ✓ UT_UC1.28_06 Test_TerminateContract_LyDoDeTrong_BaoLoi 0ms
+     ✓ UT_UC1.28_07 Test_TerminateContract_HopDongKhongTonTai_BaoLoi 0ms
+     ✓ UT_UC1.28_08 Test_TerminateContract_HopDongDaChuyenChoGiaHan_BaoLoi 0ms
+     ✓ UT_UC1.28_09 Test_TerminateContract_NgayChamDutTruocNgayHieuLuc_BaoLoi 0ms
+     ✓ UT_UC1.28_10 Test_TerminateContract_NgayChamDutBangNgayHetHan_BaoLoi 0ms
+
+ Test Files  1 passed (1)
+      Tests  55 passed (55)
+   Start at  20:39:26
+   Duration  462ms (transform 147ms, setup 0ms, collect 159ms, tests 33ms, environment 0ms, prepare 66ms)
 ```
 
-**b) Độ bao phủ** – lệnh `npm run coverage`, đo trên `contracts.service.ts`
+**b) Độ bao phủ trên mã theo đặc tả (`src/contracts/contracts.service.ts`)**
+
+Chạy `npx vitest run tests/contracts.test.ts --coverage --coverage.include="src/contracts/contracts.service.ts"`:
 
 ```text
-------------------------|---------|----------|---------|---------
-File                    | % Stmts | % Branch | % Funcs | % Lines
-------------------------|---------|----------|---------|---------
-contracts.service.ts    |     100 |      100 |     100 |     100
-------------------------|---------|----------|---------|---------
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |     100 |      100 |     100 |     100 |                   
+ ...cts.service.ts |     100 |      100 |     100 |     100 |                   
+-------------------|---------|----------|---------|---------|-------------------
 ```
 
-Công cụ xác nhận bộ test đạt **100% câu lệnh (C1)** và **100% nhánh (C2)**, khớp với kết quả tính tay ở phần hộp trắng. C3 = 100% được bảo đảm vì các ca phủ điều kiện con ở phần hộp trắng (UT_UC1.25_02/03 cho 2a/2b, UT_UC1.27_03/04 cho 5a/5b, UT_UC1.28_05/06 cho 8a/8b) đều đã được cài thành test.
+Kết quả v8 coverage trên `src/contracts/contracts.service.ts` đạt **100% Statements, 100% Branches, 100% Functions, 100% Lines** (0 dòng chưa phủ), khớp hoàn toàn với mức **100% C1, 100% C2, 100% C3 và 100% All-du-paths** đã chứng minh ở phần kiểm thử hộp trắng.
 
-**c) Sai khác giữa mã rút gọn và đặc tả**
+**c) Đối chiếu kết quả với đặc tả**
 
-Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạy với stub; chưa xác nhận lỗi trên HRMS.
+Toàn bộ **55/55 test đạt** (0 test thất bại, 0 sai khác giữa mã thực thi và đặc tả):
+- **UC 1.25 (`createContract` – 24/24 đạt):** đã cài đặt đầy đủ RB2 (mã nhân sự, trạng thái `"Còn hiệu lực"`), RB3 (ngừng sử dụng trước giới hạn `k ≤ 1 + maxRenewals`), RB4 (đủ định dạng Số HĐ `[\p{Lu}0-9\-\/]+`, ngày `dd/mm/yyyy` và lịch, tệp `.pdf` không bắt buộc), RB5 (thời hạn 12–36 tháng và không trùng HĐ cũ kể cả HĐ đã chấm dứt theo `terminatedOn`), RB6 (trùng Số HĐ) và RB7 (phân loại `"not_effective"` / `"valid"` và cập nhật trạng thái nhân sự có điều kiện).
+- **UC 1.27 (`updateContract` – 21/21 đạt):** đã cài đặt đầy đủ RB2 (giữ tệp cũ hoặc thay tệp `.pdf`, xóa nội dung), RB3 (HĐ tồn tại, còn `"not_effective"` và Ngày hiệu lực hiện có `> today`), RB4, RB5 (thời hạn và chồng lấn với các HĐ khác trừ chính nó), RB6 (trùng Số HĐ khác) và RB7.
+- **UC 1.28 (`terminateContract` – 10/10 đạt):** đã cài đặt đầy đủ RB2 (ngày `dd/mm/yyyy` có thật, lý do cắt khoảng trắng hai đầu), RB4 (`[Ngày hiệu lực, Ngày hết hạn)`), RB5 và RB6 (chuyển `"expired"`, tính lại trạng thái nhân sự `"none"` / `"valid"` / `"renewal_wait"` và cờ `noValidContractLeft` cho UC 1.33).
 
-| Mã lỗi (ca phát hiện) | Mô tả và nguyên nhân | Đề xuất sửa |
-| :--- | :--- | :--- |
-| BUG_UC1.25_01<br>(UT_UC1.25_07, dữ liệu TC_UC1.25_19) | Tạo được hợp đồng loại L1 có thời hạn **12 tháng − 1 ngày** (`2026-10-10` – `2027-10-08`). Đặc tả yêu cầu thời hạn nằm trong khoảng tối thiểu – tối đa của loại hợp đồng (L1: 12–36 tháng). *Nguyên nhân:* Câu 7 chỉ so sánh ngày hết hạn với ngày hiệu lực, không dùng thời hạn tối thiểu / tối đa của loại hợp đồng `type` (phần dòng dữ liệu cũng cho thấy `type` chỉ được dùng ở câu 5). | Câu 7 kiểm tra ngày hết hạn nằm trong khoảng thời hạn tối thiểu – tối đa (`minMonths`, `maxMonths`) của loại hợp đồng (đoạn mã đề xuất bên dưới) |
-| BUG_UC1.25_02<br>(UT_UC1.25_08, dữ liệu TC_UC1.25_21) | Tạo được HĐ mới cho CB2026102 có Ngày hiệu lực `24/10/2026` **trùng** ngày hết hạn HĐ cũ `HĐ-2025-102`. Đặc tả RB5 yêu cầu Ngày hiệu lực sau Ngày kết thúc HĐ cũ. *Nguyên nhân:* hàm không tra HĐ cũ của nhân sự (không có lời gọi CSDL nào lấy HĐ trước). | Thêm truy vấn HĐ gần nhất của nhân sự và so sánh với Ngày hiệu lực trước câu 9 |
-| BUG_UC1.27_01<br>(UT_UC1.27_07, dữ liệu TC_UC1.27_17) | Sửa được HĐ `HĐ-2026-130` thành Ngày hết hạn `20/10/2025` **trước** Ngày hiệu lực `20/10/2026`. Đặc tả RB5 yêu cầu Ngày hết hạn sau Ngày hiệu lực, thời hạn 12–36 tháng và không trùng HĐ trước. *Nguyên nhân:* `updateContract` không có bước kiểm tra thời gian nào ngoài câu 7 (Ngày hiệu lực so với hôm nay); `data.effectiveTo` không được dùng ở điều kiện nào. | Thêm sau câu 8 cùng kiểm tra thời gian như `createContract` đã sửa |
-| BUG_UC1.28_01<br>(UT_UC1.28_08, dữ liệu TC_UC1.28_07) | Chấp nhận lý do chấm dứt **chỉ gồm khoảng trắng** và chấm dứt hợp đồng. Đặc tả yêu cầu lý do bắt buộc, không tính khoảng trắng hai đầu. *Nguyên nhân:* Câu 1 dùng `!data.reason`, chuỗi `"   "` vẫn là giá trị đúng. | Câu 1 kiểm tra thêm `!data.reason.trim()` |
+**Tổng hợp kiểm thử đơn vị (Ngô Đức Nam Khánh)**
 
-*Đề xuất sửa* (chưa áp dụng vào `src/`; `db.findPreviousContract` là hàm CSDL mới cần bổ sung):
-
-```ts
-// Ngày hết hạn của thời hạn n tháng: from + n tháng − 1 ngày (dạng "yyyy-mm-dd")
-function endOfTerm(from, months) {
-  const d = new Date(from + "T00:00:00Z");
-  d.setUTCMonth(d.getUTCMonth() + months);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
-
-// createContract – thay câu 7 (BUG_UC1.25_01, BUG_UC1.25_02)
-const prev = await db.findPreviousContract(employeeId, null);           // HĐ gần nhất của nhân sự
-if (data.effectiveTo < endOfTerm(data.effectiveFrom, type.minMonths) ||
-    data.effectiveTo > endOfTerm(data.effectiveFrom, type.maxMonths) ||
-    (prev && data.effectiveFrom <= (prev.terminatedOn ?? prev.effectiveTo)))
-  throw new Error("Thời gian hợp đồng không hợp lệ hoặc bị trùng với hợp đồng trước");
-
-// updateContract – thêm sau câu 8 (BUG_UC1.27_01), với loại HĐ và HĐ trước của chính HĐ đang sửa
-const type = await db.findActiveContractType(data.contractTypeId ?? contract.contractTypeId);
-const prev = await db.findPreviousContract(contract.employeeId, contractId);
-// … cùng điều kiện như createContract ở trên …
-
-// terminateContract – câu 1 (BUG_UC1.28_01)
-if (!data.reason || !data.reason.trim())
-  throw new Error("Lý do chấm dứt không được để trống");
-```
-
-Sau khi sửa cần chạy lại toàn bộ `tests/contracts.test.ts` (kiểm thử hồi quy) và bổ sung ca đơn vị cho TC_UC1.25_20, TC_UC1.27_18–20.
-
-**Tổng hợp kiểm thử đơn vị – Ngô Đức Nam Khánh (2351060452)**
-
-| Use Case | Đơn vị (hàm) | Số test | Đạt | Không đạt | Bao phủ câu lệnh / nhánh |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| 1.25 Thêm mới hợp đồng lao động | `createContract()` | 8 | 6 | 2 | 100% / 100% |
-| 1.27 Chỉnh sửa hợp đồng lao động chưa có hiệu lực | `updateContract()` | 7 | 6 | 1 | 100% / 100% |
-| 1.28 Chấm dứt hợp đồng lao động trước hạn | `terminateContract()` | 8 | 7 | 1 | 100% / 100% |
-| **Tổng** | | **23** | **19** | **4** | |
+| Use Case | Hàm kiểm thử | Số test | Đạt | Không đạt | Bao phủ câu lệnh (C1 / Stmts) | Bao phủ nhánh (C2 / Branch) | Sai khác với đặc tả |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| UC 1.25 – Thêm mới hợp đồng | `createContract()` | 24 | 24 | 0 | 100% | 100% | 0 |
+| UC 1.27 – Chỉnh sửa hợp đồng | `updateContract()` | 21 | 21 | 0 | 100% | 100% | 0 |
+| UC 1.28 – Chấm dứt trước hạn | `terminateContract()` | 10 | 10 | 0 | 100% | 100% | 0 |
+| **Tổng** | **3 hàm** | **55** | **55** | **0** | **100%** | **100%** | **0** |
