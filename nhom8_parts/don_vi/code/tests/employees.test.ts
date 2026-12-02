@@ -79,49 +79,49 @@ beforeEach(() => {
 // ---------------------------------------------------------------- UC 1.29
 describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
   test("UT_UC1.29_01 Test_SearchEmployees_KhopHoTen_TraVe1HoSo", async () => {
-    // WB_UC1.29_01 – Dữ liệu: TC_UC1.29_05
+    // Tc1 – Dữ liệu: TC_UC1.29_05
     givenUnitEmployees();
     const res = await searchEmployees("Nguyễn", "u-cntt");
     expect(res).toEqual({ total: 1, items: [AN] });
   });
 
   test("UT_UC1.29_02 Test_SearchEmployees_TuKhoaRong_BaoLoi", async () => {
-    // WB_UC1.29_02 – Dữ liệu: TC_UC1.29_01
+    // Tc2 – Dữ liệu: TC_UC1.29_01
     givenUnitEmployees();
     await expect(searchEmployees("", undefined)).rejects.toThrow("Vui lòng nhập từ khóa tìm kiếm");
     expect(db.findEmployees).not.toHaveBeenCalled();
   });
 
   test("UT_UC1.29_03 Test_SearchEmployees_DonViKhongCoHoSo_TraVeRong", async () => {
-    // WB_UC1.29_03 – Dữ liệu: TC_UC1.29_03
+    // Tc3 – Dữ liệu: TC_UC1.29_03
     givenUnitEmployees();
     const res = await searchEmployees("Nguyễn", "u-mt");
     expect(res).toEqual({ total: 0, items: [] });
   });
 
   test("UT_UC1.29_04 Test_SearchEmployees_KhongKhopTenVaMa_TraVeRong", async () => {
-    // WB_UC1.29_04 – Dữ liệu: TC_UC1.29_02
+    // Tc4 – Dữ liệu: TC_UC1.29_02
     givenUnitEmployees();
     const res = await searchEmployees("Trịnh Xuân Quang", undefined);
     expect(res).toEqual({ total: 0, items: [] });
   });
 
   test("UT_UC1.29_05 Test_SearchEmployees_KhopMaCanBo_TraVe1HoSo", async () => {
-    // WB_UC1.29_05 – Dữ liệu: TC_UC1.29_07
+    // Tc5 – Dữ liệu: TC_UC1.29_07
     givenUnitEmployees();
     const res = await searchEmployees("CB2025103", undefined);
     expect(res).toEqual({ total: 1, items: [CUONG] });
   });
 
   test("UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_KhongPhanBietHoaThuong", async () => {
-    // WB_UC1.29_06 – Dữ liệu: TC_UC1.29_06
+    // Tc6 – Dữ liệu: TC_UC1.29_06
     givenUnitEmployees();
     const res = await searchEmployees("nguyễn", undefined);
     expect(res).toEqual({ total: 2, items: [AN, HOA] });
   });
 
   test("UT_UC1.29_07 Test_SearchEmployees_TuKhoaChiKhoangTrang_BaoLoi", async () => {
-    // WB_UC1.29_07 – Dữ liệu: TC_UC1.29_10
+    // Tc2 (2 Đ) – Dữ liệu: TC_UC1.29_10
     givenUnitEmployees();
     await expect(searchEmployees("   ", undefined)).rejects.toThrow("Vui lòng nhập từ khóa tìm kiếm");
     expect(db.findEmployees).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   }
 
   test("UT_UC1.31_01 Test_CreateEmployee_DuLieuHopLeCoDonVi_TaoThanhCong", async () => {
-    // WB_UC1.31_01 – Dữ liệu: TC_UC1.31_28
+    // Tc1 – Dữ liệu: TC_UC1.31_28
     givenEmployeeData();
     const res = await createEmployee(HS_STD);
     expect(res).toMatchObject({ staffCode: "CB2026015", workStatus: "pending", contractStatus: "none", orgUnitId: "u-cntt" });
@@ -169,112 +169,112 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_02 Test_CreateEmployee_HoTenTrong_BaoLoi", async () => {
-    // WB_UC1.31_02 – Dữ liệu: TC_UC1.31_39
+    // Tc2 – Dữ liệu: TC_UC1.31_39
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, fullName: "   " })).rejects.toThrow("Họ tên không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_03 Test_CreateEmployee_HoTenCoChuSo_BaoLoi", async () => {
-    // WB_UC1.31_03 – Dữ liệu: TC_UC1.31_03
+    // Tc3 – Dữ liệu: TC_UC1.31_03
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, fullName: "Lê Hoàng Long 2" })).rejects.toThrow("Họ tên chỉ được chứa chữ cái và khoảng trắng");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_04 Test_CreateEmployee_NgaySinhTrong_BaoLoi", async () => {
-    // WB_UC1.31_04 – Dữ liệu: TC_UC1.31_04
+    // Tc4 – Dữ liệu: TC_UC1.31_04
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, dob: "" })).rejects.toThrow("Ngày sinh không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_05 Test_CreateEmployee_NgaySinhKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.31_05 – Dữ liệu: TC_UC1.31_05
+    // Tc5 – Dữ liệu: TC_UC1.31_05
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, dob: "1985-02-31" })).rejects.toThrow("Ngày không hợp lệ");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_06 Test_CreateEmployee_ChuaChonGioiTinh_BaoLoi", async () => {
-    // WB_UC1.31_06 – Dữ liệu: TC_UC1.31_06
+    // Tc6 – Dữ liệu: TC_UC1.31_06
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, gender: "" })).rejects.toThrow("Giới tính không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_07 Test_CreateEmployee_CCCDTrong_BaoLoi", async () => {
-    // WB_UC1.31_07 – Dữ liệu: TC_UC1.31_07
+    // Tc7 – Dữ liệu: TC_UC1.31_07
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, nationalId: "" })).rejects.toThrow("Số CCCD/CMND không hợp lệ");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_08 Test_CreateEmployee_CCCDCoChuCai_BaoLoi", async () => {
-    // WB_UC1.31_08 – Dữ liệu: TC_UC1.31_08
+    // Tc8 – Dữ liệu: TC_UC1.31_08
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, nationalId: "00108501239A" })).rejects.toThrow("Số CCCD/CMND không hợp lệ");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_09 Test_CreateEmployee_EmailTrong_BaoLoi", async () => {
-    // WB_UC1.31_09 – Dữ liệu: TC_UC1.31_11
+    // Tc9 – Dữ liệu: TC_UC1.31_11
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, email: "" })).rejects.toThrow("Email không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_10 Test_CreateEmployee_EmailSaiDinhDang_BaoLoi", async () => {
-    // WB_UC1.31_10 – Dữ liệu: TC_UC1.31_12
+    // Tc10 – Dữ liệu: TC_UC1.31_12
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, email: "long.lh@" })).rejects.toThrow("Email không hợp lệ");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_11 Test_CreateEmployee_SDTTrong_BaoLoi", async () => {
-    // WB_UC1.31_11 – Dữ liệu: TC_UC1.31_13
+    // Tc11 – Dữ liệu: TC_UC1.31_13
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, phone: "" })).rejects.toThrow("SĐT liên hệ không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_12 Test_CreateEmployee_SDTCoChuCai_BaoLoi", async () => {
-    // WB_UC1.31_12 – Dữ liệu: TC_UC1.31_14
+    // Tc12 – Dữ liệu: TC_UC1.31_14
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, phone: "09876abc01" })).rejects.toThrow("Số điện thoại không hợp lệ (chỉ được nhập số)");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_13 Test_CreateEmployee_ThieuAnhChanDung_BaoLoi", async () => {
-    // WB_UC1.31_13 – Dữ liệu: TC_UC1.31_15
+    // Tc13 – Dữ liệu: TC_UC1.31_15
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, portraitFile: "" })).rejects.toThrow("Ảnh chân dung không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_14 Test_CreateEmployee_AnhChanDungSaiLoai_BaoLoi", async () => {
-    // WB_UC1.31_14 – Dữ liệu: TC_UC1.31_16
+    // Tc14 – Dữ liệu: TC_UC1.31_16
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, portraitFile: "chan_dung.pdf" })).rejects.toThrow("Ảnh chân dung phải là tệp .jpg hoặc .png");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_15 Test_CreateEmployee_BangCapKhongPhaiPDF_BaoLoi", async () => {
-    // WB_UC1.31_15 – Dữ liệu: TC_UC1.31_17
+    // Tc15 – Dữ liệu: TC_UC1.31_17
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, degreePdf: "bang_ths.docx" })).rejects.toThrow("Bằng cấp phải là tệp PDF");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_16 Test_CreateEmployee_KhongCoQuaTrinhCongTac_BaoLoi", async () => {
-    // WB_UC1.31_16 – Dữ liệu: TC_UC1.31_18
+    // Tc16 – Dữ liệu: TC_UC1.31_18
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, workHistories: [] })).rejects.toThrow("Quá trình công tác không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_17 Test_CreateEmployee_CongTacThieuNoiCongTac_BaoLoi", async () => {
-    // WB_UC1.31_17 – Dữ liệu: TC_UC1.31_46
+    // Tc17 – Dữ liệu: TC_UC1.31_46
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, workHistories: [{ workplace: "", from: "2008-09-01", to: "2012-09-01" }] }))
       .rejects.toThrow("Quá trình công tác không được để trống");
@@ -282,7 +282,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_18 Test_CreateEmployee_TuNgayCongTacKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.31_18 – Dữ liệu: TC_UC1.31_47
+    // Tc18 – Dữ liệu: TC_UC1.31_47
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, workHistories: [{ workplace: "ĐHBK", from: "2008-02-30", to: "2012-09-01" }] }))
       .rejects.toThrow("Ngày không hợp lệ");
@@ -290,7 +290,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_19 Test_CreateEmployee_DenNgayCongTacKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.31_19 – Dữ liệu: TC_UC1.31_19
+    // Tc19 – Dữ liệu: TC_UC1.31_19
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, workHistories: [{ workplace: "ĐHBK", from: "2008-09-01", to: "2008-09-31" }] }))
       .rejects.toThrow("Ngày không hợp lệ");
@@ -298,7 +298,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_20 Test_CreateEmployee_DenNgayBangTuNgay_BaoLoi", async () => {
-    // WB_UC1.31_20 – Dữ liệu: TC_UC1.31_20
+    // Tc20 – Dữ liệu: TC_UC1.31_20
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, workHistories: [{ workplace: "ĐHBK", from: "2008-09-01", to: "2008-09-01" }] }))
       .rejects.toThrow("Ngày kết thúc phải sau ngày bắt đầu");
@@ -306,14 +306,14 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_21 Test_CreateEmployee_KhongCoChungChi_BaoLoi", async () => {
-    // WB_UC1.31_21 – Dữ liệu: TC_UC1.31_21
+    // Tc21 – Dữ liệu: TC_UC1.31_21
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, certificates: [] })).rejects.toThrow("Thông tin chứng chỉ không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_22 Test_CreateEmployee_ChungChiThieuTen_BaoLoi", async () => {
-    // WB_UC1.31_22 – Dữ liệu: TC_UC1.31_49
+    // Tc22 – Dữ liệu: TC_UC1.31_49
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, certificates: [{ ...HS_STD.certificates[0], name: "" }] }))
       .rejects.toThrow("Thông tin chứng chỉ không được để trống");
@@ -321,7 +321,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_23 Test_CreateEmployee_ChungChiThieuNoiCap_BaoLoi", async () => {
-    // WB_UC1.31_23 – Dữ liệu: TC_UC1.31_50
+    // Tc23 – Dữ liệu: TC_UC1.31_50
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, certificates: [{ ...HS_STD.certificates[0], issuedBy: "" }] }))
       .rejects.toThrow("Thông tin chứng chỉ không được để trống");
@@ -329,7 +329,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_24 Test_CreateEmployee_NgayCapChungChiKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.31_24 – Dữ liệu: TC_UC1.31_51
+    // Tc24 – Dữ liệu: TC_UC1.31_51
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, certificates: [{ ...HS_STD.certificates[0], issuedOn: "2024-04-31" }] }))
       .rejects.toThrow("Ngày không hợp lệ");
@@ -337,7 +337,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_25 Test_CreateEmployee_NgayHetHanChungChiKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.31_25 – Dữ liệu: TC_UC1.31_22
+    // Tc25 – Dữ liệu: TC_UC1.31_22
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, certificates: [{ ...HS_STD.certificates[0], expiresOn: "2026-04-31" }] }))
       .rejects.toThrow("Ngày không hợp lệ");
@@ -345,7 +345,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_26 Test_CreateEmployee_NgayHetHanTruocNgayCap_BaoLoi", async () => {
-    // WB_UC1.31_26 – Dữ liệu: TC_UC1.31_23
+    // Tc26 – Dữ liệu: TC_UC1.31_23
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, certificates: [{ ...HS_STD.certificates[0], expiresOn: "2024-05-09" }] }))
       .rejects.toThrow("Ngày hết hạn không được trước ngày cấp");
@@ -353,7 +353,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_27 Test_CreateEmployee_ChungChiKhongPhaiPDF_BaoLoi", async () => {
-    // WB_UC1.31_27 – Dữ liệu: TC_UC1.31_53
+    // Tc27 – Dữ liệu: TC_UC1.31_53
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, certificates: [{ ...HS_STD.certificates[0], pdfFile: "cc_b2.docx" }] }))
       .rejects.toThrow("Chứng chỉ phải là tệp PDF");
@@ -361,42 +361,42 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_28 Test_CreateEmployee_NguoiNuocNgoaiThieuVisa_BaoLoi", async () => {
-    // WB_UC1.31_28 – Dữ liệu: TC_UC1.31_24
+    // Tc28 – Dữ liệu: TC_UC1.31_24
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, ...FOREIGN_STD, visaNo: "" })).rejects.toThrow("Số Visa không được để trống");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_29 Test_CreateEmployee_NgayHetHanVisaKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.31_29 – Dữ liệu: TC_UC1.31_25
+    // Tc29 – Dữ liệu: TC_UC1.31_25
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, ...FOREIGN_STD, visaExpiry: "2028-06-31" })).rejects.toThrow("Ngày không hợp lệ");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_30 Test_CreateEmployee_NgayHetHanHoChieuKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.31_30 – bổ sung C3 từ hộp trắng
+    // Tc30 – bổ sung C3 từ hộp trắng
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, ...FOREIGN_STD, passportExpiry: "2028-02-30" })).rejects.toThrow("Ngày không hợp lệ");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_31 Test_CreateEmployee_NgayHetHanGPLDKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.31_31 – bổ sung C3 từ hộp trắng
+    // Tc31 – bổ sung C3 từ hộp trắng
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, ...FOREIGN_STD, workPermitExpiry: "2028/06/30" })).rejects.toThrow("Ngày không hợp lệ");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_32 Test_CreateEmployee_GPLDKhongPhaiPDF_BaoLoi", async () => {
-    // WB_UC1.31_32 – Dữ liệu: TC_UC1.31_26
+    // Tc32 – Dữ liệu: TC_UC1.31_26
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, ...FOREIGN_STD, workPermitPdf: "gpld_anna.docx" })).rejects.toThrow("Giấy phép lao động phải là tệp PDF");
     expectNoEmployeeSaved();
   });
 
   test("UT_UC1.31_33 Test_CreateEmployee_CCCDDaTonTai_BaoLoi", async () => {
-    // WB_UC1.31_33 – Dữ liệu: TC_UC1.31_27
+    // Tc33 – Dữ liệu: TC_UC1.31_27
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, nationalId: CCCD_DA_CO })).rejects.toThrow("Số CCCD/CMND đã tồn tại");
     expect(db.findByNationalId).toHaveBeenCalledWith(CCCD_DA_CO);
@@ -406,7 +406,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_34 Test_CreateEmployee_DonViKhongTonTai_BaoLoi", async () => {
-    // WB_UC1.31_34 (66a Đ) – bổ sung từ hộp trắng
+    // Tc34 (66a Đ) – bổ sung từ hộp trắng
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, orgUnitId: "00000000-0000-4000-8000-000000000000" }))
       .rejects.toThrow("Đơn vị không tồn tại");
@@ -416,7 +416,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_35 Test_CreateEmployee_NguoiNuocNgoaiKhongDonVi_TaoThanhCong", async () => {
-    // WB_UC1.31_35 (11a Đ, 11b S; 53 Đ; 64 S; PNG) – Dữ liệu: TC_UC1.31_33
+    // Tc35 (11a Đ, 11b S; 53 Đ; 64 S; PNG) – Dữ liệu: TC_UC1.31_33
     givenEmployeeData();
     const res = await createEmployee({
       ...HS_STD,
@@ -437,7 +437,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_36 Test_CreateEmployee_NhieuQuaTrinhCongTacVaChungChi_VongLap2Lan", async () => {
-    // WB_UC1.31_36 – bổ sung kiểm thử vòng lặp (2 phần tử cho vòng lặp câu 35 và 44)
+    // Tc36 – bổ sung kiểm thử vòng lặp (2 phần tử cho vòng lặp câu 35 và 44)
     givenEmployeeData();
     const res = await createEmployee({
       ...HS_STD,
@@ -457,7 +457,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_37 Test_CreateEmployee_KhongNuocNgoaiKhongDonVi_LoaiTruongMoRong", async () => {
-    // DF_UC1.31_36 (53 S, 64 S) – Dữ liệu: TC_UC1.31_56 (tích Người nước ngoài rồi bỏ tích)
+    // DF30 (53 S, 64 S) – Dữ liệu: TC_UC1.31_56 (tích Người nước ngoài rồi bỏ tích)
     givenEmployeeData();
     const res = await createEmployee({ ...HS_STD, isForeigner: false, visaNo: "OLD_VISA", orgUnitId: "" });
     expect(db.findOrgUnit).not.toHaveBeenCalled();
@@ -467,7 +467,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_38 Test_CreateEmployee_NguoiNuocNgoaiCoDonVi_DuPath", async () => {
-    // DF_UC1.31_37 (53 Đ, 64 Đ) – bổ sung All-du-paths cho biến data
+    // DF31 (53 Đ, 64 Đ) – bổ sung All-du-paths cho biến data
     givenEmployeeData();
     const res = await createEmployee({ ...HS_STD, ...FOREIGN_STD, nationalId: "276090012302", orgUnitId: "u-cntt" });
     expect(db.findOrgUnit).toHaveBeenCalledWith("u-cntt");
@@ -477,7 +477,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
   });
 
   test("UT_UC1.31_39 Test_CreateEmployee_DonViDaGiaiThe_BaoLoi", async () => {
-    // WB_UC1.31_39 (66a S, 66b Đ) – kiểm tra X11 đơn vị phải đang hoạt động
+    // Tc39 (66a S, 66b Đ) – kiểm tra X11 đơn vị phải đang hoạt động
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, orgUnitId: "u-dissolved" }))
       .rejects.toThrow("Đơn vị không tồn tại");
@@ -496,7 +496,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   }
 
   test("UT_UC1.33_01 Test_TerminateEmployee_ConHopDongCoLyDoThanhLy_ThanhCong", async () => {
-    // WB_UC1.33_01 – Dữ liệu: TC_UC1.33_12 (và TC_UC1.33_32 kèm khoảng trắng)
+    // Tc1 – Dữ liệu: TC_UC1.33_12 (và TC_UC1.33_32 kèm khoảng trắng)
     givenEmployees(LONG);
     const res = await terminateEmployee(LONG.id, {
       terminatedOn: "2026-09-30",
@@ -516,7 +516,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_02 Test_TerminateEmployee_KhongTimThayHoSo_BaoLoi", async () => {
-    // WB_UC1.33_02 – bổ sung từ hộp trắng
+    // Tc2 – bổ sung từ hộp trắng
     givenEmployees(...TAT_CA);
     await expect(terminateEmployee("00000000-0000-4000-8000-000000000000", { terminatedOn: "2026-09-30", reason: "Chuyển công tác" }))
       .rejects.toThrow("Không tìm thấy hồ sơ nhân sự");
@@ -524,7 +524,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_03 Test_TerminateEmployee_DaThoiViec_BaoLoi", async () => {
-    // WB_UC1.33_03 – Dữ liệu: TC_UC1.33_01
+    // Tc3 – Dữ liệu: TC_UC1.33_01
     givenEmployees(HOA);
     await expect(terminateEmployee(HOA.id, { terminatedOn: "2026-09-30", reason: "Chuyển công tác" }))
       .rejects.toThrow("Nhân sự này đã được đánh dấu thôi việc trước đó.");
@@ -532,7 +532,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_04 Test_TerminateEmployee_NgayThoiViecTrong_BaoLoi", async () => {
-    // WB_UC1.33_04 – Dữ liệu: TC_UC1.33_03 (và TC_UC1.33_24 kiểm tra thứ tự RB4)
+    // Tc4 – Dữ liệu: TC_UC1.33_03 (và TC_UC1.33_24 kiểm tra thứ tự RB4)
     givenEmployees(AN);
     await expect(terminateEmployee(AN.id, { terminatedOn: "", reason: "Nghỉ hưu" }))
       .rejects.toThrow("Ngày thôi việc không được để trống");
@@ -540,7 +540,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_05 Test_TerminateEmployee_NgayThoiViecKhongHopLe_BaoLoi", async () => {
-    // WB_UC1.33_05 – Dữ liệu: TC_UC1.33_04
+    // Tc5 – Dữ liệu: TC_UC1.33_04
     givenEmployees(MAI);
     await expect(terminateEmployee(MAI.id, { terminatedOn: "2026-09-31", reason: "Chuyển công tác" }))
       .rejects.toThrow("Ngày thôi việc không hợp lệ");
@@ -548,7 +548,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_06 Test_TerminateEmployee_LyDoThoiViecChiKhoangTrang_BaoLoi", async () => {
-    // WB_UC1.33_06 – Dữ liệu: TC_UC1.33_06
+    // Tc6 – Dữ liệu: TC_UC1.33_06
     givenEmployees(MAI);
     await expect(terminateEmployee(MAI.id, { terminatedOn: "2026-09-30", reason: "   " }))
       .rejects.toThrow("Lý do thôi việc không được để trống");
@@ -556,7 +556,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_07 Test_TerminateEmployee_LyDoThoiViec1001KyTu_BaoLoi", async () => {
-    // WB_UC1.33_07 – Dữ liệu: TC_UC1.33_07
+    // Tc7 – Dữ liệu: TC_UC1.33_07
     givenEmployees(MAI);
     await expect(terminateEmployee(MAI.id, { terminatedOn: "2026-09-30", reason: "L".repeat(1001) }))
       .rejects.toThrow("Lý do thôi việc không được quá 1000 ký tự");
@@ -564,7 +564,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_08 Test_TerminateEmployee_DangGiuChucVu_BaoLoi", async () => {
-    // WB_UC1.33_08 – Dữ liệu: TC_UC1.33_08 / TC_UC1.33_25 (RB4: kiểm tra chức vụ trước X5)
+    // Tc8 – Dữ liệu: TC_UC1.33_08 / TC_UC1.33_25 (RB4: kiểm tra chức vụ trước X5)
     givenEmployees(AN);
     await expect(terminateEmployee(AN.id, { terminatedOn: "2026-09-30", reason: "Nghỉ hưu", contractLiquidationReason: "" }))
       .rejects.toThrow("Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc.");
@@ -572,7 +572,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_09 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi", async () => {
-    // WB_UC1.33_09 – Dữ liệu: TC_UC1.33_09 / TC_UC1.33_10 (thiếu khóa hoặc chỉ khoảng trắng)
+    // Tc9 – Dữ liệu: TC_UC1.33_09 / TC_UC1.33_10 (thiếu khóa hoặc chỉ khoảng trắng)
     givenEmployees(LONG);
     await expect(terminateEmployee(LONG.id, { terminatedOn: "2026-09-30", reason: "Định cư nước ngoài" }))
       .rejects.toThrow("Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn.");
@@ -582,7 +582,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_10 Test_TerminateEmployee_LyDoThanhLy1001KyTu_BaoLoi", async () => {
-    // WB_UC1.33_10 – Dữ liệu: TC_UC1.33_11
+    // Tc10 – Dữ liệu: TC_UC1.33_11
     givenEmployees(LONG);
     await expect(terminateEmployee(LONG.id, { terminatedOn: "2026-09-30", reason: "Định cư nước ngoài", contractLiquidationReason: "T".repeat(1001) }))
       .rejects.toThrow("Lý do thanh lý hợp đồng không được quá 1000 ký tự");
@@ -590,7 +590,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_11 Test_TerminateEmployee_HDChoGiaHan_HetHieuLucHopDong", async () => {
-    // WB_UC1.33_11 – Dữ liệu: TC_UC1.33_17
+    // Tc11 – Dữ liệu: TC_UC1.33_17
     givenEmployees(DUC);
     const res = await terminateEmployee(DUC.id, { terminatedOn: "2026-09-30", reason: "Chuyển công tác" });
     expect(res).toEqual({ message: "Đánh dấu thôi việc thành công" });
@@ -606,7 +606,7 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_12 Test_TerminateEmployee_ChuaCoHopDong_GiuNguyenHopDong", async () => {
-    // WB_UC1.33_12 – Dữ liệu: TC_UC1.33_23
+    // Tc12 – Dữ liệu: TC_UC1.33_23
     givenEmployees(DUNG);
     const res = await terminateEmployee(DUNG.id, { terminatedOn: "2026-09-30", reason: "Không nhận việc" });
     expect(res).toEqual({ message: "Đánh dấu thôi việc thành công" });
