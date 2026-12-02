@@ -54,7 +54,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 ### KIỂM THỬ HỘP ĐEN CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.29: TÌM KIẾM HỒ SƠ NHÂN SỰ
 
-*Cách làm:* xét lần lượt từng biến X1–X3 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (khớp Họ tên / khớp Mã / không khớp / để trống…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài / khoảng giá trị nếu có; (4) **bảng quyết định của biến**, chốt số giá trị kiểm thử của biến. Cuối cùng lập **bảng quyết định cho toàn bộ chức năng**, từ đó suy ra **bảng ca kiểm thử**.
+*Cách làm:* xét lần lượt từng biến X1–X3 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (khớp Họ tên / khớp Mã / không khớp / để trống…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài / khoảng giá trị nếu có; (4) **bảng quyết định của biến**, chốt số giá trị kiểm thử của biến. Cuối cùng đánh giá **sơ đồ chuyển trạng thái**, lập **bảng quyết định cho toàn bộ chức năng**, từ đó suy ra **bảng ca kiểm thử**.
 
 *CSDL mẫu dùng cho mọi ca* (dùng chung với UC 1.33):
 
@@ -69,8 +69,6 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | CB2025108 | Vũ Thị Mai | 001090034508 | Bộ môn Tin học | Đang công tác | Hết hiệu lực | – |
 
 Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. Bộ môn Tin học là đơn vị con trực thuộc Khoa CNTT trên cây tổ chức *(giả định dữ liệu)*. Tổng cộng 7 hồ sơ.
-
-*Vì sao không dùng sơ đồ chuyển trạng thái:* chức năng chỉ **đọc** dữ liệu, không làm hồ sơ đổi trạng thái (trạng thái hồ sơ chỉ là dữ liệu được tìm thấy), nên không có máy trạng thái để kiểm thử.
 
 *Về RB4 (kết quả mới luôn hiển thị từ trang 1):* với CSDL mẫu 7 hồ sơ, danh sách chỉ có một trang (giả định mỗi trang 10 dòng) nên không thể đứng ở trang 2 trước khi tìm kiếm; ràng buộc này **chưa kiểm thử được** với dữ liệu hiện tại. Đề xuất bổ sung dữ liệu: CSDL có ≥ 11 hồ sơ (ví dụ 25 hồ sơ, 3 trang), sang trang 2 rồi gõ `Nguyễn` → kết quả phải hiển thị từ trang 1.
 
@@ -102,22 +100,19 @@ Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. B
 
 *Giá trị biên:* không có – đặc tả không giới hạn độ dài từ khóa (không có `min`, `max`), và "khớp / không khớp" là tập không có thứ tự. Ranh giới "độ dài 0" chính là vùng X1-N1.
 
-*Bảng quyết định của biến X1:*
-
-- **C1:** Từ khóa có dữ liệu. **C2:** Họ tên của ít nhất một hồ sơ chứa từ khóa (không phân biệt hoa thường) hoặc từ khóa trùng một Mã cán bộ.
-- **A1:** Báo "Vui lòng nhập từ khóa tìm kiếm", giữ toàn bộ danh sách. **A2:** Danh sách rỗng, "Không tìm thấy hồ sơ phù hợp.". **A3:** Hiển thị các hồ sơ khớp.
+*Bảng quyết định của biến X1:* Từ **7 vùng tương đương** (`X1-V1..V6`, `X1-N1`) và các giá trị đại diện ở trên, lập **2 điều kiện** (`C1`: Từ khóa có dữ liệu; `C2`: Họ tên chứa từ khóa không phân biệt hoa thường hoặc trùng toàn bộ Mã cán bộ) ứng với 3 đầu ra (`A1..A3`):
 
 | Điều kiện / Hành động | R1 | R2 | R3 |
 | :--- | :---: | :---: | :---: |
-| C1 | F | T | T |
-| C2 | – | F | T |
-| Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X1-N1 (*(rỗng)*, `"   "`) | X1-V4, X1-V5, X1-V6, `nguyen` (kinh nghiệm) | X1-V1 (`Nguyễn Văn An`, `Nguyễn`), X1-V2, X1-V3 |
-| Số giá trị | 2 | 4 | 4 |
+| **C1:** Từ khóa có dữ liệu (không thuộc `X1-N1`) | F | T | T |
+| **C2:** Khớp Họ tên hoặc trùng toàn bộ Mã cán bộ | – | F | T |
+| **A1:** Báo "Vui lòng nhập từ khóa tìm kiếm", giữ toàn bộ danh sách | X | | |
+| **A2:** Danh sách rỗng, "Không tìm thấy hồ sơ phù hợp." | | X | |
+| **A3:** Hiển thị các hồ sơ khớp | | | X |
 
-*Kiểm tra đầy đủ:* R1 = 2, R2 = 1, R3 = 1 → 4 = 2².
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X1:* Chốt: **7 vùng** (6 hợp lệ – trong đó X1-V4, V5, V6 hợp lệ nhưng không có kết quả – và 1 không hợp lệ); **0 giá trị biên** (độ dài 0 trùng vùng X1-N1); 3 luật → **10 giá trị kiểm thử** (2 không hợp lệ, 4 hợp lệ nhưng không có kết quả – gồm 1 giá trị dựa trên kinh nghiệm –, 4 hợp lệ có kết quả).
+*Chốt biến X1:* từ 7 vùng (6 hợp lệ – trong đó `X1-V4, V5, V6` hợp lệ nhưng không có kết quả – và 1 không hợp lệ), **0 giá trị biên** (độ dài 0 trùng `X1-N1`) và 3 luật → **10 giá trị kiểm thử**: R1 = 2 (`X1-N1`: rỗng, `"   "`); R2 = 4 (`X1-V4, V5, V6` và `nguyen` dựa trên kinh nghiệm); R3 = 4 (`X1-V1` 2 giá trị, `X1-V2`, `X1-V3`).
 
 **b) Xét biến X2 – Đơn vị công tác (bộ lọc)**
 
@@ -154,40 +149,37 @@ Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. B
 
 *Kết luận biến X3:* Chốt: **2 vùng** (2 hợp lệ, 0 không hợp lệ); **0 giá trị biên** → **2 giá trị kiểm thử**.
 
-**d) Bảng quyết định cho toàn bộ chức năng**
+**d) Sơ đồ chuyển trạng thái**
 
-Mỗi điều kiện là "biến đó nhận giá trị hợp lệ / cho kết quả" theo thứ tự kiểm tra RB1–RB2.
+Không áp dụng cho chức năng này: UC 1.29 chỉ **đọc** dữ liệu, không làm hồ sơ đổi trạng thái (trạng thái hồ sơ chỉ là dữ liệu được tìm thấy), nên không có máy trạng thái để kiểm thử.
 
-- **C1:** Từ khóa có dữ liệu (X1 không thuộc X1-N1). **C2:** Có ít nhất một hồ sơ **thuộc đơn vị X2** khớp từ khóa X1 (X1-V1, V2, V3 kết hợp với X2-V1, V2).
-- **A1:** Báo "Vui lòng nhập từ khóa tìm kiếm", danh sách giữ toàn bộ 7 hồ sơ. **A2:** Danh sách rỗng, "Không tìm thấy hồ sơ phù hợp.". **A3:** Hiển thị đúng các hồ sơ khớp, đủ 11 cột, có phân trang.
+**e) Bảng quyết định cho toàn bộ chức năng**
+
+*Ánh xạ ràng buộc toàn chức năng (Đặc tả c):* Tổng hợp kết quả phân tích 3 biến **X1** (10 giá trị), **X2** (4 giá trị), **X3** (2 giá trị) cùng quy tắc liên trường `RB1–RB3` để lập **2 điều kiện** ($2^2$) theo đúng thứ tự kiểm tra:
 
 | Điều kiện / Hành động | R1 | R2 | R3 |
 | :--- | :---: | :---: | :---: |
-| C1 | F | T | T |
-| C2 | – | F | T |
-| Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử (từ mục a–c) | X1-N1 (*(rỗng)*, `"   "`) | X1-V4, X1-V5, X1-V6, `nguyen` (với X2-V1); X2-V3, X2-V4 | các giá trị hợp lệ của X1, X2, X3 |
-| Số ca kiểm thử | 2 | 6 | 4 |
+| **C1:** Từ khóa có dữ liệu (`X1` không thuộc `X1-N1`) | F | T | T |
+| **C2:** Có ít nhất một hồ sơ thuộc đơn vị `X2` khớp `X1` | – | F | T |
+| **A1:** Báo "Vui lòng nhập từ khóa tìm kiếm", giữ đủ danh sách | X | | |
+| **A2:** Danh sách rỗng, "Không tìm thấy hồ sơ phù hợp." | | X | |
+| **A3:** Hiển thị đúng các hồ sơ khớp, đủ 11 cột, có phân trang | | | X |
 
-*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Vì sao R1 có 2 ca:* vùng X1-N1 có hai giá trị đại diện khác cách nhập (rỗng thật và chỉ gồm khoảng trắng), mỗi giá trị 1 ca.
+*Phân bổ ca kiểm thử từ 3 luật (kết hợp các giá trị ở mục a–c):*
+- **R1 (2 ca):** vùng `X1-N1` có 2 giá trị khác cách nhập: rỗng thật (`""`) và chỉ gồm khoảng trắng (`"   "`).
+- **R2 (6 ca):** mỗi nguyên nhân làm `C2` Sai là 1 ca – từ khóa không khớp ai (`X1-V4`), một phần Mã (`X1-V5`), Mã viết thường (`X1-V6`), họ tên không dấu `nguyen` (kinh nghiệm), đơn vị chưa có hồ sơ (`X2-V3`), và đơn vị cha chỉ có hồ sơ khớp ở đơn vị con (`X2-V4`).
+- **R3 (4 ca – tìm thấy kết quả):** `X1` không có giá trị biên nên không có ca chạy biên; phủ mọi giá trị hợp lệ có kết quả của `X1, X2, X3`:
+  - 1 ca danh nghĩa: `X1-V1` (`Nguyễn Văn An`), `X2-V1` (Tất cả đơn vị), `X3-V1` (Phòng TCCB).
+  - 1 ca `X1-V1` một phần Họ tên (`Nguyễn`) + `X2-V2` (`Khoa CNTT`) để thấy bộ lọc loại hồ sơ Khoa Kinh tế.
+  - 1 ca `X1-V2` (`nguyễn`, không phân biệt hoa thường) với `X2-V1`.
+  - 1 ca `X1-V3` (`CB2025103`) với `X3-V2` (Phòng TCKT).
+- **Tổng:** 2 + 6 + 4 = **12 ca kiểm thử** (2 ca báo lỗi, 6 ca không tìm thấy – gồm 1 ca dựa trên kinh nghiệm –, 4 ca có kết quả). Các ca mới nối tiếp mã `TC_UC1.29_08`–`TC_UC1.29_12`, không đánh lại mã các ca cũ.
 
-*Số ca của luật R2:* mỗi nguyên nhân làm C2 Sai là 1 ca – từ khóa không khớp ai (X1-V4), một phần Mã (X1-V5), Mã viết thường (X1-V6), họ tên không dấu (kinh nghiệm), đơn vị không có hồ sơ (X2-V3), đơn vị cha chỉ có hồ sơ khớp ở đơn vị con (X2-V4): **6** ca.
+**f) Bảng ca kiểm thử của chức năng**
 
-*Số ca của luật R3 (có kết quả):* X1 không có giá trị biên nên không có ca "chạy biên"; mỗi giá trị hợp lệ có kết quả của X1, X2, X3 phải xuất hiện ít nhất một lần (mỗi giá trị hợp lệ xuất hiện ít nhất một lần; một ca có thể đổi hai biến so với ca danh nghĩa vì không có biến nào chạy biên):
-
-- 1 ca danh nghĩa: X1-V1 `Nguyễn Văn An`, X2-V1 Tất cả đơn vị, X3-V1 Phòng TCCB.
-- 1 ca dùng X1 một phần Họ tên `Nguyễn` và X2-V2 `Khoa CNTT` (để thấy bộ lọc loại hồ sơ CB2025105 ở Khoa Kinh tế).
-- 1 ca dùng X1-V2 `nguyễn` (Tất cả đơn vị).
-- 1 ca dùng X1-V3 `CB2025103` và X3-V2 Phòng TCKT.
-- R3 = 1 + 1 + 1 + 1 = **4** ca.
-
-*Kết luận:* bảng quyết định có 3 luật, suy ra **2 + 6 + 4 = 12 ca kiểm thử** (2 ca báo lỗi, 6 ca không tìm thấy – trong đó 1 ca dựa trên kinh nghiệm –, 4 ca có kết quả). Các ca mới được nối tiếp mã `TC_UC1.29_08`–`TC_UC1.29_12`, không đánh lại mã các ca cũ.
-
-**e) Bảng ca kiểm thử của chức năng**
-
-*Nguồn xây dựng ca kiểm thử:* **12 ca kiểm thử** dưới đây được suy ra từ **3 luật (`R1–R3`) của Bảng quyết định toàn chức năng (mục d)**, tách riêng từng nguyên nhân khiến từ khóa rỗng (`R1`: 2 ca), không có kết quả (`R2`: 6 ca, gồm 1 ca đoán lỗi không dấu) và các kết hợp hợp lệ phủ `X1, X2, X3` (`R3`: 4 ca).
+*Nguồn xây dựng ca kiểm thử:* **12 ca kiểm thử** dưới đây được suy ra từ **3 luật (`R1–R3`) của Bảng quyết định toàn chức năng (mục e)**, tách riêng từng nguyên nhân khiến từ khóa rỗng (`R1`: 2 ca), không có kết quả (`R2`: 6 ca, gồm 1 ca đoán lỗi không dấu) và các kết hợp hợp lệ phủ `X1, X2, X3` (`R3`: 4 ca).
 
 *Dữ liệu chung:* CSDL mẫu ở đầu mục; mặc định đăng nhập Phòng TCCB, bộ lọc "Tất cả đơn vị". Mỗi ca chỉ đổi những giá trị ghi ở cột Dữ liệu.
 
@@ -262,7 +254,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 ### KIỂM THỬ HỘP ĐEN CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.31: THÊM MỚI HỒ SƠ NHÂN SỰ
 
-*Cách làm:* xét lần lượt từng biến X1–X12 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (loại ký tự, ngày có thật hay không, đã có / chưa có trong CSDL…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài / khoảng giá trị; (4) **bảng quyết định của biến** kết hợp vùng với biên, chốt số giá trị kiểm thử của biến. Cuối cùng lập **bảng quyết định cho toàn bộ chức năng** (luồng chính và luồng A1), từ đó suy ra **bảng ca kiểm thử**.
+*Cách làm:* xét lần lượt từng biến X1–X12 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (loại ký tự, ngày có thật hay không, đã có / chưa có trong CSDL…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài / khoảng giá trị; (4) **bảng quyết định của biến** kết hợp vùng với biên, chốt số giá trị kiểm thử của biến. Cuối cùng đánh giá **sơ đồ chuyển trạng thái**, lập **bảng quyết định cho toàn bộ chức năng** (luồng chính và luồng A1), từ đó suy ra **bảng ca kiểm thử**.
 
 *CSDL có sẵn:* hồ sơ CB2025103 Lê Văn Cường đang dùng CCCD `034088034567`; đơn vị Khoa CNTT đang hoạt động; mẫu mã đang cấu hình là `CB` + năm + số thứ tự 3 chữ số, năm 2026 đã có 14 hồ sơ. CSDL được khôi phục trước mỗi ca nên mã sinh cho hồ sơ mới luôn là `CB2026015` *(giả định)*.
 
@@ -287,22 +279,19 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Giá trị biên:* không có – đặc tả không giới hạn độ dài Họ tên.
 
-*Bảng quyết định của biến X1:*
-
-- **C1:** Có dữ liệu. **C2:** Chỉ chữ cái và khoảng trắng.
-- **A1:** "Họ tên không được để trống". **A2:** "Họ tên chỉ được chứa chữ cái và khoảng trắng". **A3:** Họ tên hợp lệ.
+*Bảng quyết định của biến X1:* Từ **3 vùng tương đương** (`X1-V1`, `X1-N1`, `X1-N2`) ứng với 2 điều kiện và 3 đầu ra (`A1..A3`):
 
 | Điều kiện / Hành động | R1 | R2 | R3 |
 | :--- | :---: | :---: | :---: |
-| C1 | F | T | T |
-| C2 | – | F | T |
-| Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X1-N2 (*(trống)*, `"   "`) | X1-N1 | X1-V1 |
-| Số giá trị | 2 | 1 | 1 |
+| **C1:** Có dữ liệu (không thuộc `X1-N2`) | F | T | T |
+| **C2:** Chỉ chữ cái và khoảng trắng | – | F | T |
+| **A1:** "Họ tên không được để trống" | X | | |
+| **A2:** "Họ tên chỉ được chứa chữ cái và khoảng trắng" | | X | |
+| **A3:** Họ tên hợp lệ | | | X |
 
-*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X1:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **4 giá trị kiểm thử** (3 không hợp lệ, 1 hợp lệ; ca người nước ngoài dùng thêm giá trị `Anna Müller` cùng vùng X1-V1).
+*Chốt biến X1:* từ 3 vùng (1 hợp lệ, 2 không hợp lệ), **0 giá trị biên** và 3 luật → **4 giá trị kiểm thử** (R1 = 2 từ `X1-N2`: trống, `"   "`; R2 = 1 từ `X1-N1`; R3 = 1 từ `X1-V1`; ca người nước ngoài dùng thêm `Anna Müller` cùng vùng `X1-V1`).
 
 **b) Xét biến X2 – Ngày sinh**
 
@@ -326,19 +315,19 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Giới hạn đặc tả:* đặc tả không cấm Ngày sinh ở tương lai và không quy định tuổi tối thiểu (ví dụ ≥ 18). Nhóm **không** thêm ràng buộc này và không lập ca biên cho nó; nếu bổ sung "tuổi ≥ 18 tính đến hôm nay" thì thêm biên `min-`, `min`, `min+` quanh ngày tròn 18 tuổi (giá trị biên ngày tính theo ngày chạy thực tế; ví dụ với hôm nay `30/11/2026`: `01/12/2008`, `30/11/2008`, `29/11/2008`).
 
-*Bảng quyết định của biến X2:* **C1:** Có dữ liệu; **C2:** Ngày có thật, đúng định dạng. **A1:** "Ngày sinh không được để trống"; **A2:** "Ngày không hợp lệ"; **A3:** Ngày sinh hợp lệ.
+*Bảng quyết định của biến X2:* Từ **3 vùng tương đương** (`X2-V1`, `X2-N1`, `X2-N2`) lập **2 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 |
 | :--- | :---: | :---: | :---: |
-| C1 | F | T | T |
-| C2 | – | F | T |
-| Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X2-N2 | X2-N1 (`31/02/1985`, `1985-05-15`) | X2-V1 |
-| Số giá trị | 1 | 2 | 1 |
+| **C1:** Có dữ liệu (không thuộc `X2-N2`) | F | T | T |
+| **C2:** Ngày có thật, đúng định dạng `dd/mm/yyyy` | – | F | T |
+| **A1:** "Ngày sinh không được để trống" | X | | |
+| **A2:** "Ngày không hợp lệ" | | X | |
+| **A3:** Ngày sinh hợp lệ | | | X |
 
-*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X2:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **4 giá trị kiểm thử** (3 không hợp lệ, 1 hợp lệ).
+*Chốt biến X2:* từ 3 vùng (1 hợp lệ, 2 không hợp lệ), **0 giá trị biên** và 3 luật → **4 giá trị kiểm thử** (R1 = 1 từ `X2-N2`; R2 = 2 từ `X2-N1`: `31/02/1985`, `1985-05-15`; R3 = 1 từ `X2-V1`).
 
 **c) Xét biến X3 – Giới tính**
 
@@ -384,24 +373,21 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | :---: | :---: | :---: |
 | 11: `00108501239` | 12: `001085012399` | 13: `0010850123990` |
 
-*Bảng quyết định của biến X4:*
-
-- **C1:** Có dữ liệu. **C2:** Chỉ gồm chữ số. **C3:** Độ dài đúng 12. **C4:** Chưa có trong CSDL.
-- **A1:** "Số CCCD/CMND không hợp lệ". **A2:** "Số CCCD/CMND đã tồn tại". **A3:** CCCD hợp lệ.
+*Bảng quyết định của biến X4:* Từ **4 vùng tương đương** (`X4-V1`, `X4-N1..N3`) và **3 giá trị biên** độ dài (`11, 12, 13`) lập **4 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| C1 | F | T | T | T | T |
-| C2 | – | F | T | T | T |
-| C3 | – | – | F | T | T |
-| C4 | – | – | – | F | T |
-| Hành động | A1 | A1 | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X4-N2 | X4-N1 | min- = 11, max+ = 13 | X4-N3 | min = nom = max = 12 (thuộc X4-V1) |
-| Số giá trị | 1 | 1 | 2 | 1 | 1 |
+| **C1:** Có dữ liệu (không thuộc `X4-N2`) | F | T | T | T | T |
+| **C2:** Chỉ gồm chữ số `0–9` | – | F | T | T | T |
+| **C3:** Độ dài đúng 12 chữ số | – | – | F | T | T |
+| **C4:** Chưa có trong CSDL | – | – | – | F | T |
+| **A1:** "Số CCCD/CMND không hợp lệ" | X | X | X | | |
+| **A2:** "Số CCCD/CMND đã tồn tại" | | | | X | |
+| **A3:** CCCD hợp lệ | | | | | X |
 
-*Kiểm tra đầy đủ:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴.
+*Kiểm tra đầy đủ bảng quyết định:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X4:* Chốt: **4 vùng** (1 hợp lệ, 3 không hợp lệ); **3 giá trị biên** 11, 12, 13 (`min+` trùng `max+`, `max-` trùng `min-`; độ dài 0 trùng vùng X4-N2); 5 luật → **6 giá trị kiểm thử** (5 không hợp lệ, 1 hợp lệ).
+*Chốt biến X4:* từ 4 vùng (1 hợp lệ, 3 không hợp lệ), **3 giá trị biên** 11, 12, 13 (`min+` trùng `max+`, `max-` trùng `min-`; độ dài 0 trùng `X4-N2`) và 5 luật → **6 giá trị kiểm thử** (R1 = 1 từ `X4-N2`; R2 = 1 từ `X4-N1`; R3 = 2 từ `min- = 11`, `max+ = 13`; R4 = 1 từ `X4-N3`; R5 = 1 từ `min = nom = max = 12` thuộc `X4-V1`).
 
 **e) Xét biến X5 – Email**
 
@@ -423,19 +409,19 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Giải thích:* đặc tả nêu ba điều kiện định dạng (có tên miền sau `@`, **đúng một** `@`, sau `@` có ít nhất một `.`), nên X5-N1 lấy một giá trị vi phạm riêng từng điều kiện (đoán lỗi theo từng vế của ràng buộc).
 
-*Bảng quyết định của biến X5:* **C1:** Có dữ liệu; **C2:** Đúng định dạng. **A1:** "Email không được để trống"; **A2:** "Email không hợp lệ"; **A3:** Email hợp lệ.
+*Bảng quyết định của biến X5:* Từ **3 vùng tương đương** (`X5-V1`, `X5-N1`, `X5-N2`) lập **2 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 |
 | :--- | :---: | :---: | :---: |
-| C1 | F | T | T |
-| C2 | – | F | T |
-| Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X5-N2 | X5-N1 (3 giá trị) | X5-V1 |
-| Số giá trị | 1 | 3 | 1 |
+| **C1:** Có dữ liệu (không thuộc `X5-N2`) | F | T | T |
+| **C2:** Đúng định dạng `tên@tên-miền` | – | F | T |
+| **A1:** "Email không được để trống" | X | | |
+| **A2:** "Email không hợp lệ" | | X | |
+| **A3:** Email hợp lệ | | | X |
 
-*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X5:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **5 giá trị kiểm thử** (4 không hợp lệ, 1 hợp lệ).
+*Chốt biến X5:* từ 3 vùng (1 hợp lệ, 2 không hợp lệ), **0 giá trị biên** và 3 luật → **5 giá trị kiểm thử** (R1 = 1 từ `X5-N2`; R2 = 3 từ `X5-N1`; R3 = 1 từ `X5-V1`).
 
 **f) Xét biến X6 – SĐT liên hệ**
 
@@ -455,19 +441,19 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Giá trị biên:* không có.
 
-*Bảng quyết định của biến X6:* **C1:** Có dữ liệu; **C2:** Chỉ gồm ký tự cho phép. **A1:** "SĐT liên hệ không được để trống"; **A2:** "Số điện thoại không hợp lệ (chỉ được nhập số)"; **A3:** SĐT hợp lệ.
+*Bảng quyết định của biến X6:* Từ **3 vùng tương đương** (`X6-V1`, `X6-N1`, `X6-N2`) lập **2 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 |
 | :--- | :---: | :---: | :---: |
-| C1 | F | T | T |
-| C2 | – | F | T |
-| Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X6-N2 | X6-N1 | X6-V1 (`0987650001`, `+84 912 345 678`) |
-| Số giá trị | 1 | 1 | 2 |
+| **C1:** Có dữ liệu (không thuộc `X6-N2`) | F | T | T |
+| **C2:** Chỉ gồm chữ số, `+ - ( )` và khoảng trắng | – | F | T |
+| **A1:** "SĐT liên hệ không được để trống" | X | | |
+| **A2:** "Số điện thoại không hợp lệ (chỉ được nhập số)" | | X | |
+| **A3:** SĐT hợp lệ | | | X |
 
-*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X6:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **4 giá trị kiểm thử** (2 không hợp lệ, 2 hợp lệ – vùng X6-V1 lấy 2 giá trị).
+*Chốt biến X6:* từ 3 vùng (1 hợp lệ, 2 không hợp lệ), **0 giá trị biên** và 3 luật → **4 giá trị kiểm thử** (R1 = 1 từ `X6-N2`; R2 = 1 từ `X6-N1`; R3 = 2 từ `X6-V1`: `0987650001`, `+84 912 345 678`).
 
 **g) Xét biến X7 – Các thông tin bắt buộc khác**
 
@@ -491,9 +477,21 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Giá trị biên:* không có.
 
-*Bảng quyết định của biến X7:* C1 đủ trường, C2 ảnh đúng loại tệp, C3 bằng cấp đúng loại tệp; R1 (F, –, –) "<Tên trường> không được để trống" (ví dụ "Ảnh chân dung không được để trống", "Bản PDF bằng cấp không được để trống", "Thông tin gia đình không được để trống") ← X7-N1 (3 giá trị); R2 (T, F, –) "Ảnh chân dung phải là tệp .jpg hoặc .png" ← X7-N2; R3 (T, T, F) "Bằng cấp phải là tệp PDF" ← X7-N3; R4 (T, T, T) hợp lệ ← X7-V1 (`chan_dung.jpg`, `chan_dung.png`). Kiểm tra đầy đủ: 4 + 2 + 1 + 1 = 8 = 2³.
+*Bảng quyết định của biến X7:* Từ **4 vùng tương đương** (`X7-V1`, `X7-N1..N3`) lập **3 điều kiện**:
 
-*Kết luận biến X7:* Chốt: **4 vùng** (1 hợp lệ, 3 không hợp lệ); **0 giá trị biên**; 4 luật → **7 giá trị kiểm thử** (5 không hợp lệ, 2 hợp lệ).
+| Điều kiện / Hành động | R1 | R2 | R3 | R4 |
+| :--- | :---: | :---: | :---: | :---: |
+| **C1:** Đủ trường bắt buộc ở các tab | F | T | T | T |
+| **C2:** Ảnh chân dung là `.jpg` hoặc `.png` | – | F | T | T |
+| **C3:** Bản bằng cấp là `.pdf` | – | – | F | T |
+| **A1:** "<Tên trường> không được để trống" | X | | | |
+| **A2:** "Ảnh chân dung phải là tệp .jpg hoặc .png" | | X | | |
+| **A3:** "Bằng cấp phải là tệp PDF" | | | X | |
+| **A4:** Hợp lệ | | | | X |
+
+*Kiểm tra đầy đủ bảng quyết định:* 4 + 2 + 1 + 1 = 8 = 2³ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
+
+*Chốt biến X7:* từ 4 vùng (1 hợp lệ, 3 không hợp lệ), **0 giá trị biên** và 4 luật → **7 giá trị kiểm thử** (R1 = 3 từ `X7-N1`; R2 = 1 từ `X7-N2`; R3 = 1 từ `X7-N3`; R4 = 2 từ `X7-V1`: `chan_dung.jpg`, `chan_dung.png`).
 
 **h) Xét biến X8 – Quá trình công tác**
 
@@ -523,23 +521,21 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | :---: | :---: | :---: | :---: |
 | `01/09/2008` | `02/09/2008` | `03/09/2008` | `01/09/2012` |
 
-*Bảng quyết định của biến X8:*
-
-- **C1:** Có dữ liệu. **C2:** Hai ngày có thật. **C3:** `Đến ngày > Từ ngày`.
-- **A1:** "Quá trình công tác không được để trống". **A2:** "Ngày không hợp lệ". **A3:** "Ngày kết thúc phải sau ngày bắt đầu". **A4:** Hợp lệ.
+*Bảng quyết định của biến X8:* Từ **4 vùng tương đương** (`X8-V1`, `X8-N1..N3`) và **4 giá trị biên** (`min-, min, min+, nom`) lập **3 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 |
 | :--- | :---: | :---: | :---: | :---: |
-| C1 | F | T | T | T |
-| C2 | – | F | T | T |
-| C3 | – | – | F | T |
-| Hành động | A1 | A2 | A3 | A4 |
-| Giá trị kiểm thử lấy từ | X8-N2, X8-N3 | X8-N1 (3 giá trị) | min- = `01/09/2008` | min = `02/09/2008`, min+ = `03/09/2008`, nom = `01/09/2012` |
-| Số giá trị | 2 | 3 | 1 | 3 |
+| **C1:** Có dữ liệu (có dòng và đủ Nơi công tác) | F | T | T | T |
+| **C2:** Hai ngày có thật, đúng định dạng | – | F | T | T |
+| **C3:** `Đến ngày > Từ ngày` | – | – | F | T |
+| **A1:** "Quá trình công tác không được để trống" | X | | | |
+| **A2:** "Ngày không hợp lệ" | | X | | |
+| **A3:** "Ngày kết thúc phải sau ngày bắt đầu" | | | X | |
+| **A4:** Hợp lệ | | | | X |
 
-*Kiểm tra đầy đủ:* 4 + 2 + 1 + 1 = 8 = 2³.
+*Kiểm tra đầy đủ bảng quyết định:* 4 + 2 + 1 + 1 = 8 = 2³ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X8:* Chốt: **4 vùng** (1 hợp lệ, 3 không hợp lệ); **4 giá trị biên** `min-`, `min`, `min+`, `nom` (không có `max-`, `max`, `max+`); 4 luật → **9 giá trị kiểm thử** (6 không hợp lệ, 3 hợp lệ).
+*Chốt biến X8:* từ 4 vùng (1 hợp lệ, 3 không hợp lệ), **4 giá trị biên** `min-, min, min+, nom` (không có `max-, max, max+`) và 4 luật → **9 giá trị kiểm thử** (R1 = 2 từ `X8-N2, X8-N3`; R2 = 3 từ `X8-N1`; R3 = 1 là `min- = 01/09/2008`; R4 = 3 là `min = 02/09/2008`, `min+ = 03/09/2008`, `nom = 01/09/2012`).
 
 **i) Xét biến X9 – Chứng chỉ**
 
@@ -568,24 +564,23 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | :---: | :---: | :---: | :---: |
 | `09/05/2024` | `10/05/2024` | `11/05/2024` | `10/05/2026` |
 
-*Bảng quyết định của biến X9:*
-
-- **C1:** Có dữ liệu (có dòng, đủ Tên, Nơi cấp). **C2:** Hai ngày có thật, đúng định dạng. **C3:** `Ngày hết hạn ≥ Ngày cấp`. **C4:** Bản chứng chỉ là tệp `.pdf`.
-- **A1:** "Thông tin chứng chỉ không được để trống". **A2:** "Ngày không hợp lệ". **A3:** "Ngày hết hạn không được trước ngày cấp". **A4:** "Chứng chỉ phải là tệp PDF". **A5:** Hợp lệ.
+*Bảng quyết định của biến X9:* Từ **5 vùng tương đương** (`X9-V1`, `X9-N1..N4`) và **4 giá trị biên** (`min-, min, min+, nom`) lập **4 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| C1 | F | T | T | T | T |
-| C2 | – | F | T | T | T |
-| C3 | – | – | F | T | T |
-| C4 | – | – | – | F | T |
-| Hành động | A1 | A2 | A3 | A4 | A5 |
-| Giá trị kiểm thử lấy từ | X9-N2, X9-N3 (thiếu Tên, thiếu Nơi cấp) | X9-N1 (3 giá trị) | min- = `09/05/2024` | X9-N4 | min = `10/05/2024`, min+ = `11/05/2024`, nom = `10/05/2026` |
-| Số giá trị | 3 | 3 | 1 | 1 | 3 |
+| **C1:** Có dữ liệu (có dòng, đủ Tên, Nơi cấp) | F | T | T | T | T |
+| **C2:** Hai ngày có thật, đúng định dạng | – | F | T | T | T |
+| **C3:** `Ngày hết hạn ≥ Ngày cấp` | – | – | F | T | T |
+| **C4:** Bản chứng chỉ là tệp `.pdf` | – | – | – | F | T |
+| **A1:** "Thông tin chứng chỉ không được để trống" | X | | | | |
+| **A2:** "Ngày không hợp lệ" | | X | | | |
+| **A3:** "Ngày hết hạn không được trước ngày cấp" | | | X | | |
+| **A4:** "Chứng chỉ phải là tệp PDF" | | | | X | |
+| **A5:** Hợp lệ | | | | | X |
 
-*Kiểm tra đầy đủ:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴.
+*Kiểm tra đầy đủ bảng quyết định:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X9:* Chốt: **5 vùng** (1 hợp lệ, 4 không hợp lệ); **4 giá trị biên** `min-`, `min`, `min+`, `nom` (không có `max-`, `max`, `max+`); 5 luật → **11 giá trị kiểm thử** (8 không hợp lệ, 3 hợp lệ).
+*Chốt biến X9:* từ 5 vùng (1 hợp lệ, 4 không hợp lệ), **4 giá trị biên** `min-, min, min+, nom` (không có `max-, max, max+`) và 5 luật → **11 giá trị kiểm thử** (R1 = 3 từ `X9-N2` và `X9-N3` thiếu Tên/Nơi cấp; R2 = 3 từ `X9-N1`; R3 = 1 là `min- = 09/05/2024`; R4 = 1 từ `X9-N4`; R5 = 3 là `min = 10/05/2024`, `min+ = 11/05/2024`, `nom = 10/05/2026`).
 
 **j) Xét biến X10 – Người nước ngoài và 7 trường mở rộng**
 
@@ -607,22 +602,21 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Giá trị biên:* không có – đặc tả không so sánh các ngày hết hạn với ngày nào.
 
-*Bảng quyết định của biến X10:*
-
-- **C1:** Tích "Người nước ngoài". **C2:** Đủ 7 trường. **C3:** Ba ngày hết hạn có thật. **C4:** PDF GPLĐ đúng loại tệp.
-- **A1:** Hợp lệ (không kiểm tra trường mở rộng). **A2:** "Số Visa không được để trống". **A3:** "Ngày không hợp lệ". **A4:** "Giấy phép lao động phải là tệp PDF". **A5:** Hợp lệ.
+*Bảng quyết định của biến X10:* Từ **5 vùng tương đương** (`X10-V1, V2`, `X10-N1..N3`) lập **4 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| C1 | F | T | T | T | T |
-| C2 | – | F | T | T | T |
-| C3 | – | – | F | T | T |
-| C4 | – | – | – | F | T |
-| Hành động | A1 | A2 | A3 | A4 | A5 |
-| Giá trị kiểm thử lấy từ | X10-V1 | X10-N1 | X10-N2 (2 giá trị) | X10-N3 | X10-V2 |
-| Số giá trị | 1 | 1 | 2 | 1 | 1 |
+| **C1:** Tích "Người nước ngoài" | F | T | T | T | T |
+| **C2:** Đủ 7 trường mở rộng | – | F | T | T | T |
+| **C3:** Ba ngày hết hạn có thật, đúng định dạng | – | – | F | T | T |
+| **C4:** PDF GPLĐ đúng loại `.pdf` | – | – | – | F | T |
+| **A1:** Hợp lệ (không kiểm tra trường mở rộng) | X | | | | |
+| **A2:** "Số Visa không được để trống" | | X | | | |
+| **A3:** "Ngày không hợp lệ" | | | X | | |
+| **A4:** "Giấy phép lao động phải là tệp PDF" | | | | X | |
+| **A5:** Hợp lệ (lưu đủ 7 trường mở rộng) | | | | | X |
 
-*Kiểm tra đầy đủ:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴.
+*Kiểm tra đầy đủ bảng quyết định:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
 *Giải thích:* X10-N2 thêm giá trị sai định dạng vì đặc tả yêu cầu ngày `dd/mm/yyyy` cho cả ba ngày hết hạn (giống X2, X8, X9). Ngoài ra RB3 sinh một ca chuyển đổi: tích "Người nước ngoài", nhập sai rồi **bỏ tích** – khi lưu, cờ ở trạng thái không tích nên rơi vào R1 (X10-V1), 7 trường ẩn không được kiểm tra; ca này đặt ở luật R13 của bảng toàn chức năng.
 
@@ -671,61 +665,92 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Giá trị biên:* không có ràng buộc độ dài; số dòng dữ liệu chỉ có ranh giới 0 / ≥ 1, đã thể hiện bằng X12-N4 và X12-V1.
 
-*Bảng quyết định của biến X12:* C1 tệp `.xlsx`, C2 đúng cấu trúc cột, C3 có ít nhất 1 dòng dữ liệu, C4 mọi dòng hợp lệ; R1 (F, –, –, –) "Định dạng file không hợp lệ" ← X12-N1; R2 (T, F, –, –) "File không đúng cấu trúc cột của file mẫu" ← X12-N2; R3 (T, T, F, –) "File không có dữ liệu" ← X12-N4; R4 (T, T, T, F) liệt kê dòng lỗi ← X12-N3, X12-N5, X12-N6; R5 (T, T, T, T) tạo hồ sơ ← X12-V1. Kiểm tra đầy đủ: 8 + 4 + 2 + 1 + 1 = 16 = 2⁴.
+*Bảng quyết định của biến X12:* Từ **7 vùng tương đương** (`X12-V1`, `X12-N1..N6`) lập **4 điều kiện**:
 
-*Kết luận biến X12:* Chốt: **7 vùng** (1 hợp lệ, 6 không hợp lệ); **0 giá trị biên**; 5 luật → **7 giá trị kiểm thử** (6 không hợp lệ, 1 hợp lệ).
+| Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **C1:** Tệp đúng định dạng `.xlsx` | F | T | T | T | T |
+| **C2:** Đúng cấu trúc cột file mẫu | – | F | T | T | T |
+| **C3:** Có ít nhất 1 dòng dữ liệu | – | – | F | T | T |
+| **C4:** Mọi dòng hợp lệ (kể cả không trùng CCCD) | – | – | – | F | T |
+| **A1:** "Định dạng file không hợp lệ" | X | | | | |
+| **A2:** "File không đúng cấu trúc cột của file mẫu" | | X | | | |
+| **A3:** "File không có dữ liệu" | | | X | | |
+| **A4:** Liệt kê từng dòng / cột lỗi, không tạo hồ sơ | | | | X | |
+| **A5:** Tạo k hồ sơ, báo thành công | | | | | X |
 
-**m) Bảng quyết định cho toàn bộ chức năng**
+*Kiểm tra đầy đủ bảng quyết định:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Luồng chính (biểu mẫu).* Các điều kiện được tổng hợp từ kết quả phân tích ở mục a–k, theo thứ tự kiểm tra RB1–RB4. C8–C11 kiểm tra cả các nhóm trường có quan hệ với nhau, không chỉ tính hợp lệ của từng ô nhập riêng lẻ.
+*Chốt biến X12:* từ 7 vùng (1 hợp lệ, 6 không hợp lệ), **0 giá trị biên** và 5 luật → **7 giá trị kiểm thử** (R1 = 1 từ `X12-N1`; R2 = 1 từ `X12-N2`; R3 = 1 từ `X12-N4`; R4 = 3 từ `X12-N3, X12-N5, X12-N6`; R5 = 1 từ `X12-V1`).
 
-- **C1:** Người dùng nhấn "Lưu" (không nhấn "Hủy"). **C2:** Họ tên hợp lệ (X1). **C3:** Ngày sinh hợp lệ (X2). **C4:** Đã chọn giới tính (X3). **C5:** CCCD đúng loại ký tự và độ dài (`X4-N2`, `X4-N1`, `min-`, `max+` không xảy ra). **C6:** Email hợp lệ (X5). **C7:** SĐT hợp lệ (X6). **C8:** Thông tin bắt buộc khác hợp lệ (X7). **C9:** Quá trình công tác hợp lệ (X8). **C10:** Chứng chỉ hợp lệ (X9). **C11:** Người nước ngoài hợp lệ (X10). **C12:** CCCD chưa có trong CSDL (`X4-N3` không xảy ra).
-- **A1:** Quay lại danh sách, không lưu. **A2:** Báo lỗi Họ tên. **A3:** Báo lỗi Ngày sinh. **A4:** "Giới tính không được để trống". **A5:** "Số CCCD/CMND không hợp lệ". **A6:** Báo lỗi Email. **A7:** Báo lỗi SĐT. **A8:** Báo lỗi thông tin bắt buộc khác. **A9:** Báo lỗi quá trình công tác. **A10:** Báo lỗi chứng chỉ. **A11:** Báo lỗi trường mở rộng. **A12:** "Số CCCD/CMND đã tồn tại". **A13:** Thêm hồ sơ thành công.
+**m) Sơ đồ chuyển trạng thái**
+
+Không áp dụng sơ đồ chuyển trạng thái riêng cho UC 1.31: chức năng chỉ tạo hồ sơ ở **trạng thái ban đầu** "Đang chờ xét" / "Chưa hợp đồng" (`RB5`) – chính là trạng thái **S1** trong bảng chuyển trạng thái của nhân sự ở UC 1.33 (mục f). Trạng thái ban đầu này được kiểm tra ở `TC_UC1.31_28`, `TC_UC1.31_33`, `TC_UC1.31_37`.
+
+**n) Bảng quyết định cho toàn bộ chức năng**
+
+*Luồng chính (biểu mẫu).* Tổng hợp kết quả phân tích ở mục a–k cùng quy tắc liên trường `RB1–RB4` để lập **12 điều kiện** ($2^{12}$). Các điều kiện `C8–C11` kiểm tra cả các nhóm trường có quan hệ với nhau, không chỉ tính hợp lệ của từng ô nhập riêng lẻ:
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| C1 | F | T | T | T | T | T | T | T | T | T | T | T | T |
-| C2 | – | F | T | T | T | T | T | T | T | T | T | T | T |
-| C3 | – | – | F | T | T | T | T | T | T | T | T | T | T |
-| C4 | – | – | – | F | T | T | T | T | T | T | T | T | T |
-| C5 | – | – | – | – | F | T | T | T | T | T | T | T | T |
-| C6 | – | – | – | – | – | F | T | T | T | T | T | T | T |
-| C7 | – | – | – | – | – | – | F | T | T | T | T | T | T |
-| C8 | – | – | – | – | – | – | – | F | T | T | T | T | T |
-| C9 | – | – | – | – | – | – | – | – | F | T | T | T | T |
-| C10 | – | – | – | – | – | – | – | – | – | F | T | T | T |
-| C11 | – | – | – | – | – | – | – | – | – | – | F | T | T |
-| C12 | – | – | – | – | – | – | – | – | – | – | – | F | T |
-| Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 | A9 | A10 | A11 | A12 | A13 |
-| Giá trị kiểm thử (từ mục a–k) | dữ liệu chuẩn (biểu mẫu); Hủy ở luồng A1 | X1-N2 (2), X1-N1; RB2 hai trường sai | X2-N2, X2-N1 (2) | X3-N1 | X4-N2, X4-N1, min- (11), max+ (13) | X5-N2, X5-N1 (3) | X6-N2, X6-N1 | X7-N1 (3), X7-N2, X7-N3 | X8-N2, X8-N3, X8-N1 (3), min- | X9-N2, X9-N3 (2), X9-N1 (3), min-, X9-N4 | X10-N1, X10-N2 (2), X10-N3 | X4-N3 | các giá trị hợp lệ của X1–X11; RB3 bỏ tích |
-| Số ca kiểm thử | 2 | 4 | 3 | 1 | 4 | 4 | 2 | 5 | 6 | 8 | 4 | 1 | 8 |
+| **C1:** Nhấn "Lưu" (không nhấn "Hủy") | F | T | T | T | T | T | T | T | T | T | T | T | T |
+| **C2:** Họ tên hợp lệ (`X1`) | – | F | T | T | T | T | T | T | T | T | T | T | T |
+| **C3:** Ngày sinh hợp lệ (`X2`) | – | – | F | T | T | T | T | T | T | T | T | T | T |
+| **C4:** Đã chọn giới tính (`X3`) | – | – | – | F | T | T | T | T | T | T | T | T | T |
+| **C5:** CCCD đúng ký tự & 12 số (`X4`) | – | – | – | – | F | T | T | T | T | T | T | T | T |
+| **C6:** Email hợp lệ (`X5`) | – | – | – | – | – | F | T | T | T | T | T | T | T |
+| **C7:** SĐT hợp lệ (`X6`) | – | – | – | – | – | – | F | T | T | T | T | T | T |
+| **C8:** Thông tin bắt buộc khác hợp lệ (`X7`) | – | – | – | – | – | – | – | F | T | T | T | T | T |
+| **C9:** Quá trình công tác hợp lệ (`X8`) | – | – | – | – | – | – | – | – | F | T | T | T | T |
+| **C10:** Chứng chỉ hợp lệ (`X9`) | – | – | – | – | – | – | – | – | – | F | T | T | T |
+| **C11:** Người nước ngoài hợp lệ (`X10`) | – | – | – | – | – | – | – | – | – | – | F | T | T |
+| **C12:** CCCD chưa có trong CSDL (`X4-N3`) | – | – | – | – | – | – | – | – | – | – | – | F | T |
+| **A1:** Quay lại danh sách, không lưu | X | | | | | | | | | | | | |
+| **A2:** Báo lỗi Họ tên | | X | | | | | | | | | | | |
+| **A3:** Báo lỗi Ngày sinh | | | X | | | | | | | | | | |
+| **A4:** "Giới tính không được để trống" | | | | X | | | | | | | | | |
+| **A5:** "Số CCCD/CMND không hợp lệ" | | | | | X | | | | | | | | |
+| **A6:** Báo lỗi Email | | | | | | X | | | | | | | |
+| **A7:** Báo lỗi SĐT | | | | | | | X | | | | | | |
+| **A8:** Báo lỗi thông tin bắt buộc khác | | | | | | | | X | | | | | |
+| **A9:** Báo lỗi quá trình công tác | | | | | | | | | X | | | | |
+| **A10:** Báo lỗi chứng chỉ | | | | | | | | | | X | | | |
+| **A11:** Báo lỗi trường mở rộng | | | | | | | | | | | X | | |
+| **A12:** "Số CCCD/CMND đã tồn tại" | | | | | | | | | | | | X | |
+| **A13:** Thêm hồ sơ thành công | | | | | | | | | | | | | X |
 
-*Kiểm tra đầy đủ:* 2048 + 1024 + 512 + 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 + 1 = 4096 = 2¹².
+*Kiểm tra đầy đủ bảng quyết định:* 2048 + 1024 + 512 + 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 + 1 = 4096 = 2¹² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Vì sao các luật lỗi có số ca như trên:* mỗi luật lỗi Rk nhận **đúng số giá trị không hợp lệ** của biến tương ứng ở bảng quyết định biến (mục a–k), mỗi giá trị một ca, các trường khác giữ dữ liệu chuẩn. Thêm hai ca từ ràng buộc liên trường: **R1** có thêm ca "Hủy" ở luồng A1 vì RB1 áp dụng cho cả hai luồng; **R2** có thêm ca "Họ tên và Email cùng sai" để kiểm tra RB2 – chỉ báo lỗi của trường sai **đầu tiên** và giữ lại dữ liệu đã nhập (E1).
+*Phân bổ ca kiểm thử luồng chính từ 13 luật (kết hợp các giá trị ở mục a–k):* mỗi luật lỗi `Rk` nhận đúng số giá trị không hợp lệ của biến tương ứng, mỗi giá trị một ca, các trường khác giữ dữ liệu chuẩn; thêm 2 ca liên trường (`R1` thêm Hủy ở luồng A1; `R2` thêm 2 trường cùng sai theo `RB2`):
+- **R1 (2 ca):** Nhấn "Hủy" ở biểu mẫu và ở luồng A1 (`RB1`). **R2 (4 ca):** `X1-N2` (2 giá trị), `X1-N1`, và 1 ca Họ tên + Email cùng sai (`RB2`).
+- **R3 (3 ca):** `X2-N2`, `X2-N1` (2 giá trị). **R4 (1 ca):** `X3-N1`. **R5 (4 ca):** `X4-N2`, `X4-N1`, `min- = 11`, `max+ = 13`.
+- **R6 (4 ca):** `X5-N2`, `X5-N1` (3 giá trị). **R7 (2 ca):** `X6-N2`, `X6-N1`. **R8 (5 ca):** `X7-N1` (3 giá trị), `X7-N2`, `X7-N3`.
+- **R9 (6 ca):** `X8-N2`, `X8-N3`, `X8-N1` (3 giá trị), `min-`. **R10 (8 ca):** `X9-N2`, `X9-N3` (2 giá trị), `X9-N1` (3 giá trị), `min-`, `X9-N4`.
+- **R11 (4 ca):** `X10-N1`, `X10-N2` (2 giá trị), `X10-N3`. **R12 (1 ca):** `X4-N3`.
+- **R13 (8 ca – thành công):** mỗi lần chỉ cho **một** biến chạy qua giá trị biên, các biến còn lại giữ giá trị danh nghĩa:
+  - 1 ca danh nghĩa: `X1` `Lê Hoàng Long`, `X2` `15/05/1985`, `X3` `Nam`, `X4` 12 chữ số (`min = nom = max`), `X5-V1`, `X6` `0987650001`, `X7-V1`, `X8` nom, `X9` nom, `X10-V1` (không tích), `X11` `Khoa CNTT`.
+  - `X8` chạy qua `min, min+`: **2** ca; `X9` chạy qua `min, min+`: **2** ca (`X4` chỉ có một giá trị hợp lệ là 12, đã có ở ca danh nghĩa).
+  - 1 ca phủ các giá trị hợp lệ còn lại: `X3` `Nữ`, `X6` `+84 912 345 678`, `X10-V2` (người nước ngoài đủ 7 trường), `X11-V1` (để trống đơn vị), kết hợp `Anna Müller`, `20/08/1990`, `276090012301`, `anna.m@tlu.edu.vn`.
+  - 1 ca dùng ảnh chân dung `chan_dung.png` (`X7-V1` giá trị thứ hai).
+  - 1 ca chuyển đổi theo `RB3`: tích "Người nước ngoài", để trống Số Visa rồi bỏ tích trước khi lưu → `X10` trở về `X10-V1`, phải lưu thành công.
 
-*Số ca của luật R13 (thành công):* theo quy tắc giá trị biên, mỗi lần chỉ cho **một** biến chạy qua giá trị biên, các biến còn lại giữ giá trị danh nghĩa:
-
-- 1 ca danh nghĩa: X1 `Lê Hoàng Long`, X2 `15/05/1985`, X3 `Nam`, X4 12 chữ số (`min = nom = max`), X5-V1, X6 `0987650001`, X7-V1, X8 nom, X9 nom, X10-V1 (không tích), X11 `Khoa CNTT`.
-- X8 chạy qua min, min+: **2** ca. X9 chạy qua min, min+: **2** ca. (X4 chỉ có một giá trị hợp lệ là 12, đã có ở ca danh nghĩa.)
-- 1 ca phủ các giá trị hợp lệ còn lại: X3 `Nữ`, X6 `+84 912 345 678`, X10-V2 (người nước ngoài đủ 7 trường), X11-V1 (để trống đơn vị). Vì là một người khác nên X1, X2, X4, X5 dùng giá trị khác của cùng vùng hợp lệ đã ghi ở mục a, b, d, e (`Anna Müller`, `20/08/1990`, `276090012301`, `anna.m@tlu.edu.vn`).
-- 1 ca dùng ảnh chân dung `chan_dung.png` (giá trị hợp lệ thứ hai của X7-V1), các trường khác danh nghĩa.
-- 1 ca chuyển đổi theo RB3: tích "Người nước ngoài", để trống Số Visa rồi bỏ tích trước khi lưu → X10 trở về X10-V1, phải lưu thành công.
-- R13 = 1 + 2 + 2 + 1 + 1 + 1 = **8** ca; mọi giá trị hợp lệ của X1–X11 đều xuất hiện ít nhất một lần.
-
-*Luồng A1 (Excel).* **C1:** Tệp `.xlsx`. **C2:** Đúng cấu trúc cột. **C3:** Có ít nhất 1 dòng dữ liệu. **C4:** Mọi dòng hợp lệ (gồm CCCD chưa có trong CSDL, không trùng trong tệp). **A1:** "Định dạng file không hợp lệ". **A2:** "File không đúng cấu trúc cột của file mẫu". **A3:** "File không có dữ liệu", không tạo hồ sơ. **A4:** Liệt kê dòng / cột lỗi, không tạo hồ sơ. **A5:** Tạo k hồ sơ, báo thành công. (Nhấn "Hủy" ở luồng A1 thuộc luật R1 của luồng chính theo RB1.)
+*Luồng A1 (Excel).* Tổng hợp phân tích `X12` (mục l) và thứ tự `RB6` thành **4 điều kiện** ($2^4$; nhấn "Hủy" ở luồng A1 thuộc luật `R1` của luồng chính theo `RB1`):
 
 | Điều kiện / Hành động | R14 | R15 | R16 | R17 | R18 |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| C1 | F | T | T | T | T |
-| C2 | – | F | T | T | T |
-| C3 | – | – | F | T | T |
-| C4 | – | – | – | F | T |
-| Hành động | A1 | A2 | A3 | A4 | A5 |
-| Giá trị kiểm thử (mục l) | X12-N1 | X12-N2 | X12-N4 | X12-N3, X12-N5, X12-N6 | X12-V1 |
-| Số ca kiểm thử | 1 | 1 | 1 | 3 | 1 |
+| **C1:** Tệp đúng định dạng `.xlsx` | F | T | T | T | T |
+| **C2:** Đúng cấu trúc cột file mẫu | – | F | T | T | T |
+| **C3:** Có ít nhất 1 dòng dữ liệu | – | – | F | T | T |
+| **C4:** Mọi dòng hợp lệ (không trùng CCCD) | – | – | – | F | T |
+| **A1:** "Định dạng file không hợp lệ" | X | | | | |
+| **A2:** "File không đúng cấu trúc cột của file mẫu" | | X | | | |
+| **A3:** "File không có dữ liệu", không tạo hồ sơ | | | X | | |
+| **A4:** Liệt kê dòng / cột lỗi, không tạo hồ sơ | | | | X | |
+| **A5:** Tạo k hồ sơ, báo thành công | | | | | X |
 
-*Kiểm tra đầy đủ:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴.
+*Kiểm tra đầy đủ bảng quyết định:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
+
+*Phân bổ ca kiểm thử luồng A1 từ 5 luật:* **R14 (1 ca):** `X12-N1`; **R15 (1 ca):** `X12-N2`; **R16 (1 ca):** `X12-N4`; **R17 (3 ca):** `X12-N3`, `X12-N5`, `X12-N6`; **R18 (1 ca):** `X12-V1`.
 
 *Ghi chú đánh số luật:* điều kiện C3 "có dòng dữ liệu" được chèn theo đúng thứ tự kiểm tra RB6 nên luật "có dòng lỗi" đổi từ R16 thành **R17** và luật "hợp lệ" từ R17 thành **R18**; mã ca kiểm thử giữ nguyên.
 
@@ -741,13 +766,11 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Giới hạn đặc tả:* chưa có quy tắc liên trường giữa Ngày sinh và thông tin Đảng/Đoàn. Không dùng ví dụ tuổi Đảng làm tiêu chí Đạt/Không đạt cho UC này khi yêu cầu và đầu ra mong đợi chưa được xác nhận.
 
-*Về trạng thái:* UC 1.31 chỉ tạo hồ sơ ở **trạng thái ban đầu** "Đang chờ xét" / "Chưa hợp đồng" (RB5) – trạng thái S1 trong bảng trạng thái của nhân sự ở UC 1.33 (mục g). Chức năng không có chuyển trạng thái nào khác nên không lập sơ đồ chuyển trạng thái riêng; trạng thái ban đầu được kiểm tra ở `TC_UC1.31_28`, `TC_UC1.31_33`, `TC_UC1.31_37`.
-
 *Kết luận:* luồng chính có 13 luật, suy ra **2 + 4 + 3 + 1 + 4 + 4 + 2 + 5 + 6 + 8 + 4 + 1 + 8 = 52 ca**; luồng A1 có 5 luật, suy ra **1 + 1 + 1 + 3 + 1 = 7 ca**. Tổng **59 ca kiểm thử** (50 ca không hợp lệ / hủy, 9 ca thành công). 22 ca bổ sung được nối tiếp mã `TC_UC1.31_38`–`TC_UC1.31_59`, không đánh lại mã các ca cũ.
 
-**n) Bảng ca kiểm thử của chức năng**
+**o) Bảng ca kiểm thử của chức năng**
 
-*Nguồn xây dựng ca kiểm thử:* **59 ca kiểm thử** dưới đây được suy ra từ **13 luật luồng chính (`R1–R13`: 52 ca)** và **5 luật luồng Excel (`R14–R18`: 7 ca)** của Bảng quyết định toàn chức năng (mục m): tách riêng từng vùng/biên không hợp lệ đơn lẻ của `X1–X12` để tránh che lỗi, kết hợp 1 ca kiểm tra thứ tự `RB2`, 1 ca chuyển đổi `RB3`, các biên thành công của `X8, X9` và các giá trị hợp lệ còn lại của `X1–X11`.
+*Nguồn xây dựng ca kiểm thử:* **59 ca kiểm thử** dưới đây được suy ra từ **13 luật luồng chính (`R1–R13`: 52 ca)** và **5 luật luồng Excel (`R14–R18`: 7 ca)** của Bảng quyết định toàn chức năng (mục n): tách riêng từng vùng/biên không hợp lệ đơn lẻ của `X1–X12` để tránh che lỗi, kết hợp 1 ca kiểm tra thứ tự `RB2`, 1 ca chuyển đổi `RB3`, các biên thành công của `X8, X9` và các giá trị hợp lệ còn lại của `X1–X11`.
 
 *Dữ liệu chung:* "dữ liệu chuẩn" = X1 `Lê Hoàng Long`, X2 `15/05/1985`, X3 `Nam`, X4 `001085012399`, X5 `long.lh@tlu.edu.vn`, X6 `0987650001`, X7 như X7-V1, X8 `Trường ĐH Bách khoa Hà Nội` từ `01/09/2008` đến `01/09/2012`, X9 `Chứng chỉ tiếng Anh B2` cấp `10/05/2024` hết hạn `10/05/2026`, X10 không tích, X11 `Khoa CNTT`. Mỗi ca không hợp lệ chỉ thay **một** giá trị so với dữ liệu chuẩn; ngoại lệ có chủ đích là `TC_UC1.31_40` (cố ý cho hai trường cùng sai để kiểm tra RB2). Các ca thành công `TC_UC1.31_29`–`32`, `55`, `56` đổi thêm CCCD sang một số khác **cùng vùng X4-V1** (12 chữ số, chưa có trong CSDL): CCCD phải duy nhất, nên nếu các ca thành công chạy liên tiếp mà không khôi phục CSDL thì ca sau không bị chặn bởi "Số CCCD/CMND đã tồn tại"; giá trị này không đổi luật đang kiểm tra (khi có khôi phục CSDL, mã sinh vẫn là `CB2026015`). Bước chung "như TC_UC1.31_02": 1. Tại danh sách nhân sự nhấn "Thêm mới". 2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu. 3. Nhấn "Lưu".
 
@@ -862,7 +885,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 ### KIỂM THỬ HỘP ĐEN CHO TOÀN BỘ CHỨC NĂNG - USE CASE 1.33: ĐÁNH DẤU THÔI VIỆC NHÂN SỰ
 
-*Cách làm:* xét lần lượt từng biến X1–X5 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (trạng thái của hồ sơ trong CSDL, ngày có thật hay không, có / không có dữ liệu…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài; (4) **bảng quyết định của biến** kết hợp vùng với biên, chốt số giá trị kiểm thử của biến. Cuối cùng lập **bảng quyết định cho toàn bộ chức năng**, bổ sung **bảng chuyển trạng thái** của nhân sự (mục g) để kiểm tra độ phủ trạng thái, từ đó suy ra **bảng ca kiểm thử**.
+*Cách làm:* xét lần lượt từng biến X1–X5 của bảng đặc tả. Với mỗi biến: (1) nhắc lại ràng buộc; (2) **phân vùng** theo *nội dung dữ liệu* (trạng thái của hồ sơ trong CSDL, ngày có thật hay không, có / không có dữ liệu…), không chia vùng theo độ dài; (3) **giá trị biên** cho ràng buộc độ dài; (4) **bảng quyết định của biến** kết hợp vùng với biên, chốt số giá trị kiểm thử của biến. Cuối cùng dựng **bảng chuyển trạng thái** của nhân sự (mục f), lập **bảng quyết định cho toàn bộ chức năng** (mục g), từ đó suy ra **bảng ca kiểm thử**.
 
 *CSDL mẫu* (dùng chung với UC 1.29; khôi phục trước mỗi ca):
 
@@ -897,9 +920,19 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Giá trị biên:* không có – trạng thái làm việc, chức vụ là tập không có thứ tự.
 
-*Bảng quyết định của biến X1:* C1 chưa "Đã thôi việc", C2 không giữ chức vụ; R1 (F, –) E1 ← X1-N1; R2 (T, F) E2 ← X1-N2; R3 (T, T) hợp lệ ← X1-V1, X1-V2. Kiểm tra đầy đủ: 2 + 1 + 1 = 4 = 2².
+*Bảng quyết định của biến X1:* Từ **4 vùng tương đương** (`X1-V1`, `X1-V2`, `X1-N1`, `X1-N2`) lập **2 điều kiện**:
 
-*Kết luận biến X1:* Chốt: **4 vùng** (2 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **4 giá trị kiểm thử** (2 hợp lệ, 2 không hợp lệ).
+| Điều kiện / Hành động | R1 | R2 | R3 |
+| :--- | :---: | :---: | :---: |
+| **C1:** Chưa `"Đã thôi việc"` (không thuộc `X1-N1`) | F | T | T |
+| **C2:** Không giữ chức vụ quản lý (không thuộc `X1-N2`) | – | F | T |
+| **A1:** E1 – "Nhân sự này đã được đánh dấu thôi việc trước đó." | X | | |
+| **A2:** E2 – "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | | X | |
+| **A3:** Nhân sự hợp lệ, mở hộp thoại thôi việc | | | X |
+
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
+
+*Chốt biến X1:* từ 4 vùng (2 hợp lệ, 2 không hợp lệ), **0 giá trị biên** và 3 luật → **4 giá trị kiểm thử** (R1 = 1 từ `X1-N1`; R2 = 1 từ `X1-N2`; R3 = 2 từ `X1-V1, X1-V2`).
 
 **b) Xét biến X2 – Trạng thái hợp đồng hiện tại**
 
@@ -943,19 +976,19 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Giới hạn đặc tả:* đặc tả không so sánh Ngày thôi việc với ngày hiện tại hay với ngày vào làm / ngày hiệu lực HĐ. Nhóm giả định **không có** ràng buộc này nên không lập ca biên; nếu bổ sung (ví dụ `Ngày thôi việc ≥ Ngày vào làm` hoặc `≤ hôm nay + 30 ngày`) thì thêm `min-`, `min`, `min+` quanh mốc đó (giá trị biên ngày tính theo ngày chạy thực tế; ví dụ hôm nay `30/11/2026`).
 
-*Bảng quyết định của biến X3:* **C1:** Có dữ liệu; **C2:** Ngày có thật, đúng định dạng. **A1:** "Ngày thôi việc không được để trống"; **A2:** "Ngày thôi việc không hợp lệ"; **A3:** Ngày thôi việc hợp lệ.
+*Bảng quyết định của biến X3:* Từ **3 vùng tương đương** (`X3-V1`, `X3-N1`, `X3-N2`) lập **2 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 |
 | :--- | :---: | :---: | :---: |
-| C1 | F | T | T |
-| C2 | – | F | T |
-| Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X3-N2 | X3-N1 (`31/09/2026`, `2026-09-30`) | X3-V1 |
-| Số giá trị | 1 | 2 | 1 |
+| **C1:** Có dữ liệu (không thuộc `X3-N2`) | F | T | T |
+| **C2:** Ngày có thật, đúng định dạng `dd/mm/yyyy` | – | F | T |
+| **A1:** "Ngày thôi việc không được để trống" | X | | |
+| **A2:** "Ngày thôi việc không hợp lệ" | | X | |
+| **A3:** Ngày thôi việc hợp lệ | | | X |
 
-*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X3:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **4 giá trị kiểm thử** (3 không hợp lệ, 1 hợp lệ).
+*Chốt biến X3:* từ 3 vùng (1 hợp lệ, 2 không hợp lệ), **0 giá trị biên** và 3 luật → **4 giá trị kiểm thử** (R1 = 1 từ `X3-N2`; R2 = 2 từ `X3-N1`: `31/09/2026`, `2026-09-30`; R3 = 1 từ `X3-V1`).
 
 **d) Xét biến X4 – Lý do thôi việc**
 
@@ -981,22 +1014,19 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Biên sau khi bỏ khoảng trắng:* vì độ dài được đo **sau** khi bỏ khoảng trắng hai đầu, thêm hai giá trị kiểm tra đúng cách đo: `" N "` (3 ký tự thô, 1 ký tự sau khi bỏ → `min`, hợp lệ) và `" " + L×1000 + " "` (1002 ký tự thô, 1000 ký tự sau khi bỏ → `max`, hợp lệ). *Giải thích:* nếu hệ thống đo độ dài trước khi bỏ khoảng trắng thì giá trị thứ hai bị báo "quá 1000 ký tự" sai; đây là biên của cùng `min`, `max` nhưng ở dạng nhập khác.
 
-*Bảng quyết định của biến X4:*
-
-- **C1:** Có dữ liệu. **C2:** Độ dài ≤ 1000.
-- **A1:** "Lý do thôi việc không được để trống". **A2:** "Lý do thôi việc không được quá 1000 ký tự". **A3:** Hợp lệ.
+*Bảng quyết định của biến X4:* Từ **2 vùng tương đương** (`X4-V1`, `X4-N1`) và **6 giá trị biên** (`min..max, max+`, kèm 2 biên sau `trim()`) lập **2 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 |
 | :--- | :---: | :---: | :---: |
-| C1 | F | T | T |
-| C2 | – | F | T |
-| Hành động | A1 | A2 | A3 |
-| Giá trị kiểm thử lấy từ | X4-N1: *(trống)*, `"   "` | max+ = 1001 | min = 1, min+ = 2, nom = 500, max- = 999, max = 1000; `" N "`, `" " + L×1000 + " "` |
-| Số giá trị | 2 | 1 | 7 |
+| **C1:** Có dữ liệu (không thuộc `X4-N1`) | F | T | T |
+| **C2:** Độ dài `≤ 1000` ký tự (sau `trim()`) | – | F | T |
+| **A1:** "Lý do thôi việc không được để trống" | X | | |
+| **A2:** "Lý do thôi việc không được quá 1000 ký tự" | | X | |
+| **A3:** Lý do thôi việc hợp lệ | | | X |
 
-*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
+*Kiểm tra đầy đủ bảng quyết định:* 2 + 1 + 1 = 4 = 2² tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X4:* Chốt: **2 vùng** (1 hợp lệ, 1 không hợp lệ); **6 giá trị biên** min, min+, nom, max-, max, max+ (`min-` = 0 trùng X4-N1) cộng 2 giá trị biên dạng có khoảng trắng hai đầu; 3 luật → **10 giá trị kiểm thử** (3 không hợp lệ, 7 hợp lệ).
+*Chốt biến X4:* từ 2 vùng (1 hợp lệ, 1 không hợp lệ), **6 giá trị biên** `min, min+, nom, max-, max, max+` (`min-` = 0 trùng `X4-N1`) cộng 2 giá trị biên dạng có khoảng trắng hai đầu và 3 luật → **10 giá trị kiểm thử** (R1 = 2 từ `X4-N1`: trống, `"   "`; R2 = 1 từ `max+ = 1001`; R3 = 7 gồm `min = 1, min+ = 2, nom = 500, max- = 999, max = 1000`, `" N "`, `" " + L×1000 + " "`).
 
 **e) Xét biến X5 – Lý do thanh lý hợp đồng trước hạn**
 
@@ -1017,63 +1047,23 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Giá trị biên* (khoảng đóng `1..1000`, như X4): `min-` = 0 (trùng X5-N1), `min` = 1: `T`, `min+` = 2: `TT`, `nom` = 500: `T×500`, `max-` = 999: `T×999`, `max` = 1000: `T×1000`, `max+` = 1001: `T×1001`. Như X4, thêm hai giá trị đo độ dài sau khi bỏ khoảng trắng: `" T "` (→ 1 ký tự, `min`) và `" " + T×1000 + " "` (→ 1000 ký tự, `max`), đều hợp lệ.
 
-*Bảng quyết định của biến X5:*
-
-- **C1:** X2 = "Còn hiệu lực" (trường hiện ra). **C2:** Có dữ liệu. **C3:** Độ dài ≤ 1000.
-- **A1:** Không kiểm tra X5. **A2:** Hiện lại cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn.", đánh dấu trường. **A3:** "Lý do thanh lý hợp đồng không được quá 1000 ký tự". **A4:** Hợp lệ.
+*Bảng quyết định của biến X5:* Từ **3 vùng tương đương** (`X5-V0`, `X5-V1`, `X5-N1`) và **6 giá trị biên** (`min..max, max+`, kèm 2 biên sau `trim()`) lập **3 điều kiện**:
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 |
 | :--- | :---: | :---: | :---: | :---: |
-| C1 | F | T | T | T |
-| C2 | – | F | T | T |
-| C3 | – | – | F | T |
-| Hành động | A1 | A2 | A3 | A4 |
-| Giá trị kiểm thử lấy từ | X5-V0 (đã có ở X2-V2, X2-V3) | X5-N1: *(trống)*, `"   "` | max+ = 1001 | min = 1, min+ = 2, nom = 500, max- = 999, max = 1000; `" T "`, `" " + T×1000 + " "` |
-| Số giá trị | 0 (không thêm) | 2 | 1 | 7 |
+| **C1:** `X2 = "Còn hiệu lực"` (trường X5 hiện ra) | F | T | T | T |
+| **C2:** Có dữ liệu (không thuộc `X5-N1`) | – | F | T | T |
+| **C3:** Độ dài `≤ 1000` ký tự (sau `trim()`) | – | – | F | T |
+| **A1:** Không kiểm tra X5 | X | | | |
+| **A2:** Hiện lại cảnh báo thanh lý & đánh dấu trường X5 | | X | | |
+| **A3:** "Lý do thanh lý hợp đồng không được quá 1000 ký tự" | | | X | |
+| **A4:** Lý do thanh lý hợp đồng hợp lệ | | | | X |
 
-*Kiểm tra đầy đủ:* 4 + 2 + 1 + 1 = 8 = 2³.
+*Kiểm tra đầy đủ bảng quyết định:* 4 + 2 + 1 + 1 = 8 = 2³ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Kết luận biến X5:* Chốt: **3 vùng** (2 hợp lệ – X5-V0, X5-V1 – và 1 không hợp lệ); **6 giá trị biên** min, min+, nom, max-, max, max+ (`min-` = 0 trùng X5-N1) cộng 2 giá trị biên dạng có khoảng trắng hai đầu; 4 luật → **10 giá trị kiểm thử** (3 không hợp lệ, 7 hợp lệ); luật R1 không sinh giá trị mới vì đã được phủ bởi các giá trị X2-V2, X2-V3.
+*Chốt biến X5:* từ 3 vùng (2 hợp lệ – `X5-V0, X5-V1` – và 1 không hợp lệ), **6 giá trị biên** `min, min+, nom, max-, max, max+` (`min-` = 0 trùng `X5-N1`) cộng 2 giá trị biên dạng có khoảng trắng hai đầu và 4 luật → **10 giá trị kiểm thử** (R1 = 0 không thêm vì đã phủ ở `X2-V2, X2-V3`; R2 = 2 từ `X5-N1`: trống, `"   "`; R3 = 1 là `max+ = 1001`; R4 = 7 gồm `min, min+, nom, max-, max`, `" T "`, `" " + T×1000 + " "`).
 
-**f) Bảng quyết định cho toàn bộ chức năng**
-
-Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (mục a–e); thứ tự điều kiện là thứ tự kiểm tra ở RB1–RB4. C6 nhận 3 giá trị: **CL** "Còn hiệu lực", **CG** "Chờ gia hạn", **K** trạng thái khác.
-
-- **C1:** Nhân sự chưa "Đã thôi việc" (X1). **C2:** Người dùng nhấn "Xác nhận" (không "Hủy"). **C3:** Ngày thôi việc hợp lệ (X3). **C4:** Lý do thôi việc hợp lệ (X4). **C5:** Nhân sự không giữ chức vụ quản lý (X1). **C6:** Trạng thái hợp đồng (X2). **C7:** Lý do thanh lý hợp lệ (X5, chỉ xét khi C6 = CL).
-- **A1:** E1 – "Nhân sự này đã được đánh dấu thôi việc trước đó.", không mở hộp thoại. **A2:** E3 – quay lại danh sách, không thay đổi. **A3:** Báo lỗi Ngày thôi việc. **A4:** Báo lỗi Lý do thôi việc. **A5:** E2 – "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc.". **A6:** Báo lỗi Lý do thanh lý (A2, A3 của X5). **A7:** "Đánh dấu thôi việc thành công": "Đã thôi việc", rời đơn vị, tài khoản "Bị khóa". **A8:** HĐ → "Hết hiệu lực". **A9:** Lưu Lý do thanh lý.
-
-| Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| C1 | F | T | T | T | T | T | T | T | T |
-| C2 | – | F | T | T | T | T | T | T | T |
-| C3 | – | – | F | T | T | T | T | T | T |
-| C4 | – | – | – | F | T | T | T | T | T |
-| C5 | – | – | – | – | F | T | T | T | T |
-| C6 | – | – | – | – | – | CL | CL | CG | K |
-| C7 | – | – | – | – | – | F | T | – | – |
-| Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7, A8, A9 | A7, A8 | A7 |
-| Giá trị kiểm thử (từ mục a–e) | X1-N1 | dữ liệu chuẩn; CB2025101 (sau cảnh báo thanh lý); CB2025104 | X3-N2, X3-N1 (2); RB4 với CB2025101 | X4-N1 (2), X4 max+; CB2025104 | X1-N2 (X5 có / trống) | X5-N1 (2), X5 max+ | X5-V1 (nom, min..max) | X2-V2 | X4-V1 (nom, min..max), X1-V2, X2-V3 |
-| Số ca kiểm thử | 1 | 3 | 4 | 4 | 2 | 3 | 7 | 1 | 8 |
-
-*Kiểm tra đầy đủ* (C6 có 3 giá trị, `–` ở C6 tính ×3, các điều kiện khác ×2; tổng số tổ hợp 2⁶ × 3 = 192): R1 = 96, R2 = 48, R3 = 24, R4 = 12, R5 = 6, R6 = 1, R7 = 1, R8 = 2, R9 = 2 → 96 + 48 + 24 + 12 + 6 + 1 + 1 + 2 + 2 = 192.
-
-*Số ca của các luật lỗi / hủy:* mỗi giá trị không hợp lệ của biến (mục a–e) là 1 ca; thêm các ca do ràng buộc liên trường và do phủ chuyển trạng thái (mục g):
-
-- **R2** = 3: Hủy với dữ liệu chuẩn (CB2025108); Hủy **sau khi** đã hiện cảnh báo thanh lý (CB2025101 – kiểm tra RB3 trong luồng A1); Hủy với nhân sự "Đang chờ xét" (CB2025104 – chuyển S1 →e3→ S1).
-- **R3** = 4: 3 giá trị lỗi của X3 (trống, không có thật, sai định dạng) + 1 ca thứ tự RB4: CB2025101 (giữ chức vụ) với Ngày thôi việc trống phải báo lỗi **ngày** trước, không báo E2.
-- **R4** = 4: 3 giá trị lỗi của X4 + 1 ca CB2025104 Lý do trống (chuyển S1 →e2→ S1).
-- **R5** = 2: CB2025101 với Lý do thanh lý có dữ liệu và với Lý do thanh lý **trống** – cả hai đều phải báo E2 vì chức vụ được kiểm tra trước X5 (RB4).
-- **R6** = 3: 3 giá trị lỗi của X5.
-
-*Số ca của các luật thành công:* mỗi lần chỉ cho **một** biến chạy qua giá trị biên, các biến còn lại giữ giá trị danh nghĩa (Ngày thôi việc `30/09/2026`). Hai biến có biên là X4 và X5, nhưng **X5 chỉ tồn tại khi HĐ "Còn hiệu lực"** (RB2), còn biên của X4 được chạy ở nhóm HĐ trạng thái khác (R9) để kết quả HĐ không xen vào. Vì không có một ca danh nghĩa chung cho cả hai nhóm, mỗi nhóm có **ca danh nghĩa riêng** và áp dụng 4n + 1 với n = 1: 2 × (4·1 + 1) = 10 ca biên (nhiều hơn 4·2 + 1 = 9 đúng một ca danh nghĩa thứ hai).
-
-- **R7** (HĐ "Còn hiệu lực", nhân sự CB2025107): ca danh nghĩa X5 nom = 500 (TC_UC1.33_12); X5 chạy qua min, min+, max-, max → 4 ca; cộng 2 ca biên sau khi bỏ khoảng trắng `" T "`, `" " + T×1000 + " "` → R7 = 1 + 4 + 2 = **7** ca. Trong nhóm này X4 giữ cố định `Định cư nước ngoài` (18 ký tự, nằm giữa `min+` và `max-`, đóng vai giá trị danh nghĩa của X4 trong nhóm R7); X4 = 500 ký tự đã có ở ca danh nghĩa của nhóm R9.
-- **R8** (HĐ "Chờ gia hạn", CB2025102): X2-V2 → **1** ca.
-- **R9** (HĐ trạng thái khác): 1 ca danh nghĩa CB2025108 với X4 nom = 500; X4 chạy qua min, min+, max-, max → 4 ca; 2 ca biên sau khi bỏ khoảng trắng `" N "`, `" " + L×1000 + " "`; 1 ca X1-V2 "Đang chờ xét" với X2 "Chưa hợp đồng" (CB2025104) → R9 = 1 + 4 + 2 + 1 = **8** ca.
-
-*Kết luận:* bảng quyết định có 9 luật, suy ra **1 + 3 + 4 + 4 + 2 + 3 + 7 + 1 + 8 = 33 ca kiểm thử** (17 ca không hợp lệ / hủy, 16 ca thành công). 10 ca bổ sung được nối tiếp mã `TC_UC1.33_24`–`TC_UC1.33_33`, không đánh lại mã các ca cũ.
-
-**g) Sơ đồ chuyển trạng thái của nhân sự**
+**f) Sơ đồ chuyển trạng thái của nhân sự**
 
 Trạng thái làm việc của nhân sự là một máy trạng thái hữu hạn, và UC 1.33 chính là sự kiện đưa nhân sự sang trạng thái kết thúc, nên áp dụng thêm kỹ thuật chuyển trạng thái (dạng bảng). Vì điều kiện "giữ chức vụ quản lý" quyết định sự kiện thôi việc có được chấp nhận hay không, "Đang công tác" được tách thành hai trạng thái.
 
@@ -1109,13 +1099,51 @@ Trạng thái làm việc của nhân sự là một máy trạng thái hữu h�
 | T11 | S3 →e1 | Không hợp lệ – bị chặn E2, ở lại S3 | TC_UC1.33_08, TC_UC1.33_25 |
 | T12 | S4 →e1 | Không hợp lệ – bị chặn E1, ở lại S4 | TC_UC1.33_01 |
 
-*Độ phủ:* (1) **Mọi trạng thái** (yêu cầu của bài giảng): S1 (TC_UC1.33_23), S2 (TC_UC1.33_18), S3 (TC_UC1.33_08), S4 (TC_UC1.33_01 và là đích của T1, T4–T6) – đạt 4/4. (2) **Mọi chuyển hợp lệ** (0-switch, mở rộng ngoài slide) trong phạm vi sự kiện e1–e3: 8/8 chuyển khác nhau, ứng với 10 dòng T1–T10 (T4–T6 là cùng một chuyển S2 →e1→ S4, tách theo trạng thái HĐ vì ảnh hưởng kèm theo khác nhau). (3) **Chuyển không hợp lệ** làm ca âm: S3 →e1 và S4 →e1 đều có ca. Ô S4 →e2 và S4 →e3 không kích hoạt được vì hộp thoại không mở (RB1) – đã được khẳng định bởi TC_UC1.33_01. *Vì sao chỉ thêm 4 ca:* các chuyển T1, T4–T8, T11, T12 đã có ca ở mục f; chỉ T2, T3, T9, T10 còn thiếu và được phủ bởi TC_UC1.33_24, 26, 27, 28 (đã tính trong luật R2, R3, R4 ở trên), không cộng thêm ca ngoài 33 ca.
+*Độ phủ:* (1) **Mọi trạng thái** (yêu cầu của bài giảng): S1 (`TC_UC1.33_23`), S2 (`TC_UC1.33_18`), S3 (`TC_UC1.33_08`), S4 (`TC_UC1.33_01` và là đích của T1, T4–T6) – đạt 4/4. (2) **Mọi chuyển hợp lệ** (0-switch) trong phạm vi sự kiện e1–e3: 8/8 chuyển khác nhau, ứng với 10 dòng T1–T10 (T4–T6 là cùng chuyển S2 →e1→ S4, tách theo trạng thái HĐ vì ảnh hưởng kèm theo khác nhau). (3) **Chuyển không hợp lệ** làm ca âm: S3 →e1 và S4 →e1 đều có ca; ô S4 →e2 và S4 →e3 không kích hoạt được vì hộp thoại không mở (`RB1`). Các chuyển T2, T3, T9, T10 được phủ bởi `TC_UC1.33_24, 26, 27, 28` trong bảng quyết định toàn chức năng (mục g).
+
+**g) Bảng quyết định cho toàn bộ chức năng**
+
+*Ánh xạ ràng buộc toàn chức năng (Đặc tả c):* Tổng hợp kết quả phân tích 5 biến **X1–X5** cùng quy tắc `RB1–RB5` và bảng chuyển trạng thái (mục f) theo đúng thứ tự kiểm tra để lập **7 điều kiện** ($2^6 \times 3 = 192$; `C6` nhận 3 giá trị: **CL** "Còn hiệu lực", **CG** "Chờ gia hạn", **K** trạng thái khác):
+
+| Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **C1:** Nhân sự chưa `"Đã thôi việc"` (`X1`) | F | T | T | T | T | T | T | T | T |
+| **C2:** Nhấn "Xác nhận" (không "Hủy") | – | F | T | T | T | T | T | T | T |
+| **C3:** Ngày thôi việc hợp lệ (`X3`) | – | – | F | T | T | T | T | T | T |
+| **C4:** Lý do thôi việc hợp lệ (`X4`) | – | – | – | F | T | T | T | T | T |
+| **C5:** Không giữ chức vụ quản lý (`X1`) | – | – | – | – | F | T | T | T | T |
+| **C6:** Trạng thái hợp đồng (`X2`) | – | – | – | – | – | CL | CL | CG | K |
+| **C7:** Lý do thanh lý hợp lệ (`X5`, khi `C6 = CL`) | – | – | – | – | – | F | T | – | – |
+| **A1:** E1 – "Nhân sự này đã được đánh dấu thôi việc trước đó.", không mở hộp thoại | X | | | | | | | | |
+| **A2:** E3 – quay lại danh sách, không thay đổi | | X | | | | | | | |
+| **A3:** Báo lỗi Ngày thôi việc (`X3`) | | | X | | | | | | |
+| **A4:** Báo lỗi Lý do thôi việc (`X4`) | | | | X | | | | | |
+| **A5:** E2 – "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | | | | | X | | | | |
+| **A6:** Báo lỗi Lý do thanh lý (`X5`) | | | | | | X | | | |
+| **A7:** "Đánh dấu thôi việc thành công": `"Đã thôi việc"`, rời đơn vị, TK `"Bị khóa"` | | | | | | | X | X | X |
+| **A8:** Hợp đồng → `"Hết hiệu lực"` | | | | | | | X | X | |
+| **A9:** Lưu Lý do thanh lý hợp đồng | | | | | | | X | | |
+
+*Kiểm tra đầy đủ bảng quyết định* (`C6` có 3 giá trị nên `–` ở `C6` tính ×3, các điều kiện khác ×2; tổng tổ hợp $2^6 \times 3 = 192$): 96 + 48 + 24 + 12 + 6 + 1 + 1 + 2 + 2 = 192 tổ hợp (đầy đủ và nhất quán).
+
+*Phân bổ ca kiểm thử từ 9 luật (kết hợp các giá trị ở mục a–f):*
+- **R1 (1 ca):** `X1-N1` (`CB2025105`).
+- **R2 (3 ca):** Hủy với dữ liệu chuẩn (`CB2025108`), Hủy **sau khi** đã hiện cảnh báo thanh lý (`CB2025101`, kiểm tra `RB3`), Hủy với nhân sự `"Đang chờ xét"` (`CB2025104`, phủ `S1 →e3→ S1`).
+- **R3 (4 ca):** 3 giá trị lỗi của `X3` (`X3-N2`, `X3-N1` 2 giá trị) + 1 ca thứ tự `RB4` (`CB2025101` giữ chức vụ với Ngày thôi việc trống phải báo lỗi ngày trước, không báo E2).
+- **R4 (4 ca):** 3 giá trị lỗi của `X4` (`X4-N1` 2 giá trị, `X4 max+`) + 1 ca `CB2025104` Lý do trống (phủ `S1 →e2→ S1`).
+- **R5 (2 ca):** `CB2025101` (`X1-N2`) với Lý do thanh lý có dữ liệu và với Lý do thanh lý trống – cả hai đều phải báo E2 vì chức vụ được kiểm tra trước `X5` (`RB4`).
+- **R6 (3 ca):** 3 giá trị lỗi của `X5` (`X5-N1` 2 giá trị, `X5 max+`).
+- **Luật thành công (R7, R8, R9):** mỗi lần chỉ cho **một** biến chạy qua giá trị biên, các biến còn lại giữ giá trị danh nghĩa (Ngày thôi việc `30/09/2026`). Vì `X5` chỉ tồn tại khi HĐ `"Còn hiệu lực"` (`RB2`), còn biên `X4` chạy ở nhóm HĐ trạng thái khác (`R9`), mỗi nhóm có ca danh nghĩa riêng theo `4n+1` ($2 \times (4\cdot 1 + 1) = 10$ ca biên):
+  - **R7 (7 ca – HĐ "Còn hiệu lực", `CB2025107`):** ca danh nghĩa `X5 nom = 500` (`TC_UC1.33_12`) + 4 ca biên `min, min+, max-, max` + 2 ca biên sau `trim()` (`" T "`, `" " + T×1000 + " "`); giữ `X4` cố định `Định cư nước ngoài`.
+  - **R8 (1 ca – HĐ "Chờ gia hạn", `CB2025102`):** `X2-V2`.
+  - **R9 (8 ca – HĐ trạng thái khác):** 1 ca danh nghĩa `CB2025108` (`X4 nom = 500`) + 4 ca biên `min, min+, max-, max` + 2 ca biên sau `trim()` (`" N "`, `" " + L×1000 + " "`) + 1 ca `X1-V2` `"Đang chờ xét"` với `X2` `"Chưa hợp đồng"` (`CB2025104`).
+- **Tổng:** 1 + 3 + 4 + 4 + 2 + 3 + 7 + 1 + 8 = **33 ca kiểm thử** (17 ca không hợp lệ / hủy, 16 ca thành công). 10 ca bổ sung nối tiếp mã `TC_UC1.33_24`–`TC_UC1.33_33`, không đánh lại mã các ca cũ.
 
 **h) Bảng ca kiểm thử của chức năng**
 
-*Nguồn xây dựng ca kiểm thử:* **33 ca kiểm thử** dưới đây được suy ra từ **9 luật (`R1–R9`) của Bảng quyết định toàn chức năng (mục f)**: tách riêng từng vùng/biên lỗi đơn lẻ của `X1, X3, X4, X5` để tránh che lỗi, bổ sung các ca kiểm tra thứ tự `RB3, RB4`, 2 nhóm biên thành công `4n+1` cho `X4, X5` (kèm biên sau `trim()`) và phủ đủ 4 trạng thái / 8 chuyển đổi ở bảng trạng thái (mục g).
+*Nguồn xây dựng ca kiểm thử:* **33 ca kiểm thử** dưới đây được suy ra từ **9 luật (`R1–R9`) của Bảng quyết định toàn chức năng (mục g)**: tách riêng từng vùng/biên lỗi đơn lẻ của `X1, X3, X4, X5` để tránh che lỗi, bổ sung các ca kiểm tra thứ tự `RB3, RB4`, 2 nhóm biên thành công `4n+1` cho `X4, X5` (kèm biên sau `trim()`) và phủ đủ 4 trạng thái / 8 chuyển đổi ở bảng trạng thái (mục f).
 
-*Dữ liệu chung:* "dữ liệu chuẩn" = Nhân sự `CB2025108` Vũ Thị Mai, Ngày thôi việc `30/09/2026`, Lý do thôi việc `Chuyển công tác theo nguyện vọng`. Mỗi ca không hợp lệ chỉ thay **một** giá trị **đang kiểm tra** so với dữ liệu chuẩn của nhóm ca. Riêng các ca cần HĐ "Còn hiệu lực" (TC_UC1.33_09–16, 32, 33) phải đổi Nhân sự sang `CB2025107` vì trường X5 chỉ tồn tại khi HĐ "Còn hiệu lực" (RB2) – đây là **điều kiện tiền đề**, không phải giá trị đang kiểm tra; trong nhóm này dữ liệu chuẩn là CB2025107 + Lý do `Định cư nước ngoài` và mỗi ca chỉ đổi Lý do thanh lý. Tương tự, các ca CB2025101 (TC_UC1.33_08, 24–26) và CB2025104 (TC_UC1.33_23, 27, 28) đổi Nhân sự để tạo trạng thái đầu S3, S1 (mục g); Lý do `Nghỉ hưu`, `Không nhận việc` chỉ là giá trị khác cùng vùng X4-V1, không ảnh hưởng luật. CSDL mẫu ở đầu mục, khôi phục trước mỗi ca. Bước chung "như TC_UC1.33_03": 1. Tại danh sách nhân sự, chọn "Đánh dấu thôi việc" ở nhân sự. 2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu. 3. Nhấn "Xác nhận".
+*Dữ liệu chung:* "dữ liệu chuẩn" = Nhân sự `CB2025108` Vũ Thị Mai, Ngày thôi việc `30/09/2026`, Lý do thôi việc `Chuyển công tác theo nguyện vọng`. Mỗi ca không hợp lệ chỉ thay **một** giá trị **đang kiểm tra** so với dữ liệu chuẩn của nhóm ca. Riêng các ca cần HĐ "Còn hiệu lực" (TC_UC1.33_09–16, 32, 33) phải đổi Nhân sự sang `CB2025107` vì trường X5 chỉ tồn tại khi HĐ "Còn hiệu lực" (RB2) – đây là **điều kiện tiền đề**, không phải giá trị đang kiểm tra; trong nhóm này dữ liệu chuẩn là CB2025107 + Lý do `Định cư nước ngoài` và mỗi ca chỉ đổi Lý do thanh lý. Tương tự, các ca CB2025101 (TC_UC1.33_08, 24–26) và CB2025104 (TC_UC1.33_23, 27, 28) đổi Nhân sự để tạo trạng thái đầu S3, S1 (mục f); Lý do `Nghỉ hưu`, `Không nhận việc` chỉ là giá trị khác cùng vùng X4-V1, không ảnh hưởng luật. CSDL mẫu ở đầu mục, khôi phục trước mỗi ca. Bước chung "như TC_UC1.33_03": 1. Tại danh sách nhân sự, chọn "Đánh dấu thôi việc" ở nhân sự. 2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu. 3. Nhấn "Xác nhận".
 
 | Mã Test Case | Tên ca kiểm thử | Luật – giá trị | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
