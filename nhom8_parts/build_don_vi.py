@@ -43,15 +43,15 @@ def report_shared(md):
     md = md.replace('mỗi tệp kiểm thử gọi `vi.mock("../src/<phân hệ>/db")`; Vitest thay',
                     'Vitest dùng `vi.mock()` để thay')
     return md.replace('v8 đo độ bao phủ trên các tệp `*.service.ts` trong `don_vi/code/src/`',
-                      'v8 đo độ bao phủ của các hàm rút gọn được trình bày trong báo cáo')
+                      'v8 đo độ bao phủ của các hàm theo đặc tả được trình bày trong báo cáo')
 
 
 def report_part(md):
     md = re.sub(r'^(\*Đơn vị kiểm thử [^\n]+?) trong `src/[^`]+`\. Lớp truy cập CSDL `src/[^`]+` được thay bằng stub\. Tệp kiểm thử: `tests/[^`]+`\.$',
                 r'\1. Lớp truy cập CSDL được thay bằng stub.', md, flags=re.M)
     md = re.sub(r'^\*\*a\) Kết quả chạy\*\* – lệnh [^\n]+$', '**a) Kết quả chạy Vitest**', md, flags=re.M)
-    md = re.sub(r'^\*\*b\) Độ bao phủ\*\* – lệnh [^\n]+$', '**b) Độ bao phủ trên mã rút gọn**', md, flags=re.M)
-    md = re.sub(r'chưa áp dụng vào `src/[^`]*`', 'chưa áp dụng vào mã rút gọn', md)
+    md = re.sub(r'^\*\*b\) Độ bao phủ\*\* – lệnh [^\n]+$', '**b) Độ bao phủ trên mã theo đặc tả**', md, flags=re.M)
+    md = re.sub(r'chưa áp dụng vào `src/[^`]*`', 'chưa áp dụng vào mã theo đặc tả', md)
     md = re.sub(r'chạy lại (?:toàn bộ )?`(?:npx vitest run )?tests/[^`]+\.test\.ts`',
                 'chạy lại bộ kiểm thử đơn vị của phân hệ', md)
     return md

@@ -631,6 +631,133 @@ def fit_images(root):
                 x.set('cy', str(int(cy * k)))
 
 
+BREAK_HEADINGS = {'Heading1', 'Heading2', 'Heading4', 'Heading5'}  # mục lớn: chương, phân hệ, UC, phần kiểm thử
+NO_BREAK_TITLES = {'V. LỜI CẢM ƠN'}                               # mục ngắn, giữ chung trang với phần trước
+
+
+def has_break(el):
+    """Đoạn chứa ngắt trang, ngắt section hoặc đã đặt "page break before"."""
+    if not is_p(el):
+        return False
+    ppr = el.find(qn('w:pPr'))
+    return is_page_break(el) or (ppr is not None and (ppr.find(qn('w:sectPr')) is not None
+                                                      or ppr.find(qn('w:pageBreakBefore')) is not None))
+
+
+def ensure_page_breaks(body):
+    """Mỗi mục lớn (chương, phân hệ, chức năng, phần kiểm thử) bắt đầu ở trang mới.
+    Bỏ qua tiêu đề đứng ngay sau tiêu đề cha (đã sang trang theo tiêu đề cha) và các mục nhỏ."""
+    kids = list(body)
+    added = 0
+    for i, el in enumerate(kids):
+        if not (is_p(el) and style(el) in BREAK_HEADINGS) or text(el) in NO_BREAK_TITLES or has_break(el):
+            continue
+        j = i - 1
+        while j >= 0:
+            prev = kids[j]
+            if has_break(prev) or (is_p(prev) and (style(prev) or '').startswith('Heading')):
+                break  # đã có ngắt trang, hoặc tiêu đề đi ngay sau tiêu đề cha
+            if prev.tag == qn('w:tbl') or (is_p(prev) and (text(prev) or prev.find('.//' + qn('w:drawing')) is not None)):
+                ppr = el.find(qn('w:pPr'))
+                if ppr is None:
+                    ppr = el.makeelement(qn('w:pPr'), {})
+                    el.insert(0, ppr)
+                ps = ppr.find(qn('w:pStyle'))
+                ppr.insert(list(ppr).index(ps) + 1 if ps is not None else 0, ppr.makeelement(qn('w:pageBreakBefore'), {}))
+                added += 1
+                break
+            j -= 1
+    return added
+
+
+def toc_style_ids(doc):
+    """styleId của "toc 1" … "toc 5"; tạo "toc 4", "toc 5" (thụt lề tăng dần) nếu mẫu bìa chưa có."""
+    styles = doc.styles.element
+    by_name = {s.find(qn('w:name')).get(qn('w:val')): s for s in styles.findall(qn('w:style'))
+               if s.find(qn('w:name')) is not None}
+    ids = {}
+    for level in range(1, 6):
+        st = by_name.get(f'toc {level}')
+        if st is None:
+            st = copy.deepcopy(by_name['toc 3'])
+            st.set(qn('w:styleId'), f'TOC{level}')
+            st.find(qn('w:name')).set(qn('w:val'), f'toc {level}')
+            ind = st.find(qn('w:pPr') + '/' + qn('w:ind'))
+            ind.set(qn('w:left'), str(260 * (level - 1)))
+            styles.append(st)
+        ids[level] = st.get(qn('w:styleId'))
+    return ids
+
+
+def rebuild_toc(doc, levels=5):
+    """Dựng lại nội dung mục lục (trường TOC) theo các tiêu đề cấp 1–5 của bản ghép.
+    Mỗi dòng là liên kết tới bookmark của tiêu đề kèm trường PAGEREF; số trang do Word tính khi
+    cập nhật trường lúc mở tệp (w:updateFields), vì không có trình dàn trang để tính sẵn."""
+    body = doc.element.body
+    sdt = next((el for el in body.iter(qn('w:sdt'))
+                if el.find('.//' + qn('w:docPartGallery')) is not None
+                and el.find('.//' + qn('w:docPartGallery')).get(qn('w:val')) == 'Table of Contents'), None)
+    if sdt is None:
+        return 0
+    content = sdt.find(qn('w:sdtContent'))
+    for p in list(content):
+        if p.find('.//' + qn('w:fldChar')) is not None or p.find('.//' + qn('w:hyperlink')) is not None:
+            content.remove(p)
+    ids = toc_style_ids(doc)
+    heads = [el for el in body if is_p(el) and (style(el) or '').startswith('Heading')
+             and style(el)[7:].isdigit() and 1 <= int(style(el)[7:]) <= levels and text(el)]
+
+    def run(parent, child_tag=None, **attrs):
+        r = parent.makeelement(qn('w:r'), {})
+        if child_tag:
+            c = r.makeelement(qn(child_tag), {qn(k): v for k, v in attrs.items()})
+            r.append(c)
+        parent.append(r)
+        return r
+
+    def instr(parent, value):
+        r = run(parent)
+        t = r.makeelement(qn('w:instrText'), {'{http://www.w3.org/XML/1998/namespace}space': 'preserve'})
+        t.text = value
+        r.append(t)
+
+    for n, h in enumerate(heads):
+        name = f'_Toc9{n:05d}'
+        start = h.makeelement(qn('w:bookmarkStart'), {qn('w:id'): str(900000 + n), qn('w:name'): name})
+        end = h.makeelement(qn('w:bookmarkEnd'), {qn('w:id'): str(900000 + n)})
+        ppr = h.find(qn('w:pPr'))
+        h.insert(list(h).index(ppr) + 1 if ppr is not None else 0, start)
+        h.append(end)
+
+        p = content.makeelement(qn('w:p'), {})
+        ppr = p.makeelement(qn('w:pPr'), {})
+        ps = ppr.makeelement(qn('w:pStyle'), {qn('w:val'): ids[int(style(h)[7:])]})
+        tabs = ppr.makeelement(qn('w:tabs'), {})
+        tabs.append(tabs.makeelement(qn('w:tab'), {qn('w:val'): 'right', qn('w:leader'): 'dot', qn('w:pos'): str(TEXT_W)}))
+        ppr.extend([ps, tabs])
+        p.append(ppr)
+        if n == 0:
+            run(p, 'w:fldChar', **{'w:fldCharType': 'begin'})
+            instr(p, rf' TOC \o "1-{levels}" \h \z \u ')
+            run(p, 'w:fldChar', **{'w:fldCharType': 'separate'})
+        link = p.makeelement(qn('w:hyperlink'), {qn('w:anchor'): name, qn('w:history'): '1'})
+        r = run(link)
+        t = r.makeelement(qn('w:t'), {'{http://www.w3.org/XML/1998/namespace}space': 'preserve'})
+        t.text = text(h)
+        r.append(t)
+        run(link, 'w:tab')
+        run(link, 'w:fldChar', **{'w:fldCharType': 'begin'})
+        instr(link, rf' PAGEREF {name} \h ')
+        run(link, 'w:fldChar', **{'w:fldCharType': 'separate'})
+        run(link, 'w:fldChar', **{'w:fldCharType': 'end'})
+        p.append(link)
+        if n == len(heads) - 1:
+            run(p, 'w:fldChar', **{'w:fldCharType': 'end'})
+        content.append(p)
+    return len(heads)
+
+
+
 def main():
     ranges, intro = wb_ranges(Document(SRC).element.body)
     ut_ranges, ut_intro = wb_ranges(Document(UT_SRC).element.body, UT_UC_HEAD)
@@ -698,6 +825,8 @@ def main():
     fit_code(root)
     fit_images(root)
 
+    print('page breaks added:', ensure_page_breaks(root.body))
+    print('toc entries:', rebuild_toc(composer.doc))
     update_toc(composer.doc)
     os.makedirs(os.path.dirname(DST), exist_ok=True)
     composer.save(DST)
