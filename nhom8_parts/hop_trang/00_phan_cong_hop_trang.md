@@ -1,12 +1,12 @@
 # Kiểm thử hộp trắng – Bảng phân công và phương pháp
 
-Mỗi thành viên trình bày phần hộp trắng bên trong 3 Use Case được phân công. **Đơn vị phân tích là từng hàm, không phải toàn bộ luồng của Use Case.** Mỗi đồ thị và bộ ca chỉ áp dụng cho hàm được nêu ở đầu mục. Phần này phân tích **mã rút gọn được in và đánh số câu lệnh trong từng UC**. Đây cũng là đối tượng chạy Vitest, không phải mã thực thi của backend HRMS. API được nêu để xác định chức năng tương ứng. Lời gọi `db.xxx()` được biểu diễn tại chỗ gọi, không ghép thân hàm được gọi vào đồ thị. Kết luận độ đo chỉ áp dụng cho hàm được trình bày.
+Mỗi thành viên trình bày phần hộp trắng bên trong 3 Use Case được phân công. **Đơn vị phân tích là từng hàm, không phải toàn bộ luồng của Use Case.** Mỗi đồ thị và bộ ca chỉ áp dụng cho hàm được nêu ở đầu mục. Phần này phân tích **mã được in và đánh số câu lệnh trong từng UC** (mã rút gọn với UC 1.8, 1.10, 1.12, 1.25, 1.27, 1.28; **mã đầy đủ theo đặc tả** với UC 1.5, 1.6, 1.7 và UC 1.29, 1.31, 1.33). Đây cũng là đối tượng chạy Vitest, không phải mã thực thi của backend HRMS. API được nêu để xác định chức năng tương ứng. Lời gọi `db.xxx()` được biểu diễn tại chỗ gọi, không ghép thân hàm được gọi vào đồ thị. Kết luận độ đo chỉ áp dụng cho hàm được trình bày.
 
 | Thành viên | Phân hệ phụ trách | Use Case | Kỹ thuật kiểm thử |
 | :--- | :--- | :--- | :--- |
 | **Nguyễn Hồng Phúc** | Quản lý Tài khoản & Biến động Nhân sự | UC 1.5, 1.6, 1.7 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu |
 | **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | CFG, C1, C2, C3, đường cơ sở, kiểm thử vòng lặp, dòng dữ liệu |
-| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu |
+| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | CFG, C1, C2, C3, đường cơ sở, kiểm thử vòng lặp, dòng dữ liệu |
 | **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | CFG, C1, C2, C3, đường cơ sở, dòng dữ liệu |
 | **Tổng** | | **12 Use Case** | |
 

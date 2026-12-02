@@ -2,6 +2,8 @@
 // khớp với phần kiểm thử hộp trắng.
 import { db } from "./db";
 import {
+  buildEmployeePayload,
+  cleanStr,
   isImageFile,
   isPdfFile,
   isValidDate,
@@ -10,10 +12,11 @@ import {
   isValidPhone,
   missingForeignField,
   missingRequiredOtherField,
+  rawStr,
 } from "./helpers";
 
 export async function searchEmployees(keyword: string, orgUnitId?: string) {
-  const kw = keyword.trim();                                       // 1
+  const kw = cleanStr(keyword);                                    // 1
   if (!kw)                                                         // 2
     throw new Error("Vui lòng nhập từ khóa tìm kiếm");             // 3
   const employees = await db.findEmployees(orgUnitId);             // 4
@@ -27,27 +30,27 @@ export async function searchEmployees(keyword: string, orgUnitId?: string) {
 }
 
 export async function createEmployee(data: any) {
-  const fullName = data.fullName.trim();                                 // 1
+  const fullName = cleanStr(data.fullName);                              // 1
   if (!fullName)                                                         // 2
     throw new Error("Họ tên không được để trống");                       // 3
   if (!isValidFullName(fullName))                                        // 4
     throw new Error("Họ tên chỉ được chứa chữ cái và khoảng trắng");    // 5
-  const dob = data.dob.trim();                                           // 6
+  const dob = cleanStr(data.dob);                                        // 6
   if (!dob)                                                              // 7
     throw new Error("Ngày sinh không được để trống");                    // 8
   if (!isValidDate(dob))                                                 // 9
     throw new Error("Ngày không hợp lệ");                                // 10
   if (data.gender !== "NAM" && data.gender !== "NU")                     // 11
     throw new Error("Giới tính không được để trống");                    // 12
-  const nationalId = data.nationalId;                                    // 13
+  const nationalId = rawStr(data.nationalId);                            // 13
   if (!nationalId || !/^\d{12}$/.test(nationalId))                       // 14
     throw new Error("Số CCCD/CMND không hợp lệ");                        // 15
-  const email = data.email.trim();                                       // 16
+  const email = cleanStr(data.email);                                    // 16
   if (!email)                                                            // 17
     throw new Error("Email không được để trống");                        // 18
   if (!isValidEmail(email))                                              // 19
     throw new Error("Email không hợp lệ");                               // 20
-  const phone = data.phone.trim();                                       // 21
+  const phone = cleanStr(data.phone);                                    // 21
   if (!phone)                                                            // 22
     throw new Error("SĐT liên hệ không được để trống");                  // 23
   if (!isValidPhone(phone))                                              // 24
@@ -62,21 +65,21 @@ export async function createEmployee(data: any) {
   if (data.workHistories.length === 0)                                   // 33
     throw new Error("Quá trình công tác không được để trống");           // 34
   for (const job of data.workHistories) {                                // 35
-    if (!job.workplace.trim())                                           // 36
+    if (!cleanStr(job.workplace))                                        // 36
       throw new Error("Quá trình công tác không được để trống");         // 37
-    if (!isValidDate(job.from) || !isValidDate(job.to))                  // 38
+    if (!isValidDate(cleanStr(job.from)) || !isValidDate(cleanStr(job.to))) // 38
       throw new Error("Ngày không hợp lệ");                              // 39
-    if (job.to <= job.from)                                              // 40
+    if (cleanStr(job.to) <= cleanStr(job.from))                          // 40
       throw new Error("Ngày kết thúc phải sau ngày bắt đầu");            // 41
   }
   if (data.certificates.length === 0)                                    // 42
     throw new Error("Thông tin chứng chỉ không được để trống");          // 43
   for (const cert of data.certificates) {                                // 44
-    if (!cert.name.trim() || !cert.issuedBy.trim())                      // 45
+    if (!cleanStr(cert.name) || !cleanStr(cert.issuedBy))                // 45
       throw new Error("Thông tin chứng chỉ không được để trống");        // 46
-    if (!isValidDate(cert.issuedOn) || !isValidDate(cert.expiresOn))     // 47
+    if (!isValidDate(cleanStr(cert.issuedOn)) || !isValidDate(cleanStr(cert.expiresOn))) // 47
       throw new Error("Ngày không hợp lệ");                              // 48
-    if (cert.expiresOn < cert.issuedOn)                                  // 49
+    if (cleanStr(cert.expiresOn) < cleanStr(cert.issuedOn))              // 49
       throw new Error("Ngày hết hạn không được trước ngày cấp");         // 50
     if (!isPdfFile(cert.pdfFile))                                        // 51
       throw new Error("Chứng chỉ phải là tệp PDF");                      // 52
@@ -85,7 +88,7 @@ export async function createEmployee(data: any) {
     const missingForeign = missingForeignField(data);                    // 54
     if (missingForeign)                                                  // 55
       throw new Error(missingForeign);                                   // 56
-    if (!isValidDate(data.visaExpiry) || !isValidDate(data.passportExpiry) || !isValidDate(data.workPermitExpiry)) // 57
+    if (!isValidDate(cleanStr(data.visaExpiry)) || !isValidDate(cleanStr(data.passportExpiry)) || !isValidDate(cleanStr(data.workPermitExpiry))) // 57
       throw new Error("Ngày không hợp lệ");                              // 58
     if (!isPdfFile(data.workPermitPdf))                                  // 59
       throw new Error("Giấy phép lao động phải là tệp PDF");             // 60
@@ -95,13 +98,11 @@ export async function createEmployee(data: any) {
     throw new Error("Số CCCD/CMND đã tồn tại");                          // 63
   if (data.orgUnitId) {                                                  // 64
     const unit = await db.findOrgUnit(data.orgUnitId);                   // 65
-    if (!unit)                                                           // 66
+    if (!unit || unit.status !== "active")                               // 66
       throw new Error("Đơn vị không tồn tại");                           // 67
   }
   const staffCode = await db.nextStaffCode();                            // 68
-  const emp = await db.insertEmployee({
-    ...data, fullName, dob, email, phone, staffCode, workStatus: "pending", contractStatus: "none",
-  });                                                                    // 69
+  const emp = await db.insertEmployee(buildEmployeePayload(data, fullName, dob, email, phone, staffCode)); // 69
   await db.insertAuditLog(emp.id, "CREATE");                             // 70
   return emp;                                                            // 71
 }
@@ -112,12 +113,12 @@ export async function terminateEmployee(id: string, data: any) {
     throw new Error("Không tìm thấy hồ sơ nhân sự");                     // 3
   if (emp.workStatus === "terminated")                                   // 4
     throw new Error("Nhân sự này đã được đánh dấu thôi việc trước đó."); // 5
-  const terminatedOn = data.terminatedOn.trim();                         // 6
+  const terminatedOn = cleanStr(data.terminatedOn);                      // 6
   if (!terminatedOn)                                                     // 7
     throw new Error("Ngày thôi việc không được để trống");               // 8
   if (!isValidDate(terminatedOn))                                        // 9
     throw new Error("Ngày thôi việc không hợp lệ");                      // 10
-  const reason = data.reason.trim();                                     // 11
+  const reason = cleanStr(data.reason);                                  // 11
   if (!reason)                                                           // 12
     throw new Error("Lý do thôi việc không được để trống");              // 13
   if (reason.length > 1000)                                              // 14
@@ -126,7 +127,7 @@ export async function terminateEmployee(id: string, data: any) {
     throw new Error("Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."); // 17
   let liquidationReason: string | null = null;                           // 18
   if (emp.contractStatus === "valid") {                                  // 19
-    const liq = data.contractLiquidationReason.trim();                   // 20
+    const liq = cleanStr(data.contractLiquidationReason);                // 20
     if (!liq)                                                            // 21
       throw new Error("Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn."); // 22
     if (liq.length > 1000)                                               // 23

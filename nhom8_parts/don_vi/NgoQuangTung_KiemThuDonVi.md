@@ -6,7 +6,7 @@
 
 *Đơn vị kiểm thử (mã đầy đủ theo đặc tả, không phải backend HRMS):* `searchEmployees()` (UC 1.29), `createEmployee()` (UC 1.31), `terminateEmployee()` (UC 1.33) trong `src/employees/employees.service.ts`. Lớp truy cập CSDL `src/employees/db.ts` được thay bằng stub. Tệp kiểm thử: `tests/employees.test.ts`.
 
-Mã của 3 hàm được **chép nguyên văn từ mục a) của phần kiểm thử hộp trắng** (cùng đánh số câu lệnh). Các hàm kiểm tra thuần trong `src/employees/helpers.ts` (`isValidFullName`, `isValidDate`, `isValidEmail`, `isValidPhone`, `isImageFile`, `isPdfFile`, `missingRequiredOtherField`, `missingForeignField`) dùng bản cài đặt thật theo đặc tả; theo quy ước hộp trắng, mỗi lời gọi chỉ là một câu lệnh và vitest chỉ đo bao phủ trên `*.service.ts`.
+Mã của 3 hàm được **chép nguyên văn từ mục a) của phần kiểm thử hộp trắng** (cùng đánh số câu lệnh). Các hàm xử lý thuần trong `src/employees/helpers.ts` (`cleanStr`, `rawStr`, `isValidFullName`, `isValidDate`, `isValidEmail`, `isValidPhone`, `isImageFile`, `isPdfFile`, `missingRequiredOtherField`, `missingForeignField`, `buildEmployeePayload`) dùng bản cài đặt thật theo đặc tả; theo quy ước hộp trắng, mỗi lời gọi chỉ là một câu lệnh và vitest chỉ đo bao phủ trên `*.service.ts`.
 
 Cách dẫn ra bộ test: **mỗi đường đi `WB_UC` / `DF_UC` ở phần hộp trắng ứng với đúng một test**, còn **dữ liệu đầu vào và kết quả mong đợi lấy từ bảng ca kiểm thử hộp đen** (cột *Dữ liệu kiểm thử* và *Kết quả mong đợi*).
 
@@ -74,7 +74,11 @@ function nguyenEmployees(n: number) {
 
 function givenEmployeeData({ cccdDaCo = [CCCD_DA_CO], maTiepTheo = "CB2026015" } = {}) {
   vi.mocked(db.findByNationalId).mockImplementation(async (id) => (cccdDaCo.includes(id) ? { nationalId: id } : undefined));
-  vi.mocked(db.findOrgUnit).mockImplementation(async (id) => (id === "u-cntt" ? { id, unitName: "Khoa CNTT" } : undefined));
+  vi.mocked(db.findOrgUnit).mockImplementation(async (id) => {
+    if (id === "u-cntt") return { id, unitName: "Khoa CNTT", status: "active" };
+    if (id === "u-dissolved") return { id, unitName: "Trung tâm cũ", status: "dissolved" };
+    return undefined;
+  });
   vi.mocked(db.nextStaffCode).mockResolvedValue(maTiepTheo);
   vi.mocked(db.insertEmployee).mockImplementation(async (data) => ({ id: "e-new", ...data }));
 }
@@ -103,7 +107,7 @@ beforeEach(() => {
 
 ```ts
 export async function searchEmployees(keyword: string, orgUnitId?: string) {
-  const kw = keyword.trim();                                       // 1
+  const kw = cleanStr(keyword);                                    // 1
   if (!kw)                                                         // 2
     throw new Error("Vui lòng nhập từ khóa tìm kiếm");             // 3
   const employees = await db.findEmployees(orgUnitId);             // 4
@@ -121,21 +125,28 @@ export async function searchEmployees(keyword: string, orgUnitId?: string) {
 
 *Đầu vào của đơn vị* gồm tham số `keyword`, `orgUnitId` và **giá trị stub trả về** ở câu 4 (`db.findEmployees(orgUnitId)`). *Đầu ra của đơn vị* là `{ total, items }` (câu 10) hoặc lỗi `throw` (câu 3); tác dụng phụ: khi từ khóa rỗng hoặc toàn khoảng trắng, `db.findEmployees` **không** được gọi.
 
+| Điểm quyết định | Đầu vào làm điều kiện Đúng (tham số + stub) | Đầu ra khi Đúng | Ca Đúng | Ca Sai |
+| :--- | :--- | :--- | :--- | :--- |
+| 2 `!kw` | `keyword = ""` hoặc `"   "` | Câu 3: "Vui lòng nhập từ khóa tìm kiếm" | UT_UC1.29_02, 07 | UT_UC1.29_01, 03..06, 08, tcl* |
+| 7 còn phần tử `employees` | `findEmployees` trả ≥ 1 hồ sơ | Vào thân lặp kiểm tra từng `emp` | UT_UC1.29_01, 04..06, 08, tcl1.. | UT_UC1.29_03, tcl0 |
+| 8a `includes(lowerKw)` | `fullName` chứa `lowerKw` (`"Nguyễn"`, `"nguyễn"`, `"Thị"`) | Câu 9: thêm `emp` vào `result` | UT_UC1.29_01, 06, 08, tcl1.. | UT_UC1.29_04, 05 |
+| 8b `staffCode === kw` | `keyword = "CB2025103"` ⇒ khớp chính xác mã `CUONG` | Câu 9: thêm `emp` vào `result` | UT_UC1.29_05 | UT_UC1.29_04 |
+
 Bộ test phủ đủ 4 đường cơ sở + C3 (`WB_UC1.29_01..06`), biến thể chỉ khoảng trắng (`UT_UC1.29_07`), 7 ca vòng lặp (`tcl0..tcl(n+1)`) và ca dòng dữ liệu `DF_UC1.29_04` (`UT_UC1.29_08` – hai hồ sơ khớp liên tiếp cuối danh sách), giữ nguyên **C1 = C2 = C3 = 100%** và **All-du-paths**.
 
 **c) Bảng ca kiểm thử**
 
-| Mã ca | Ca hộp trắng / nguồn | Dữ liệu lấy từ ca hộp đen | Đầu vào (tham số) | Đầu ra mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.29_01 | WB_UC1.29_01 | TC_UC1.29_05 | `keyword = "Nguyễn"`, `orgUnitId = "u-cntt"` | `{ total: 1, items: [AN] }` | Đạt |
-| UT_UC1.29_02 | WB_UC1.29_02 | TC_UC1.29_01 | `keyword = ""`, không chọn ĐV | Lỗi "Vui lòng nhập từ khóa tìm kiếm"; không gọi `findEmployees` | Đạt |
-| UT_UC1.29_03 | WB_UC1.29_03 | TC_UC1.29_03 | `keyword = "Nguyễn"`, `orgUnitId = "u-mt"` | `{ total: 0, items: [] }` | Đạt |
-| UT_UC1.29_04 | WB_UC1.29_04 | TC_UC1.29_02 | `keyword = "Trịnh Xuân Quang"` | `{ total: 0, items: [] }` | Đạt |
-| UT_UC1.29_05 | WB_UC1.29_05 | TC_UC1.29_07 | `keyword = "CB2025103"` | `{ total: 1, items: [CUONG] }` | Đạt |
-| UT_UC1.29_06 | WB_UC1.29_06 | TC_UC1.29_06 | `keyword = "nguyễn"` | `{ total: 2, items: [AN, HOA] }` | Đạt |
-| UT_UC1.29_07 | WB_UC1.29_02 (`2 Đ`) | TC_UC1.29_10 | `keyword = "   "` | Lỗi "Vui lòng nhập từ khóa tìm kiếm"; không gọi `findEmployees` | Đạt |
-| UT_UC1.29_08 | DF_UC1.29_04 | – (bổ sung DFG) | `keyword = "Thị"`, `orgUnitId = "u-kt"` | `{ total: 2, items: [DUNG, HOA] }` | Đạt |
-| UT_UC1.29_tcl0…tcl(n+1) | tcl0…tcl(n+1) (7 ca) | – (bổ sung WB) | `keyword = "Nguyễn"`, `nguyenEmployees(n)` (`n = 0…6`) | `res.total = n` (7/7 ca đạt) | Đạt |
+| Mã ca | Ca hộp trắng / nguồn | Dữ liệu lấy từ ca hộp đen | Đầu vào (tham số) | Giá trị stub quyết định nhánh | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.29_01 | WB_UC1.29_01 | TC_UC1.29_05 | `keyword = "Nguyễn"`, `orgUnitId = "u-cntt"` | `findEmployees("u-cntt") → [AN, DUC]` | `{ total: 1, items: [AN] }` | Đạt |
+| UT_UC1.29_02 | WB_UC1.29_02 | TC_UC1.29_01 | `keyword = ""`, không chọn ĐV | Không gọi `findEmployees` | Lỗi "Vui lòng nhập từ khóa tìm kiếm" | Đạt |
+| UT_UC1.29_03 | WB_UC1.29_03 | TC_UC1.29_03 | `keyword = "Nguyễn"`, `orgUnitId = "u-mt"` | `findEmployees("u-mt") → []` | `{ total: 0, items: [] }` | Đạt |
+| UT_UC1.29_04 | WB_UC1.29_04 | TC_UC1.29_02 | `keyword = "Trịnh Xuân Quang"` | `findEmployees → 5 hồ sơ` (không khớp) | `{ total: 0, items: [] }` | Đạt |
+| UT_UC1.29_05 | WB_UC1.29_05 | TC_UC1.29_07 | `keyword = "CB2025103"` | `findEmployees → 5 hồ sơ` (`CUONG` khớp mã) | `{ total: 1, items: [CUONG] }` | Đạt |
+| UT_UC1.29_06 | WB_UC1.29_06 | TC_UC1.29_06 | `keyword = "nguyễn"` | `findEmployees → 5 hồ sơ` (`AN, HOA`) | `{ total: 2, items: [AN, HOA] }` | Đạt |
+| UT_UC1.29_07 | WB_UC1.29_02 (`2 Đ`) | TC_UC1.29_10 | `keyword = "   "` | Không gọi `findEmployees` | Lỗi "Vui lòng nhập từ khóa tìm kiếm" | Đạt |
+| UT_UC1.29_08 | DF_UC1.29_04 | – (bổ sung DFG) | `keyword = "Thị"`, `orgUnitId = "u-kt"` | `findEmployees("u-kt") → [CUONG, DUNG, HOA]` | `{ total: 2, items: [DUNG, HOA] }` | Đạt |
+| UT_UC1.29_tcl0…tcl(n+1) | tcl0…tcl(n+1) (7 ca) | – (bổ sung WB) | `keyword = "Nguyễn"`, `n = 0…6` | `findEmployees → nguyenEmployees(n)` | `res.total = n` (7/7 ca đạt) | Đạt |
 
 **d) Mã kiểm thử**
 
@@ -198,17 +209,19 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
   });
 
   test.each([
-    ["UT_UC1.29_tcl0", 0, "VongLap_0_HoSo"],
-    ["UT_UC1.29_tcl1", 1, "VongLap_1_HoSo"],
-    ["UT_UC1.29_tcl2", 2, "VongLap_2_HoSo"],
-    ["UT_UC1.29_tclk", 3, "VongLap_3_HoSo"],
-    ["UT_UC1.29_tcl(n-1)", 4, "VongLap_4_HoSo"],
-    ["UT_UC1.29_tcln", 5, "VongLap_5_HoSo"],
-    ["UT_UC1.29_tcl(n+1)", 6, "VongLap_6_HoSo"],
-  ])("%s Test_SearchEmployees_%s", async (_code, n) => {
-    vi.mocked(db.findEmployees).mockResolvedValue(nguyenEmployees(n));
+    ["UT_UC1.29_tcl0", "VongLap_0_HoSo", 0],
+    ["UT_UC1.29_tcl1", "VongLap_1_HoSo", 1],
+    ["UT_UC1.29_tcl2", "VongLap_2_HoSo", 2],
+    ["UT_UC1.29_tclk", "VongLap_3_HoSo", 3],
+    ["UT_UC1.29_tcl(n-1)", "VongLap_4_HoSo", 4],
+    ["UT_UC1.29_tcln", "VongLap_5_HoSo", 5],
+    ["UT_UC1.29_tcl(n+1)", "VongLap_6_HoSo", 6],
+  ])("%s Test_SearchEmployees_%s", async (_code, _desc, n) => {
+    const sample = nguyenEmployees(n);
+    vi.mocked(db.findEmployees).mockResolvedValue(sample);
     const res = await searchEmployees("Nguyễn", "u-bm");
     expect(res.total).toBe(n);
+    expect(res.items).toEqual(sample);
   });
 });
 ```
@@ -225,27 +238,27 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
 
 ```ts
 export async function createEmployee(data: any) {
-  const fullName = data.fullName.trim();                                 // 1
+  const fullName = cleanStr(data.fullName);                              // 1
   if (!fullName)                                                         // 2
     throw new Error("Họ tên không được để trống");                       // 3
   if (!isValidFullName(fullName))                                        // 4
     throw new Error("Họ tên chỉ được chứa chữ cái và khoảng trắng");    // 5
-  const dob = data.dob.trim();                                           // 6
+  const dob = cleanStr(data.dob);                                        // 6
   if (!dob)                                                              // 7
     throw new Error("Ngày sinh không được để trống");                    // 8
   if (!isValidDate(dob))                                                 // 9
     throw new Error("Ngày không hợp lệ");                                // 10
   if (data.gender !== "NAM" && data.gender !== "NU")                     // 11
     throw new Error("Giới tính không được để trống");                    // 12
-  const nationalId = data.nationalId;                                    // 13
+  const nationalId = rawStr(data.nationalId);                            // 13
   if (!nationalId || !/^\d{12}$/.test(nationalId))                       // 14
     throw new Error("Số CCCD/CMND không hợp lệ");                        // 15
-  const email = data.email.trim();                                       // 16
+  const email = cleanStr(data.email);                                    // 16
   if (!email)                                                            // 17
     throw new Error("Email không được để trống");                        // 18
   if (!isValidEmail(email))                                              // 19
     throw new Error("Email không hợp lệ");                               // 20
-  const phone = data.phone.trim();                                       // 21
+  const phone = cleanStr(data.phone);                                    // 21
   if (!phone)                                                            // 22
     throw new Error("SĐT liên hệ không được để trống");                  // 23
   if (!isValidPhone(phone))                                              // 24
@@ -260,21 +273,21 @@ export async function createEmployee(data: any) {
   if (data.workHistories.length === 0)                                   // 33
     throw new Error("Quá trình công tác không được để trống");           // 34
   for (const job of data.workHistories) {                                // 35
-    if (!job.workplace.trim())                                           // 36
+    if (!cleanStr(job.workplace))                                        // 36
       throw new Error("Quá trình công tác không được để trống");         // 37
-    if (!isValidDate(job.from) || !isValidDate(job.to))                  // 38
+    if (!isValidDate(cleanStr(job.from)) || !isValidDate(cleanStr(job.to))) // 38
       throw new Error("Ngày không hợp lệ");                              // 39
-    if (job.to <= job.from)                                              // 40
+    if (cleanStr(job.to) <= cleanStr(job.from))                          // 40
       throw new Error("Ngày kết thúc phải sau ngày bắt đầu");            // 41
   }
   if (data.certificates.length === 0)                                    // 42
     throw new Error("Thông tin chứng chỉ không được để trống");          // 43
   for (const cert of data.certificates) {                                // 44
-    if (!cert.name.trim() || !cert.issuedBy.trim())                      // 45
+    if (!cleanStr(cert.name) || !cleanStr(cert.issuedBy))                // 45
       throw new Error("Thông tin chứng chỉ không được để trống");        // 46
-    if (!isValidDate(cert.issuedOn) || !isValidDate(cert.expiresOn))     // 47
+    if (!isValidDate(cleanStr(cert.issuedOn)) || !isValidDate(cleanStr(cert.expiresOn))) // 47
       throw new Error("Ngày không hợp lệ");                              // 48
-    if (cert.expiresOn < cert.issuedOn)                                  // 49
+    if (cleanStr(cert.expiresOn) < cleanStr(cert.issuedOn))              // 49
       throw new Error("Ngày hết hạn không được trước ngày cấp");         // 50
     if (!isPdfFile(cert.pdfFile))                                        // 51
       throw new Error("Chứng chỉ phải là tệp PDF");                      // 52
@@ -283,7 +296,7 @@ export async function createEmployee(data: any) {
     const missingForeign = missingForeignField(data);                    // 54
     if (missingForeign)                                                  // 55
       throw new Error(missingForeign);                                   // 56
-    if (!isValidDate(data.visaExpiry) || !isValidDate(data.passportExpiry) || !isValidDate(data.workPermitExpiry)) // 57
+    if (!isValidDate(cleanStr(data.visaExpiry)) || !isValidDate(cleanStr(data.passportExpiry)) || !isValidDate(cleanStr(data.workPermitExpiry))) // 57
       throw new Error("Ngày không hợp lệ");                              // 58
     if (!isPdfFile(data.workPermitPdf))                                  // 59
       throw new Error("Giấy phép lao động phải là tệp PDF");             // 60
@@ -293,13 +306,11 @@ export async function createEmployee(data: any) {
     throw new Error("Số CCCD/CMND đã tồn tại");                          // 63
   if (data.orgUnitId) {                                                  // 64
     const unit = await db.findOrgUnit(data.orgUnitId);                   // 65
-    if (!unit)                                                           // 66
+    if (!unit || unit.status !== "active")                               // 66
       throw new Error("Đơn vị không tồn tại");                           // 67
   }
   const staffCode = await db.nextStaffCode();                            // 68
-  const emp = await db.insertEmployee({
-    ...data, fullName, dob, email, phone, staffCode, workStatus: "pending", contractStatus: "none",
-  });                                                                    // 69
+  const emp = await db.insertEmployee(buildEmployeePayload(data, fullName, dob, email, phone, staffCode)); // 69
   await db.insertAuditLog(emp.id, "CREATE");                             // 70
   return emp;                                                            // 71
 }
@@ -307,50 +318,60 @@ export async function createEmployee(data: any) {
 
 **b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
 
-*Đầu vào* gồm `data` (`HS_STD` cùng trường cần thay đổi) và stub ở `db.findByNationalId`, `db.findOrgUnit`, `db.nextStaffCode`, `db.insertEmployee`, `db.insertAuditLog`. *Tác dụng phụ:* mọi ca lỗi trước câu 61 đều kiểm tra `expectNoEmployeeSaved()` (không tra trùng CCCD, không chèn CSDL, không ghi audit log). Bộ **38 ca** (`UT_UC1.31_01..38`) phủ **100% C1, C2, C3, 2 lần lặp** (`UT_36`) và **All-du-paths** (`UT_37, 38`).
+*Đầu vào* gồm `data` (`HS_STD` cùng trường cần thay đổi) và stub ở `db.findByNationalId`, `db.findOrgUnit`, `db.nextStaffCode`, `db.insertEmployee`, `db.insertAuditLog`. *Tác dụng phụ:* mọi ca lỗi trước câu 61 đều kiểm tra `expectNoEmployeeSaved()` (không tra trùng CCCD, không chèn CSDL, không ghi audit log). Bộ **39 ca** (`UT_UC1.31_01..39`) phủ **100% C1, C2, C3, 2 lần lặp** (`UT_36`) và **All-du-paths** (`UT_37, 38`).
+
+| Điểm quyết định (nhóm chính) | Đầu vào làm điều kiện Đúng (tham số + stub) | Đầu ra khi Đúng | Ca Đúng | Ca Sai tiêu biểu |
+| :--- | :--- | :--- | :--- | :--- |
+| 2–32 (`X1–X7` đơn) | Vi phạm từng trường chuỗi, định dạng, giới tính, CCCD, ảnh, bằng PDF | Câu `throw` tương ứng (`3..32`) | UT_UC1.31_02..15 | UT_UC1.31_01 |
+| 33–52 (`X8, X9` vòng lặp) | Mảng CT/CC rỗng hoặc sai ngày, thiếu tên/nơi cấp, tệp sai PDF | Câu `throw` `34..52` (hoặc lưu 2 lần lặp ở `UT_36`) | UT_UC1.31_16..27 | UT_UC1.31_01, 36 |
+| 53–60 (`isForeigner`) | `isForeigner = true`, thiếu visa / sai ngày hết hạn / GPLĐ không PDF | Câu `throw` `56, 58, 60` (hoặc qua hết ở `UT_35, 38`) | UT_UC1.31_28..32, 35, 38 | UT_UC1.31_01, 37 |
+| 62 `dup` | `nationalId = "034088034567"` ⇒ stub `findByNationalId → {id: "e-existing"}` | Câu 63: "Số CCCD/CMND đã tồn tại" | UT_UC1.31_33 | UT_UC1.31_01, 34..39 |
+| 64 `data.orgUnitId` | `orgUnitId = "u-cntt"` hoặc không tồn tại / giải thể | Gọi `findOrgUnit` kiểm tra trạng thái đơn vị | UT_UC1.31_01, 34, 36, 38, 39 | UT_UC1.31_35, 37 |
+| 66 `!unit \|\| unit.status !== "active"` | `u-0000...` (`undefined`) hoặc `u-dissolved` (`"dissolved"`) | Câu 67: "Đơn vị không tồn tại" | UT_UC1.31_34, 39 | UT_UC1.31_01, 36, 38 |
 
 **c) Bảng ca kiểm thử**
 
-| Mã ca | Ca hộp trắng / nguồn | Dữ liệu lấy từ ca hộp đen | Đầu vào (khác `HS_STD`) | Đầu ra mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.31_01 | WB_UC1.31_01 | TC_UC1.31_28 | `HS_STD` (có `u-cntt`) | Tạo mã `CB2026015`, `pending`, audit `CREATE` | Đạt |
-| UT_UC1.31_02 | WB_UC1.31_02 | TC_UC1.31_39 | `fullName = "   "` | Lỗi "Họ tên không được để trống" | Đạt |
-| UT_UC1.31_03 | WB_UC1.31_03 | TC_UC1.31_03 | `fullName = "Lê Hoàng Long 2"` | Lỗi "Họ tên chỉ được chứa chữ cái và khoảng trắng" | Đạt |
-| UT_UC1.31_04 | WB_UC1.31_04 | TC_UC1.31_04 | `dob = ""` | Lỗi "Ngày sinh không được để trống" | Đạt |
-| UT_UC1.31_05 | WB_UC1.31_05 | TC_UC1.31_05 | `dob = "1985-02-31"` | Lỗi "Ngày không hợp lệ" | Đạt |
-| UT_UC1.31_06 | WB_UC1.31_06 | TC_UC1.31_06 | `gender = ""` | Lỗi "Giới tính không được để trống" | Đạt |
-| UT_UC1.31_07 | WB_UC1.31_07 | TC_UC1.31_07 | `nationalId = ""` | Lỗi "Số CCCD/CMND không hợp lệ" | Đạt |
-| UT_UC1.31_08 | WB_UC1.31_08 | TC_UC1.31_08 | `nationalId = "00108501239A"` | Lỗi "Số CCCD/CMND không hợp lệ" | Đạt |
-| UT_UC1.31_09 | WB_UC1.31_09 | TC_UC1.31_11 | `email = ""` | Lỗi "Email không được để trống" | Đạt |
-| UT_UC1.31_10 | WB_UC1.31_10 | TC_UC1.31_12 | `email = "long.lh@"` | Lỗi "Email không hợp lệ" | Đạt |
-| UT_UC1.31_11 | WB_UC1.31_11 | TC_UC1.31_13 | `phone = ""` | Lỗi "SĐT liên hệ không được để trống" | Đạt |
-| UT_UC1.31_12 | WB_UC1.31_12 | TC_UC1.31_14 | `phone = "09876abc01"` | Lỗi "Số điện thoại không hợp lệ (chỉ được nhập số)" | Đạt |
-| UT_UC1.31_13 | WB_UC1.31_13 | TC_UC1.31_15 | `portraitFile = ""` | Lỗi "Ảnh chân dung không được để trống" | Đạt |
-| UT_UC1.31_14 | WB_UC1.31_14 | TC_UC1.31_16 | `portraitFile = "chan_dung.pdf"` | Lỗi "Ảnh chân dung phải là tệp .jpg hoặc .png" | Đạt |
-| UT_UC1.31_15 | WB_UC1.31_15 | TC_UC1.31_17 | `degreePdf = "bang_ths.docx"` | Lỗi "Bằng cấp phải là tệp PDF" | Đạt |
-| UT_UC1.31_16 | WB_UC1.31_16 | TC_UC1.31_18 | `workHistories = []` | Lỗi "Quá trình công tác không được để trống" | Đạt |
-| UT_UC1.31_17 | WB_UC1.31_17 | TC_UC1.31_46 | `job.workplace = ""` | Lỗi "Quá trình công tác không được để trống" | Đạt |
-| UT_UC1.31_18 | WB_UC1.31_18 | TC_UC1.31_47 | `job.from = "2008-02-30"` | Lỗi "Ngày không hợp lệ" | Đạt |
-| UT_UC1.31_19 | WB_UC1.31_19 | TC_UC1.31_19 | `job.to = "2008-09-31"` | Lỗi "Ngày không hợp lệ" | Đạt |
-| UT_UC1.31_20 | WB_UC1.31_20 | TC_UC1.31_20 | `job.to = "2008-09-01"` | Lỗi "Ngày kết thúc phải sau ngày bắt đầu" | Đạt |
-| UT_UC1.31_21 | WB_UC1.31_21 | TC_UC1.31_21 | `certificates = []` | Lỗi "Thông tin chứng chỉ không được để trống" | Đạt |
-| UT_UC1.31_22 | WB_UC1.31_22 | TC_UC1.31_49 | `cert.name = ""` | Lỗi "Thông tin chứng chỉ không được để trống" | Đạt |
-| UT_UC1.31_23 | WB_UC1.31_23 | TC_UC1.31_50 | `cert.issuedBy = ""` | Lỗi "Thông tin chứng chỉ không được để trống" | Đạt |
-| UT_UC1.31_24 | WB_UC1.31_24 | TC_UC1.31_51 | `cert.issuedOn = "2024-04-31"` | Lỗi "Ngày không hợp lệ" | Đạt |
-| UT_UC1.31_25 | WB_UC1.31_25 | TC_UC1.31_22 | `cert.expiresOn = "2026-04-31"` | Lỗi "Ngày không hợp lệ" | Đạt |
-| UT_UC1.31_26 | WB_UC1.31_26 | TC_UC1.31_23 | `cert.expiresOn = "2024-05-09"` | Lỗi "Ngày hết hạn không được trước ngày cấp" | Đạt |
-| UT_UC1.31_27 | WB_UC1.31_27 | TC_UC1.31_53 | `cert.pdfFile = "cc_b2.docx"` | Lỗi "Chứng chỉ phải là tệp PDF" | Đạt |
-| UT_UC1.31_28 | WB_UC1.31_28 | TC_UC1.31_24 | `isForeigner = true`, `visaNo = ""` | Lỗi "Số Visa không được để trống" | Đạt |
-| UT_UC1.31_29 | WB_UC1.31_29 | TC_UC1.31_25 | `visaExpiry = "2028-06-31"` | Lỗi "Ngày không hợp lệ" | Đạt |
-| UT_UC1.31_30 | WB_UC1.31_30 | – (bổ sung C3) | `passportExpiry = "2028-02-30"` | Lỗi "Ngày không hợp lệ" | Đạt |
-| UT_UC1.31_31 | WB_UC1.31_31 | – (bổ sung C3) | `workPermitExpiry = "2028/06/30"` | Lỗi "Ngày không hợp lệ" | Đạt |
-| UT_UC1.31_32 | WB_UC1.31_32 | TC_UC1.31_26 | `workPermitPdf = "gpld_anna.docx"` | Lỗi "Giấy phép lao động phải là tệp PDF" | Đạt |
-| UT_UC1.31_33 | WB_UC1.31_33 | TC_UC1.31_27 | `nationalId = "034088034567"` (đã có) | Lỗi "Số CCCD/CMND đã tồn tại" | Đạt |
-| UT_UC1.31_34 | WB_UC1.31_34 | – (bổ sung WB) | `orgUnitId = "0000...0000"` | Lỗi "Đơn vị không tồn tại" | Đạt |
-| UT_UC1.31_35 | WB_UC1.31_35 | TC_UC1.31_33 | `Anna Müller`, `NU`, `.png`, người NN, không ĐV | Thành công, không gọi `findOrgUnit` | Đạt |
-| UT_UC1.31_36 | WB_UC1.31_36 | – (bổ sung vòng lặp) | 2 quá trình công tác, 2 chứng chỉ hợp lệ | Thành công, lưu đủ 2 quá trình & 2 chứng chỉ | Đạt |
-| UT_UC1.31_37 | DF_UC1.31_36 | – (bổ sung DFG) | `HS_STD` không có `orgUnitId` (`53 S, 64 S`) | Thành công, không gọi `findOrgUnit` | Đạt |
-| UT_UC1.31_38 | DF_UC1.31_37 | – (bổ sung DFG) | `HS_STD` người NN có Khoa CNTT (`53 Đ, 64 Đ`) | Thành công, gọi `findOrgUnit("u-cntt")` | Đạt |
+| Mã ca | Ca hộp trắng / nguồn | Dữ liệu lấy từ ca hộp đen | Đầu vào (khác `HS_STD`) | Giá trị stub quyết định nhánh | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.31_01 | WB_UC1.31_01 | TC_UC1.31_28 | `HS_STD` (`u-cntt`) | `findByNationalId→null`, `findOrgUnit→{active}` | Tạo mã `CB2026015`, `pending`, audit `CREATE` | Đạt |
+| UT_UC1.31_02 | WB_UC1.31_02 | TC_UC1.31_39 | `fullName = "   "` | Chưa gọi DB | Lỗi "Họ tên không được để trống" | Đạt |
+| UT_UC1.31_03 | WB_UC1.31_03 | TC_UC1.31_03 | `fullName = "Lê Hoàng Long 2"` | Chưa gọi DB | Lỗi "Họ tên chỉ được chứa chữ cái và khoảng trắng" | Đạt |
+| UT_UC1.31_04 | WB_UC1.31_04 | TC_UC1.31_04 | `dob = ""` | Chưa gọi DB | Lỗi "Ngày sinh không được để trống" | Đạt |
+| UT_UC1.31_05 | WB_UC1.31_05 | TC_UC1.31_05 | `dob = "1985-02-31"` | Chưa gọi DB | Lỗi "Ngày không hợp lệ" | Đạt |
+| UT_UC1.31_06 | WB_UC1.31_06 | TC_UC1.31_06 | `gender = ""` | Chưa gọi DB | Lỗi "Giới tính không được để trống" | Đạt |
+| UT_UC1.31_07 | WB_UC1.31_07 | TC_UC1.31_07 | `nationalId = ""` | Chưa gọi DB | Lỗi "Số CCCD/CMND không hợp lệ" | Đạt |
+| UT_UC1.31_08 | WB_UC1.31_08 | TC_UC1.31_08 | `nationalId = "00108501239A"` | Chưa gọi DB | Lỗi "Số CCCD/CMND không hợp lệ" | Đạt |
+| UT_UC1.31_09 | WB_UC1.31_09 | TC_UC1.31_11 | `email = ""` | Chưa gọi DB | Lỗi "Email không được để trống" | Đạt |
+| UT_UC1.31_10 | WB_UC1.31_10 | TC_UC1.31_12 | `email = "long.lh@"` | Chưa gọi DB | Lỗi "Email không hợp lệ" | Đạt |
+| UT_UC1.31_11 | WB_UC1.31_11 | TC_UC1.31_13 | `phone = ""` | Chưa gọi DB | Lỗi "SĐT liên hệ không được để trống" | Đạt |
+| UT_UC1.31_12 | WB_UC1.31_12 | TC_UC1.31_14 | `phone = "09876abc01"` | Chưa gọi DB | Lỗi "Số điện thoại không hợp lệ (chỉ được nhập số)" | Đạt |
+| UT_UC1.31_13 | WB_UC1.31_13 | TC_UC1.31_15 | `portraitFile = ""` | Chưa gọi DB | Lỗi "Ảnh chân dung không được để trống" | Đạt |
+| UT_UC1.31_14 | WB_UC1.31_14 | TC_UC1.31_16 | `portraitFile = "chan_dung.pdf"` | Chưa gọi DB | Lỗi "Ảnh chân dung phải là tệp .jpg hoặc .png" | Đạt |
+| UT_UC1.31_15 | WB_UC1.31_15 | TC_UC1.31_17 | `degreePdf = "bang_ths.docx"` | Chưa gọi DB | Lỗi "Bằng cấp phải là tệp PDF" | Đạt |
+| UT_UC1.31_16 | WB_UC1.31_16 | TC_UC1.31_18 | `workHistories = []` | Chưa gọi DB | Lỗi "Quá trình công tác không được để trống" | Đạt |
+| UT_UC1.31_17 | WB_UC1.31_17 | TC_UC1.31_46 | `job.workplace = ""` | Chưa gọi DB | Lỗi "Quá trình công tác không được để trống" | Đạt |
+| UT_UC1.31_18 | WB_UC1.31_18 | TC_UC1.31_47 | `job.from = "2008-02-30"` | Chưa gọi DB | Lỗi "Ngày không hợp lệ" | Đạt |
+| UT_UC1.31_19 | WB_UC1.31_19 | TC_UC1.31_19 | `job.to = "2008-09-31"` | Chưa gọi DB | Lỗi "Ngày không hợp lệ" | Đạt |
+| UT_UC1.31_20 | WB_UC1.31_20 | TC_UC1.31_20 | `job.to = "2008-09-01"` | Chưa gọi DB | Lỗi "Ngày kết thúc phải sau ngày bắt đầu" | Đạt |
+| UT_UC1.31_21 | WB_UC1.31_21 | TC_UC1.31_21 | `certificates = []` | Chưa gọi DB | Lỗi "Thông tin chứng chỉ không được để trống" | Đạt |
+| UT_UC1.31_22 | WB_UC1.31_22 | TC_UC1.31_49 | `cert.name = ""` | Chưa gọi DB | Lỗi "Thông tin chứng chỉ không được để trống" | Đạt |
+| UT_UC1.31_23 | WB_UC1.31_23 | TC_UC1.31_50 | `cert.issuedBy = ""` | Chưa gọi DB | Lỗi "Thông tin chứng chỉ không được để trống" | Đạt |
+| UT_UC1.31_24 | WB_UC1.31_24 | TC_UC1.31_51 | `cert.issuedOn = "2024-04-31"` | Chưa gọi DB | Lỗi "Ngày không hợp lệ" | Đạt |
+| UT_UC1.31_25 | WB_UC1.31_25 | TC_UC1.31_22 | `cert.expiresOn = "2026-04-31"` | Chưa gọi DB | Lỗi "Ngày không hợp lệ" | Đạt |
+| UT_UC1.31_26 | WB_UC1.31_26 | TC_UC1.31_23 | `cert.expiresOn = "2024-05-09"` | Chưa gọi DB | Lỗi "Ngày hết hạn không được trước ngày cấp" | Đạt |
+| UT_UC1.31_27 | WB_UC1.31_27 | TC_UC1.31_53 | `cert.pdfFile = "cc_b2.docx"` | Chưa gọi DB | Lỗi "Chứng chỉ phải là tệp PDF" | Đạt |
+| UT_UC1.31_28 | WB_UC1.31_28 | TC_UC1.31_24 | `isForeigner = true`, `visaNo = ""` | Chưa gọi DB | Lỗi "Số Visa không được để trống" | Đạt |
+| UT_UC1.31_29 | WB_UC1.31_29 | TC_UC1.31_25 | `visaExpiry = "2028-06-31"` | Chưa gọi DB | Lỗi "Ngày không hợp lệ" | Đạt |
+| UT_UC1.31_30 | WB_UC1.31_30 | – (bổ sung C3) | `passportExpiry = "2028-02-30"` | Chưa gọi DB | Lỗi "Ngày không hợp lệ" | Đạt |
+| UT_UC1.31_31 | WB_UC1.31_31 | – (bổ sung C3) | `workPermitExpiry = "2028/06/30"` | Chưa gọi DB | Lỗi "Ngày không hợp lệ" | Đạt |
+| UT_UC1.31_32 | WB_UC1.31_32 | TC_UC1.31_26 | `workPermitPdf = "gpld_anna.docx"` | Chưa gọi DB | Lỗi "Giấy phép lao động phải là tệp PDF" | Đạt |
+| UT_UC1.31_33 | WB_UC1.31_33 | TC_UC1.31_27 | `nationalId = "034088034567"` | `findByNationalId → {id: "e-existing"}` | Lỗi "Số CCCD/CMND đã tồn tại" | Đạt |
+| UT_UC1.31_34 | WB_UC1.31_34 | – (bổ sung WB) | `orgUnitId = "0000...0000"` | `findByNationalId→null`, `findOrgUnit→undefined` | Lỗi "Đơn vị không tồn tại" | Đạt |
+| UT_UC1.31_35 | WB_UC1.31_35 | TC_UC1.31_33 | `Anna Müller`, `NU`, `.png`, NN, không ĐV | `findByNationalId→null`, không gọi `findOrgUnit` | Thành công, `pending`, không gọi `findOrgUnit` | Đạt |
+| UT_UC1.31_36 | WB_UC1.31_36 | – (bổ sung vòng lặp) | 2 CT, 2 CC hợp lệ | `findByNationalId→null`, `findOrgUnit→{active}` | Thành công, lưu đủ 2 CT & 2 CC | Đạt |
+| UT_UC1.31_37 | DF_UC1.31_30 | TC_UC1.31_56 | `HS_STD`, `visaNo="OLD_VISA"`, không ĐV (`53 S, 64 S`) | `findByNationalId→null`, không gọi `findOrgUnit` | Thành công, bỏ 7 trường NN dư | Đạt |
+| UT_UC1.31_38 | DF_UC1.31_31 | – (bổ sung DFG) | `HS_STD` + NN + `u-cntt` (`53 Đ, 64 Đ`) | `findByNationalId→null`, `findOrgUnit→{active}` | Thành công, lưu đủ 7 trường NN | Đạt |
+| UT_UC1.31_39 | WB_UC1.31_39 | – (bổ sung C3) | `orgUnitId = "u-dissolved"` (giải thể) | `findByNationalId→null`, `findOrgUnit→{dissolved}` | Lỗi "Đơn vị không tồn tại" | Đạt |
 
 **d) Mã kiểm thử**
 
@@ -603,19 +624,23 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, nationalId: CCCD_DA_CO })).rejects.toThrow("Số CCCD/CMND đã tồn tại");
     expect(db.findByNationalId).toHaveBeenCalledWith(CCCD_DA_CO);
+    expect(db.nextStaffCode).not.toHaveBeenCalled();
     expect(db.insertEmployee).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
   });
 
   test("UT_UC1.31_34 Test_CreateEmployee_DonViKhongTonTai_BaoLoi", async () => {
-    // WB_UC1.31_34 – bổ sung từ hộp trắng
+    // WB_UC1.31_34 (66a Đ) – bổ sung từ hộp trắng
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, orgUnitId: "00000000-0000-4000-8000-000000000000" }))
       .rejects.toThrow("Đơn vị không tồn tại");
+    expect(db.nextStaffCode).not.toHaveBeenCalled();
     expect(db.insertEmployee).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
   });
 
   test("UT_UC1.31_35 Test_CreateEmployee_NguoiNuocNgoaiKhongDonVi_TaoThanhCong", async () => {
-    // WB_UC1.31_35 – Dữ liệu: TC_UC1.31_33
+    // WB_UC1.31_35 (11a Đ, 11b S; 53 Đ; 64 S; PNG) – Dữ liệu: TC_UC1.31_33
     givenEmployeeData();
     const res = await createEmployee({
       ...HS_STD,
@@ -630,12 +655,13 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
       orgUnitId: "",
     });
     expect(db.findOrgUnit).not.toHaveBeenCalled();
+    expect(db.insertEmployee).toHaveBeenCalledTimes(1);
     expect(res).toMatchObject({ staffCode: "CB2026015", workStatus: "pending", isForeigner: true, visaNo: "VN2026777" });
     expect(db.insertAuditLog).toHaveBeenCalledWith("e-new", "CREATE");
   });
 
   test("UT_UC1.31_36 Test_CreateEmployee_NhieuQuaTrinhCongTacVaChungChi_VongLap2Lan", async () => {
-    // Bổ sung kiểm thử vòng lặp (2 phần tử cho vòng lặp câu 35 và 44)
+    // WB_UC1.31_36 – bổ sung kiểm thử vòng lặp (2 phần tử cho vòng lặp câu 35 và 44)
     givenEmployeeData();
     const res = await createEmployee({
       ...HS_STD,
@@ -651,22 +677,37 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     expect(res.workHistories).toHaveLength(2);
     expect(res.certificates).toHaveLength(2);
     expect(db.insertEmployee).toHaveBeenCalledTimes(1);
+    expect(db.insertAuditLog).toHaveBeenCalledWith("e-new", "CREATE");
   });
 
-  test("UT_UC1.31_37 Test_CreateEmployee_KhongNuocNgoaiKhongDonVi_DuPath", async () => {
-    // DF36 (53 S, 64 S) – bổ sung All-du-paths cho biến data
+  test("UT_UC1.31_37 Test_CreateEmployee_KhongNuocNgoaiKhongDonVi_LoaiTruongMoRong", async () => {
+    // DF_UC1.31_36 (53 S, 64 S) – Dữ liệu: TC_UC1.31_56 (tích Người nước ngoài rồi bỏ tích)
     givenEmployeeData();
-    const res = await createEmployee({ ...HS_STD, orgUnitId: "" });
+    const res = await createEmployee({ ...HS_STD, isForeigner: false, visaNo: "OLD_VISA", orgUnitId: "" });
     expect(db.findOrgUnit).not.toHaveBeenCalled();
+    expect(db.insertEmployee).toHaveBeenCalledWith(expect.not.objectContaining({ visaNo: "OLD_VISA" }));
     expect(res).toMatchObject({ staffCode: "CB2026015", workStatus: "pending", orgUnitId: "" });
+    expect(db.insertAuditLog).toHaveBeenCalledWith("e-new", "CREATE");
   });
 
   test("UT_UC1.31_38 Test_CreateEmployee_NguoiNuocNgoaiCoDonVi_DuPath", async () => {
-    // DF37 (53 Đ, 64 Đ) – bổ sung All-du-paths cho biến data
+    // DF_UC1.31_37 (53 Đ, 64 Đ) – bổ sung All-du-paths cho biến data
     givenEmployeeData();
     const res = await createEmployee({ ...HS_STD, ...FOREIGN_STD, nationalId: "276090012302", orgUnitId: "u-cntt" });
     expect(db.findOrgUnit).toHaveBeenCalledWith("u-cntt");
+    expect(db.insertEmployee).toHaveBeenCalledTimes(1);
     expect(res).toMatchObject({ staffCode: "CB2026015", workStatus: "pending", isForeigner: true, orgUnitId: "u-cntt" });
+    expect(db.insertAuditLog).toHaveBeenCalledWith("e-new", "CREATE");
+  });
+
+  test("UT_UC1.31_39 Test_CreateEmployee_DonViDaGiaiThe_BaoLoi", async () => {
+    // WB_UC1.31_39 (66a S, 66b Đ) – kiểm tra X11 đơn vị phải đang hoạt động
+    givenEmployeeData();
+    await expect(createEmployee({ ...HS_STD, orgUnitId: "u-dissolved" }))
+      .rejects.toThrow("Đơn vị không tồn tại");
+    expect(db.nextStaffCode).not.toHaveBeenCalled();
+    expect(db.insertEmployee).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
   });
 });
 ```
@@ -688,12 +729,12 @@ export async function terminateEmployee(id: string, data: any) {
     throw new Error("Không tìm thấy hồ sơ nhân sự");                     // 3
   if (emp.workStatus === "terminated")                                   // 4
     throw new Error("Nhân sự này đã được đánh dấu thôi việc trước đó."); // 5
-  const terminatedOn = data.terminatedOn.trim();                         // 6
+  const terminatedOn = cleanStr(data.terminatedOn);                      // 6
   if (!terminatedOn)                                                     // 7
     throw new Error("Ngày thôi việc không được để trống");               // 8
   if (!isValidDate(terminatedOn))                                        // 9
     throw new Error("Ngày thôi việc không hợp lệ");                      // 10
-  const reason = data.reason.trim();                                     // 11
+  const reason = cleanStr(data.reason);                                  // 11
   if (!reason)                                                           // 12
     throw new Error("Lý do thôi việc không được để trống");              // 13
   if (reason.length > 1000)                                              // 14
@@ -702,7 +743,7 @@ export async function terminateEmployee(id: string, data: any) {
     throw new Error("Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."); // 17
   let liquidationReason: string | null = null;                           // 18
   if (emp.contractStatus === "valid") {                                  // 19
-    const liq = data.contractLiquidationReason.trim();                   // 20
+    const liq = cleanStr(data.contractLiquidationReason);                // 20
     if (!liq)                                                            // 21
       throw new Error("Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn."); // 22
     if (liq.length > 1000)                                               // 23
@@ -723,22 +764,33 @@ export async function terminateEmployee(id: string, data: any) {
 
 *Đầu vào* gồm `id`, `data` và stub `db.findEmployee(id)` dựng bởi `givenEmployees(...)`. *Tác dụng phụ:* mọi ca lỗi kiểm tra `expectNoTerminationSaved()` (`updateEmployee`, `expireContracts`, `lockUserAccount` đều không được gọi); ca thành công kiểm tra `updateEmployee` nhận đúng `{ workStatus: "terminated", terminatedOn, reason, orgUnitId: null, contractLiquidationReason }`, kiểm tra `expireContracts` chỉ được gọi khi HĐ là `valid` / `renewal`, và `lockUserAccount` được gọi. Bộ **12 ca** (`UT_UC1.33_01..12`) phủ **100% C1, C2, C3 và All-du-paths**.
 
+| Điểm quyết định | Đầu vào làm điều kiện Đúng (tham số + stub) | Đầu ra khi Đúng | Ca Đúng | Ca Sai |
+| :--- | :--- | :--- | :--- | :--- |
+| 2 `!emp` | `id = "0000...0000"` ⇒ `findEmployee → undefined` | Câu 3: "Không tìm thấy hồ sơ nhân sự" | UT_UC1.33_02 | UT_UC1.33_01, 03..12 |
+| 4 `workStatus === "terminated"` | `HOA.id` ⇒ stub trả hồ sơ `"terminated"` | Câu 5: "Nhân sự này đã được đánh dấu thôi việc trước đó." | UT_UC1.33_03 | UT_UC1.33_01, 04..12 |
+| 7, 9 (`X3`) | `terminatedOn = ""` / `"2026-09-31"` | Câu 8, 10 báo lỗi ngày thôi việc | UT_UC1.33_04, 05 | UT_UC1.33_01, 06..12 |
+| 12, 14 (`X4`) | `reason = "   "` / `L×1001` | Câu 13, 15 báo lỗi lý do thôi việc | UT_UC1.33_06, 07 | UT_UC1.33_01, 08..12 |
+| 16 `emp.isManager` | `AN.id` ⇒ stub trả `isManager: true` | Câu 17: "Vui lòng bãi nhiệm chức vụ..." | UT_UC1.33_08 | UT_UC1.33_01, 09..12 |
+| 19 `contractStatus === "valid"` | `LONG.id` ⇒ stub trả HĐ `"valid"` | Kiểm tra `X5` (`20–25`), gán `liquidationReason` | UT_UC1.33_01, 09, 10 | UT_UC1.33_11, 12 |
+| 21, 23 (`X5`) | thiếu khóa hoặc `"   "` / `T×1001` | Câu 22, 24 cảnh báo thanh lý / quá 1000 ký tự | UT_UC1.33_09, 10 | UT_UC1.33_01 |
+| 27 `valid \|\| renewal` | `LONG.id` (`valid`) hoặc `DUC.id` (`renewal`) | Câu 28: gọi `expireContracts(id)` | UT_UC1.33_01, 11 | UT_UC1.33_12 (`DUNG`, `none`) |
+
 **c) Bảng ca kiểm thử**
 
-| Mã ca | Ca hộp trắng / nguồn | Dữ liệu lấy từ ca hộp đen | Đầu vào (tham số) | Đầu ra mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.33_01 | WB_UC1.33_01 | TC_UC1.33_12, 32 | `LONG.id`, lý do `"Định cư nước ngoài"`, thanh lý `" " + T×500 + " "` | Thành công; lưu lý do đã trim, `orgUnitId: null`; gọi `expireContracts`, `lockUserAccount` | Đạt |
-| UT_UC1.33_02 | WB_UC1.33_02 | – (bổ sung WB) | `id = "0000...0000"` | Lỗi "Không tìm thấy hồ sơ nhân sự"; `expectNoTerminationSaved()` | Đạt |
-| UT_UC1.33_03 | WB_UC1.33_03 | TC_UC1.33_01 | `HOA.id` (`terminated`) | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó."; `expectNoTerminationSaved()` | Đạt |
-| UT_UC1.33_04 | WB_UC1.33_04 | TC_UC1.33_03, 24 | `AN.id`, `terminatedOn = ""` | Lỗi "Ngày thôi việc không được để trống"; `expectNoTerminationSaved()` | Đạt |
-| UT_UC1.33_05 | WB_UC1.33_05 | TC_UC1.33_04 | `MAI.id`, `terminatedOn = "2026-09-31"` | Lỗi "Ngày thôi việc không hợp lệ"; `expectNoTerminationSaved()` | Đạt |
-| UT_UC1.33_06 | WB_UC1.33_06 | TC_UC1.33_06 | `MAI.id`, `reason = "   "` | Lỗi "Lý do thôi việc không được để trống"; `expectNoTerminationSaved()` | Đạt |
-| UT_UC1.33_07 | WB_UC1.33_07 | TC_UC1.33_07 | `MAI.id`, `reason = L×1001` | Lỗi "Lý do thôi việc không được quá 1000 ký tự"; `expectNoTerminationSaved()` | Đạt |
-| UT_UC1.33_08 | WB_UC1.33_08 | TC_UC1.33_08, 25 | `AN.id` (Trưởng khoa), `contractLiquidationReason = ""` | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đạt |
-| UT_UC1.33_09 | WB_UC1.33_09 | TC_UC1.33_10 | `LONG.id`, `contractLiquidationReason = "   "` | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực..." | Đạt |
-| UT_UC1.33_10 | WB_UC1.33_10 | TC_UC1.33_11 | `LONG.id`, `contractLiquidationReason = T×1001` | Lỗi "Lý do thanh lý hợp đồng không được quá 1000 ký tự" | Đạt |
-| UT_UC1.33_11 | WB_UC1.33_11 | TC_UC1.33_17 | `DUC.id` (HĐ `renewal`) | Thành công; `contractLiquidationReason: null`; gọi `expireContracts`, `lockUserAccount` | Đạt |
-| UT_UC1.33_12 | WB_UC1.33_12 | TC_UC1.33_23 | `DUNG.id` (HĐ `none`) | Thành công; **không** gọi `expireContracts`; gọi `lockUserAccount` | Đạt |
+| Mã ca | Ca hộp trắng / nguồn | Dữ liệu lấy từ ca hộp đen | Đầu vào (tham số) | Giá trị stub quyết định nhánh | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.33_01 | WB_UC1.33_01 | TC_UC1.33_12, 32 | `LONG.id`, thanh lý `" " + T×500 + " "` | `findEmployee → LONG (valid, ~mgr)` | Thành công; lưu lý do đã trim, `orgUnitId: null`; gọi `expireContracts`, `lockUserAccount` | Đạt |
+| UT_UC1.33_02 | WB_UC1.33_02 | – (bổ sung WB) | `id = "0000...0000"` | `findEmployee → undefined` | Lỗi "Không tìm thấy hồ sơ nhân sự"; `expectNoTerminationSaved()` | Đạt |
+| UT_UC1.33_03 | WB_UC1.33_03 | TC_UC1.33_01 | `HOA.id` | `findEmployee → HOA (terminated)` | Lỗi "Nhân sự này đã được đánh dấu thôi việc trước đó."; `expectNoTerminationSaved()` | Đạt |
+| UT_UC1.33_04 | WB_UC1.33_04 | TC_UC1.33_03, 24 | `AN.id`, `terminatedOn = ""` | `findEmployee → AN` | Lỗi "Ngày thôi việc không được để trống"; `expectNoTerminationSaved()` | Đạt |
+| UT_UC1.33_05 | WB_UC1.33_05 | TC_UC1.33_04 | `MAI.id`, `terminatedOn = "2026-09-31"` | `findEmployee → MAI` | Lỗi "Ngày thôi việc không hợp lệ"; `expectNoTerminationSaved()` | Đạt |
+| UT_UC1.33_06 | WB_UC1.33_06 | TC_UC1.33_06 | `MAI.id`, `reason = "   "` | `findEmployee → MAI` | Lỗi "Lý do thôi việc không được để trống"; `expectNoTerminationSaved()` | Đạt |
+| UT_UC1.33_07 | WB_UC1.33_07 | TC_UC1.33_07 | `MAI.id`, `reason = L×1001` | `findEmployee → MAI` | Lỗi "Lý do thôi việc không được quá 1000 ký tự"; `expectNoTerminationSaved()` | Đạt |
+| UT_UC1.33_08 | WB_UC1.33_08 | TC_UC1.33_08, 25 | `AN.id`, `contractLiquidationReason = ""` | `findEmployee → AN (isManager: true)` | Lỗi "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." | Đạt |
+| UT_UC1.33_09 | WB_UC1.33_09 | TC_UC1.33_10 | `LONG.id`, thiếu khóa `contractLiquidationReason` | `findEmployee → LONG (valid)` | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực..." | Đạt |
+| UT_UC1.33_10 | WB_UC1.33_10 | TC_UC1.33_11 | `LONG.id`, `contractLiquidationReason = T×1001` | `findEmployee → LONG (valid)` | Lỗi "Lý do thanh lý hợp đồng không được quá 1000 ký tự" | Đạt |
+| UT_UC1.33_11 | WB_UC1.33_11 | TC_UC1.33_17 | `DUC.id` | `findEmployee → DUC (renewal)` | Thành công; `contractLiquidationReason: null`; gọi `expireContracts`, `lockUserAccount` | Đạt |
+| UT_UC1.33_12 | WB_UC1.33_12 | TC_UC1.33_23 | `DUNG.id` | `findEmployee → DUNG (none)` | Thành công; kiểm tra payload `updateEmployee`; không gọi `expireContracts`; gọi `lockUserAccount` | Đạt |
 
 **d) Mã kiểm thử**
 
@@ -827,8 +879,10 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_09 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi", async () => {
-    // WB_UC1.33_09 – Dữ liệu: TC_UC1.33_10 (chỉ khoảng trắng)
+    // WB_UC1.33_09 – Dữ liệu: TC_UC1.33_09 / TC_UC1.33_10 (thiếu khóa hoặc chỉ khoảng trắng)
     givenEmployees(LONG);
+    await expect(terminateEmployee(LONG.id, { terminatedOn: "2026-09-30", reason: "Định cư nước ngoài" }))
+      .rejects.toThrow("Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn.");
     await expect(terminateEmployee(LONG.id, { terminatedOn: "2026-09-30", reason: "Định cư nước ngoài", contractLiquidationReason: "   " }))
       .rejects.toThrow("Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn.");
     expectNoTerminationSaved();
@@ -863,6 +917,13 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
     givenEmployees(DUNG);
     const res = await terminateEmployee(DUNG.id, { terminatedOn: "2026-09-30", reason: "Không nhận việc" });
     expect(res).toEqual({ message: "Đánh dấu thôi việc thành công" });
+    expect(db.updateEmployee).toHaveBeenCalledWith(DUNG.id, {
+      workStatus: "terminated",
+      terminatedOn: "2026-09-30",
+      reason: "Không nhận việc",
+      orgUnitId: null,
+      contractLiquidationReason: null,
+    });
     expect(db.expireContracts).not.toHaveBeenCalled();
     expect(db.lockUserAccount).toHaveBeenCalledWith(DUNG.id);
   });
@@ -878,76 +939,77 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
 **a) Kết quả chạy toàn bộ bộ test** (`npx vitest run tests/employees.test.ts --reporter=verbose --coverage`)
 
 ```text
-✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_01 Test_SearchEmployees_KhopHoTen_TraVe1HoSo 3ms
+✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_01 Test_SearchEmployees_KhopHoTen_TraVe1HoSo 4ms
  ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_02 Test_SearchEmployees_TuKhoaRong_BaoLoi 2ms
  ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_03 Test_SearchEmployees_DonViKhongCoHoSo_TraVeRong 0ms
  ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_04 Test_SearchEmployees_KhongKhopTenVaMa_TraVeRong 0ms
  ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_05 Test_SearchEmployees_KhopMaCanBo_TraVe1HoSo 0ms
  ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_KhongPhanBietHoaThuong 0ms
- ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_07 Test_SearchEmployees_TuKhoaChiKhoangTrang_BaoLoi 0ms
+ ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_07 Test_SearchEmployees_TuKhoaChiKhoangTrang_BaoLoi 1ms
  ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_08 Test_SearchEmployees_HaiHoSoKhopLienTiepCuoiDanhSach_DuPath 0ms
- ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl0 Test_SearchEmployees_0 0ms
- ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl1 Test_SearchEmployees_1 0ms
- ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl2 Test_SearchEmployees_2 0ms
- ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tclk Test_SearchEmployees_3 0ms
- ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl(n-1) Test_SearchEmployees_4 0ms
- ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcln Test_SearchEmployees_5 0ms
- ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl(n+1) Test_SearchEmployees_6 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_01 Test_CreateEmployee_DuLieuHopLeCoDonVi_TaoThanhCong 3ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_02 Test_CreateEmployee_HoTenTrong_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_03 Test_CreateEmployee_HoTenCoChuSo_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_04 Test_CreateEmployee_NgaySinhTrong_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_05 Test_CreateEmployee_NgaySinhKhongHopLe_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_06 Test_CreateEmployee_ChuaChonGioiTinh_BaoLoi 0ms
+ ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl0 Test_SearchEmployees_VongLap_0_HoSo 1ms
+ ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl1 Test_SearchEmployees_VongLap_1_HoSo 0ms
+ ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl2 Test_SearchEmployees_VongLap_2_HoSo 0ms
+ ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tclk Test_SearchEmployees_VongLap_3_HoSo 0ms
+ ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl(n-1) Test_SearchEmployees_VongLap_4_HoSo 0ms
+ ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcln Test_SearchEmployees_VongLap_5_HoSo 0ms
+ ✓ tests/employees.test.ts > searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự > UT_UC1.29_tcl(n+1) Test_SearchEmployees_VongLap_6_HoSo 0ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_01 Test_CreateEmployee_DuLieuHopLeCoDonVi_TaoThanhCong 6ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_02 Test_CreateEmployee_HoTenTrong_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_03 Test_CreateEmployee_HoTenCoChuSo_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_04 Test_CreateEmployee_NgaySinhTrong_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_05 Test_CreateEmployee_NgaySinhKhongHopLe_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_06 Test_CreateEmployee_ChuaChonGioiTinh_BaoLoi 2ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_07 Test_CreateEmployee_CCCDTrong_BaoLoi 1ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_08 Test_CreateEmployee_CCCDCoChuCai_BaoLoi 0ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_08 Test_CreateEmployee_CCCDCoChuCai_BaoLoi 1ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_09 Test_CreateEmployee_EmailTrong_BaoLoi 0ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_10 Test_CreateEmployee_EmailSaiDinhDang_BaoLoi 0ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_11 Test_CreateEmployee_SDTTrong_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_12 Test_CreateEmployee_SDTCoChuCai_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_13 Test_CreateEmployee_ThieuAnhChanDung_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_12 Test_CreateEmployee_SDTCoChuCai_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_13 Test_CreateEmployee_ThieuAnhChanDung_BaoLoi 0ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_14 Test_CreateEmployee_AnhChanDungSaiLoai_BaoLoi 1ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_15 Test_CreateEmployee_BangCapKhongPhaiPDF_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_16 Test_CreateEmployee_KhongCoQuaTrinhCongTac_BaoLoi 0ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_16 Test_CreateEmployee_KhongCoQuaTrinhCongTac_BaoLoi 1ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_17 Test_CreateEmployee_CongTacThieuNoiCongTac_BaoLoi 0ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_18 Test_CreateEmployee_TuNgayCongTacKhongHopLe_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_19 Test_CreateEmployee_DenNgayCongTacKhongHopLe_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_20 Test_CreateEmployee_DenNgayBangTuNgay_BaoLoi 0ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_19 Test_CreateEmployee_DenNgayCongTacKhongHopLe_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_20 Test_CreateEmployee_DenNgayBangTuNgay_BaoLoi 1ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_21 Test_CreateEmployee_KhongCoChungChi_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_22 Test_CreateEmployee_ChungChiThieuTen_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_23 Test_CreateEmployee_ChungChiThieuNoiCap_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_24 Test_CreateEmployee_NgayCapChungChiKhongHopLe_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_22 Test_CreateEmployee_ChungChiThieuTen_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_23 Test_CreateEmployee_ChungChiThieuNoiCap_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_24 Test_CreateEmployee_NgayCapChungChiKhongHopLe_BaoLoi 0ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_25 Test_CreateEmployee_NgayHetHanChungChiKhongHopLe_BaoLoi 0ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_26 Test_CreateEmployee_NgayHetHanTruocNgayCap_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_27 Test_CreateEmployee_ChungChiKhongPhaiPDF_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_28 Test_CreateEmployee_NguoiNuocNgoaiThieuVisa_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_29 Test_CreateEmployee_NgayHetHanVisaKhongHopLe_BaoLoi 0ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_27 Test_CreateEmployee_ChungChiKhongPhaiPDF_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_28 Test_CreateEmployee_NguoiNuocNgoaiThieuVisa_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_29 Test_CreateEmployee_NgayHetHanVisaKhongHopLe_BaoLoi 1ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_30 Test_CreateEmployee_NgayHetHanHoChieuKhongHopLe_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_31 Test_CreateEmployee_NgayHetHanGPLDKhongHopLe_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_32 Test_CreateEmployee_GPLDKhongPhaiPDF_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_33 Test_CreateEmployee_CCCDDaTonTai_BaoLoi 0ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_31 Test_CreateEmployee_NgayHetHanGPLDKhongHopLe_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_32 Test_CreateEmployee_GPLDKhongPhaiPDF_BaoLoi 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_33 Test_CreateEmployee_CCCDDaTonTai_BaoLoi 1ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_34 Test_CreateEmployee_DonViKhongTonTai_BaoLoi 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_35 Test_CreateEmployee_NguoiNuocNgoaiKhongDonVi_TaoThanhCong 0ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_35 Test_CreateEmployee_NguoiNuocNgoaiKhongDonVi_TaoThanhCong 1ms
  ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_36 Test_CreateEmployee_NhieuQuaTrinhCongTacVaChungChi_VongLap2Lan 1ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_37 Test_CreateEmployee_KhongNuocNgoaiKhongDonVi_DuPath 0ms
- ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_38 Test_CreateEmployee_NguoiNuocNgoaiCoDonVi_DuPath 0ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_37 Test_CreateEmployee_KhongNuocNgoaiKhongDonVi_LoaiTruongMoRong 4ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_38 Test_CreateEmployee_NguoiNuocNgoaiCoDonVi_DuPath 1ms
+ ✓ tests/employees.test.ts > createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự > UT_UC1.31_39 Test_CreateEmployee_DonViDaGiaiThe_BaoLoi 1ms
  ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_01 Test_TerminateEmployee_ConHopDongCoLyDoThanhLy_ThanhCong 1ms
- ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_02 Test_TerminateEmployee_KhongTimThayHoSo_BaoLoi 0ms
- ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_03 Test_TerminateEmployee_DaThoiViec_BaoLoi 0ms
+ ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_02 Test_TerminateEmployee_KhongTimThayHoSo_BaoLoi 1ms
+ ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_03 Test_TerminateEmployee_DaThoiViec_BaoLoi 1ms
  ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_04 Test_TerminateEmployee_NgayThoiViecTrong_BaoLoi 0ms
  ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_05 Test_TerminateEmployee_NgayThoiViecKhongHopLe_BaoLoi 0ms
  ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_06 Test_TerminateEmployee_LyDoThoiViecChiKhoangTrang_BaoLoi 0ms
- ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_07 Test_TerminateEmployee_LyDoThoiViec1001KyTu_BaoLoi 0ms
- ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_08 Test_TerminateEmployee_DangGiuChucVu_BaoLoi 0ms
- ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_09 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi 0ms
- ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_10 Test_TerminateEmployee_LyDoThanhLy1001KyTu_BaoLoi 0ms
- ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_11 Test_TerminateEmployee_HDChoGiaHan_HetHieuLucHopDong 0ms
+ ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_07 Test_TerminateEmployee_LyDoThoiViec1001KyTu_BaoLoi 1ms
+ ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_08 Test_TerminateEmployee_DangGiuChucVu_BaoLoi 1ms
+ ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_09 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi 1ms
+ ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_10 Test_TerminateEmployee_LyDoThanhLy1001KyTu_BaoLoi 1ms
+ ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_11 Test_TerminateEmployee_HDChoGiaHan_HetHieuLucHopDong 1ms
  ✓ tests/employees.test.ts > terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự > UT_UC1.33_12 Test_TerminateEmployee_ChuaCoHopDong_GiuNguyenHopDong 0ms
 
  Test Files  1 passed (1)
-      Tests  65 passed (65)
-   Start at  19:52:37
-   Duration  1.01s (transform 142ms, setup 0ms, collect 210ms, tests 30ms, environment 0ms, prepare 245ms)
+      Tests  66 passed (66)
+   Start at  20:16:35
+   Duration  1.15s (transform 157ms, setup 0ms, collect 234ms, tests 54ms, environment 0ms, prepare 231ms)
 ```
 
 **b) Độ bao phủ trên mã theo đặc tả** (bộ đo v8 của Vitest)
@@ -964,7 +1026,7 @@ Công cụ xác nhận bộ test đạt **100% câu lệnh (C1)**, **100% nhánh
 
 **c) Đối chiếu kết quả với đặc tả**
 
-Cả 65 test đều đạt. Với dữ liệu lấy từ hộp đen, cả 3 hàm cho đúng kết quả mong đợi của đặc tả ở mọi nhánh (chuẩn hóa khoảng trắng và không phân biệt hoa/thường ở UC 1.29; kiểm tra đủ `X1–X11` theo thứ tự `RB2–RB5` ở UC 1.31; kiểm tra `X3 → X4 → chức vụ → X5`, lưu đủ trường và chỉ kết thúc hợp đồng `valid`/`renewal` ở UC 1.33). Phần này **không ghi nhận sai khác** giữa mã đơn vị và đặc tả.
+Cả 66 test đều đạt. Với dữ liệu lấy từ hộp đen, cả 3 hàm cho đúng kết quả mong đợi của đặc tả ở mọi nhánh (chuẩn hóa khoảng trắng và không phân biệt hoa/thường ở UC 1.29; kiểm tra đủ `X1–X11` theo thứ tự `RB2–RB5`, chặn đơn vị đã giải thể và loại trường NN dư ở UC 1.31; kiểm tra `X3 → X4 → chức vụ → X5`, lưu đủ trường và chỉ kết thúc hợp đồng `valid`/`renewal` ở UC 1.33). Phần này **không ghi nhận sai khác** giữa mã đơn vị và đặc tả.
 
 Kết luận trên chỉ áp dụng cho mã đầy đủ theo đặc tả được trình bày ở phần hộp trắng (chạy với stub). Đây không phải backend HRMS; hành vi trên hệ thống thật được đánh giá ở phần Kiểm thử tự động.
 
@@ -973,6 +1035,6 @@ Kết luận trên chỉ áp dụng cho mã đầy đủ theo đặc tả đư�
 | Use Case | Đơn vị (hàm) | Số test | Đạt | Không đạt | Bao phủ câu lệnh / nhánh |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | 1.29 Tìm kiếm hồ sơ nhân sự | `searchEmployees()` | 15 (8 + 7 vòng lặp) | 15 | 0 | 100% / 100% |
-| 1.31 Thêm mới hồ sơ nhân sự | `createEmployee()` | 38 (35 + 1 vòng lặp + 2 DF) | 38 | 0 | 100% / 100% |
+| 1.31 Thêm mới hồ sơ nhân sự | `createEmployee()` | 39 (35 + 1 vòng lặp + 2 DF + 1 C3) | 39 | 0 | 100% / 100% |
 | 1.33 Đánh dấu thôi việc nhân sự | `terminateEmployee()` | 12 | 12 | 0 | 100% / 100% |
-| **Tổng** | | **65** | **65** | **0** | |
+| **Tổng** | | **66** | **66** | **0** | |

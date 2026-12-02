@@ -59,7 +59,11 @@ function nguyenEmployees(n: number) {
 
 function givenEmployeeData({ cccdDaCo = [CCCD_DA_CO], maTiepTheo = "CB2026015" } = {}) {
   vi.mocked(db.findByNationalId).mockImplementation(async (id) => (cccdDaCo.includes(id) ? { nationalId: id } : undefined));
-  vi.mocked(db.findOrgUnit).mockImplementation(async (id) => (id === "u-cntt" ? { id, unitName: "Khoa CNTT" } : undefined));
+  vi.mocked(db.findOrgUnit).mockImplementation(async (id) => {
+    if (id === "u-cntt") return { id, unitName: "Khoa CNTT", status: "active" };
+    if (id === "u-dissolved") return { id, unitName: "Trung tâm cũ", status: "dissolved" };
+    return undefined;
+  });
   vi.mocked(db.nextStaffCode).mockResolvedValue(maTiepTheo);
   vi.mocked(db.insertEmployee).mockImplementation(async (data) => ({ id: "e-new", ...data }));
 }
@@ -131,17 +135,19 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
   });
 
   test.each([
-    ["UT_UC1.29_tcl0", 0, "VongLap_0_HoSo"],
-    ["UT_UC1.29_tcl1", 1, "VongLap_1_HoSo"],
-    ["UT_UC1.29_tcl2", 2, "VongLap_2_HoSo"],
-    ["UT_UC1.29_tclk", 3, "VongLap_3_HoSo"],
-    ["UT_UC1.29_tcl(n-1)", 4, "VongLap_4_HoSo"],
-    ["UT_UC1.29_tcln", 5, "VongLap_5_HoSo"],
-    ["UT_UC1.29_tcl(n+1)", 6, "VongLap_6_HoSo"],
-  ])("%s Test_SearchEmployees_%s", async (_code, n) => {
-    vi.mocked(db.findEmployees).mockResolvedValue(nguyenEmployees(n));
+    ["UT_UC1.29_tcl0", "VongLap_0_HoSo", 0],
+    ["UT_UC1.29_tcl1", "VongLap_1_HoSo", 1],
+    ["UT_UC1.29_tcl2", "VongLap_2_HoSo", 2],
+    ["UT_UC1.29_tclk", "VongLap_3_HoSo", 3],
+    ["UT_UC1.29_tcl(n-1)", "VongLap_4_HoSo", 4],
+    ["UT_UC1.29_tcln", "VongLap_5_HoSo", 5],
+    ["UT_UC1.29_tcl(n+1)", "VongLap_6_HoSo", 6],
+  ])("%s Test_SearchEmployees_%s", async (_code, _desc, n) => {
+    const sample = nguyenEmployees(n);
+    vi.mocked(db.findEmployees).mockResolvedValue(sample);
     const res = await searchEmployees("Nguyễn", "u-bm");
     expect(res.total).toBe(n);
+    expect(res.items).toEqual(sample);
   });
 });
 
@@ -394,19 +400,23 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, nationalId: CCCD_DA_CO })).rejects.toThrow("Số CCCD/CMND đã tồn tại");
     expect(db.findByNationalId).toHaveBeenCalledWith(CCCD_DA_CO);
+    expect(db.nextStaffCode).not.toHaveBeenCalled();
     expect(db.insertEmployee).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
   });
 
   test("UT_UC1.31_34 Test_CreateEmployee_DonViKhongTonTai_BaoLoi", async () => {
-    // WB_UC1.31_34 – bổ sung từ hộp trắng
+    // WB_UC1.31_34 (66a Đ) – bổ sung từ hộp trắng
     givenEmployeeData();
     await expect(createEmployee({ ...HS_STD, orgUnitId: "00000000-0000-4000-8000-000000000000" }))
       .rejects.toThrow("Đơn vị không tồn tại");
+    expect(db.nextStaffCode).not.toHaveBeenCalled();
     expect(db.insertEmployee).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
   });
 
   test("UT_UC1.31_35 Test_CreateEmployee_NguoiNuocNgoaiKhongDonVi_TaoThanhCong", async () => {
-    // WB_UC1.31_35 – Dữ liệu: TC_UC1.31_33
+    // WB_UC1.31_35 (11a Đ, 11b S; 53 Đ; 64 S; PNG) – Dữ liệu: TC_UC1.31_33
     givenEmployeeData();
     const res = await createEmployee({
       ...HS_STD,
@@ -421,12 +431,13 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
       orgUnitId: "",
     });
     expect(db.findOrgUnit).not.toHaveBeenCalled();
+    expect(db.insertEmployee).toHaveBeenCalledTimes(1);
     expect(res).toMatchObject({ staffCode: "CB2026015", workStatus: "pending", isForeigner: true, visaNo: "VN2026777" });
     expect(db.insertAuditLog).toHaveBeenCalledWith("e-new", "CREATE");
   });
 
   test("UT_UC1.31_36 Test_CreateEmployee_NhieuQuaTrinhCongTacVaChungChi_VongLap2Lan", async () => {
-    // Bổ sung kiểm thử vòng lặp (2 phần tử cho vòng lặp câu 35 và 44)
+    // WB_UC1.31_36 – bổ sung kiểm thử vòng lặp (2 phần tử cho vòng lặp câu 35 và 44)
     givenEmployeeData();
     const res = await createEmployee({
       ...HS_STD,
@@ -442,22 +453,37 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     expect(res.workHistories).toHaveLength(2);
     expect(res.certificates).toHaveLength(2);
     expect(db.insertEmployee).toHaveBeenCalledTimes(1);
+    expect(db.insertAuditLog).toHaveBeenCalledWith("e-new", "CREATE");
   });
 
-  test("UT_UC1.31_37 Test_CreateEmployee_KhongNuocNgoaiKhongDonVi_DuPath", async () => {
-    // DF36 (53 S, 64 S) – bổ sung All-du-paths cho biến data
+  test("UT_UC1.31_37 Test_CreateEmployee_KhongNuocNgoaiKhongDonVi_LoaiTruongMoRong", async () => {
+    // DF_UC1.31_36 (53 S, 64 S) – Dữ liệu: TC_UC1.31_56 (tích Người nước ngoài rồi bỏ tích)
     givenEmployeeData();
-    const res = await createEmployee({ ...HS_STD, orgUnitId: "" });
+    const res = await createEmployee({ ...HS_STD, isForeigner: false, visaNo: "OLD_VISA", orgUnitId: "" });
     expect(db.findOrgUnit).not.toHaveBeenCalled();
+    expect(db.insertEmployee).toHaveBeenCalledWith(expect.not.objectContaining({ visaNo: "OLD_VISA" }));
     expect(res).toMatchObject({ staffCode: "CB2026015", workStatus: "pending", orgUnitId: "" });
+    expect(db.insertAuditLog).toHaveBeenCalledWith("e-new", "CREATE");
   });
 
   test("UT_UC1.31_38 Test_CreateEmployee_NguoiNuocNgoaiCoDonVi_DuPath", async () => {
-    // DF37 (53 Đ, 64 Đ) – bổ sung All-du-paths cho biến data
+    // DF_UC1.31_37 (53 Đ, 64 Đ) – bổ sung All-du-paths cho biến data
     givenEmployeeData();
     const res = await createEmployee({ ...HS_STD, ...FOREIGN_STD, nationalId: "276090012302", orgUnitId: "u-cntt" });
     expect(db.findOrgUnit).toHaveBeenCalledWith("u-cntt");
+    expect(db.insertEmployee).toHaveBeenCalledTimes(1);
     expect(res).toMatchObject({ staffCode: "CB2026015", workStatus: "pending", isForeigner: true, orgUnitId: "u-cntt" });
+    expect(db.insertAuditLog).toHaveBeenCalledWith("e-new", "CREATE");
+  });
+
+  test("UT_UC1.31_39 Test_CreateEmployee_DonViDaGiaiThe_BaoLoi", async () => {
+    // WB_UC1.31_39 (66a S, 66b Đ) – kiểm tra X11 đơn vị phải đang hoạt động
+    givenEmployeeData();
+    await expect(createEmployee({ ...HS_STD, orgUnitId: "u-dissolved" }))
+      .rejects.toThrow("Đơn vị không tồn tại");
+    expect(db.nextStaffCode).not.toHaveBeenCalled();
+    expect(db.insertEmployee).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
   });
 });
 
@@ -546,8 +572,10 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
   });
 
   test("UT_UC1.33_09 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi", async () => {
-    // WB_UC1.33_09 – Dữ liệu: TC_UC1.33_10 (chỉ khoảng trắng)
+    // WB_UC1.33_09 – Dữ liệu: TC_UC1.33_09 / TC_UC1.33_10 (thiếu khóa hoặc chỉ khoảng trắng)
     givenEmployees(LONG);
+    await expect(terminateEmployee(LONG.id, { terminatedOn: "2026-09-30", reason: "Định cư nước ngoài" }))
+      .rejects.toThrow("Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn.");
     await expect(terminateEmployee(LONG.id, { terminatedOn: "2026-09-30", reason: "Định cư nước ngoài", contractLiquidationReason: "   " }))
       .rejects.toThrow("Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn.");
     expectNoTerminationSaved();
@@ -582,6 +610,13 @@ describe("terminateEmployee – UC 1.33 Đánh dấu thôi việc nhân sự", (
     givenEmployees(DUNG);
     const res = await terminateEmployee(DUNG.id, { terminatedOn: "2026-09-30", reason: "Không nhận việc" });
     expect(res).toEqual({ message: "Đánh dấu thôi việc thành công" });
+    expect(db.updateEmployee).toHaveBeenCalledWith(DUNG.id, {
+      workStatus: "terminated",
+      terminatedOn: "2026-09-30",
+      reason: "Không nhận việc",
+      orgUnitId: null,
+      contractLiquidationReason: null,
+    });
     expect(db.expireContracts).not.toHaveBeenCalled();
     expect(db.lockUserAccount).toHaveBeenCalledWith(DUNG.id);
   });
