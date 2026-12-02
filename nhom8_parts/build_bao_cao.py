@@ -10,10 +10,8 @@ Chạy (trong nhom8_parts/):
   - build/4_BaoCaoHoanChinh/Nhom8_65KTPM_KiemThu_copy.docx
 """
 import argparse
-import hashlib
 import os
 import re
-import subprocess
 import tempfile
 
 import pypandoc
@@ -23,14 +21,13 @@ from docxcompose.composer import Composer
 
 from build import LUA_BR, PAGE_BREAK, REF, read
 from build_don_vi import report_part as dv_report_part
-from build_hop_trang import DPI, MAX_H_IN, MAX_W_IN, find_mmdc, png_size
+from build_hop_trang import find_mmdc, render_mermaid
 from build_tu_dong import report_part as ta_report_part
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MEMBER_MD_OUT = HERE
 FULL_MD_OUT = os.path.join(HERE, 'build', '4_BaoCaoHoanChinh', 'Nhom8_BaoCaoHoanChinh.md')
 DOCX_OUT = os.path.join(HERE, 'build', '4_BaoCaoHoanChinh', 'Nhom8_65KTPM_KiemThu_copy.docx')
-MEDIA = os.path.join(HERE, 'hop_trang', 'media')
 COVER = os.path.join(HERE, 'trang_bia_muc_luc.docx')
 
 MEMBERS = [
@@ -56,7 +53,6 @@ WB_HEAD = re.compile(r'^### KIỂM THỬ HỘP TRẮNG(?: CHO TOÀN BỘ CHỨC 
 UT_HEAD = re.compile(r'^### KIỂM THỬ ĐƠN VỊ - USE CASE 1\.(\d+):')
 UT_SUMMARY_HEAD = re.compile(r'^### KIỂM THỬ ĐƠN VỊ - KẾT QUẢ CỦA ')
 TA_HEAD = re.compile(r'^### KIỂM THỬ TỰ ĐỘNG - USE CASE 1\.(\d+):')
-MERMAID = re.compile(r'```mermaid\n(.*?)```', re.S)
 TOC_LEVELS = re.compile(r'(?<=\\o ")[1-9]-[1-9](?=")')
 
 
@@ -229,27 +225,8 @@ def build_full_markdown(member_mds):
 
 
 def render_mermaid_cached(md, mmdc=None):
-    """Chuyển khối ```mermaid thành ảnh PNG trong hop_trang/media/ nếu đã có sẵn hoặc có mmdc."""
-    os.makedirs(MEDIA, exist_ok=True)
-
-    def repl(m):
-        code = m.group(1)
-        name = hashlib.sha1(code.encode('utf-8')).hexdigest()[:12] + '.png'
-        png = os.path.join(MEDIA, name)
-        if not os.path.exists(png):
-            if not mmdc:
-                return m.group(0)
-            with tempfile.NamedTemporaryFile('w', suffix='.mmd', delete=False, encoding='utf-8') as f:
-                f.write(code)
-            try:
-                subprocess.run([*mmdc, '-i', f.name, '-o', png, '-s', '2', '-b', 'white', '-q'], check=True)
-            finally:
-                os.remove(f.name)
-        w, h = png_size(png)
-        scale = min(MAX_W_IN / (w / DPI), MAX_H_IN / (h / DPI), 1.0)
-        return f'![](hop_trang/media/{name}){{width="{w / DPI * scale:.2f}in" height="{h / DPI * scale:.2f}in"}}\n'
-
-    return MERMAID.sub(repl, md)
+    """Chuyển khối ```mermaid thành ảnh PNG trong hop_trang/media/ (cùng kiểu vẽ với build_hop_trang.py)."""
+    return render_mermaid(md, mmdc)
 
 
 def insert_chapter_page_breaks(md):
