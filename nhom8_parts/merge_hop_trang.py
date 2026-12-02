@@ -686,7 +686,7 @@ def main():
 
     with TemporaryDirectory() as tmp:
         closing = os.path.join(tmp, 'ket_luan_cam_on.docx')
-        pypandoc.convert_file(CLOSING_MD, 'docx', format='markdown', outputfile=closing,
+        pypandoc.convert_file(CLOSING_MD, 'docx', format='markdown+lists_without_preceding_blankline', outputfile=closing,
                               extra_args=[f'--reference-doc={REF}'])
         composer.append(Document(closing))
 

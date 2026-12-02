@@ -72,7 +72,7 @@ def strip_member_header(md):
 def build(md, out_name, lua):
     md, ends_landscape = add_section_breaks(md)
     out = os.path.join(OUT, out_name)
-    pypandoc.convert_text(md, 'docx', format='markdown', outputfile=out,
+    pypandoc.convert_text(md, 'docx', format='markdown+lists_without_preceding_blankline', outputfile=out,
                           extra_args=[f'--reference-doc={REF}', f'--lua-filter={lua}',
                                       f'--resource-path={HERE}'])
     if ends_landscape:

@@ -27,7 +27,7 @@ OUT = os.path.join(HERE, 'build', '3_KiemThuDonVi')
 
 def build(md, out_name, lua):
     out = os.path.join(OUT, out_name)
-    pypandoc.convert_text(md, 'docx', format='markdown', outputfile=out,
+    pypandoc.convert_text(md, 'docx', format='markdown+lists_without_preceding_blankline', outputfile=out,
                           extra_args=[f'--reference-doc={REF}', f'--lua-filter={lua}', f'--resource-path={HERE}'])
     doc = Document(out)
     a4_portrait(doc.element)
