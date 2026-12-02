@@ -5,12 +5,14 @@ function notConnected(): never {
 }
 
 export const db = {
-  findEmployees: async (orgUnitId: string): Promise<any[]> => notConnected(),
+  findEmployees: async (orgUnitId?: string): Promise<any[]> => notConnected(),
   findByNationalId: async (nationalId: string): Promise<any> => notConnected(),
   findOrgUnit: async (id: string): Promise<any> => notConnected(),
   nextStaffCode: async (): Promise<string> => notConnected(),
   insertEmployee: async (data: any): Promise<any> => notConnected(),
+  insertAuditLog: async (entityId: string, action: string): Promise<void> => notConnected(),
   findEmployee: async (id: string): Promise<any> => notConnected(),
   updateEmployee: async (id: string, data: any): Promise<void> => notConnected(),
   expireContracts: async (id: string): Promise<void> => notConnected(),
+  lockUserAccount: async (id: string): Promise<void> => notConnected(),
 };
