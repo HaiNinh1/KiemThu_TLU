@@ -31,25 +31,27 @@ async function createAccount(data) {
   if (existing)                                                        // 13
     throw new Error("Email đã tồn tại");                               // 14
   const employee = await db.findEmployee(data.employeeId);             // 15
-  if (!employee || employee.userId)                                    // 16
+  if (!employee)                                                       // 16
     throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 17
   if (employee.workStatus === "terminated")                            // 18
     throw new Error("Không thể tạo tài khoản cho nhân sự đã thôi việc"); // 19
-  const username = employee.staffCode.toLowerCase();                   // 20
-  const dupUser = await db.findUserByUsername(username);               // 21
-  if (dupUser)                                                         // 22
-    throw new Error("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"); // 23
-  const role = await db.findRole(data.roleCode);                       // 24
-  if (!role)                                                           // 25
-    throw new Error("Vai trò không hợp lệ");                           // 26
-  const tempPassword = generateTempPassword();                         // 27
-  const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active"); // 28
-  await db.linkEmployee(employee.id, user.id);                         // 29
-  await db.insertAuditLog(user.id, "CREATE");                          // 30
-  const sent = await mailer.sendTempPassword(email, tempPassword);     // 31
-  if (!sent)                                                           // 32
-    return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." }; // 33
-  return { username, message: "Tạo tài khoản thành công" };            // 34
+  if (employee.userId)                                                 // 20
+    throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 21
+  const username = employee.staffCode.toLowerCase();                   // 22
+  const dupUser = await db.findUserByUsername(username);               // 23
+  if (dupUser)                                                         // 24
+    throw new Error("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"); // 25
+  const role = await db.findRole(data.roleCode);                       // 26
+  if (!role)                                                           // 27
+    throw new Error("Vai trò không hợp lệ");                           // 28
+  const tempPassword = generateTempPassword();                         // 29
+  const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active"); // 30
+  await db.linkEmployee(employee.id, user.id);                         // 31
+  await db.insertAuditLog(user.id, "CREATE");                          // 32
+  const sent = await mailer.sendTempPassword(email, tempPassword);     // 33
+  if (!sent)                                                           // 34
+    return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." }; // 35
+  return { username, message: "Tạo tài khoản thành công" };            // 36
 }
 ```
 
@@ -59,13 +61,13 @@ async function createAccount(data) {
 - `RB1` *(Nút "Hủy")*: xử lý trên giao diện trước khi gọi `createAccount(data)`.
 - `RB2` *(câu 1–11 – bắt buộc `X1, X2, X3` và định dạng, độ dài `X1`)*: chuẩn hóa `email` và kiểm tra rỗng `X1` (câu `1–3`), bắt buộc `X2` (`4–5`), bắt buộc `X3` (`6–7`), định dạng `X1(1), X1(3)` qua `isValidEmail` (`8–9`) và tổng độ dài `X1(4)` `<= 255` (`10–11`); gặp lỗi đầu tiên thì `throw` và dừng.
 - `RB3` *(câu 12–14 – `X1(2)` ↔ CSDL)*: chỉ khi `RB2` đạt mới truy vấn trùng `email` đã chuẩn hóa chữ thường (`12–14`).
-- `RB4` *(câu 15–23 – `X2(1)–(4)` ↔ CSDL)*: kiểm tra hồ sơ tồn tại `X2(1)` và chưa liên kết tài khoản `X2(3)` (`15–17`), chưa thôi việc `X2(2)` (`18–19`), và `staffCode.toLowerCase()` chưa trùng `username` tài khoản khác `X2(4)` (`20–23`).
-- `RB5` *(câu 24–26 – `X3(1)` ↔ CSDL)*: kiểm tra mã vai trò tồn tại trong 4 vai trò hệ thống (`24–26`).
-- `RB6` *(câu 27–34 – lưu tài khoản, lịch sử và gửi email)*: sinh mật khẩu tạm, chèn tài khoản, liên kết hồ sơ và ghi lịch sử `CREATE` trước (`27–30`), sau đó mới gửi email (`31`); gửi email thất bại vẫn giữ tài khoản đã tạo và trả cảnh báo (`32–33`), thành công trả thông báo hoàn tất (`34`).
+- `RB4` *(câu 15–25 – `X2(1)–(4)` ↔ CSDL)*: lấy hồ sơ (`15`) rồi kiểm tra đúng thứ tự của Đặc tả và bảng quyết định `X2` (`C2 → C3 → C4 → C5`): hồ sơ tồn tại `X2(1)` (`16–17`), chưa thôi việc `X2(2)` (`18–19`), chưa liên kết tài khoản `X2(3)` (`20–21`), và `staffCode.toLowerCase()` chưa trùng `username` tài khoản khác `X2(4)` (`22–25`). Hồ sơ không tồn tại và hồ sơ đã liên kết dùng chung một thông báo như Đặc tả (câu `17` và `21`).
+- `RB5` *(câu 26–28 – `X3(1)` ↔ CSDL)*: kiểm tra mã vai trò tồn tại trong 4 vai trò hệ thống (`26–28`).
+- `RB6` *(câu 29–36 – lưu tài khoản, lịch sử và gửi email)*: sinh mật khẩu tạm, chèn tài khoản, liên kết hồ sơ và ghi lịch sử `CREATE` trước (`29–32`), sau đó mới gửi email (`33`); gửi email thất bại vẫn giữ tài khoản đã tạo và trả cảnh báo (`34–35`), thành công trả thông báo hoàn tất (`36`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
-Hàm gồm 34 câu lệnh, gộp các khối tuần tự (`20,21` và `27..31`) cùng 11 điểm quyết định (`2, 4, 6, 8, 10, 13, 16, 18, 22, 25, 32`) ứng với 22 nhánh Đúng/Sai; 10 lệnh `throw` và 2 lệnh `return` đều nối về đỉnh `end`.
+Hàm gồm 36 câu lệnh, gộp các khối tuần tự (`22,23` và `29..33`) cùng 12 điểm quyết định (`2, 4, 6, 8, 10, 13, 16, 18, 20, 24, 27, 34`) ứng với 24 nhánh Đúng/Sai; 11 lệnh `throw` và 2 lệnh `return` đều nối về đỉnh `end`.
 
 ```mermaid
 ---
@@ -89,19 +91,21 @@ flowchart TD
     n13 -->|"Đ: email đã có"| n14[14]
     n13 -->|"S: email mới"| n15[15]
     n15 --> n16{16}
-    n16 -->|"Đ: không có / đã liên kết"| n17[17]
-    n16 -->|"S: tồn tại, chưa liên kết"| n18{18}
+    n16 -->|"Đ: không có hồ sơ"| n17[17]
+    n16 -->|"S: hồ sơ tồn tại"| n18{18}
     n18 -->|"Đ: đã thôi việc"| n19[19]
-    n18 -->|"S: đang công tác"| n2021["20,21"]
-    n2021 --> n22{22}
-    n22 -->|"Đ: trùng username"| n23[23]
-    n22 -->|"S: username mới"| n24[24]
-    n24 --> n25{25}
-    n25 -->|"Đ: không có vai trò"| n26[26]
-    n25 -->|"S: vai trò hợp lệ"| n2731["27..31"]
-    n2731 --> n32{32}
-    n32 -->|"Đ: gửi mail lỗi"| n33[33]
-    n32 -->|"S: gửi mail thành công"| n34[34]
+    n18 -->|"S: đang công tác"| n20{20}
+    n20 -->|"Đ: đã liên kết TK"| n21[21]
+    n20 -->|"S: chưa liên kết"| n2223["22,23"]
+    n2223 --> n24{24}
+    n24 -->|"Đ: trùng username"| n25[25]
+    n24 -->|"S: username mới"| n26[26]
+    n26 --> n27{27}
+    n27 -->|"Đ: không có vai trò"| n28[28]
+    n27 -->|"S: vai trò hợp lệ"| n2933["29..33"]
+    n2933 --> n34{34}
+    n34 -->|"Đ: gửi mail lỗi"| n35[35]
+    n34 -->|"S: gửi mail thành công"| n36[36]
     n3 --> E(((end)))
     n5 --> E
     n7 --> E
@@ -110,19 +114,20 @@ flowchart TD
     n14 --> E
     n17 --> E
     n19 --> E
-    n23 --> E
-    n26 --> E
-    n33 --> E
-    n34 --> E
+    n21 --> E
+    n25 --> E
+    n28 --> E
+    n35 --> E
+    n36 --> E
 ```
 
 **c) Độ đo C1 – bao phủ câu lệnh**
 
-*Cách sinh ca kiểm thử:* 10 lệnh `throw` (`3, 5, 7, 9, 11, 14, 17, 19, 23, 26`) và 2 lệnh `return` (`33, 34`) nằm trên 12 nhánh thoát khác nhau, nên cần 12 đường đi riêng (`Tc1 … Tc12`) để thực thi hết toàn bộ 34 câu lệnh.
+*Cách sinh ca kiểm thử:* 11 lệnh `throw` (`3, 5, 7, 9, 11, 14, 17, 19, 21, 25, 28`) và 2 lệnh `return` (`35, 36`) nằm trên 13 nhánh thoát khác nhau, nên cần 13 đường đi riêng (`Tc1 … Tc13`) để thực thi hết toàn bộ 36 câu lệnh. Câu `17` và `21` cùng thông báo nhưng là hai câu lệnh khác nhau, nên cần cả `Tc8` (hồ sơ không tồn tại) và `Tc13` (hồ sơ đã liên kết tài khoản).
 
 | Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 34 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 29..33 → 34 → 36 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
 | Tc2 | start → 1 → 2 → 3 → end | `email` = `"   "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi |
 | Tc3 | start → 1 → 2 → 4 → 5 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `""`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi |
 | Tc4 | start → 1 → 2 → 4 → 6 → 7 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi |
@@ -131,35 +136,37 @@ flowchart TD
 | Tc7 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → end | `email` = `"Binh.TT@tlu.edu.vn"` (trùng khác hoa/thường), `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
 | Tc8 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB998` (không có), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 | Tc9 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 19 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB2025108` (`terminated`), `roleCode` = `"EMPLOYEE"` | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | Đúng như mong đợi |
-| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 23 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
-| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 26 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
-| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 33 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 25 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 28 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 29..33 → 34 → 35 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 21 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB004` (đã có tài khoản `cb004`), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 
-*Kết luận C1:* bộ 12 ca **{Tc1 … Tc12}** phủ 34/34 câu lệnh, đạt **C1 = 100%**.
+*Kết luận C1:* bộ 13 ca **{Tc1 … Tc13}** phủ 36/36 câu lệnh, đạt **C1 = 100%**.
 
 **d) Độ đo C2 – bao phủ nhánh**
 
-*Cách sinh ca kiểm thử:* mỗi điểm quyết định trong 11 điểm (`2, 4, 6, 8, 10, 13, 16, 18, 22, 25, 32`) đều rẽ ra một nhánh thoát riêng ở nhánh Đúng và chỉ đi tiếp ở nhánh Sai (riêng điểm `32` rẽ ra 2 lệnh `return` ở hai nhánh). Do đó 12 đường đi ở C1 đã đi qua đủ cả 22 nhánh.
+*Cách sinh ca kiểm thử:* mỗi điểm quyết định trong 12 điểm (`2, 4, 6, 8, 10, 13, 16, 18, 20, 24, 27, 34`) đều rẽ ra một nhánh thoát riêng ở nhánh Đúng và chỉ đi tiếp ở nhánh Sai (riêng điểm `34` rẽ ra 2 lệnh `return` ở hai nhánh). Do đó 13 đường đi ở C1 đã đi qua đủ cả 24 nhánh.
 
 | Điểm quyết định | Điều kiện | Đúng | Sai |
 |---|---|---|---|
-| 2 | `!email` | Tc2 | Tc1, Tc3..Tc12 |
-| 4 | `!data.employeeId` | Tc3 | Tc1, Tc4..Tc12 |
-| 6 | `!data.roleCode` | Tc4 | Tc1, Tc5..Tc12 |
-| 8 | `!isValidEmail(email)` | Tc5 | Tc1, Tc6..Tc12 |
-| 10 | `email.length > 255` | Tc6 | Tc1, Tc7..Tc12 |
-| 13 | `existing` | Tc7 | Tc1, Tc8..Tc12 |
-| 16 | `!employee \|\| employee.userId` | Tc8 | Tc1, Tc9..Tc12 |
-| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc12 |
-| 22 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
-| 25 | `!role` | Tc11 | Tc1, Tc12 |
-| 32 | `!sent` | Tc12 | Tc1 |
+| 2 | `!email` | Tc2 | Tc1, Tc3..Tc13 |
+| 4 | `!data.employeeId` | Tc3 | Tc1, Tc4..Tc13 |
+| 6 | `!data.roleCode` | Tc4 | Tc1, Tc5..Tc13 |
+| 8 | `!isValidEmail(email)` | Tc5 | Tc1, Tc6..Tc13 |
+| 10 | `email.length > 255` | Tc6 | Tc1, Tc7..Tc13 |
+| 13 | `existing` | Tc7 | Tc1, Tc8..Tc13 |
+| 16 | `!employee` | Tc8 | Tc1, Tc9..Tc13 |
+| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc13 |
+| 20 | `employee.userId` | Tc13 | Tc1, Tc10..Tc12 |
+| 24 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
+| 27 | `!role` | Tc11 | Tc1, Tc12 |
+| 34 | `!sent` | Tc12 | Tc1 |
 
 *Bảng ca kiểm thử C2 (tách riêng cho độ đo phủ nhánh):*
 
 | Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 34 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 29..33 → 34 → 36 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
 | Tc2 | start → 1 → 2 → 3 → end | `email` = `"   "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi |
 | Tc3 | start → 1 → 2 → 4 → 5 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `""`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi |
 | Tc4 | start → 1 → 2 → 4 → 6 → 7 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi |
@@ -168,15 +175,16 @@ flowchart TD
 | Tc7 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → end | `email` = `"Binh.TT@tlu.edu.vn"` (trùng khác hoa/thường), `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
 | Tc8 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB998` (không có), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 | Tc9 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 19 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB2025108` (`terminated`), `roleCode` = `"EMPLOYEE"` | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | Đúng như mong đợi |
-| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 23 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
-| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 26 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
-| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 33 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 25 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 28 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 29..33 → 34 → 35 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 21 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB004` (đã có tài khoản `cb004`), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 
-*Kết luận C2:* bộ 12 ca **{Tc1 … Tc12}** phủ 22/22 nhánh, đạt **C2 = 100%**.
+*Kết luận C2:* bộ 13 ca **{Tc1 … Tc13}** phủ 24/24 nhánh, đạt **C2 = 100%**.
 
 **e) Độ đo C3 – bao phủ điều kiện con**
 
-*Đồ thị dòng điều khiển ứng với C3:* điểm quyết định 16 là điều kiện phức hợp (`||`), tách theo đánh giá tắt thành **16a** `!employee` và **16b** `employee.userId` (nếu 16a Đúng thì rẽ sang câu 17 luôn, không xét 16b). Kết hợp với 10 điều kiện đơn (`2, 4, 6, 8, 10, 13, 18, 22, 25, 32`), toàn hàm có **12 điều kiện con** (tương ứng 24 giá trị Đ/S cần phủ).
+*Đồ thị dòng điều khiển ứng với C3:* hàm không có điều kiện phức hợp (`&&`, `||`). Ba ràng buộc `X2(1)`, `X2(2)`, `X2(3)` được kiểm tra bằng ba câu `if` riêng (`16`, `18`, `20`) theo đúng thứ tự của Đặc tả, nên mỗi điểm quyết định chỉ có một điều kiện con. Toàn hàm có **12 điều kiện con** (tương ứng 24 giá trị Đ/S cần phủ) và đồ thị ứng với C3 trùng với đồ thị ở mục b.
 
 ```mermaid
 ---
@@ -199,22 +207,22 @@ flowchart TD
     n12 --> n13{13}
     n13 -->|Đ| n14[14]
     n13 -->|S| n15[15]
-    n15 --> n16a{"16a: !employee"}
-    n16a -->|Đ| n17[17]
-    n16a -->|S| n16b{"16b: employee.userId"}
-    n16b -->|Đ| n17
-    n16b -->|S| n18{18}
+    n15 --> n16{"16: !employee"}
+    n16 -->|Đ| n17[17]
+    n16 -->|S| n18{"18: terminated"}
     n18 -->|Đ| n19[19]
-    n18 -->|S| n2021["20,21"]
-    n2021 --> n22{22}
-    n22 -->|Đ| n23[23]
-    n22 -->|S| n24[24]
-    n24 --> n25{25}
-    n25 -->|Đ| n26[26]
-    n25 -->|S| n2731["27..31"]
-    n2731 --> n32{32}
-    n32 -->|Đ| n33[33]
-    n32 -->|S| n34[34]
+    n18 -->|S| n20{"20: employee.userId"}
+    n20 -->|Đ| n21[21]
+    n20 -->|S| n2223["22,23"]
+    n2223 --> n24{24}
+    n24 -->|Đ| n25[25]
+    n24 -->|S| n26[26]
+    n26 --> n27{27}
+    n27 -->|Đ| n28[28]
+    n27 -->|S| n2933["29..33"]
+    n2933 --> n34{34}
+    n34 -->|Đ| n35[35]
+    n34 -->|S| n36[36]
     n3 --> E(((end)))
     n5 --> E
     n7 --> E
@@ -223,13 +231,14 @@ flowchart TD
     n14 --> E
     n17 --> E
     n19 --> E
-    n23 --> E
-    n26 --> E
-    n33 --> E
-    n34 --> E
+    n21 --> E
+    n25 --> E
+    n28 --> E
+    n35 --> E
+    n36 --> E
 ```
 
-*Cách sinh ca kiểm thử:* `Tc8` (`CB998`) cho `16a = Đ` nên `16b` không được xét; cần thêm **Tc13** (`CB004` đã liên kết tài khoản `cb004`) để phủ `16a = S, 16b = Đ`.
+*Cách sinh ca kiểm thử:* vì mỗi điều kiện con cũng là một điểm quyết định, bộ 13 ca ở mục d đã cho mỗi điều kiện con nhận cả giá trị Đúng và Sai; không cần bổ sung ca.
 
 | Điều kiện con | Biểu thức | Đúng | Sai |
 |---|---|---|---|
@@ -239,24 +248,18 @@ flowchart TD
 | 8 | `!isValidEmail(email)` | Tc5 | Tc1, Tc6..Tc13 |
 | 10 | `email.length > 255` | Tc6 | Tc1, Tc7..Tc13 |
 | 13 | `existing` | Tc7 | Tc1, Tc8..Tc13 |
-| 16a | `!employee` | Tc8 | Tc1, Tc9..Tc13 |
-| 16b | `employee.userId` | Tc13 | Tc1, Tc9..Tc12 |
-| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc12 |
-| 22 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
-| 25 | `!role` | Tc11 | Tc1, Tc12 |
-| 32 | `!sent` | Tc12 | Tc1 |
+| 16 | `!employee` | Tc8 | Tc1, Tc9..Tc13 |
+| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc13 |
+| 20 | `employee.userId` | Tc13 | Tc1, Tc10..Tc12 |
+| 24 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
+| 27 | `!role` | Tc11 | Tc1, Tc12 |
+| 34 | `!sent` | Tc12 | Tc1 |
 
-| Mã ca (bổ sung cho C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
-|---|---|---|---|---|
-| Tc13 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16a → 16b → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB004` (đã có tài khoản `cb004`), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
-
-*(Kết hợp với 12 ca `Tc1 … Tc12` ở mục c.)*
-
-*Kết luận C3:* bộ 13 ca **{Tc1 … Tc13}** phủ 24/24 giá trị điều kiện con, đạt **C3 = 100%**.
+*Kết luận C3:* bộ 13 ca **{Tc1 … Tc13}** (trùng bộ ca ở mục c, d) phủ 24/24 giá trị điều kiện con, đạt **C3 = 100%**.
 
 **f) Kiểm thử dòng dữ liệu**
 
-*Đồ thị dòng dữ liệu:* tách từng câu lệnh thành 1 đỉnh (không gộp như CFG) và thêm đỉnh `1` làm `def` của tham số `data`, nên đỉnh `2 … 35` tương ứng với câu `1 … 34` ở mục a. Các đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), biến điều kiện đặt ở `p-use` của hai cạnh ra. Đỉnh kết thúc là 4, 6, 8, 10, 12, 15, 18, 20, 24, 27 (`throw`) và 34, 35 (`return`).
+*Đồ thị dòng dữ liệu:* tách từng câu lệnh thành 1 đỉnh (không gộp như CFG) và thêm đỉnh `1` làm `def` của tham số `data`, nên đỉnh `2 … 37` tương ứng với câu `1 … 36` ở mục a. Các đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), biến điều kiện đặt ở `p-use` của hai cạnh ra. Đỉnh kết thúc là 4, 6, 8, 10, 12, 15, 18, 20, 22, 26, 29 (`throw`) và 36, 37 (`return`).
 
 | Đỉnh | Câu lệnh (số ở mục a) |
 | :---: | :--- |
@@ -276,25 +279,27 @@ flowchart TD
 | 14 | `if (existing)` (câu 13) |
 | 15 | `throw new Error("Email đã tồn tại")` (câu 14) |
 | 16 | `const employee = await db.findEmployee(data.employeeId)` (câu 15) |
-| 17 | `if (!employee \|\| employee.userId)` (câu 16) |
+| 17 | `if (!employee)` (câu 16) |
 | 18 | `throw ...` (câu 17) |
 | 19 | `if (employee.workStatus === "terminated")` (câu 18) |
 | 20 | `throw ...` (câu 19) |
-| 21 | `const username = employee.staffCode.toLowerCase()` (câu 20) |
-| 22 | `const dupUser = await db.findUserByUsername(username)` (câu 21) |
-| 23 | `if (dupUser)` (câu 22) |
-| 24 | `throw ...` (câu 23) |
-| 25 | `const role = await db.findRole(data.roleCode)` (câu 24) |
-| 26 | `if (!role)` (câu 25) |
-| 27 | `throw new Error("Vai trò không hợp lệ")` (câu 26) |
-| 28 | `const tempPassword = generateTempPassword()` (câu 27) |
-| 29 | `const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active")` (câu 28) |
-| 30 | `await db.linkEmployee(employee.id, user.id)` (câu 29) |
-| 31 | `await db.insertAuditLog(user.id, "CREATE")` (câu 30) |
-| 32 | `const sent = await mailer.sendTempPassword(email, tempPassword)` (câu 31) |
-| 33 | `if (!sent)` (câu 32) |
-| 34 | `return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email..." }` (câu 33) |
-| 35 | `return { username, message: "Tạo tài khoản thành công" }` (câu 34) |
+| 21 | `if (employee.userId)` (câu 20) |
+| 22 | `throw ...` (câu 21) |
+| 23 | `const username = employee.staffCode.toLowerCase()` (câu 22) |
+| 24 | `const dupUser = await db.findUserByUsername(username)` (câu 23) |
+| 25 | `if (dupUser)` (câu 24) |
+| 26 | `throw ...` (câu 25) |
+| 27 | `const role = await db.findRole(data.roleCode)` (câu 26) |
+| 28 | `if (!role)` (câu 27) |
+| 29 | `throw new Error("Vai trò không hợp lệ")` (câu 28) |
+| 30 | `const tempPassword = generateTempPassword()` (câu 29) |
+| 31 | `const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active")` (câu 30) |
+| 32 | `await db.linkEmployee(employee.id, user.id)` (câu 31) |
+| 33 | `await db.insertAuditLog(user.id, "CREATE")` (câu 32) |
+| 34 | `const sent = await mailer.sendTempPassword(email, tempPassword)` (câu 33) |
+| 35 | `if (!sent)` (câu 34) |
+| 36 | `return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email..." }` (câu 35) |
+| 37 | `return { username, message: "Tạo tài khoản thành công" }` (câu 36) |
 
 ```mermaid
 flowchart TD
@@ -314,24 +319,26 @@ flowchart TD
     n14 -->|"existing"| n15(["15: throw"])
     n14 -->|"!existing"| n16["16: employee = findEmployee(data.employeeId)"]
     n16 --> n17{"17: Null"}
-    n17 -->|"!employee || userId"| n18(["18: throw"])
-    n17 -->|"employee && !userId"| n19{"19: Null"}
+    n17 -->|"!employee"| n18(["18: throw"])
+    n17 -->|"employee"| n19{"19: Null"}
     n19 -->|"terminated"| n20(["20: throw"])
-    n19 -->|"!terminated"| n21["21: username = staffCode.toLowerCase()"]
-    n21 --> n22["22: dupUser = findUserByUsername(username)"]
-    n22 --> n23{"23: Null"}
-    n23 -->|"dupUser"| n24(["24: throw"])
-    n23 -->|"!dupUser"| n25["25: role = findRole(data.roleCode)"]
-    n25 --> n26{"26: Null"}
-    n26 -->|"!role"| n27(["27: throw"])
-    n26 -->|"role"| n28["28: tempPassword = generateTempPassword()"]
-    n28 --> n29["29: user = insertUser(...)"]
-    n29 --> n30["30: linkEmployee(employee.id, user.id)"]
-    n30 --> n31["31: insertAuditLog(user.id, 'CREATE')"]
-    n31 --> n32["32: sent = sendTempPassword(email, tempPassword)"]
-    n32 --> n33{"33: Null"}
-    n33 -->|"!sent"| n34(["34: return fail-mail"])
-    n33 -->|"sent"| n35(["35: return ok"])
+    n19 -->|"!terminated"| n21{"21: Null"}
+    n21 -->|"employee.userId"| n22(["22: throw"])
+    n21 -->|"!employee.userId"| n23["23: username = staffCode.toLowerCase()"]
+    n23 --> n24["24: dupUser = findUserByUsername(username)"]
+    n24 --> n25{"25: Null"}
+    n25 -->|"dupUser"| n26(["26: throw"])
+    n25 -->|"!dupUser"| n27["27: role = findRole(data.roleCode)"]
+    n27 --> n28{"28: Null"}
+    n28 -->|"!role"| n29(["29: throw"])
+    n28 -->|"role"| n30["30: tempPassword = generateTempPassword()"]
+    n30 --> n31["31: user = insertUser(...)"]
+    n31 --> n32["32: linkEmployee(employee.id, user.id)"]
+    n32 --> n33["33: insertAuditLog(user.id, 'CREATE')"]
+    n33 --> n34["34: sent = sendTempPassword(email, tempPassword)"]
+    n34 --> n35{"35: Null"}
+    n35 -->|"!sent"| n36(["36: return fail-mail"])
+    n35 -->|"sent"| n37(["37: return ok"])
 ```
 
 *Bảng 1 – def và c-use của các đỉnh:*
@@ -340,37 +347,38 @@ flowchart TD
 | :---: | :--- | :--- |
 | 1 | {data} | {} |
 | 2 | {email} | {data} |
-| 3..12, 14..15, 17..20, 23..24, 26..27, 33 | {} | {} |
+| 3..12, 14..15, 17..22, 25..26, 28..29, 35 | {} | {} |
 | 13 | {existing} | {email} |
 | 16 | {employee} | {data} |
-| 21 | {username} | {employee} |
-| 22 | {dupUser} | {username} |
-| 25 | {role} | {data} |
-| 28 | {tempPassword} | {} |
-| 29 | {user} | {email, username, employee, role, tempPassword} |
-| 30 | {} | {employee, user} |
-| 31 | {} | {user} |
-| 32 | {sent} | {email, tempPassword} |
-| 34, 35 | {} | {username} |
+| 23 | {username} | {employee} |
+| 24 | {dupUser} | {username} |
+| 27 | {role} | {data} |
+| 30 | {tempPassword} | {} |
+| 31 | {user} | {email, username, employee, role, tempPassword} |
+| 32 | {} | {employee, user} |
+| 33 | {} | {user} |
+| 34 | {sent} | {email, tempPassword} |
+| 36, 37 | {} | {username} |
 
 *Bảng 2 – điều kiện và p-use của các cạnh:*
 
 | Cạnh (i, j) | Điều kiện | p-use(i, j) |
 | :---: | :--- | :--- |
-| (1, 2), (2, 3), (13, 14), (16, 17), (21, 22), (22, 23), (25, 26), (28, 29), (29, 30), (30, 31), (31, 32), (32, 33) | `True` | {} |
+| (1, 2), (2, 3), (13, 14), (16, 17), (23, 24), (24, 25), (27, 28), (30, 31), (31, 32), (32, 33), (33, 34), (34, 35) | `True` | {} |
 | (3, 4) / (3, 5) | `!email` / `~(!email)` | {email} |
 | (5, 6) / (5, 7) | `!data.employeeId` / `~(!data.employeeId)` | {data} |
 | (7, 8) / (7, 9) | `!data.roleCode` / `~(!data.roleCode)` | {data} |
 | (9, 10) / (9, 11) | `!isValidEmail(email)` / `~(!isValidEmail(email))` | {email} |
 | (11, 12) / (11, 13) | `email.length > 255` / `~(email.length > 255)` | {email} |
 | (14, 15) / (14, 16) | `existing` / `~existing` | {existing} |
-| (17, 18) / (17, 19) | `!employee \|\| employee.userId` / `~(!employee \|\| employee.userId)` | {employee} |
+| (17, 18) / (17, 19) | `!employee` / `~(!employee)` | {employee} |
 | (19, 20) / (19, 21) | `employee.workStatus === "terminated"` / `~(employee.workStatus === "terminated")` | {employee} |
-| (23, 24) / (23, 25) | `dupUser` / `~dupUser` | {dupUser} |
-| (26, 27) / (26, 28) | `!role` / `~(!role)` | {role} |
-| (33, 34) / (33, 35) | `!sent` / `~(!sent)` | {sent} |
+| (21, 22) / (21, 23) | `employee.userId` / `~employee.userId` | {employee} |
+| (25, 26) / (25, 27) | `dupUser` / `~dupUser` | {dupUser} |
+| (28, 29) / (28, 30) | `!role` / `~(!role)` | {role} |
+| (35, 36) / (35, 37) | `!sent` / `~(!sent)` | {sent} |
 
-*Các biến:* hàm có **10 biến** – `data` (1), `email` (2), `existing` (13), `employee` (16), `username` (21), `dupUser` (22), `role` (25), `tempPassword` (28), `user` (29), `sent` (32).
+*Các biến:* hàm có **10 biến** – `data` (1), `email` (2), `existing` (13), `employee` (16), `username` (23), `dupUser` (24), `role` (27), `tempPassword` (30), `user` (31), `sent` (34).
 
 *Các cặp def – use và du-path theo từng biến:*
 
@@ -380,96 +388,100 @@ flowchart TD
 | 2 | data | 1 | p-use (5,6) / (5,7) | 1-2-3-5-6 / 1-2-3-5-7 |
 | 3 | data | 1 | p-use (7,8) / (7,9) | 1-2-3-5-7-8 / 1-2-3-5-7-9 |
 | 4 | data | 1 | c-use đỉnh 16 | 1-2-3-5-7-9-11-13-14-16 |
-| 5 | data | 1 | c-use đỉnh 25 | 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25 |
+| 5 | data | 1 | c-use đỉnh 27 | 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27 |
 | 6 | email | 2 | p-use (3,4) / (3,5) | 2-3-4 / 2-3-5 |
 | 7 | email | 2 | p-use (9,10) / (9,11) | 2-3-5-7-9-10 / 2-3-5-7-9-11 |
 | 8 | email | 2 | p-use (11,12) / (11,13) | 2-3-5-7-9-11-12 / 2-3-5-7-9-11-13 |
 | 9 | email | 2 | c-use đỉnh 13 | 2-3-5-7-9-11-13 |
-| 10 | email | 2 | c-use đỉnh 29 | 2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29 |
-| 11 | email | 2 | c-use đỉnh 32 | 2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32 |
+| 10 | email | 2 | c-use đỉnh 31 | 2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-30-31 |
+| 11 | email | 2 | c-use đỉnh 34 | 2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-30-31-32-33-34 |
 | 12 | existing | 13 | p-use (14,15) / (14,16) | 13-14-15 / 13-14-16 |
 | 13 | employee | 16 | p-use (17,18) / (17,19) | 16-17-18 / 16-17-19 |
 | 14 | employee | 16 | p-use (19,20) / (19,21) | 16-17-19-20 / 16-17-19-21 |
-| 15 | employee | 16 | c-use đỉnh 21 | 16-17-19-21 |
-| 16 | employee | 16 | c-use đỉnh 29 | 16-17-19-21-22-23-25-26-28-29 |
-| 17 | employee | 16 | c-use đỉnh 30 | 16-17-19-21-22-23-25-26-28-29-30 |
-| 18 | username | 21 | c-use đỉnh 22 | 21-22 |
-| 19 | username | 21 | c-use đỉnh 29 | 21-22-23-25-26-28-29 |
-| 20 | username | 21 | c-use đỉnh 34 | 21-22-23-25-26-28-29-30-31-32-33-34 |
-| 21 | username | 21 | c-use đỉnh 35 | 21-22-23-25-26-28-29-30-31-32-33-35 |
-| 22 | dupUser | 22 | p-use (23,24) / (23,25) | 22-23-24 / 22-23-25 |
-| 23 | role | 25 | p-use (26,27) / (26,28) | 25-26-27 / 25-26-28 |
-| 24 | role | 25 | c-use đỉnh 29 | 25-26-28-29 |
-| 25 | tempPassword | 28 | c-use đỉnh 29 | 28-29 |
-| 26 | tempPassword | 28 | c-use đỉnh 32 | 28-29-30-31-32 |
-| 27 | user | 29 | c-use đỉnh 30 | 29-30 |
-| 28 | user | 29 | c-use đỉnh 31 | 29-30-31 |
-| 29 | sent | 32 | p-use (33,34) / (33,35) | 32-33-34 / 32-33-35 |
+| 15 | employee | 16 | p-use (21,22) / (21,23) | 16-17-19-21-22 / 16-17-19-21-23 |
+| 16 | employee | 16 | c-use đỉnh 23 | 16-17-19-21-23 |
+| 17 | employee | 16 | c-use đỉnh 31 | 16-17-19-21-23-24-25-27-28-30-31 |
+| 18 | employee | 16 | c-use đỉnh 32 | 16-17-19-21-23-24-25-27-28-30-31-32 |
+| 19 | username | 23 | c-use đỉnh 24 | 23-24 |
+| 20 | username | 23 | c-use đỉnh 31 | 23-24-25-27-28-30-31 |
+| 21 | username | 23 | c-use đỉnh 36 | 23-24-25-27-28-30-31-32-33-34-35-36 |
+| 22 | username | 23 | c-use đỉnh 37 | 23-24-25-27-28-30-31-32-33-34-35-37 |
+| 23 | dupUser | 24 | p-use (25,26) / (25,27) | 24-25-26 / 24-25-27 |
+| 24 | role | 27 | p-use (28,29) / (28,30) | 27-28-29 / 27-28-30 |
+| 25 | role | 27 | c-use đỉnh 31 | 27-28-30-31 |
+| 26 | tempPassword | 30 | c-use đỉnh 31 | 30-31 |
+| 27 | tempPassword | 30 | c-use đỉnh 34 | 30-31-32-33-34 |
+| 28 | user | 31 | c-use đỉnh 32 | 31-32 |
+| 29 | user | 31 | c-use đỉnh 33 | 31-32-33 |
+| 30 | sent | 34 | p-use (35,36) / (35,37) | 34-35-36 / 34-35-37 |
 
 Không biến nào bị gán lại sau lần gán đầu nên mọi đường đều def-clear; không có bất thường dòng dữ liệu; hàm không có vòng lặp nên mọi đường từ đỉnh 1 tới đỉnh kết thúc đều khả thi.
 
 *Complete-path* (từ đỉnh 1 tới đỉnh kết thúc):
-- **P1** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32-33-35 (Tạo tài khoản & gửi mail thành công)
+- **P1** = 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-30-31-32-33-34-35-37 (Tạo tài khoản & gửi mail thành công)
 - **P2** = 1-2-3-4 (Trống email)
 - **P3** = 1-2-3-5-6 (Chưa chọn hồ sơ)
 - **P4** = 1-2-3-5-7-8 (Chưa chọn vai trò)
 - **P5** = 1-2-3-5-7-9-10 (Email sai định dạng)
 - **P6** = 1-2-3-5-7-9-11-12 (Email > 255 ký tự)
 - **P7** = 1-2-3-5-7-9-11-13-14-15 (Email đã tồn tại)
-- **P8** = 1-2-3-5-7-9-11-13-14-16-17-18 (Hồ sơ không tồn tại / đã liên kết)
+- **P8** = 1-2-3-5-7-9-11-13-14-16-17-18 (Hồ sơ không tồn tại)
 - **P9** = 1-2-3-5-7-9-11-13-14-16-17-19-20 (Nhân sự đã thôi việc)
-- **P10** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-24 (Trùng username)
-- **P11** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-27 (Vai trò không hợp lệ)
-- **P12** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32-33-34 (Tạo tài khoản thành công nhưng gửi mail thất bại)
+- **P10** = 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-26 (Trùng username)
+- **P11** = 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-29 (Vai trò không hợp lệ)
+- **P12** = 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-30-31-32-33-34-35-36 (Tạo tài khoản thành công nhưng gửi mail thất bại)
+- **P13** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22 (Hồ sơ đã liên kết tài khoản)
 
 *Xét từng biến – đạt độ đo nào, vì sao:*
 
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
-| `data` | {P1}: `P1` đi qua đường `1-2` (def tại 1 tới sử dụng đầu tiên tại đỉnh 2). | {P1}: `P1` đi thẳng tới cuối hàm nên phủ đủ cả 3 `c-use` tại 2, 16, 25. | {P1, P3, P4}: `P3` phủ `(5,6)`, `P4` phủ `(7,8)`, `P1` phủ `(5,7)` và `(7,9)`. | {P1, P3, P4}: không có nhánh song song ở giữa nên mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất, trùng tập All-p-uses. |
-| `email` | {P1}: `P1` qua `2-3-5-..-13` tới sử dụng của `email`. | {P1}: `P1` đi qua đủ 3 đỉnh `c-use` tại 13, 29, 32. | {P1, P2, P5, P6}: `P2` phủ `(3,4)`, `P5` phủ `(9,10)`, `P6` phủ `(11,12)`, `P1` phủ `(3,5)`, `(9,11)`, `(11,13)`. | {P1, P2, P5, P6}: mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất nên tập All-p-uses đã phủ đủ All-du-paths. |
+| `data` | {P1}: `P1` đi qua đường `1-2` (def tại 1 tới sử dụng đầu tiên tại đỉnh 2). | {P1}: `P1` đi thẳng tới cuối hàm nên phủ đủ cả 3 `c-use` tại 2, 16, 27. | {P1, P3, P4}: `P3` phủ `(5,6)`, `P4` phủ `(7,8)`, `P1` phủ `(5,7)` và `(7,9)`. | {P1, P3, P4}: không có nhánh song song ở giữa nên mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất, trùng tập All-p-uses. |
+| `email` | {P1}: `P1` qua `2-3-5-..-13` tới sử dụng của `email`. | {P1}: `P1` đi qua đủ 3 đỉnh `c-use` tại 13, 31, 34. | {P1, P2, P5, P6}: `P2` phủ `(3,4)`, `P5` phủ `(9,10)`, `P6` phủ `(11,12)`, `P1` phủ `(3,5)`, `(9,11)`, `(11,13)`. | {P1, P2, P5, P6}: mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất nên tập All-p-uses đã phủ đủ All-du-paths. |
 | `existing` | {P1}: `P1` đi qua đường `13-14-16`. | không áp dụng – chỉ kiểm tra ở `if` (không có `c-use`). | {P1, P7}: `P1` phủ `(14,16)` (`~existing`), `P7` phủ `(14,15)` (`existing`). | {P1, P7}: có đúng 2 `du-path` đơn `13-14-15` và `13-14-16`. |
-| `employee` | {P1}: `P1` đi qua `16-17-19-21` tới `c-use` đầu tiên tại 21. | {P1}: `P1` đi qua đủ cả 3 đỉnh `c-use` tại 21, 29, 30. | {P1, P8, P9}: `P8` phủ `(17,18)`, `P9` phủ `(19,20)`, `P1` phủ `(17,19)` và `(19,21)`. | {P1, P8, P9}: mỗi cặp `def–use` của `employee` chỉ có 1 `du-path` duy nhất. |
-| `username` | {P1}: `P1` đi qua đường `21-22`. | {P1, P12}: `P1` tới đỉnh 22, 29, 35 (gửi mail thành công); phải thêm `P12` để tới đỉnh 34 (gửi mail thất bại). | không áp dụng – `username` không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1, P12}: hai nhánh thoát cuối tại 34 và 35 tạo ra 2 `du-path` riêng từ đỉnh 21. |
-| `dupUser` | {P1}: `P1` đi qua đường `22-23-25`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P10}: `P1` phủ `(23,25)` (`~dupUser`), `P10` phủ `(23,24)` (`dupUser`). | {P1, P10}: có đúng 2 `du-path` đơn `22-23-24` và `22-23-25`. |
-| `role` | {P1}: `P1` đi qua `25-26-28-29`. | {P1}: `P1` tới đỉnh `c-use` duy nhất là 29. | {P1, P11}: `P1` phủ `(26,28)` (`role`), `P11` phủ `(26,27)` (`!role`). | {P1, P11}: phủ cả 2 nhánh rẽ tại 26 và đường tới 29. |
-| `tempPassword` | {P1}: `P1` đi qua đường `28-29`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 29 và 32. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: chỉ có 2 `du-path` đơn đều nằm trọn trên `P1`. |
-| `user` | {P1}: `P1` đi qua đường `29-30`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 30 và 31. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: cả 2 `du-path` tới 30 và 31 đều nằm trên `P1`. |
-| `sent` | {P1}: `P1` đi qua đường `32-33-35`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P12}: `P1` phủ `(33,35)` (`sent`), `P12` phủ `(33,34)` (`!sent`). | {P1, P12}: có đúng 2 `du-path` đơn `32-33-34` và `32-33-35`. |
+| `employee` | {P1}: `P1` đi qua `16-17-19-21-23` tới `c-use` đầu tiên tại 23. | {P1}: `P1` đi qua đủ cả 3 đỉnh `c-use` tại 23, 31, 32. | {P1, P8, P9, P13}: `P8` phủ `(17,18)`, `P9` phủ `(19,20)`, `P13` phủ `(21,22)`, `P1` phủ `(17,19)`, `(19,21)` và `(21,23)`. | {P1, P8, P9, P13}: mỗi cặp `def–use` của `employee` chỉ có 1 `du-path` duy nhất. |
+| `username` | {P1}: `P1` đi qua đường `23-24`. | {P1, P12}: `P1` tới đỉnh 24, 31, 37 (gửi mail thành công); phải thêm `P12` để tới đỉnh 36 (gửi mail thất bại). | không áp dụng – `username` không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1, P12}: hai nhánh thoát cuối tại 36 và 37 tạo ra 2 `du-path` riêng từ đỉnh 23. |
+| `dupUser` | {P1}: `P1` đi qua đường `24-25-27`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P10}: `P1` phủ `(25,27)` (`~dupUser`), `P10` phủ `(25,26)` (`dupUser`). | {P1, P10}: có đúng 2 `du-path` đơn `24-25-26` và `24-25-27`. |
+| `role` | {P1}: `P1` đi qua `27-28-30-31`. | {P1}: `P1` tới đỉnh `c-use` duy nhất là 31. | {P1, P11}: `P1` phủ `(28,30)` (`role`), `P11` phủ `(28,29)` (`!role`). | {P1, P11}: phủ cả 2 nhánh rẽ tại 28 và đường tới 31. |
+| `tempPassword` | {P1}: `P1` đi qua đường `30-31`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 31 và 34. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: chỉ có 2 `du-path` đơn đều nằm trọn trên `P1`. |
+| `user` | {P1}: `P1` đi qua đường `31-32`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 32 và 33. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: cả 2 `du-path` tới 32 và 33 đều nằm trên `P1`. |
+| `sent` | {P1}: `P1` đi qua đường `34-35-37`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P12}: `P1` phủ `(35,37)` (`sent`), `P12` phủ `(35,36)` (`!sent`). | {P1, P12}: có đúng 2 `du-path` đơn `34-35-36` và `34-35-37`. |
 
-*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:* lấy hội điều kiện các cạnh dọc theo từng đường `P1 … P12`, rút gọn tương đương sang dạng khẳng định rồi đối chiếu dữ liệu mẫu để chọn nghiệm.
+*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:* lấy hội điều kiện các cạnh dọc theo từng đường `P1 … P13`, rút gọn tương đương sang dạng khẳng định rồi đối chiếu dữ liệu mẫu để chọn nghiệm.
 
 | Đường | Hệ điều kiện | Nghiệm (đầu vào) |
 | :--- | :--- | :--- |
-| P1 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length <= 255 && !existing && (employee && !employee.userId) && workStatus !== "terminated" && !dupUser && role && sent` | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"`, mail OK |
+| P1 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length <= 255 && !existing && employee && workStatus !== "terminated" && !employee.userId && !dupUser && role && sent` | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"`, mail OK |
 | P2 | `!email` | `"   "`, `CB010`, `"EMPLOYEE"` |
 | P3 | `email && !data.employeeId` | `"long.dv@tlu.edu.vn"`, `""`, `"EMPLOYEE"` |
 | P4 | `email && data.employeeId && !data.roleCode` | `"long.dv@tlu.edu.vn"`, `CB010`, `""` |
 | P5 | `email && data.employeeId && data.roleCode && !isValidEmail(email)` | `"long.dvtlu.edu.vn"`, `CB010`, `"EMPLOYEE"` |
 | P6 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length > 255` | `E(60)` (256 ký tự), `CB010`, `"EMPLOYEE"` |
 | P7 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length <= 255 && existing` | `"Binh.TT@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"` |
-| P8 | `... && !existing && (!employee \|\| employee.userId)` | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` |
-| P9 | `... && !existing && (employee && !employee.userId) && workStatus === "terminated"` | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` |
-| P10 | `... && !terminated && dupUser` | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` |
+| P8 | `... && !existing && !employee` | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` |
+| P9 | `... && !existing && employee && workStatus === "terminated"` | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` |
+| P10 | `... && !terminated && !employee.userId && dupUser` | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` |
 | P11 | `... && !dupUser && !role` | `"long.dv@tlu.edu.vn"`, `CB010`, `"KHACH"` |
 | P12 | `... && role && !sent` | `"long.dv@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"`, mail lỗi |
+| P13 | `... && !existing && employee && workStatus !== "terminated" && employee.userId` | `"long.dv@tlu.edu.vn"`, `CB004`, `"EMPLOYEE"` |
 
 | Mã ca | Đường đi | Đầu vào chính | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
 |---|---|---|---|---|---|
-| DF1 | P1 | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"` | "Tạo tài khoản thành công" | Đúng như mong đợi | All-defs cả 10 biến; All-c-uses `data, email, employee, role, tempPassword, user`; p-use (33,35) |
+| DF1 | P1 | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"` | "Tạo tài khoản thành công" | Đúng như mong đợi | All-defs cả 10 biến; All-c-uses `data, email, employee, role, tempPassword, user`; p-use (35,37) |
 | DF2 | P2 | `"   "`, `CB010`, `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi | p-use (3,4) của `email` |
 | DF3 | P3 | `"long.dv@tlu.edu.vn"`, `""`, `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi | p-use (5,6) của `data` |
 | DF4 | P4 | `"long.dv@tlu.edu.vn"`, `CB010`, `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi | All-p-uses còn lại của `data` (7,8) |
 | DF5 | P5 | `"long.dvtlu.edu.vn"`, `CB010`, `"EMPLOYEE"` | Lỗi "Email không đúng định dạng" | Đúng như mong đợi | p-use (9,10) của `email` |
 | DF6 | P6 | `E(60)` (256 ký tự), `CB010`, `"EMPLOYEE"` | Lỗi "Email không được vượt quá 255 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `email` (11,12) |
 | DF7 | P7 | `"Binh.TT@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi | All-p-uses còn lại của `existing` (14,15) |
-| DF8 | P8 | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` | Lỗi hồ sơ không tồn tại / đã liên kết | Đúng như mong đợi | p-use (17,18) của `employee` |
-| DF9 | P9 | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` | Lỗi nhân sự đã thôi việc | Đúng như mong đợi | All-p-uses còn lại của `employee` (19,20) |
-| DF10 | P10 | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` | Lỗi trùng tên đăng nhập | Đúng như mong đợi | All-p-uses còn lại của `dupUser` (23,24) |
-| DF11 | P11 | `"long.dv@tlu.edu.vn"`, `CB010`, `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi | All-p-uses còn lại của `role` (26,27) |
-| DF12 | P12 | `"long.dv@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"`, mail lỗi | Tạo thành công nhưng báo gửi mail thất bại | Đúng như mong đợi | All-c-uses còn lại của `username` (đỉnh 34); All-p-uses còn lại của `sent` (33,34) |
+| DF8 | P8 | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` | Lỗi hồ sơ không tồn tại (thông báo chung) | Đúng như mong đợi | p-use (17,18) của `employee` |
+| DF9 | P9 | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` | Lỗi nhân sự đã thôi việc | Đúng như mong đợi | p-use (19,20) của `employee` |
+| DF10 | P10 | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` | Lỗi trùng tên đăng nhập | Đúng như mong đợi | All-p-uses còn lại của `dupUser` (25,26) |
+| DF11 | P11 | `"long.dv@tlu.edu.vn"`, `CB010`, `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi | All-p-uses còn lại của `role` (28,29) |
+| DF12 | P12 | `"long.dv@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"`, mail lỗi | Tạo thành công nhưng báo gửi mail thất bại | Đúng như mong đợi | All-c-uses còn lại của `username` (đỉnh 36); All-p-uses còn lại của `sent` (35,36) |
+| DF13 | P13 | `"long.dv@tlu.edu.vn"`, `CB004`, `"EMPLOYEE"` | Lỗi hồ sơ đã liên kết tài khoản (thông báo chung) | Đúng như mong đợi | All-p-uses còn lại của `employee` (21,22) |
 
-*Kết luận dòng dữ liệu:* bộ 12 ca **{DF1 … DF12}** (trùng `Tc1 … Tc12`) đạt **All-du-paths** cho cả 10 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
+*Kết luận dòng dữ liệu:* bộ 13 ca **{DF1 … DF13}** (trùng `Tc1 … Tc13`) đạt **All-du-paths** cho cả 10 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
 ---
 

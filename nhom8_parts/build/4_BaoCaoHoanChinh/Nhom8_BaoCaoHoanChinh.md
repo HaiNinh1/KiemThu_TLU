@@ -365,25 +365,27 @@ async function createAccount(data) {
   if (existing)                                                        // 13
     throw new Error("Email đã tồn tại");                               // 14
   const employee = await db.findEmployee(data.employeeId);             // 15
-  if (!employee || employee.userId)                                    // 16
+  if (!employee)                                                       // 16
     throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 17
   if (employee.workStatus === "terminated")                            // 18
     throw new Error("Không thể tạo tài khoản cho nhân sự đã thôi việc"); // 19
-  const username = employee.staffCode.toLowerCase();                   // 20
-  const dupUser = await db.findUserByUsername(username);               // 21
-  if (dupUser)                                                         // 22
-    throw new Error("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"); // 23
-  const role = await db.findRole(data.roleCode);                       // 24
-  if (!role)                                                           // 25
-    throw new Error("Vai trò không hợp lệ");                           // 26
-  const tempPassword = generateTempPassword();                         // 27
-  const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active"); // 28
-  await db.linkEmployee(employee.id, user.id);                         // 29
-  await db.insertAuditLog(user.id, "CREATE");                          // 30
-  const sent = await mailer.sendTempPassword(email, tempPassword);     // 31
-  if (!sent)                                                           // 32
-    return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." }; // 33
-  return { username, message: "Tạo tài khoản thành công" };            // 34
+  if (employee.userId)                                                 // 20
+    throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 21
+  const username = employee.staffCode.toLowerCase();                   // 22
+  const dupUser = await db.findUserByUsername(username);               // 23
+  if (dupUser)                                                         // 24
+    throw new Error("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"); // 25
+  const role = await db.findRole(data.roleCode);                       // 26
+  if (!role)                                                           // 27
+    throw new Error("Vai trò không hợp lệ");                           // 28
+  const tempPassword = generateTempPassword();                         // 29
+  const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active"); // 30
+  await db.linkEmployee(employee.id, user.id);                         // 31
+  await db.insertAuditLog(user.id, "CREATE");                          // 32
+  const sent = await mailer.sendTempPassword(email, tempPassword);     // 33
+  if (!sent)                                                           // 34
+    return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." }; // 35
+  return { username, message: "Tạo tài khoản thành công" };            // 36
 }
 ```
 
@@ -393,13 +395,13 @@ async function createAccount(data) {
 - `RB1` *(Nút "Hủy")*: xử lý trên giao diện trước khi gọi `createAccount(data)`.
 - `RB2` *(câu 1–11 – bắt buộc `X1, X2, X3` và định dạng, độ dài `X1`)*: chuẩn hóa `email` và kiểm tra rỗng `X1` (câu `1–3`), bắt buộc `X2` (`4–5`), bắt buộc `X3` (`6–7`), định dạng `X1(1), X1(3)` qua `isValidEmail` (`8–9`) và tổng độ dài `X1(4)` `<= 255` (`10–11`); gặp lỗi đầu tiên thì `throw` và dừng.
 - `RB3` *(câu 12–14 – `X1(2)` ↔ CSDL)*: chỉ khi `RB2` đạt mới truy vấn trùng `email` đã chuẩn hóa chữ thường (`12–14`).
-- `RB4` *(câu 15–23 – `X2(1)–(4)` ↔ CSDL)*: kiểm tra hồ sơ tồn tại `X2(1)` và chưa liên kết tài khoản `X2(3)` (`15–17`), chưa thôi việc `X2(2)` (`18–19`), và `staffCode.toLowerCase()` chưa trùng `username` tài khoản khác `X2(4)` (`20–23`).
-- `RB5` *(câu 24–26 – `X3(1)` ↔ CSDL)*: kiểm tra mã vai trò tồn tại trong 4 vai trò hệ thống (`24–26`).
-- `RB6` *(câu 27–34 – lưu tài khoản, lịch sử và gửi email)*: sinh mật khẩu tạm, chèn tài khoản, liên kết hồ sơ và ghi lịch sử `CREATE` trước (`27–30`), sau đó mới gửi email (`31`); gửi email thất bại vẫn giữ tài khoản đã tạo và trả cảnh báo (`32–33`), thành công trả thông báo hoàn tất (`34`).
+- `RB4` *(câu 15–25 – `X2(1)–(4)` ↔ CSDL)*: lấy hồ sơ (`15`) rồi kiểm tra đúng thứ tự của Đặc tả và bảng quyết định `X2` (`C2 → C3 → C4 → C5`): hồ sơ tồn tại `X2(1)` (`16–17`), chưa thôi việc `X2(2)` (`18–19`), chưa liên kết tài khoản `X2(3)` (`20–21`), và `staffCode.toLowerCase()` chưa trùng `username` tài khoản khác `X2(4)` (`22–25`). Hồ sơ không tồn tại và hồ sơ đã liên kết dùng chung một thông báo như Đặc tả (câu `17` và `21`).
+- `RB5` *(câu 26–28 – `X3(1)` ↔ CSDL)*: kiểm tra mã vai trò tồn tại trong 4 vai trò hệ thống (`26–28`).
+- `RB6` *(câu 29–36 – lưu tài khoản, lịch sử và gửi email)*: sinh mật khẩu tạm, chèn tài khoản, liên kết hồ sơ và ghi lịch sử `CREATE` trước (`29–32`), sau đó mới gửi email (`33`); gửi email thất bại vẫn giữ tài khoản đã tạo và trả cảnh báo (`34–35`), thành công trả thông báo hoàn tất (`36`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
-Hàm gồm 34 câu lệnh, gộp các khối tuần tự (`20,21` và `27..31`) cùng 11 điểm quyết định (`2, 4, 6, 8, 10, 13, 16, 18, 22, 25, 32`) ứng với 22 nhánh Đúng/Sai; 10 lệnh `throw` và 2 lệnh `return` đều nối về đỉnh `end`.
+Hàm gồm 36 câu lệnh, gộp các khối tuần tự (`22,23` và `29..33`) cùng 12 điểm quyết định (`2, 4, 6, 8, 10, 13, 16, 18, 20, 24, 27, 34`) ứng với 24 nhánh Đúng/Sai; 11 lệnh `throw` và 2 lệnh `return` đều nối về đỉnh `end`.
 
 ```mermaid
 ---
@@ -423,19 +425,21 @@ flowchart TD
     n13 -->|"Đ: email đã có"| n14[14]
     n13 -->|"S: email mới"| n15[15]
     n15 --> n16{16}
-    n16 -->|"Đ: không có / đã liên kết"| n17[17]
-    n16 -->|"S: tồn tại, chưa liên kết"| n18{18}
+    n16 -->|"Đ: không có hồ sơ"| n17[17]
+    n16 -->|"S: hồ sơ tồn tại"| n18{18}
     n18 -->|"Đ: đã thôi việc"| n19[19]
-    n18 -->|"S: đang công tác"| n2021["20,21"]
-    n2021 --> n22{22}
-    n22 -->|"Đ: trùng username"| n23[23]
-    n22 -->|"S: username mới"| n24[24]
-    n24 --> n25{25}
-    n25 -->|"Đ: không có vai trò"| n26[26]
-    n25 -->|"S: vai trò hợp lệ"| n2731["27..31"]
-    n2731 --> n32{32}
-    n32 -->|"Đ: gửi mail lỗi"| n33[33]
-    n32 -->|"S: gửi mail thành công"| n34[34]
+    n18 -->|"S: đang công tác"| n20{20}
+    n20 -->|"Đ: đã liên kết TK"| n21[21]
+    n20 -->|"S: chưa liên kết"| n2223["22,23"]
+    n2223 --> n24{24}
+    n24 -->|"Đ: trùng username"| n25[25]
+    n24 -->|"S: username mới"| n26[26]
+    n26 --> n27{27}
+    n27 -->|"Đ: không có vai trò"| n28[28]
+    n27 -->|"S: vai trò hợp lệ"| n2933["29..33"]
+    n2933 --> n34{34}
+    n34 -->|"Đ: gửi mail lỗi"| n35[35]
+    n34 -->|"S: gửi mail thành công"| n36[36]
     n3 --> E(((end)))
     n5 --> E
     n7 --> E
@@ -444,19 +448,20 @@ flowchart TD
     n14 --> E
     n17 --> E
     n19 --> E
-    n23 --> E
-    n26 --> E
-    n33 --> E
-    n34 --> E
+    n21 --> E
+    n25 --> E
+    n28 --> E
+    n35 --> E
+    n36 --> E
 ```
 
 **c) Độ đo C1 – bao phủ câu lệnh**
 
-*Cách sinh ca kiểm thử:* 10 lệnh `throw` (`3, 5, 7, 9, 11, 14, 17, 19, 23, 26`) và 2 lệnh `return` (`33, 34`) nằm trên 12 nhánh thoát khác nhau, nên cần 12 đường đi riêng (`Tc1 … Tc12`) để thực thi hết toàn bộ 34 câu lệnh.
+*Cách sinh ca kiểm thử:* 11 lệnh `throw` (`3, 5, 7, 9, 11, 14, 17, 19, 21, 25, 28`) và 2 lệnh `return` (`35, 36`) nằm trên 13 nhánh thoát khác nhau, nên cần 13 đường đi riêng (`Tc1 … Tc13`) để thực thi hết toàn bộ 36 câu lệnh. Câu `17` và `21` cùng thông báo nhưng là hai câu lệnh khác nhau, nên cần cả `Tc8` (hồ sơ không tồn tại) và `Tc13` (hồ sơ đã liên kết tài khoản).
 
 | Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 34 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 29..33 → 34 → 36 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
 | Tc2 | start → 1 → 2 → 3 → end | `email` = `"   "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi |
 | Tc3 | start → 1 → 2 → 4 → 5 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `""`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi |
 | Tc4 | start → 1 → 2 → 4 → 6 → 7 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi |
@@ -465,35 +470,37 @@ flowchart TD
 | Tc7 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → end | `email` = `"Binh.TT@tlu.edu.vn"` (trùng khác hoa/thường), `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
 | Tc8 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB998` (không có), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 | Tc9 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 19 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB2025108` (`terminated`), `roleCode` = `"EMPLOYEE"` | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | Đúng như mong đợi |
-| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 23 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
-| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 26 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
-| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 33 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 25 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 28 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 29..33 → 34 → 35 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 21 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB004` (đã có tài khoản `cb004`), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 
-*Kết luận C1:* bộ 12 ca **{Tc1 … Tc12}** phủ 34/34 câu lệnh, đạt **C1 = 100%**.
+*Kết luận C1:* bộ 13 ca **{Tc1 … Tc13}** phủ 36/36 câu lệnh, đạt **C1 = 100%**.
 
 **d) Độ đo C2 – bao phủ nhánh**
 
-*Cách sinh ca kiểm thử:* mỗi điểm quyết định trong 11 điểm (`2, 4, 6, 8, 10, 13, 16, 18, 22, 25, 32`) đều rẽ ra một nhánh thoát riêng ở nhánh Đúng và chỉ đi tiếp ở nhánh Sai (riêng điểm `32` rẽ ra 2 lệnh `return` ở hai nhánh). Do đó 12 đường đi ở C1 đã đi qua đủ cả 22 nhánh.
+*Cách sinh ca kiểm thử:* mỗi điểm quyết định trong 12 điểm (`2, 4, 6, 8, 10, 13, 16, 18, 20, 24, 27, 34`) đều rẽ ra một nhánh thoát riêng ở nhánh Đúng và chỉ đi tiếp ở nhánh Sai (riêng điểm `34` rẽ ra 2 lệnh `return` ở hai nhánh). Do đó 13 đường đi ở C1 đã đi qua đủ cả 24 nhánh.
 
 | Điểm quyết định | Điều kiện | Đúng | Sai |
 |---|---|---|---|
-| 2 | `!email` | Tc2 | Tc1, Tc3..Tc12 |
-| 4 | `!data.employeeId` | Tc3 | Tc1, Tc4..Tc12 |
-| 6 | `!data.roleCode` | Tc4 | Tc1, Tc5..Tc12 |
-| 8 | `!isValidEmail(email)` | Tc5 | Tc1, Tc6..Tc12 |
-| 10 | `email.length > 255` | Tc6 | Tc1, Tc7..Tc12 |
-| 13 | `existing` | Tc7 | Tc1, Tc8..Tc12 |
-| 16 | `!employee \|\| employee.userId` | Tc8 | Tc1, Tc9..Tc12 |
-| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc12 |
-| 22 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
-| 25 | `!role` | Tc11 | Tc1, Tc12 |
-| 32 | `!sent` | Tc12 | Tc1 |
+| 2 | `!email` | Tc2 | Tc1, Tc3..Tc13 |
+| 4 | `!data.employeeId` | Tc3 | Tc1, Tc4..Tc13 |
+| 6 | `!data.roleCode` | Tc4 | Tc1, Tc5..Tc13 |
+| 8 | `!isValidEmail(email)` | Tc5 | Tc1, Tc6..Tc13 |
+| 10 | `email.length > 255` | Tc6 | Tc1, Tc7..Tc13 |
+| 13 | `existing` | Tc7 | Tc1, Tc8..Tc13 |
+| 16 | `!employee` | Tc8 | Tc1, Tc9..Tc13 |
+| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc13 |
+| 20 | `employee.userId` | Tc13 | Tc1, Tc10..Tc12 |
+| 24 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
+| 27 | `!role` | Tc11 | Tc1, Tc12 |
+| 34 | `!sent` | Tc12 | Tc1 |
 
 *Bảng ca kiểm thử C2 (tách riêng cho độ đo phủ nhánh):*
 
 | Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 34 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 29..33 → 34 → 36 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
 | Tc2 | start → 1 → 2 → 3 → end | `email` = `"   "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi |
 | Tc3 | start → 1 → 2 → 4 → 5 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `""`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi |
 | Tc4 | start → 1 → 2 → 4 → 6 → 7 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi |
@@ -502,15 +509,16 @@ flowchart TD
 | Tc7 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → end | `email` = `"Binh.TT@tlu.edu.vn"` (trùng khác hoa/thường), `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
 | Tc8 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB998` (không có), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 | Tc9 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 19 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB2025108` (`terminated`), `roleCode` = `"EMPLOYEE"` | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | Đúng như mong đợi |
-| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 23 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
-| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 26 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
-| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 33 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 25 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 28 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 22,23 → 24 → 26 → 27 → 29..33 → 34 → 35 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20 → 21 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB004` (đã có tài khoản `cb004`), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 
-*Kết luận C2:* bộ 12 ca **{Tc1 … Tc12}** phủ 22/22 nhánh, đạt **C2 = 100%**.
+*Kết luận C2:* bộ 13 ca **{Tc1 … Tc13}** phủ 24/24 nhánh, đạt **C2 = 100%**.
 
 **e) Độ đo C3 – bao phủ điều kiện con**
 
-*Đồ thị dòng điều khiển ứng với C3:* điểm quyết định 16 là điều kiện phức hợp (`||`), tách theo đánh giá tắt thành **16a** `!employee` và **16b** `employee.userId` (nếu 16a Đúng thì rẽ sang câu 17 luôn, không xét 16b). Kết hợp với 10 điều kiện đơn (`2, 4, 6, 8, 10, 13, 18, 22, 25, 32`), toàn hàm có **12 điều kiện con** (tương ứng 24 giá trị Đ/S cần phủ).
+*Đồ thị dòng điều khiển ứng với C3:* hàm không có điều kiện phức hợp (`&&`, `||`). Ba ràng buộc `X2(1)`, `X2(2)`, `X2(3)` được kiểm tra bằng ba câu `if` riêng (`16`, `18`, `20`) theo đúng thứ tự của Đặc tả, nên mỗi điểm quyết định chỉ có một điều kiện con. Toàn hàm có **12 điều kiện con** (tương ứng 24 giá trị Đ/S cần phủ) và đồ thị ứng với C3 trùng với đồ thị ở mục b.
 
 ```mermaid
 ---
@@ -533,22 +541,22 @@ flowchart TD
     n12 --> n13{13}
     n13 -->|Đ| n14[14]
     n13 -->|S| n15[15]
-    n15 --> n16a{"16a: !employee"}
-    n16a -->|Đ| n17[17]
-    n16a -->|S| n16b{"16b: employee.userId"}
-    n16b -->|Đ| n17
-    n16b -->|S| n18{18}
+    n15 --> n16{"16: !employee"}
+    n16 -->|Đ| n17[17]
+    n16 -->|S| n18{"18: terminated"}
     n18 -->|Đ| n19[19]
-    n18 -->|S| n2021["20,21"]
-    n2021 --> n22{22}
-    n22 -->|Đ| n23[23]
-    n22 -->|S| n24[24]
-    n24 --> n25{25}
-    n25 -->|Đ| n26[26]
-    n25 -->|S| n2731["27..31"]
-    n2731 --> n32{32}
-    n32 -->|Đ| n33[33]
-    n32 -->|S| n34[34]
+    n18 -->|S| n20{"20: employee.userId"}
+    n20 -->|Đ| n21[21]
+    n20 -->|S| n2223["22,23"]
+    n2223 --> n24{24}
+    n24 -->|Đ| n25[25]
+    n24 -->|S| n26[26]
+    n26 --> n27{27}
+    n27 -->|Đ| n28[28]
+    n27 -->|S| n2933["29..33"]
+    n2933 --> n34{34}
+    n34 -->|Đ| n35[35]
+    n34 -->|S| n36[36]
     n3 --> E(((end)))
     n5 --> E
     n7 --> E
@@ -557,13 +565,14 @@ flowchart TD
     n14 --> E
     n17 --> E
     n19 --> E
-    n23 --> E
-    n26 --> E
-    n33 --> E
-    n34 --> E
+    n21 --> E
+    n25 --> E
+    n28 --> E
+    n35 --> E
+    n36 --> E
 ```
 
-*Cách sinh ca kiểm thử:* `Tc8` (`CB998`) cho `16a = Đ` nên `16b` không được xét; cần thêm **Tc13** (`CB004` đã liên kết tài khoản `cb004`) để phủ `16a = S, 16b = Đ`.
+*Cách sinh ca kiểm thử:* vì mỗi điều kiện con cũng là một điểm quyết định, bộ 13 ca ở mục d đã cho mỗi điều kiện con nhận cả giá trị Đúng và Sai; không cần bổ sung ca.
 
 | Điều kiện con | Biểu thức | Đúng | Sai |
 |---|---|---|---|
@@ -573,24 +582,18 @@ flowchart TD
 | 8 | `!isValidEmail(email)` | Tc5 | Tc1, Tc6..Tc13 |
 | 10 | `email.length > 255` | Tc6 | Tc1, Tc7..Tc13 |
 | 13 | `existing` | Tc7 | Tc1, Tc8..Tc13 |
-| 16a | `!employee` | Tc8 | Tc1, Tc9..Tc13 |
-| 16b | `employee.userId` | Tc13 | Tc1, Tc9..Tc12 |
-| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc12 |
-| 22 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
-| 25 | `!role` | Tc11 | Tc1, Tc12 |
-| 32 | `!sent` | Tc12 | Tc1 |
+| 16 | `!employee` | Tc8 | Tc1, Tc9..Tc13 |
+| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc13 |
+| 20 | `employee.userId` | Tc13 | Tc1, Tc10..Tc12 |
+| 24 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
+| 27 | `!role` | Tc11 | Tc1, Tc12 |
+| 34 | `!sent` | Tc12 | Tc1 |
 
-| Mã ca (bổ sung cho C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
-|---|---|---|---|---|
-| Tc13 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16a → 16b → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB004` (đã có tài khoản `cb004`), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
-
-*(Kết hợp với 12 ca `Tc1 … Tc12` ở mục c.)*
-
-*Kết luận C3:* bộ 13 ca **{Tc1 … Tc13}** phủ 24/24 giá trị điều kiện con, đạt **C3 = 100%**.
+*Kết luận C3:* bộ 13 ca **{Tc1 … Tc13}** (trùng bộ ca ở mục c, d) phủ 24/24 giá trị điều kiện con, đạt **C3 = 100%**.
 
 **f) Kiểm thử dòng dữ liệu**
 
-*Đồ thị dòng dữ liệu:* tách từng câu lệnh thành 1 đỉnh (không gộp như CFG) và thêm đỉnh `1` làm `def` của tham số `data`, nên đỉnh `2 … 35` tương ứng với câu `1 … 34` ở mục a. Các đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), biến điều kiện đặt ở `p-use` của hai cạnh ra. Đỉnh kết thúc là 4, 6, 8, 10, 12, 15, 18, 20, 24, 27 (`throw`) và 34, 35 (`return`).
+*Đồ thị dòng dữ liệu:* tách từng câu lệnh thành 1 đỉnh (không gộp như CFG) và thêm đỉnh `1` làm `def` của tham số `data`, nên đỉnh `2 … 37` tương ứng với câu `1 … 36` ở mục a. Các đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), biến điều kiện đặt ở `p-use` của hai cạnh ra. Đỉnh kết thúc là 4, 6, 8, 10, 12, 15, 18, 20, 22, 26, 29 (`throw`) và 36, 37 (`return`).
 
 | Đỉnh | Câu lệnh (số ở mục a) |
 | :---: | :--- |
@@ -610,25 +613,27 @@ flowchart TD
 | 14 | `if (existing)` (câu 13) |
 | 15 | `throw new Error("Email đã tồn tại")` (câu 14) |
 | 16 | `const employee = await db.findEmployee(data.employeeId)` (câu 15) |
-| 17 | `if (!employee \|\| employee.userId)` (câu 16) |
+| 17 | `if (!employee)` (câu 16) |
 | 18 | `throw ...` (câu 17) |
 | 19 | `if (employee.workStatus === "terminated")` (câu 18) |
 | 20 | `throw ...` (câu 19) |
-| 21 | `const username = employee.staffCode.toLowerCase()` (câu 20) |
-| 22 | `const dupUser = await db.findUserByUsername(username)` (câu 21) |
-| 23 | `if (dupUser)` (câu 22) |
-| 24 | `throw ...` (câu 23) |
-| 25 | `const role = await db.findRole(data.roleCode)` (câu 24) |
-| 26 | `if (!role)` (câu 25) |
-| 27 | `throw new Error("Vai trò không hợp lệ")` (câu 26) |
-| 28 | `const tempPassword = generateTempPassword()` (câu 27) |
-| 29 | `const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active")` (câu 28) |
-| 30 | `await db.linkEmployee(employee.id, user.id)` (câu 29) |
-| 31 | `await db.insertAuditLog(user.id, "CREATE")` (câu 30) |
-| 32 | `const sent = await mailer.sendTempPassword(email, tempPassword)` (câu 31) |
-| 33 | `if (!sent)` (câu 32) |
-| 34 | `return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email..." }` (câu 33) |
-| 35 | `return { username, message: "Tạo tài khoản thành công" }` (câu 34) |
+| 21 | `if (employee.userId)` (câu 20) |
+| 22 | `throw ...` (câu 21) |
+| 23 | `const username = employee.staffCode.toLowerCase()` (câu 22) |
+| 24 | `const dupUser = await db.findUserByUsername(username)` (câu 23) |
+| 25 | `if (dupUser)` (câu 24) |
+| 26 | `throw ...` (câu 25) |
+| 27 | `const role = await db.findRole(data.roleCode)` (câu 26) |
+| 28 | `if (!role)` (câu 27) |
+| 29 | `throw new Error("Vai trò không hợp lệ")` (câu 28) |
+| 30 | `const tempPassword = generateTempPassword()` (câu 29) |
+| 31 | `const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active")` (câu 30) |
+| 32 | `await db.linkEmployee(employee.id, user.id)` (câu 31) |
+| 33 | `await db.insertAuditLog(user.id, "CREATE")` (câu 32) |
+| 34 | `const sent = await mailer.sendTempPassword(email, tempPassword)` (câu 33) |
+| 35 | `if (!sent)` (câu 34) |
+| 36 | `return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email..." }` (câu 35) |
+| 37 | `return { username, message: "Tạo tài khoản thành công" }` (câu 36) |
 
 ```mermaid
 flowchart TD
@@ -648,24 +653,26 @@ flowchart TD
     n14 -->|"existing"| n15(["15: throw"])
     n14 -->|"!existing"| n16["16: employee = findEmployee(data.employeeId)"]
     n16 --> n17{"17: Null"}
-    n17 -->|"!employee || userId"| n18(["18: throw"])
-    n17 -->|"employee && !userId"| n19{"19: Null"}
+    n17 -->|"!employee"| n18(["18: throw"])
+    n17 -->|"employee"| n19{"19: Null"}
     n19 -->|"terminated"| n20(["20: throw"])
-    n19 -->|"!terminated"| n21["21: username = staffCode.toLowerCase()"]
-    n21 --> n22["22: dupUser = findUserByUsername(username)"]
-    n22 --> n23{"23: Null"}
-    n23 -->|"dupUser"| n24(["24: throw"])
-    n23 -->|"!dupUser"| n25["25: role = findRole(data.roleCode)"]
-    n25 --> n26{"26: Null"}
-    n26 -->|"!role"| n27(["27: throw"])
-    n26 -->|"role"| n28["28: tempPassword = generateTempPassword()"]
-    n28 --> n29["29: user = insertUser(...)"]
-    n29 --> n30["30: linkEmployee(employee.id, user.id)"]
-    n30 --> n31["31: insertAuditLog(user.id, 'CREATE')"]
-    n31 --> n32["32: sent = sendTempPassword(email, tempPassword)"]
-    n32 --> n33{"33: Null"}
-    n33 -->|"!sent"| n34(["34: return fail-mail"])
-    n33 -->|"sent"| n35(["35: return ok"])
+    n19 -->|"!terminated"| n21{"21: Null"}
+    n21 -->|"employee.userId"| n22(["22: throw"])
+    n21 -->|"!employee.userId"| n23["23: username = staffCode.toLowerCase()"]
+    n23 --> n24["24: dupUser = findUserByUsername(username)"]
+    n24 --> n25{"25: Null"}
+    n25 -->|"dupUser"| n26(["26: throw"])
+    n25 -->|"!dupUser"| n27["27: role = findRole(data.roleCode)"]
+    n27 --> n28{"28: Null"}
+    n28 -->|"!role"| n29(["29: throw"])
+    n28 -->|"role"| n30["30: tempPassword = generateTempPassword()"]
+    n30 --> n31["31: user = insertUser(...)"]
+    n31 --> n32["32: linkEmployee(employee.id, user.id)"]
+    n32 --> n33["33: insertAuditLog(user.id, 'CREATE')"]
+    n33 --> n34["34: sent = sendTempPassword(email, tempPassword)"]
+    n34 --> n35{"35: Null"}
+    n35 -->|"!sent"| n36(["36: return fail-mail"])
+    n35 -->|"sent"| n37(["37: return ok"])
 ```
 
 *Bảng 1 – def và c-use của các đỉnh:*
@@ -674,37 +681,38 @@ flowchart TD
 | :---: | :--- | :--- |
 | 1 | {data} | {} |
 | 2 | {email} | {data} |
-| 3..12, 14..15, 17..20, 23..24, 26..27, 33 | {} | {} |
+| 3..12, 14..15, 17..22, 25..26, 28..29, 35 | {} | {} |
 | 13 | {existing} | {email} |
 | 16 | {employee} | {data} |
-| 21 | {username} | {employee} |
-| 22 | {dupUser} | {username} |
-| 25 | {role} | {data} |
-| 28 | {tempPassword} | {} |
-| 29 | {user} | {email, username, employee, role, tempPassword} |
-| 30 | {} | {employee, user} |
-| 31 | {} | {user} |
-| 32 | {sent} | {email, tempPassword} |
-| 34, 35 | {} | {username} |
+| 23 | {username} | {employee} |
+| 24 | {dupUser} | {username} |
+| 27 | {role} | {data} |
+| 30 | {tempPassword} | {} |
+| 31 | {user} | {email, username, employee, role, tempPassword} |
+| 32 | {} | {employee, user} |
+| 33 | {} | {user} |
+| 34 | {sent} | {email, tempPassword} |
+| 36, 37 | {} | {username} |
 
 *Bảng 2 – điều kiện và p-use của các cạnh:*
 
 | Cạnh (i, j) | Điều kiện | p-use(i, j) |
 | :---: | :--- | :--- |
-| (1, 2), (2, 3), (13, 14), (16, 17), (21, 22), (22, 23), (25, 26), (28, 29), (29, 30), (30, 31), (31, 32), (32, 33) | `True` | {} |
+| (1, 2), (2, 3), (13, 14), (16, 17), (23, 24), (24, 25), (27, 28), (30, 31), (31, 32), (32, 33), (33, 34), (34, 35) | `True` | {} |
 | (3, 4) / (3, 5) | `!email` / `~(!email)` | {email} |
 | (5, 6) / (5, 7) | `!data.employeeId` / `~(!data.employeeId)` | {data} |
 | (7, 8) / (7, 9) | `!data.roleCode` / `~(!data.roleCode)` | {data} |
 | (9, 10) / (9, 11) | `!isValidEmail(email)` / `~(!isValidEmail(email))` | {email} |
 | (11, 12) / (11, 13) | `email.length > 255` / `~(email.length > 255)` | {email} |
 | (14, 15) / (14, 16) | `existing` / `~existing` | {existing} |
-| (17, 18) / (17, 19) | `!employee \|\| employee.userId` / `~(!employee \|\| employee.userId)` | {employee} |
+| (17, 18) / (17, 19) | `!employee` / `~(!employee)` | {employee} |
 | (19, 20) / (19, 21) | `employee.workStatus === "terminated"` / `~(employee.workStatus === "terminated")` | {employee} |
-| (23, 24) / (23, 25) | `dupUser` / `~dupUser` | {dupUser} |
-| (26, 27) / (26, 28) | `!role` / `~(!role)` | {role} |
-| (33, 34) / (33, 35) | `!sent` / `~(!sent)` | {sent} |
+| (21, 22) / (21, 23) | `employee.userId` / `~employee.userId` | {employee} |
+| (25, 26) / (25, 27) | `dupUser` / `~dupUser` | {dupUser} |
+| (28, 29) / (28, 30) | `!role` / `~(!role)` | {role} |
+| (35, 36) / (35, 37) | `!sent` / `~(!sent)` | {sent} |
 
-*Các biến:* hàm có **10 biến** – `data` (1), `email` (2), `existing` (13), `employee` (16), `username` (21), `dupUser` (22), `role` (25), `tempPassword` (28), `user` (29), `sent` (32).
+*Các biến:* hàm có **10 biến** – `data` (1), `email` (2), `existing` (13), `employee` (16), `username` (23), `dupUser` (24), `role` (27), `tempPassword` (30), `user` (31), `sent` (34).
 
 *Các cặp def – use và du-path theo từng biến:*
 
@@ -714,102 +722,110 @@ flowchart TD
 | 2 | data | 1 | p-use (5,6) / (5,7) | 1-2-3-5-6 / 1-2-3-5-7 |
 | 3 | data | 1 | p-use (7,8) / (7,9) | 1-2-3-5-7-8 / 1-2-3-5-7-9 |
 | 4 | data | 1 | c-use đỉnh 16 | 1-2-3-5-7-9-11-13-14-16 |
-| 5 | data | 1 | c-use đỉnh 25 | 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25 |
+| 5 | data | 1 | c-use đỉnh 27 | 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27 |
 | 6 | email | 2 | p-use (3,4) / (3,5) | 2-3-4 / 2-3-5 |
 | 7 | email | 2 | p-use (9,10) / (9,11) | 2-3-5-7-9-10 / 2-3-5-7-9-11 |
 | 8 | email | 2 | p-use (11,12) / (11,13) | 2-3-5-7-9-11-12 / 2-3-5-7-9-11-13 |
 | 9 | email | 2 | c-use đỉnh 13 | 2-3-5-7-9-11-13 |
-| 10 | email | 2 | c-use đỉnh 29 | 2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29 |
-| 11 | email | 2 | c-use đỉnh 32 | 2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32 |
+| 10 | email | 2 | c-use đỉnh 31 | 2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-30-31 |
+| 11 | email | 2 | c-use đỉnh 34 | 2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-30-31-32-33-34 |
 | 12 | existing | 13 | p-use (14,15) / (14,16) | 13-14-15 / 13-14-16 |
 | 13 | employee | 16 | p-use (17,18) / (17,19) | 16-17-18 / 16-17-19 |
 | 14 | employee | 16 | p-use (19,20) / (19,21) | 16-17-19-20 / 16-17-19-21 |
-| 15 | employee | 16 | c-use đỉnh 21 | 16-17-19-21 |
-| 16 | employee | 16 | c-use đỉnh 29 | 16-17-19-21-22-23-25-26-28-29 |
-| 17 | employee | 16 | c-use đỉnh 30 | 16-17-19-21-22-23-25-26-28-29-30 |
-| 18 | username | 21 | c-use đỉnh 22 | 21-22 |
-| 19 | username | 21 | c-use đỉnh 29 | 21-22-23-25-26-28-29 |
-| 20 | username | 21 | c-use đỉnh 34 | 21-22-23-25-26-28-29-30-31-32-33-34 |
-| 21 | username | 21 | c-use đỉnh 35 | 21-22-23-25-26-28-29-30-31-32-33-35 |
-| 22 | dupUser | 22 | p-use (23,24) / (23,25) | 22-23-24 / 22-23-25 |
-| 23 | role | 25 | p-use (26,27) / (26,28) | 25-26-27 / 25-26-28 |
-| 24 | role | 25 | c-use đỉnh 29 | 25-26-28-29 |
-| 25 | tempPassword | 28 | c-use đỉnh 29 | 28-29 |
-| 26 | tempPassword | 28 | c-use đỉnh 32 | 28-29-30-31-32 |
-| 27 | user | 29 | c-use đỉnh 30 | 29-30 |
-| 28 | user | 29 | c-use đỉnh 31 | 29-30-31 |
-| 29 | sent | 32 | p-use (33,34) / (33,35) | 32-33-34 / 32-33-35 |
+| 15 | employee | 16 | p-use (21,22) / (21,23) | 16-17-19-21-22 / 16-17-19-21-23 |
+| 16 | employee | 16 | c-use đỉnh 23 | 16-17-19-21-23 |
+| 17 | employee | 16 | c-use đỉnh 31 | 16-17-19-21-23-24-25-27-28-30-31 |
+| 18 | employee | 16 | c-use đỉnh 32 | 16-17-19-21-23-24-25-27-28-30-31-32 |
+| 19 | username | 23 | c-use đỉnh 24 | 23-24 |
+| 20 | username | 23 | c-use đỉnh 31 | 23-24-25-27-28-30-31 |
+| 21 | username | 23 | c-use đỉnh 36 | 23-24-25-27-28-30-31-32-33-34-35-36 |
+| 22 | username | 23 | c-use đỉnh 37 | 23-24-25-27-28-30-31-32-33-34-35-37 |
+| 23 | dupUser | 24 | p-use (25,26) / (25,27) | 24-25-26 / 24-25-27 |
+| 24 | role | 27 | p-use (28,29) / (28,30) | 27-28-29 / 27-28-30 |
+| 25 | role | 27 | c-use đỉnh 31 | 27-28-30-31 |
+| 26 | tempPassword | 30 | c-use đỉnh 31 | 30-31 |
+| 27 | tempPassword | 30 | c-use đỉnh 34 | 30-31-32-33-34 |
+| 28 | user | 31 | c-use đỉnh 32 | 31-32 |
+| 29 | user | 31 | c-use đỉnh 33 | 31-32-33 |
+| 30 | sent | 34 | p-use (35,36) / (35,37) | 34-35-36 / 34-35-37 |
 
 Không biến nào bị gán lại sau lần gán đầu nên mọi đường đều def-clear; không có bất thường dòng dữ liệu; hàm không có vòng lặp nên mọi đường từ đỉnh 1 tới đỉnh kết thúc đều khả thi.
 
 *Complete-path* (từ đỉnh 1 tới đỉnh kết thúc):
-- **P1** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32-33-35 (Tạo tài khoản & gửi mail thành công)
+- **P1** = 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-30-31-32-33-34-35-37 (Tạo tài khoản & gửi mail thành công)
 - **P2** = 1-2-3-4 (Trống email)
 - **P3** = 1-2-3-5-6 (Chưa chọn hồ sơ)
 - **P4** = 1-2-3-5-7-8 (Chưa chọn vai trò)
 - **P5** = 1-2-3-5-7-9-10 (Email sai định dạng)
 - **P6** = 1-2-3-5-7-9-11-12 (Email > 255 ký tự)
 - **P7** = 1-2-3-5-7-9-11-13-14-15 (Email đã tồn tại)
-- **P8** = 1-2-3-5-7-9-11-13-14-16-17-18 (Hồ sơ không tồn tại / đã liên kết)
+- **P8** = 1-2-3-5-7-9-11-13-14-16-17-18 (Hồ sơ không tồn tại)
 - **P9** = 1-2-3-5-7-9-11-13-14-16-17-19-20 (Nhân sự đã thôi việc)
-- **P10** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-24 (Trùng username)
-- **P11** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-27 (Vai trò không hợp lệ)
-- **P12** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32-33-34 (Tạo tài khoản thành công nhưng gửi mail thất bại)
+- **P10** = 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-26 (Trùng username)
+- **P11** = 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-29 (Vai trò không hợp lệ)
+- **P12** = 1-2-3-5-7-9-11-13-14-16-17-19-21-23-24-25-27-28-30-31-32-33-34-35-36 (Tạo tài khoản thành công nhưng gửi mail thất bại)
+- **P13** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22 (Hồ sơ đã liên kết tài khoản)
 
 *Xét từng biến – đạt độ đo nào, vì sao:*
 
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
-| `data` | {P1}: `P1` đi qua đường `1-2` (def tại 1 tới sử dụng đầu tiên tại đỉnh 2). | {P1}: `P1` đi thẳng tới cuối hàm nên phủ đủ cả 3 `c-use` tại 2, 16, 25. | {P1, P3, P4}: `P3` phủ `(5,6)`, `P4` phủ `(7,8)`, `P1` phủ `(5,7)` và `(7,9)`. | {P1, P3, P4}: không có nhánh song song ở giữa nên mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất, trùng tập All-p-uses. |
-| `email` | {P1}: `P1` qua `2-3-5-..-13` tới sử dụng của `email`. | {P1}: `P1` đi qua đủ 3 đỉnh `c-use` tại 13, 29, 32. | {P1, P2, P5, P6}: `P2` phủ `(3,4)`, `P5` phủ `(9,10)`, `P6` phủ `(11,12)`, `P1` phủ `(3,5)`, `(9,11)`, `(11,13)`. | {P1, P2, P5, P6}: mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất nên tập All-p-uses đã phủ đủ All-du-paths. |
+| `data` | {P1}: `P1` đi qua đường `1-2` (def tại 1 tới sử dụng đầu tiên tại đỉnh 2). | {P1}: `P1` đi thẳng tới cuối hàm nên phủ đủ cả 3 `c-use` tại 2, 16, 27. | {P1, P3, P4}: `P3` phủ `(5,6)`, `P4` phủ `(7,8)`, `P1` phủ `(5,7)` và `(7,9)`. | {P1, P3, P4}: không có nhánh song song ở giữa nên mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất, trùng tập All-p-uses. |
+| `email` | {P1}: `P1` qua `2-3-5-..-13` tới sử dụng của `email`. | {P1}: `P1` đi qua đủ 3 đỉnh `c-use` tại 13, 31, 34. | {P1, P2, P5, P6}: `P2` phủ `(3,4)`, `P5` phủ `(9,10)`, `P6` phủ `(11,12)`, `P1` phủ `(3,5)`, `(9,11)`, `(11,13)`. | {P1, P2, P5, P6}: mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất nên tập All-p-uses đã phủ đủ All-du-paths. |
 | `existing` | {P1}: `P1` đi qua đường `13-14-16`. | không áp dụng – chỉ kiểm tra ở `if` (không có `c-use`). | {P1, P7}: `P1` phủ `(14,16)` (`~existing`), `P7` phủ `(14,15)` (`existing`). | {P1, P7}: có đúng 2 `du-path` đơn `13-14-15` và `13-14-16`. |
-| `employee` | {P1}: `P1` đi qua `16-17-19-21` tới `c-use` đầu tiên tại 21. | {P1}: `P1` đi qua đủ cả 3 đỉnh `c-use` tại 21, 29, 30. | {P1, P8, P9}: `P8` phủ `(17,18)`, `P9` phủ `(19,20)`, `P1` phủ `(17,19)` và `(19,21)`. | {P1, P8, P9}: mỗi cặp `def–use` của `employee` chỉ có 1 `du-path` duy nhất. |
-| `username` | {P1}: `P1` đi qua đường `21-22`. | {P1, P12}: `P1` tới đỉnh 22, 29, 35 (gửi mail thành công); phải thêm `P12` để tới đỉnh 34 (gửi mail thất bại). | không áp dụng – `username` không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1, P12}: hai nhánh thoát cuối tại 34 và 35 tạo ra 2 `du-path` riêng từ đỉnh 21. |
-| `dupUser` | {P1}: `P1` đi qua đường `22-23-25`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P10}: `P1` phủ `(23,25)` (`~dupUser`), `P10` phủ `(23,24)` (`dupUser`). | {P1, P10}: có đúng 2 `du-path` đơn `22-23-24` và `22-23-25`. |
-| `role` | {P1}: `P1` đi qua `25-26-28-29`. | {P1}: `P1` tới đỉnh `c-use` duy nhất là 29. | {P1, P11}: `P1` phủ `(26,28)` (`role`), `P11` phủ `(26,27)` (`!role`). | {P1, P11}: phủ cả 2 nhánh rẽ tại 26 và đường tới 29. |
-| `tempPassword` | {P1}: `P1` đi qua đường `28-29`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 29 và 32. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: chỉ có 2 `du-path` đơn đều nằm trọn trên `P1`. |
-| `user` | {P1}: `P1` đi qua đường `29-30`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 30 và 31. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: cả 2 `du-path` tới 30 và 31 đều nằm trên `P1`. |
-| `sent` | {P1}: `P1` đi qua đường `32-33-35`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P12}: `P1` phủ `(33,35)` (`sent`), `P12` phủ `(33,34)` (`!sent`). | {P1, P12}: có đúng 2 `du-path` đơn `32-33-34` và `32-33-35`. |
+| `employee` | {P1}: `P1` đi qua `16-17-19-21-23` tới `c-use` đầu tiên tại 23. | {P1}: `P1` đi qua đủ cả 3 đỉnh `c-use` tại 23, 31, 32. | {P1, P8, P9, P13}: `P8` phủ `(17,18)`, `P9` phủ `(19,20)`, `P13` phủ `(21,22)`, `P1` phủ `(17,19)`, `(19,21)` và `(21,23)`. | {P1, P8, P9, P13}: mỗi cặp `def–use` của `employee` chỉ có 1 `du-path` duy nhất. |
+| `username` | {P1}: `P1` đi qua đường `23-24`. | {P1, P12}: `P1` tới đỉnh 24, 31, 37 (gửi mail thành công); phải thêm `P12` để tới đỉnh 36 (gửi mail thất bại). | không áp dụng – `username` không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1, P12}: hai nhánh thoát cuối tại 36 và 37 tạo ra 2 `du-path` riêng từ đỉnh 23. |
+| `dupUser` | {P1}: `P1` đi qua đường `24-25-27`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P10}: `P1` phủ `(25,27)` (`~dupUser`), `P10` phủ `(25,26)` (`dupUser`). | {P1, P10}: có đúng 2 `du-path` đơn `24-25-26` và `24-25-27`. |
+| `role` | {P1}: `P1` đi qua `27-28-30-31`. | {P1}: `P1` tới đỉnh `c-use` duy nhất là 31. | {P1, P11}: `P1` phủ `(28,30)` (`role`), `P11` phủ `(28,29)` (`!role`). | {P1, P11}: phủ cả 2 nhánh rẽ tại 28 và đường tới 31. |
+| `tempPassword` | {P1}: `P1` đi qua đường `30-31`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 31 và 34. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: chỉ có 2 `du-path` đơn đều nằm trọn trên `P1`. |
+| `user` | {P1}: `P1` đi qua đường `31-32`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 32 và 33. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: cả 2 `du-path` tới 32 và 33 đều nằm trên `P1`. |
+| `sent` | {P1}: `P1` đi qua đường `34-35-37`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P12}: `P1` phủ `(35,37)` (`sent`), `P12` phủ `(35,36)` (`!sent`). | {P1, P12}: có đúng 2 `du-path` đơn `34-35-36` và `34-35-37`. |
 
-*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:* lấy hội điều kiện các cạnh dọc theo từng đường `P1 … P12`, rút gọn tương đương sang dạng khẳng định rồi đối chiếu dữ liệu mẫu để chọn nghiệm.
+*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:* lấy hội điều kiện các cạnh dọc theo từng đường `P1 … P13`, rút gọn tương đương sang dạng khẳng định rồi đối chiếu dữ liệu mẫu để chọn nghiệm.
 
 | Đường | Hệ điều kiện | Nghiệm (đầu vào) |
 | :--- | :--- | :--- |
-| P1 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length <= 255 && !existing && (employee && !employee.userId) && workStatus !== "terminated" && !dupUser && role && sent` | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"`, mail OK |
+| P1 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length <= 255 && !existing && employee && workStatus !== "terminated" && !employee.userId && !dupUser && role && sent` | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"`, mail OK |
 | P2 | `!email` | `"   "`, `CB010`, `"EMPLOYEE"` |
 | P3 | `email && !data.employeeId` | `"long.dv@tlu.edu.vn"`, `""`, `"EMPLOYEE"` |
 | P4 | `email && data.employeeId && !data.roleCode` | `"long.dv@tlu.edu.vn"`, `CB010`, `""` |
 | P5 | `email && data.employeeId && data.roleCode && !isValidEmail(email)` | `"long.dvtlu.edu.vn"`, `CB010`, `"EMPLOYEE"` |
 | P6 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length > 255` | `E(60)` (256 ký tự), `CB010`, `"EMPLOYEE"` |
 | P7 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length <= 255 && existing` | `"Binh.TT@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"` |
-| P8 | `... && !existing && (!employee \|\| employee.userId)` | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` |
-| P9 | `... && !existing && (employee && !employee.userId) && workStatus === "terminated"` | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` |
-| P10 | `... && !terminated && dupUser` | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` |
+| P8 | `... && !existing && !employee` | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` |
+| P9 | `... && !existing && employee && workStatus === "terminated"` | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` |
+| P10 | `... && !terminated && !employee.userId && dupUser` | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` |
 | P11 | `... && !dupUser && !role` | `"long.dv@tlu.edu.vn"`, `CB010`, `"KHACH"` |
 | P12 | `... && role && !sent` | `"long.dv@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"`, mail lỗi |
+| P13 | `... && !existing && employee && workStatus !== "terminated" && employee.userId` | `"long.dv@tlu.edu.vn"`, `CB004`, `"EMPLOYEE"` |
 
 | Mã ca | Đường đi | Đầu vào chính | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
 |---|---|---|---|---|---|
-| DF1 | P1 | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"` | "Tạo tài khoản thành công" | Đúng như mong đợi | All-defs cả 10 biến; All-c-uses `data, email, employee, role, tempPassword, user`; p-use (33,35) |
+| DF1 | P1 | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"` | "Tạo tài khoản thành công" | Đúng như mong đợi | All-defs cả 10 biến; All-c-uses `data, email, employee, role, tempPassword, user`; p-use (35,37) |
 | DF2 | P2 | `"   "`, `CB010`, `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi | p-use (3,4) của `email` |
 | DF3 | P3 | `"long.dv@tlu.edu.vn"`, `""`, `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi | p-use (5,6) của `data` |
 | DF4 | P4 | `"long.dv@tlu.edu.vn"`, `CB010`, `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi | All-p-uses còn lại của `data` (7,8) |
 | DF5 | P5 | `"long.dvtlu.edu.vn"`, `CB010`, `"EMPLOYEE"` | Lỗi "Email không đúng định dạng" | Đúng như mong đợi | p-use (9,10) của `email` |
 | DF6 | P6 | `E(60)` (256 ký tự), `CB010`, `"EMPLOYEE"` | Lỗi "Email không được vượt quá 255 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `email` (11,12) |
 | DF7 | P7 | `"Binh.TT@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi | All-p-uses còn lại của `existing` (14,15) |
-| DF8 | P8 | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` | Lỗi hồ sơ không tồn tại / đã liên kết | Đúng như mong đợi | p-use (17,18) của `employee` |
-| DF9 | P9 | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` | Lỗi nhân sự đã thôi việc | Đúng như mong đợi | All-p-uses còn lại của `employee` (19,20) |
-| DF10 | P10 | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` | Lỗi trùng tên đăng nhập | Đúng như mong đợi | All-p-uses còn lại của `dupUser` (23,24) |
-| DF11 | P11 | `"long.dv@tlu.edu.vn"`, `CB010`, `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi | All-p-uses còn lại của `role` (26,27) |
-| DF12 | P12 | `"long.dv@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"`, mail lỗi | Tạo thành công nhưng báo gửi mail thất bại | Đúng như mong đợi | All-c-uses còn lại của `username` (đỉnh 34); All-p-uses còn lại của `sent` (33,34) |
+| DF8 | P8 | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` | Lỗi hồ sơ không tồn tại (thông báo chung) | Đúng như mong đợi | p-use (17,18) của `employee` |
+| DF9 | P9 | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` | Lỗi nhân sự đã thôi việc | Đúng như mong đợi | p-use (19,20) của `employee` |
+| DF10 | P10 | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` | Lỗi trùng tên đăng nhập | Đúng như mong đợi | All-p-uses còn lại của `dupUser` (25,26) |
+| DF11 | P11 | `"long.dv@tlu.edu.vn"`, `CB010`, `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi | All-p-uses còn lại của `role` (28,29) |
+| DF12 | P12 | `"long.dv@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"`, mail lỗi | Tạo thành công nhưng báo gửi mail thất bại | Đúng như mong đợi | All-c-uses còn lại của `username` (đỉnh 36); All-p-uses còn lại của `sent` (35,36) |
+| DF13 | P13 | `"long.dv@tlu.edu.vn"`, `CB004`, `"EMPLOYEE"` | Lỗi hồ sơ đã liên kết tài khoản (thông báo chung) | Đúng như mong đợi | All-p-uses còn lại của `employee` (21,22) |
 
-*Kết luận dòng dữ liệu:* bộ 12 ca **{DF1 … DF12}** (trùng `Tc1 … Tc12`) đạt **All-du-paths** cho cả 10 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
+*Kết luận dòng dữ liệu:* bộ 13 ca **{DF1 … DF13}** (trùng `Tc1 … Tc13`) đạt **All-du-paths** cho cả 10 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
 ---
 
 #### 1.4. Kiểm thử đơn vị
 
-*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* `createAccount()` (UC 1.5), `createEvaluation()` (UC 1.6), `appointEmployee()` (UC 1.7). Lớp truy cập CSDL được thay bằng stub.
+*Đơn vị kiểm thử (mã đầy đủ theo đặc tả, không phải backend HRMS):* `createAccount()` (UC 1.5), `createEvaluation()` (UC 1.6), `appointEmployee()` (UC 1.7). Lớp truy cập CSDL được thay bằng stub.
+
+Mã của 3 hàm được **chép nguyên văn từ mục a) của phần kiểm thử hộp trắng** (cùng đánh số câu lệnh). Ngoài lớp CSDL `db`, dịch vụ gửi thư `mailer` cũng được thay bằng stub. Các hàm xử lý thuần `isValidEmail`, `isValidDate`, `isValidAmount`, `generateTempPassword`, `isLeaderPosition` dùng bản cài đặt thật theo đặc tả; theo quy ước hộp trắng, mỗi lời gọi chỉ là một câu lệnh và thân các hàm này nằm ngoài đơn vị.
+
+Cách dẫn ra bộ test: **mỗi đường đi `Tc` / `DF` ở phần hộp trắng ứng với đúng một test** (cho biết test phải đi nhánh nào), còn **dữ liệu đầu vào và kết quả mong đợi lấy từ bảng ca kiểm thử hộp đen** (cột *Dữ liệu kiểm thử* và *Kết quả mong đợi*). Mỗi test ghi chú `// Tc… – Dữ liệu: TC_…` để đối chiếu.
 
 *Phần dùng chung của tệp kiểm thử:*
 
@@ -817,252 +833,273 @@ Không biến nào bị gán lại sau lần gán đầu nên mọi đường đ
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { appointEmployee, createAccount, createEvaluation } from "../src/auth/auth.service";
 import { db } from "../src/auth/db";
+import { mailer } from "../src/auth/mailer";
 
 vi.mock("../src/auth/db");
+vi.mock("../src/auth/mailer");
 
-// Dữ liệu mẫu lấy từ "Dữ liệu chung" của bảng ca kiểm thử hộp đen UC 1.5, 1.6, 1.7.
-const TODAY = "2026-10-09";
-const ACTOR = "u-tccb";
-const TK_CB002 = { id: "u-cb002", email: "binh.tt@tlu.edu.vn", status: "active" };
-const HS_CB010 = { id: "e-cb010", staffCode: "CB010", userId: null, workStatus: "pending", contractStatus: "valid", hiredOn: "2026-01-01" };
-const HS_CB004 = { id: "e-cb004", staffCode: "CB004", userId: "u-cb004", workStatus: "working", contractStatus: "valid", hiredOn: "2020-09-01" };
-const HS_CB016 = { id: "e-cb016", staffCode: "CB016", userId: null, workStatus: "working", contractStatus: "valid", hiredOn: "2024-01-01" };
-const HS_CB001 = { id: "e-cb001", staffCode: "CB2026001", workStatus: "working", contractStatus: "valid", hiredOn: "2020-09-01" };
-const HS_CB011 = { id: "e-cb011", staffCode: "CB2026011", workStatus: "working", contractStatus: "valid", hiredOn: "2021-01-01" };
-const HS_CB012 = { id: "e-cb012", staffCode: "CB2026012", workStatus: "pending", contractStatus: "renewal_wait", hiredOn: "2024-11-01" };
-const HS_CB015 = { id: "e-cb015", staffCode: "CB2026015", workStatus: "pending", contractStatus: "none", hiredOn: "2026-01-01" };
-const HS_NGHI = { id: "e-cb108", staffCode: "CB2025108", userId: null, workStatus: "terminated", contractStatus: "expired", hiredOn: "2019-09-01" };
-const ROLES = ["ADMIN", "TCCB", "TCKT", "EMPLOYEE"];
-
-const KHOA_CNTT = { id: "org-cntt", status: "active", foundedOn: "2000-09-01" };
-const KHOA_CO_KHI = { id: "org-ck", status: "active", foundedOn: "2000-09-01" };
-const PHONG_TB = { id: "org-ptb", status: "active", foundedOn: "2005-01-01" };
-const DON_VI_MOI = { id: "org-moi", status: "active", foundedOn: "2026-10-15" };
-const TT_GIAI_THE = { id: "org-gt", status: "dissolved", foundedOn: "2000-09-01" };
-
-const STD_REWARD = {
-  evalType: "REWARD",
-  rewardType: "Khen thưởng vật chất",
-  rewardName: "Chiến sĩ thi đua",
-  decisionOn: "2026-05-15",
-  decisionNo: "1020/QĐ-ĐHTL-TCCB-KT-2026",
-  content: "Hoàn thành xuất sắc nhiệm vụ năm học",
-  rewardAmount: "1500000.50",
-};
-
-function givenAccountData() {
-  vi.mocked(db.findUserByEmail).mockImplementation(async (email) => (email === TK_CB002.email ? TK_CB002 : undefined));
-  vi.mocked(db.findEmployee).mockImplementation(async (id) => [HS_CB010, HS_CB004, HS_NGHI, HS_CB016].find((e) => e.id === id));
-  vi.mocked(db.findRole).mockImplementation(async (code) => (ROLES.includes(code) ? { code } : undefined));
-  vi.mocked(db.insertUser).mockImplementation(async (_, emp) => ({ id: "u-new", username: emp.staffCode.toLowerCase() }));
-}
-
-function givenEvaluationData() {
-  vi.mocked(db.today).mockReturnValue(TODAY);
-  vi.mocked(db.findEmployeeById).mockImplementation(async (id) => [HS_CB001, HS_NGHI].find((e) => e.id === id));
-  vi.mocked(db.findEvaluationByDecision).mockImplementation(async (empId, decNo, year) =>
-    empId === HS_CB001.id && decNo === "099/QĐ-KT-2026" && year === "2026" ? { id: "ev-old" } : undefined,
-  );
-  vi.mocked(db.insertEvaluation).mockResolvedValue({ id: "ev-new" });
-}
-
-function givenAssignmentData() {
-  vi.mocked(db.today).mockReturnValue(TODAY);
-  vi.mocked(db.findOrgUnit).mockImplementation(async (id) =>
-    [KHOA_CNTT, KHOA_CO_KHI, PHONG_TB, DON_VI_MOI, TT_GIAI_THE].find((u) => u.id === id),
-  );
-  vi.mocked(db.findEmployeeById).mockImplementation(async (id) =>
-    [HS_CB010, HS_CB011, HS_CB012, HS_CB015, HS_CB001, HS_NGHI].find((e) => e.id === id),
-  );
-  vi.mocked(db.findActiveAssignments).mockImplementation(async (empId) => {
-    if (empId === HS_CB001.id) return [{ orgUnitId: KHOA_CNTT.id }];
-    if (empId === HS_CB011.id) return [{ orgUnitId: PHONG_TB.id }];
-    return [];
-  });
-  vi.mocked(db.hasHeadPosition).mockImplementation(async (orgId, title) =>
-    orgId === KHOA_CO_KHI.id && title === "Trưởng khoa",
-  );
-  vi.mocked(db.insertAssignment).mockResolvedValue({ id: "as-new" });
-}
+const TODAY = "2026-10-09"; // ngày chạy mẫu 09/10/2026 của hộp đen, dạng ISO như ghi chú hộp trắng
+const ACTOR = "tccb_user"; // tài khoản thao tác (Phòng TCCB)
 
 beforeEach(() => {
   vi.resetAllMocks();
 });
 ```
 
-*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `createAccount(data)`; mã kiểm thử nằm trong khối `describe("createAccount …")`.
+*Đơn vị kiểm thử:* hàm `createAccount(data)`; mã kiểm thử nằm trong khối `describe("createAccount …")`.
 
-**a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
+**a) Mã nguồn đơn vị cần kiểm thử** (chép từ mục a) phần hộp trắng UC 1.5, cùng 36 câu lệnh và đánh số; chỉ thêm `export` và khai báo kiểu)
 
 ```ts
-async function createAccount(data) {
+export async function createAccount(data: any) {
   const email = data.email.trim().toLowerCase();                       // 1
-  const existing = await db.findUserByEmail(email);                    // 2
-  if (existing)                                                        // 3
-    throw new Error("Email đã tồn tại");                               // 4
-  const employee = await db.findEmployee(data.employeeId);             // 5
-  if (!employee || employee.userId)                                    // 6
-    throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 7
-  const role = await db.findRole(data.roleCode);                       // 8
-  if (!role)                                                           // 9
-    throw new Error("Vai trò không hợp lệ");                           // 10
-  const user = await db.insertUser(email, employee, role);             // 11
-  await db.linkEmployee(employee.id, user.id);                         // 12
-  return { username: user.username, message: "Tạo tài khoản thành công" }; // 13
+  if (!email)                                                          // 2
+    throw new Error("Vui lòng nhập Email");                            // 3
+  if (!data.employeeId)                                                // 4
+    throw new Error("Vui lòng chọn hồ sơ nhân sự");                    // 5
+  if (!data.roleCode)                                                  // 6
+    throw new Error("Vui lòng chọn vai trò");                          // 7
+  if (!isValidEmail(email))                                            // 8
+    throw new Error("Email không đúng định dạng");                     // 9
+  if (email.length > 255)                                              // 10
+    throw new Error("Email không được vượt quá 255 ký tự");            // 11
+  const existing = await db.findUserByEmail(email);                    // 12
+  if (existing)                                                        // 13
+    throw new Error("Email đã tồn tại");                               // 14
+  const employee = await db.findEmployee(data.employeeId);             // 15
+  if (!employee)                                                       // 16
+    throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 17
+  if (employee.workStatus === "terminated")                            // 18
+    throw new Error("Không thể tạo tài khoản cho nhân sự đã thôi việc"); // 19
+  if (employee.userId)                                                 // 20
+    throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 21
+  const username = employee.staffCode.toLowerCase();                   // 22
+  const dupUser = await db.findUserByUsername(username);               // 23
+  if (dupUser)                                                         // 24
+    throw new Error("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"); // 25
+  const role = await db.findRole(data.roleCode);                       // 26
+  if (!role)                                                           // 27
+    throw new Error("Vai trò không hợp lệ");                           // 28
+  const tempPassword = generateTempPassword();                         // 29
+  const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active"); // 30
+  await db.linkEmployee(employee.id, user.id);                         // 31
+  await db.insertAuditLog(user.id, "CREATE");                          // 32
+  const sent = await mailer.sendTempPassword(email, tempPassword);     // 33
+  if (!sent)                                                           // 34
+    return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." }; // 35
+  return { username, message: "Tạo tài khoản thành công" };            // 36
 }
 ```
 
 **b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
 
-*Đầu vào của đơn vị* gồm hai phần: tham số `data` (`email`, `employeeId`, `roleCode`) và **giá trị do CSDL trả về** ở câu 2 (`db.findUserByEmail`), câu 5 (`db.findEmployee`), câu 8 (`db.findRole`) và câu 11 (`db.insertUser`). Các lời gọi này được thay bằng **stub**: `givenAccountData()` dựng một "CSDL giả" (email `binh.tt@tlu.edu.vn` của `cb002` đã dùng; hồ sơ `CB010` chưa liên kết, hồ sơ `CB004` đã liên kết tài khoản `cb004`; có 4 vai trò `ADMIN`, `TCCB`, `TCKT`, `EMPLOYEE`), nên giá trị stub trả về được quyết định bởi tham số mà ca truyền vào. *Đầu ra của đơn vị* là giá trị `return` ở câu 13 hoặc lỗi `throw` ở câu 4, 7, 10; ngoài ra còn kiểm tra **tác dụng phụ** – câu 11 `db.insertUser` và câu 12 `db.linkEmployee` có được gọi hay không (có gọi nghĩa là đã ghi CSDL), và tham số mà câu 2 nhận được (để kiểm tra câu 1 đã chuẩn hóa email).
+*Đầu vào của đơn vị* gồm tham số `data` (`email`, `employeeId`, `roleCode`) và **giá trị do stub trả về** ở câu 12 (`db.findUserByEmail`), 15 (`db.findEmployee`), 23 (`db.findUserByUsername`), 26 (`db.findRole`), 30 (`db.insertUser`) và 33 (`mailer.sendTempPassword`). Hàm `givenAccountData()` dựng "CSDL giả" theo *Dữ liệu chung* của hộp đen UC 1.5: tài khoản `cb002` dùng `binh.tt@tlu.edu.vn`; hồ sơ `CB010` chưa có tài khoản, `CB004` đã liên kết tài khoản `cb004`, `CB2025108` đã thôi việc, `CB016` chưa liên kết nhưng tên đăng nhập `cb016` đã có; không có `CB998`; có 4 vai trò `ADMIN`, `TCCB`, `TCKT`, `EMPLOYEE` (không có `KHACH`). Tham số `mailSent` quyết định dịch vụ gửi thư thành công hay lỗi.
 
-| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+*Đầu ra của đơn vị* là giá trị `return` ở câu 35, 36 hoặc lỗi `throw` ở 11 câu `3, 5, 7, 9, 11, 14, 17, 19, 21, 25, 28`. Ngoài ra còn kiểm tra **tác dụng phụ**: các lời gọi ghi ở câu 30–33 (`insertUser`, `linkEmployee`, `insertAuditLog`, `sendTempPassword`) có xảy ra hay không và nhận tham số gì.
+
+| Điểm quyết định | Đầu vào làm điều kiện Đúng (tham số + stub) | Đầu ra khi Đúng | Ca Đúng | Ca Sai |
 | :--- | :--- | :--- | :--- | :--- |
-| Câu 1 `email.trim().toLowerCase()` | (không rẽ nhánh) | `email` = `Binh.TT@tlu.edu.vn` (khác hoa/thường với email đã có) | `findUserByEmail` nhận `"binh.tt@tlu.edu.vn"` | UT_06 |
-| Câu 3 `if (existing)` | Đ | `email` (sau chuẩn hóa) = `binh.tt@tlu.edu.vn` ⇒ stub `findUserByEmail` → tài khoản `cb002` | Câu 4: lỗi "Email đã tồn tại"; `insertUser` / `linkEmployee` không được gọi | UT_02, 06 |
-| | S | Email mới `long.dv@tlu.edu.vn` ⇒ stub → `undefined` | (đi tiếp câu 5) | UT_01, 03, 04, 05 |
-| Câu 6 `!employee` (6a) | Đ | `employeeId` = `e-cb998` ⇒ stub `findEmployee` → `undefined` | Câu 7: lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"; `insertUser` không được gọi | UT_03 |
-| Câu 6 `employee.userId` (6b) | Đ | `employeeId` = `e-cb004` ⇒ stub → hồ sơ có `userId: "u-cb004"` | Như câu 7 ở trên | UT_04 |
-| | S | `employeeId` = `e-cb010` ⇒ stub → hồ sơ có `userId: null` | (đi tiếp câu 8) | UT_01, 05 |
-| Câu 9 `if (!role)` | Đ | `roleCode` = `KHACH` ⇒ stub `findRole` → `undefined` | Câu 10: lỗi "Vai trò không hợp lệ"; `insertUser` không được gọi | UT_05 |
-| | S | `roleCode` = `EMPLOYEE` (Cán bộ nhân sự) ⇒ stub → vai trò `EMPLOYEE` | Câu 11–13: stub `insertUser` → `{ id: "u-new", username: "cb010" }`; `linkEmployee(e-cb010, u-new)` được gọi; trả về `{ username: "cb010", message: "Tạo tài khoản thành công" }` | UT_01 |
+| 2 `!email` | `email` = `"   "` (sau `trim()` thành rỗng) | Câu 3: "Vui lòng nhập Email" | UT_02 | UT_01 |
+| 4 `!data.employeeId` | `employeeId` = `""` | Câu 5: "Vui lòng chọn hồ sơ nhân sự" | UT_03 | UT_01 |
+| 6 `!data.roleCode` | `roleCode` = `""` | Câu 7: "Vui lòng chọn vai trò" | UT_04 | UT_01 |
+| 8 `!isValidEmail(email)` | `email` = `long.dvtlu.edu.vn` (thiếu `@`) | Câu 9: "Email không đúng định dạng" | UT_05 | UT_01 |
+| 10 `email.length > 255` | `email` = `E(60)` (đúng định dạng, 256 ký tự) | Câu 11: "Email không được vượt quá 255 ký tự" | UT_06 | UT_01 |
+| 13 `existing` | `email` = `Binh.TT@tlu.edu.vn` ⇒ stub `findUserByEmail("binh.tt@tlu.edu.vn")` → tài khoản `cb002` | Câu 14: "Email đã tồn tại" | UT_07 | UT_01 |
+| 16 `!employee` | `employeeId` = `CB998` ⇒ stub `findEmployee` → `undefined` | Câu 17: "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | UT_08 | UT_01 |
+| 18 `workStatus === "terminated"` | `employeeId` = `CB2025108` ⇒ hồ sơ `terminated` | Câu 19: "Không thể tạo tài khoản cho nhân sự đã thôi việc" | UT_09 | UT_01 |
+| 20 `employee.userId` | `employeeId` = `CB004` ⇒ hồ sơ có `userId: "u-cb004"` | Câu 21 (cùng thông báo với câu 17) | UT_13 | UT_01 |
+| 24 `dupUser` | `employeeId` = `CB016` ⇒ stub `findUserByUsername("cb016")` → tài khoản `cb016` | Câu 25: "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | UT_10 | UT_01 |
+| 27 `!role` | `roleCode` = `KHACH` ⇒ stub `findRole` → `undefined` | Câu 28: "Vai trò không hợp lệ" | UT_11 | UT_01 |
+| 34 `!sent` | stub `sendTempPassword` → `false` | Câu 35: cảnh báo gửi mail thất bại, tài khoản vẫn được lưu | UT_12 | UT_01 |
 
-Sáu ca trên đi đúng các đường của ca hộp trắng WB_UC1.5_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Mã nguồn **chưa có câu lệnh** kiểm tra định dạng Email (`X1`), trạng thái `"Đã thôi việc"` và trùng `username` theo `staffCode` (`X2`), nên phân tích mã không sinh ra ca cho các ràng buộc này; vì vậy bổ sung các ca **UT_UC1.5_07, UT_UC1.5_08, UT_UC1.5_09** thiết kế theo đặc tả.
+Ba điểm 16, 18, 20 kiểm tra hồ sơ theo đúng thứ tự `X2(1) → X2(2) → X2(3)` của Đặc tả (tồn tại → chưa thôi việc → chưa liên kết tài khoản).
 
-*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.5 (cột *Dữ liệu kiểm thử*, kèm "dữ liệu chuẩn": Email `long.dv@tlu.edu.vn`, Hồ sơ `CB010 - Đỗ Văn Long`, Vai trò `Cán bộ nhân sự`); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.5_01–06). Mỗi ca hộp đen được chuyển thành tham số `data` và giá trị stub tương ứng: hồ sơ → `employeeId` + giá trị `findEmployee` trả về; "Email đã có trong CSDL" → giá trị `findUserByEmail` trả về; vai trò "Cán bộ nhân sự" → `roleCode` = `EMPLOYEE`. Nhánh "mã vai trò không có trong hệ thống" (câu 9 Đúng) không xảy ra được từ giao diện (danh sách chỉ có 4 vai trò, vùng X3-N2 của hộp đen) nên không có ca hộp đen; dữ liệu của UT_UC1.5_05 **bổ sung từ hộp trắng**. Các ràng buộc mới/chi tiết của X1, X2 được phân loại như sau:
+Bộ 13 test đi đúng 13 đường đi của hộp trắng: **UT_UC1.5_k đi đường Tck** (k = 1…13), cũng là DF1–DF13 của kiểm thử dòng dữ liệu. Vì vậy bộ test giữ được **C1 = C2 = C3 = 100%** và **All-du-paths** đã chứng minh ở phần hộp trắng.
 
-- **Định dạng Email – máy chủ phải kiểm tra lại.** API `POST /api/accounts` gọi được trực tiếp, bỏ qua biểu mẫu (giống nhánh vai trò không hợp lệ ở trên). Nếu hàm nhận Email sai định dạng (thiếu `@`, thiếu tên miền, có khoảng trắng ở giữa, hoặc có `..`) thì tài khoản được lưu với Email không dùng được. Vì vậy hàm `createAccount` thiếu kiểm tra này là một lỗi: ca UT_UC1.5_07 (dữ liệu TC_UC1.5_05) phát hiện **BUG_UC1.5_01**; các ca TC_UC1.5_06, 19, 20 thuộc cùng luật (R5) nên không viết thêm ca đơn vị.
-- **Độ dài Email ≤ 255 – chỉ biểu mẫu kiểm tra** *(giả định)*. Giới hạn này trùng độ dài cột Email trong CSDL, nên khi bị vượt qua thì chính CSDL từ chối lưu, không có dữ liệu sai được ghi. Do đó không đòi hàm kiểm tra lại, và các ca biên TC_UC1.5_07, 14, 15 không có ca đơn vị.
-- **Nhân sự đã thôi việc & trùng `username` theo `staffCode` (X2/RB4):** hàm `createAccount` chưa kiểm tra `employee.workStatus === "terminated"` (UT_UC1.5_08, dữ liệu TC_UC1.5_21 → **BUG_UC1.5_02**) và chưa đối chiếu `staffCode` viết thường với `username` tài khoản đã có (UT_UC1.5_09, dữ liệu TC_UC1.5_22 → **BUG_UC1.5_03**).
-
-Các ca hộp đen về trường bắt buộc, Hủy và gửi email (TC_UC1.5_01–04, 12) không có ca đơn vị riêng vì các kiểm tra đó do biểu mẫu và dịch vụ gửi thư đảm nhận, không nằm trong hàm `createAccount`.
+*Dữ liệu kiểm thử lấy từ đâu:*
+- **Từ hộp đen (12/13 ca):** mỗi ca lỗi lấy đúng giá trị bị thay ở cột *Dữ liệu kiểm thử* của một ca hộp đen đi đúng đường Tc tương ứng; các trường còn lại giữ *Dữ liệu chuẩn* (`long.dv@tlu.edu.vn`, `CB010`, `Cán bộ nhân sự` = `EMPLOYEE`). Thông báo lỗi mong đợi chép nguyên văn cột *Kết quả mong đợi* của ca đó.
+- **Bổ sung từ hộp trắng (1 ca):** UT_UC1.5_11 (`roleCode` = `KHACH`) thuộc vùng `X3-N2`, chỉ tạo được khi gọi API trực tiếp. Bảng ca hộp đen đã ghi vùng này được phủ ở kiểm thử đơn vị.
+- Các ca hộp đen khác chỉ đi lại nhánh đã có test nên không viết thêm. Ví dụ: TC_UC1.5_06, 19, 20 (các dạng sai định dạng khác) cùng nhánh với UT_05; TC_UC1.5_08 (trùng email chính xác) cùng nhánh với UT_07; TC_UC1.5_13–15 (độ dài danh nghĩa, biên 254 và 255) cùng nhánh với UT_01. Riêng TC_UC1.5_01 (nhấn "Hủy", `RB1`) xử lý trên giao diện trước khi gọi hàm.
 
 **c) Bảng ca kiểm thử**
 
-| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào (tham số `data`) | Giá trị stub | Đầu ra mong đợi | Kết quả chạy |
+Ngoài đầu ra ghi trong bảng, mọi ca lỗi còn khẳng định **không ghi CSDL và không gửi mail** (`expectNoAccountSaved()`).
+
+| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào (khác dữ liệu chuẩn) | Giá trị stub quyết định nhánh | Đầu ra mong đợi | Kết quả chạy |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.5_01 | WB_UC1.5_01 (P1) | TC_UC1.5_13 | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb010`, `roleCode` = `EMPLOYEE` | `findUserByEmail` → `undefined`; `findEmployee` → hồ sơ `CB010` (`userId: null`); `findRole` → `EMPLOYEE`; `insertUser` → `{ id: "u-new", username: "cb010" }` | Trả về `{ username: "cb010", message: "Tạo tài khoản thành công" }`; `linkEmployee(e-cb010, u-new)` được gọi | Đạt |
-| UT_UC1.5_02 | WB_UC1.5_02 (P2) | TC_UC1.5_08 | `email` = `binh.tt@tlu.edu.vn`, `employeeId` = `e-cb010`, `roleCode` = `EMPLOYEE` | `findUserByEmail` → tài khoản `cb002` | Lỗi "Email đã tồn tại"; `insertUser` không được gọi | Đạt |
-| UT_UC1.5_03 | WB_UC1.5_03 (P3, 6a Đ) | TC_UC1.5_10 | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb998`, `roleCode` = `EMPLOYEE` | `findUserByEmail` → `undefined`; `findEmployee` → `undefined` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"; `insertUser` không được gọi | Đạt |
-| UT_UC1.5_04 | WB_UC1.5_04 (P3, 6b Đ) | TC_UC1.5_11 | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb004`, `roleCode` = `EMPLOYEE` | `findUserByEmail` → `undefined`; `findEmployee` → hồ sơ `CB004` (`userId: "u-cb004"`) | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"; `insertUser` không được gọi | Đạt |
-| UT_UC1.5_05 | WB_UC1.5_05 (P4) | – (bổ sung từ hộp trắng: vai trò ngoài danh sách không chọn được trên giao diện) | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb010`, `roleCode` = `KHACH` | `findUserByEmail` → `undefined`; `findEmployee` → hồ sơ `CB010`; `findRole` → `undefined` | Lỗi "Vai trò không hợp lệ"; `insertUser` không được gọi | Đạt |
-| UT_UC1.5_06 | WB_UC1.5_06 (P2, dữ liệu 2) | TC_UC1.5_09 | `email` = `Binh.TT@tlu.edu.vn`, `employeeId` = `e-cb010`, `roleCode` = `EMPLOYEE` | `findUserByEmail("binh.tt@tlu.edu.vn")` → tài khoản `cb002` | Lỗi "Email đã tồn tại"; `findUserByEmail` nhận `binh.tt@tlu.edu.vn`; `linkEmployee` không được gọi | Đạt |
-| UT_UC1.5_07 | – (đặc tả X1: định dạng Email) | TC_UC1.5_05 | `email` = `long.dvtlu.edu.vn` (thiếu `@`), `employeeId` = `e-cb010`, `roleCode` = `EMPLOYEE` | Như UT_UC1.5_01 | Lỗi "Email không đúng định dạng" | **Không đạt** – `promise resolved "{ username: 'cb010', …(1) }" instead of rejecting` |
-| UT_UC1.5_08 | – (đặc tả X2/RB4: đã thôi việc) | TC_UC1.5_21 | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb108`, `roleCode` = `EMPLOYEE` | `findUserByEmail` → `undefined`; `findEmployee` → `HS_NGHI` (`workStatus: "terminated"`, `userId: null`) | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | **Không đạt** – `promise resolved "{ username: 'cb2025108', …(1) }" instead of rejecting` |
-| UT_UC1.5_09 | – (đặc tả X2/RB4: trùng `username`) | TC_UC1.5_22 | `email` = `long.dv@tlu.edu.vn`, `employeeId` = `e-cb016`, `roleCode` = `EMPLOYEE` | `findUserByEmail` → `undefined`; `findEmployee` → `HS_CB016` (`staffCode: "CB016"`, `userId: null`); thiếu bước tra trùng `username = "cb016"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | **Không đạt** – `promise resolved "{ username: 'cb016', …(1) }" instead of rejecting` |
+| UT_UC1.5_01 | Tc1 | TC_UC1.5_16 | `email` = `"  Long.DV@TLU.edu.vn "` | `findUserByEmail` → `undefined`; `findEmployee` → `CB010`; `findUserByUsername("cb010")` → `undefined`; `findRole` → `EMPLOYEE`; `insertUser` → `{ id: "u-new" }`; `sendTempPassword` → `true` | Trả về `{ username: "cb010", message: "Tạo tài khoản thành công" }`; `insertUser` nhận email `long.dv@tlu.edu.vn`, tên đăng nhập `cb010`, trạng thái `active`; gọi `linkEmployee("CB010", "u-new")`, `insertAuditLog("u-new", "CREATE")`; gửi mail tới `long.dv@tlu.edu.vn` đúng mật khẩu tạm đã lưu | Đạt |
+| UT_UC1.5_02 | Tc2 | TC_UC1.5_17 | `email` = `"   "` | – (dừng trước khi tra CSDL) | Lỗi "Vui lòng nhập Email" | Đạt |
+| UT_UC1.5_03 | Tc3 | TC_UC1.5_03 | `employeeId` = `""` | – | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đạt |
+| UT_UC1.5_04 | Tc4 | TC_UC1.5_04 | `roleCode` = `""` | – | Lỗi "Vui lòng chọn vai trò" | Đạt |
+| UT_UC1.5_05 | Tc5 | TC_UC1.5_05 | `email` = `long.dvtlu.edu.vn` | – | Lỗi "Email không đúng định dạng" | Đạt |
+| UT_UC1.5_06 | Tc6 | TC_UC1.5_07 | `email` = `E(60)` (256 ký tự) | – | Lỗi "Email không được vượt quá 255 ký tự" | Đạt |
+| UT_UC1.5_07 | Tc7 | TC_UC1.5_09 | `email` = `Binh.TT@tlu.edu.vn` | `findUserByEmail("binh.tt@tlu.edu.vn")` → tài khoản `cb002` | Lỗi "Email đã tồn tại"; `findUserByEmail` nhận email đã chuyển chữ thường | Đạt |
+| UT_UC1.5_08 | Tc8 | TC_UC1.5_10 | `employeeId` = `CB998` | `findEmployee` → `undefined` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đạt |
+| UT_UC1.5_09 | Tc9 | TC_UC1.5_21 | `employeeId` = `CB2025108` | `findEmployee` → hồ sơ `terminated`, `userId: null` | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | Đạt |
+| UT_UC1.5_10 | Tc10 | TC_UC1.5_22 | `employeeId` = `CB016` | `findUserByUsername("cb016")` → tài khoản `cb016` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đạt |
+| UT_UC1.5_11 | Tc11 | – (bổ sung từ hộp trắng, vùng `X3-N2`) | `roleCode` = `KHACH` | `findRole` → `undefined` | Lỗi "Vai trò không hợp lệ" | Đạt |
+| UT_UC1.5_12 | Tc12 | TC_UC1.5_12 | Dữ liệu chuẩn, dịch vụ gửi thư lỗi | `sendTempPassword` → `false` | Trả về `{ username: "cb010", message: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." }`; vẫn gọi `linkEmployee`, `insertAuditLog` | Đạt |
+| UT_UC1.5_13 | Tc13 | TC_UC1.5_11 | `employeeId` = `CB004` | `findEmployee` → hồ sơ có `userId: "u-cb004"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đạt |
 
 **d) Mã kiểm thử**
 
 ```ts
 describe("createAccount – UC 1.5 Thêm mới tài khoản người dùng", () => {
-  test("UT_UC1.5_01 Test_CreateAccount_DuLieuHopLe_TaoVaLienKetHoSo", async () => {
-    // Dữ liệu: TC_UC1.5_13
-    givenAccountData();
+  // "Dữ liệu chung" của bảng ca kiểm thử hộp đen UC 1.5
+  const ACCOUNTS = [
+    { id: "u-cb002", username: "cb002", email: "binh.tt@tlu.edu.vn" },
+    { id: "u-cb004", username: "cb004", email: "dung.pt@tlu.edu.vn" }, // đã liên kết hồ sơ CB004
+    { id: "u-cb016", username: "cb016", email: "hai.tm@tlu.edu.vn" }, // tồn tại độc lập, chưa liên kết CB016
+  ];
+  const PROFILES = [
+    { id: "CB010", staffCode: "CB010", userId: null, workStatus: "working" }, // Đỗ Văn Long
+    { id: "CB004", staffCode: "CB004", userId: "u-cb004", workStatus: "working" }, // Phạm Thị Dung
+    { id: "CB2025108", staffCode: "CB2025108", userId: null, workStatus: "terminated" }, // Nguyễn Văn Nghỉ
+    { id: "CB016", staffCode: "CB016", userId: null, workStatus: "working" }, // Trần Minh Hải
+  ]; // không có CB998
+  const ROLES = ["ADMIN", "TCCB", "TCKT", "EMPLOYEE"]; // "Cán bộ nhân sự" = EMPLOYEE; không có KHACH
+  const STD = { email: "long.dv@tlu.edu.vn", employeeId: "CB010", roleCode: "EMPLOYEE" }; // Dữ liệu chuẩn
+  // Chuỗi biên E(m) của hộp đen: dài 196 + m ký tự, phần tên 64 ký tự, mỗi nhãn tên miền <= 63 ký tự
+  const E = (m: number) =>
+    "long.dv" + "x".repeat(57) + "@" + "a".repeat(59) + "." + "b".repeat(59) + "." + "c".repeat(m) + ".tlu.edu.vn";
 
-    const res = await createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB010.id, roleCode: "EMPLOYEE" });
+  function givenAccountData(mailSent = true) {
+    vi.mocked(db.findUserByEmail).mockImplementation(async (email) => ACCOUNTS.find((a) => a.email === email));
+    vi.mocked(db.findEmployee).mockImplementation(async (id) => PROFILES.find((p) => p.id === id));
+    vi.mocked(db.findUserByUsername).mockImplementation(async (u) => ACCOUNTS.find((a) => a.username === u));
+    vi.mocked(db.findRole).mockImplementation(async (code) => (ROLES.includes(code) ? { code } : undefined));
+    vi.mocked(db.insertUser).mockResolvedValue({ id: "u-new" });
+    vi.mocked(mailer.sendTempPassword).mockResolvedValue(mailSent);
+  }
 
-    expect(res).toEqual({ username: "cb010", message: "Tạo tài khoản thành công" });
-    expect(db.linkEmployee).toHaveBeenCalledWith(HS_CB010.id, "u-new");
-  });
-
-  test("UT_UC1.5_02 Test_CreateAccount_EmailDaTonTai_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.5_08
-    givenAccountData();
-
-    await expect(createAccount({ email: "binh.tt@tlu.edu.vn", employeeId: HS_CB010.id, roleCode: "EMPLOYEE" }))
-      .rejects.toThrow("Email đã tồn tại");
+  function expectNoAccountSaved() {
     expect(db.insertUser).not.toHaveBeenCalled();
-  });
-
-  test("UT_UC1.5_03 Test_CreateAccount_HoSoKhongTonTai_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.5_10
-    givenAccountData();
-
-    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: "e-cb998", roleCode: "EMPLOYEE" }))
-      .rejects.toThrow("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác");
-    expect(db.insertUser).not.toHaveBeenCalled();
-  });
-
-  test("UT_UC1.5_04 Test_CreateAccount_HoSoDaCoTaiKhoan_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.5_11
-    givenAccountData();
-
-    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB004.id, roleCode: "EMPLOYEE" }))
-      .rejects.toThrow("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác");
-    expect(db.insertUser).not.toHaveBeenCalled();
-  });
-
-  test("UT_UC1.5_05 Test_CreateAccount_VaiTroKhongHopLe_BaoLoi", async () => {
-    // Dữ liệu bổ sung từ hộp trắng (WB_UC1.5_05): giao diện chỉ cho chọn 4 vai trò có sẵn
-    givenAccountData();
-
-    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB010.id, roleCode: "KHACH" }))
-      .rejects.toThrow("Vai trò không hợp lệ");
-    expect(db.insertUser).not.toHaveBeenCalled();
-  });
-
-  test("UT_UC1.5_06 Test_CreateAccount_EmailKhacHoaThuong_VanBaoTrung", async () => {
-    // Dữ liệu: TC_UC1.5_09
-    givenAccountData();
-
-    await expect(createAccount({ email: "Binh.TT@tlu.edu.vn", employeeId: HS_CB010.id, roleCode: "EMPLOYEE" }))
-      .rejects.toThrow("Email đã tồn tại");
-    expect(db.findUserByEmail, "email phải được chuẩn hóa về chữ thường").toHaveBeenCalledWith("binh.tt@tlu.edu.vn");
     expect(db.linkEmployee).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
+    expect(mailer.sendTempPassword).not.toHaveBeenCalled();
+  }
+
+  test("UT_UC1.5_01 Test_CreateAccount_DuLieuHopLeCanChuanHoa_TaoTaiKhoanVaGuiMail", async () => {
+    // Tc1 – Dữ liệu: TC_UC1.5_16
+    givenAccountData();
+    const res = await createAccount({ ...STD, email: "  Long.DV@TLU.edu.vn " });
+    expect(res).toEqual({ username: "cb010", message: "Tạo tài khoản thành công" });
+    expect(db.insertUser).toHaveBeenCalledWith("long.dv@tlu.edu.vn", "cb010", "CB010", { code: "EMPLOYEE" }, expect.any(String), "active");
+    expect(db.linkEmployee).toHaveBeenCalledWith("CB010", "u-new");
+    expect(db.insertAuditLog).toHaveBeenCalledWith("u-new", "CREATE");
+    const tempPassword = vi.mocked(db.insertUser).mock.calls[0][4];
+    expect(mailer.sendTempPassword).toHaveBeenCalledWith("long.dv@tlu.edu.vn", tempPassword);
   });
 
-  // Các ca dưới thiết kế theo đặc tả UC 1.5 (không có trong bộ ca hộp trắng).
-  test("UT_UC1.5_07 Test_CreateAccount_EmailSaiDinhDang_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.5_05
+  test("UT_UC1.5_02 Test_CreateAccount_EmailChiKhoangTrang_BaoLoi", async () => {
+    // Tc2 – Dữ liệu: TC_UC1.5_17
     givenAccountData();
-
-    await expect(createAccount({ email: "long.dvtlu.edu.vn", employeeId: HS_CB010.id, roleCode: "EMPLOYEE" }),
-      "đặc tả X1: email phải có dạng tên@tên-miền").rejects.toThrow("Email không đúng định dạng");
+    await expect(createAccount({ ...STD, email: "   " })).rejects.toThrow("Vui lòng nhập Email");
+    expectNoAccountSaved();
   });
 
-  test("UT_UC1.5_08 Test_CreateAccount_HoSoDaThoiViec_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.5_21
+  test("UT_UC1.5_03 Test_CreateAccount_ChuaChonHoSo_BaoLoi", async () => {
+    // Tc3 – Dữ liệu: TC_UC1.5_03
     givenAccountData();
+    await expect(createAccount({ ...STD, employeeId: "" })).rejects.toThrow("Vui lòng chọn hồ sơ nhân sự");
+    expectNoAccountSaved();
+  });
 
-    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_NGHI.id, roleCode: "EMPLOYEE" }),
-      "đặc tả X2/RB4: không cấp tài khoản cho nhân sự đã thôi việc")
+  test("UT_UC1.5_04 Test_CreateAccount_ChuaChonVaiTro_BaoLoi", async () => {
+    // Tc4 – Dữ liệu: TC_UC1.5_04
+    givenAccountData();
+    await expect(createAccount({ ...STD, roleCode: "" })).rejects.toThrow("Vui lòng chọn vai trò");
+    expectNoAccountSaved();
+  });
+
+  test("UT_UC1.5_05 Test_CreateAccount_EmailThieuAcong_BaoLoi", async () => {
+    // Tc5 – Dữ liệu: TC_UC1.5_05
+    givenAccountData();
+    await expect(createAccount({ ...STD, email: "long.dvtlu.edu.vn" })).rejects.toThrow("Email không đúng định dạng");
+    expectNoAccountSaved();
+  });
+
+  test("UT_UC1.5_06 Test_CreateAccount_EmailDai256KyTu_BaoLoi", async () => {
+    // Tc6 – Dữ liệu: TC_UC1.5_07
+    givenAccountData();
+    expect(E(60)).toHaveLength(256);
+    await expect(createAccount({ ...STD, email: E(60) })).rejects.toThrow("Email không được vượt quá 255 ký tự");
+    expectNoAccountSaved();
+  });
+
+  test("UT_UC1.5_07 Test_CreateAccount_EmailTrungKhacHoaThuong_BaoLoi", async () => {
+    // Tc7 – Dữ liệu: TC_UC1.5_09
+    givenAccountData();
+    await expect(createAccount({ ...STD, email: "Binh.TT@tlu.edu.vn" })).rejects.toThrow("Email đã tồn tại");
+    expect(db.findUserByEmail).toHaveBeenCalledWith("binh.tt@tlu.edu.vn");
+    expectNoAccountSaved();
+  });
+
+  test("UT_UC1.5_08 Test_CreateAccount_HoSoKhongTonTai_BaoLoi", async () => {
+    // Tc8 – Dữ liệu: TC_UC1.5_10
+    givenAccountData();
+    await expect(createAccount({ ...STD, employeeId: "CB998" }))
+      .rejects.toThrow("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác");
+    expectNoAccountSaved();
+  });
+
+  test("UT_UC1.5_09 Test_CreateAccount_HoSoDaThoiViec_BaoLoi", async () => {
+    // Tc9 – Dữ liệu: TC_UC1.5_21
+    givenAccountData();
+    await expect(createAccount({ ...STD, employeeId: "CB2025108" }))
       .rejects.toThrow("Không thể tạo tài khoản cho nhân sự đã thôi việc");
+    expectNoAccountSaved();
   });
 
-  test("UT_UC1.5_09 Test_CreateAccount_TrungTenDangNhap_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.5_22
+  test("UT_UC1.5_10 Test_CreateAccount_MaCanBoTrungTenDangNhap_BaoLoi", async () => {
+    // Tc10 – Dữ liệu: TC_UC1.5_22
     givenAccountData();
-
-    await expect(createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB016.id, roleCode: "EMPLOYEE" }),
-      "đặc tả X2/RB4: tên đăng nhập (staffCode) không được trùng tài khoản khác")
+    await expect(createAccount({ ...STD, employeeId: "CB016" }))
       .rejects.toThrow("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác");
+    expect(db.findUserByUsername).toHaveBeenCalledWith("cb016");
+    expectNoAccountSaved();
+  });
+
+  test("UT_UC1.5_11 Test_CreateAccount_VaiTroKhongCoTrongHeThong_BaoLoi", async () => {
+    // Tc11 – Dữ liệu bổ sung từ hộp trắng (vùng X3-N2 chỉ tạo được khi gọi API trực tiếp)
+    givenAccountData();
+    await expect(createAccount({ ...STD, roleCode: "KHACH" })).rejects.toThrow("Vai trò không hợp lệ");
+    expectNoAccountSaved();
+  });
+
+  test("UT_UC1.5_12 Test_CreateAccount_GuiMailThatBai_VanTaoTaiKhoan", async () => {
+    // Tc12 – Dữ liệu: TC_UC1.5_12 (dịch vụ gửi thư lỗi)
+    givenAccountData(false);
+    const res = await createAccount(STD);
+    expect(res).toEqual({
+      username: "cb010",
+      message: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.",
+    });
+    expect(db.linkEmployee).toHaveBeenCalledWith("CB010", "u-new");
+    expect(db.insertAuditLog).toHaveBeenCalledWith("u-new", "CREATE");
+  });
+
+  test("UT_UC1.5_13 Test_CreateAccount_HoSoDaCoTaiKhoan_BaoLoi", async () => {
+    // Tc13 – Dữ liệu: TC_UC1.5_11
+    givenAccountData();
+    await expect(createAccount({ ...STD, employeeId: "CB004" }))
+      .rejects.toThrow("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác");
+    expectNoAccountSaved();
   });
 });
 ```
 
 **e) Giải thích mã kiểm thử**
 
-Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy trực tiếp từ một cột của bảng c:
+Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước lấy từ một cột của bảng c:
 
-- **Arrange** (chuẩn bị) ← cột *Giá trị stub*: `givenAccountData()` cài cả 4 stub `findUserByEmail`, `findEmployee`, `findRole`, `insertUser` theo "CSDL giả" ở trên. Mọi test dùng chung lệnh này; giá trị mỗi stub trả về trong từng ca được quyết định bởi cột *Đầu vào* (email nào, hồ sơ nào, vai trò nào).
-- **Act** (thực hiện) ← cột *Đầu vào* (lấy từ ca hộp đen ghi trong chú thích `// Dữ liệu: …`): gọi `createAccount({ email, employeeId, roleCode })` với đúng bộ giá trị của ca; hồ sơ được tham chiếu qua hằng `HS_CB010.id`, `HS_CB004.id`.
-- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*: giá trị trả về kiểm tra bằng `expect(res).toEqual(...)`; lỗi kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`; việc có / không ghi CSDL kiểm tra bằng `toHaveBeenCalledWith(...)` / `not.toHaveBeenCalled()` trên `insertUser`, `linkEmployee`; tham số câu 2 nhận được kiểm tra bằng `expect(db.findUserByEmail).toHaveBeenCalledWith("binh.tt@tlu.edu.vn")`.
-
-| Test | Arrange (lấy từ đầu vào, stub) | Act | Assert (lấy từ đầu ra mong đợi) |
-| :--- | :--- | :--- | :--- |
-| UT_UC1.5_01 | Dữ liệu TC_UC1.5_13: `givenAccountData()`; email mới → câu 3 Sai; `HS_CB010` (`userId: null`) → câu 6 Sai; `EMPLOYEE` → câu 9 Sai | `createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB010.id, roleCode: "EMPLOYEE" })` | `res` bằng `{ username: "cb010", message: "Tạo tài khoản thành công" }`; `linkEmployee` được gọi với `(HS_CB010.id, "u-new")` (câu 11, 12 đã chạy) |
-| UT_UC1.5_02 | Dữ liệu TC_UC1.5_08: `binh.tt@tlu.edu.vn` đã có → câu 3 Đúng | `createAccount({ email: "binh.tt@tlu.edu.vn", … })` | `rejects.toThrow` đúng thông báo câu 4; `insertUser` không được gọi |
-| UT_UC1.5_03 | Dữ liệu TC_UC1.5_10: `employeeId` = `"e-cb998"` → `findEmployee` trả `undefined` → 6a Đúng | `createAccount({ …, employeeId: "e-cb998", … })` | `rejects.toThrow` đúng thông báo câu 7; `insertUser` không được gọi |
-| UT_UC1.5_04 | Dữ liệu TC_UC1.5_11: `HS_CB004` (`userId: "u-cb004"`) → 6a Sai, 6b Đúng | `createAccount({ …, employeeId: HS_CB004.id, … })` | Như UT_UC1.5_03 |
-| UT_UC1.5_05 | Bổ sung từ hộp trắng: `roleCode` = `"KHACH"` → `findRole` trả `undefined` → câu 9 Đúng | `createAccount({ …, employeeId: HS_CB010.id, roleCode: "KHACH" })` | `rejects.toThrow` đúng thông báo câu 10; `insertUser` không được gọi |
-| UT_UC1.5_06 | Dữ liệu TC_UC1.5_09: `"Binh.TT@tlu.edu.vn"` → sau câu 1 thành `binh.tt@tlu.edu.vn` → câu 3 Đúng | `createAccount({ email: "Binh.TT@tlu.edu.vn", employeeId: HS_CB010.id, … })` | `rejects.toThrow("Email đã tồn tại")`; `findUserByEmail` được gọi với `"binh.tt@tlu.edu.vn"`; `linkEmployee` không được gọi |
-| UT_UC1.5_07 | Dữ liệu TC_UC1.5_05: Email `"long.dvtlu.edu.vn"` (hợp lệ theo mã, sai định dạng theo đặc tả X1) | `createAccount({ email: "long.dvtlu.edu.vn", … })` | `rejects.toThrow("Email không đúng định dạng")` |
-| UT_UC1.5_08 | Dữ liệu TC_UC1.5_21: `HS_NGHI` (`workStatus: "terminated"`, `userId: null`) | `createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_NGHI.id, … })` | `rejects.toThrow("Không thể tạo tài khoản cho nhân sự đã thôi việc")` |
-| UT_UC1.5_09 | Dữ liệu TC_UC1.5_22: `HS_CB016` (`staffCode: "CB016"`, `userId: null`) | `createAccount({ email: "long.dv@tlu.edu.vn", employeeId: HS_CB016.id, … })` | `rejects.toThrow("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác")` |
-
-Các ca UT_UC1.5_07, UT_UC1.5_08, UT_UC1.5_09 được thiết kế theo đặc tả UC 1.5 (ràng buộc định dạng của X1 và trạng thái / tên đăng nhập của X2), không có trong bộ ca hộp trắng.
-
----
+- **Arrange** (chuẩn bị) ← cột *Giá trị stub*: `givenAccountData()` cài 5 stub CSDL và stub gửi thư theo "CSDL giả" ở mục b; UT_12 gọi `givenAccountData(false)` để dịch vụ gửi thư trả về lỗi. `STD` là *Dữ liệu chuẩn* của hộp đen; mỗi ca chỉ ghi đè trường ở cột *Đầu vào*, ví dụ `{ ...STD, employeeId: "CB016" }`.
+- **Act** (thực hiện) ← cột *Đầu vào*: gọi `createAccount(...)` một lần với bộ dữ liệu của ca.
+- **Assert** (kiểm tra) ← cột *Đầu ra mong đợi*:
+  - Giá trị trả về kiểm tra bằng `expect(res).toEqual(...)`; lỗi kiểm tra bằng `await expect(...).rejects.toThrow("<thông báo>")`, thông báo chép đúng cột *Kết quả mong đợi* của ca hộp đen.
+  - `expectNoAccountSaved()` khẳng định 4 lời gọi ghi (`insertUser`, `linkEmployee`, `insertAuditLog`, `sendTempPassword`) không xảy ra.
+  - Ở ca thành công, `toHaveBeenCalledWith(...)` kiểm tra tham số của các lời gọi ghi. UT_01 lấy mật khẩu tạm từ lời gọi `insertUser` (`mock.calls[0][4]`) để khẳng định email gửi đi chứa đúng mật khẩu đã lưu (`RB6`).
+  - UT_06 khẳng định chuỗi `E(60)` dài đúng 256 ký tự trước khi gọi hàm. UT_07 và UT_10 kiểm tra thêm tham số stub nhận được để xác nhận câu 1 đã chuyển email về chữ thường và câu 22 đã chuyển mã cán bộ về chữ thường.
 
 #### 1.5. Kiểm thử tự động
 
@@ -2809,169 +2846,485 @@ flowchart TD
 
 #### 2.4. Kiểm thử đơn vị
 
-*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `createEvaluation(employeeId, data, actorUserId)`; mã kiểm thử nằm trong khối `describe("createEvaluation …")`.
+*Đơn vị kiểm thử:* hàm `createEvaluation(employeeId, data, actorUserId)`; mã kiểm thử nằm trong khối `describe("createEvaluation …")`.
 
-**a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
+**a) Mã nguồn đơn vị cần kiểm thử** (chép từ mục a) phần hộp trắng UC 1.6, cùng 68 câu lệnh và đánh số; chỉ thêm `export` và khai báo kiểu)
 
 ```ts
-async function createEvaluation(employeeId, data, actorUserId) {
-  const employee = await db.findEmployeeById(employeeId);                  // 1
-  if (!employee)                                                           // 2
-    throw new Error("Không tìm thấy nhân sự");                             // 3
-  if (employee.workStatus === "terminated")                                // 4
-    throw new Error("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."); // 5
-  if (data.evalType === "REWARD" && (!data.rewardName || !data.decisionNo)) // 6
-    throw new Error("Thiếu thông tin khen thưởng bắt buộc");               // 7
-  if (data.evalType === "DISCIPLINE" && (!data.disciplineName || !data.reason)) // 8
-    throw new Error("Thiếu thông tin kỷ luật bắt buộc");                 // 9
-  if (data.decisionOn > db.today())                                        // 10
-    throw new Error("Ngày quyết định không được sau ngày hiện tại");       // 11
-  if (data.evalType === "REWARD") {                                        // 12
-    const year = data.decisionOn.slice(0, 4);                              // 13
-    const dup = await db.findEvaluationByDecision(employeeId, data.decisionNo, year); // 14
-    if (dup)                                                               // 15
-      throw new Error(`Số quyết định "${data.decisionNo}" đã tồn tại trong năm ${year}. Vui lòng sử dụng số quyết định khác.`); // 16
+export async function createEvaluation(employeeId: string, data: any, actorUserId: string) {
+  const empId = employeeId.trim();                                          // 1
+  if (!empId)                                                               // 2
+    throw new Error("Vui lòng nhập mã nhân sự");                            // 3
+  const employee = await db.findEmployeeById(empId);                        // 4
+  if (!employee)                                                            // 5
+    throw new Error("Không tìm thấy nhân sự");                              // 6
+  if (employee.workStatus === "terminated")                                 // 7
+    throw new Error("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."); // 8
+  if (data.evalType === "REWARD") {                                         // 9
+    const rewardType = data.rewardType.trim();                              // 10
+    if (!rewardType)                                                        // 11
+      throw new Error("Loại khen thưởng không được để trống");              // 12
+    if (rewardType.length > 255)                                            // 13
+      throw new Error("Loại khen thưởng không được vượt quá 255 ký tự");    // 14
+    const content = data.content.trim();                                    // 15
+    if (!content)                                                           // 16
+      throw new Error("Nội dung không được để trống");                      // 17
+    const rewardName = data.rewardName.trim();                              // 18
+    if (!rewardName)                                                        // 19
+      throw new Error("Tên khen thưởng không được để trống");               // 20
+    if (rewardName.length > 255)                                            // 21
+      throw new Error("Tên đánh giá không được vượt quá 255 ký tự");        // 22
+  } else {
+    const disciplineName = data.disciplineName.trim();                      // 23
+    if (!disciplineName)                                                    // 24
+      throw new Error("Tên kỷ luật không được để trống");                   // 25
+    if (disciplineName.length > 255)                                        // 26
+      throw new Error("Tên đánh giá không được vượt quá 255 ký tự");        // 27
   }
-  const saved = await db.insertEvaluation(employeeId, data);               // 17
-  await db.insertAuditLog(actorUserId, "CREATE", saved.id);                // 18
+  const decisionOn = data.decisionOn.trim();                                // 28
+  if (!decisionOn)                                                          // 29
+    throw new Error("Ngày quyết định không được để trống");                 // 30
+  if (!isValidDate(decisionOn))                                             // 31
+    throw new Error("Ngày quyết định không hợp lệ");                        // 32
+  if (decisionOn < employee.hiredOn)                                        // 33
+    throw new Error("Ngày quyết định không được trước ngày tuyển dụng của nhân sự"); // 34
+  if (decisionOn > db.today())                                              // 35
+    throw new Error("Ngày quyết định không được sau ngày hiện tại");        // 36
+  if (data.evalType === "REWARD") {                                         // 37
+    const decisionNo = data.decisionNo.trim();                              // 38
+    if (!decisionNo)                                                        // 39
+      throw new Error("Số quyết định không được để trống");                 // 40
+    if (decisionNo.length > 50)                                             // 41
+      throw new Error("Số quyết định không được vượt quá 50 ký tự");        // 42
+    const rawAmount = data.rewardAmount.trim();                             // 43
+    if (rawAmount !== "") {                                                 // 44
+      if (!isValidAmount(rawAmount))                                        // 45
+        throw new Error("Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"); // 46
+      if (data.rewardType.trim() === "Khen thưởng tinh thần" && Number(rawAmount) > 0) // 47
+        throw new Error("Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"); // 48
+    }
+    const year = decisionOn.slice(0, 4);                                    // 49
+    const dup = await db.findEvaluationByDecision(empId, decisionNo, year); // 50
+    if (dup)                                                                // 51
+      throw new Error(`Số quyết định "${decisionNo}" đã tồn tại trong năm ${year}. Vui lòng sử dụng số quyết định khác.`); // 52
+  } else {
+    const disciplineType = data.disciplineType.trim();                      // 53
+    if (!disciplineType)                                                    // 54
+      throw new Error("Loại kỷ luật không được để trống");                  // 55
+    if (disciplineType.length > 255)                                        // 56
+      throw new Error("Loại kỷ luật không được vượt quá 255 ký tự");        // 57
+    const reason = data.reason.trim();                                      // 58
+    if (!reason)                                                            // 59
+      throw new Error("Lý do không được để trống");                         // 60
+    const actionForm = data.actionForm.trim();                              // 61
+    if (!actionForm)                                                        // 62
+      throw new Error("Hình thức xử lý không được để trống");               // 63
+    if (actionForm.length > 255)                                            // 64
+      throw new Error("Hình thức xử lý không được vượt quá 255 ký tự");     // 65
+  }
+  const saved = await db.insertEvaluation(empId, data, data.showToEmployee, data.showToFinance); // 66
+  await db.insertAuditLog(actorUserId, "CREATE", saved.id);                 // 67
   return {
     id: saved.id,
     evalType: data.evalType,
     message: data.evalType === "REWARD" ? "Ghi nhận khen thưởng thành công" : "Ghi nhận kỷ luật thành công",
-  };                                                                       // 19
+  };                                                                        // 68
 }
 ```
 
 **b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
 
-*Đầu vào của đơn vị* gồm 3 tham số (`employeeId`, `data`, `actorUserId`) và giá trị stub trả về từ `db.today()` (`"2026-10-09"`), `db.findEmployeeById` (`HS_CB001` đang công tác, `HS_NGHI` đã thôi việc), `db.findEvaluationByDecision` (trùng số `"099/QĐ-KT-2026"` của `CB2026001` trong năm `"2026"`) và `db.insertEvaluation`. *Đầu ra của đơn vị* là kết quả `return` ở câu 19 hoặc lỗi `throw` ở câu 3, 5, 7, 9, 11, 16 cùng tác dụng phụ gọi `db.insertAuditLog`.
+*Đầu vào của đơn vị* gồm 3 tham số (`employeeId`, `data`, `actorUserId`) và giá trị stub ở câu 4 (`db.findEmployeeById`), 35 (`db.today()`, cố định `"2026-10-09"`), 50 (`db.findEvaluationByDecision`) và 66 (`db.insertEvaluation`). Hàm `givenEvaluationData()` dựng dữ liệu theo *Dữ liệu chung* của hộp đen UC 1.6:
+- `CB2026001` đang công tác, tuyển dụng `2020-09-01`, đã có QĐ `099/QĐ-KT-2026` (năm 2026) và `010/QĐ-KT-2025` (năm 2025).
+- `CB2026002` đã có QĐ `200/QĐ-KT-2026`; `CB2025108` đã thôi việc; không có `CB999999`.
 
-| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào cần có (tham số + stub) | Đầu ra cần kiểm tra | Ca |
+Ngày `dd/mm/yyyy` ở hộp đen được truyền vào hàm dạng ISO `yyyy-mm-dd` như ghi chú của hộp trắng (`31/02/2026` → `"2026-02-31"`).
+
+*Đầu ra của đơn vị* là kết quả `return` ở câu 68 hoặc lỗi `throw` ở 24 câu (`3, 6, 8, 12, 14, 17, 20, 22, 25, 27, 30, 32, 34, 36, 40, 42, 46, 48, 52, 55, 57, 60, 63, 65`). Tác dụng phụ cần kiểm tra là `db.insertEvaluation` (kèm 2 cờ hiển thị `X8`) và `db.insertAuditLog`.
+
+| Điểm quyết định | Đầu vào làm điều kiện Đúng | Đầu ra khi Đúng | Ca Đúng | Ca Sai |
 | :--- | :--- | :--- | :--- | :--- |
-| Câu 2 `if (!employee)` | Đ / S | `e-999` (`undefined`) vs `HS_CB001` | Lỗi "Không tìm thấy nhân sự"; `insertEvaluation` không gọi | UT_03 / UT_01 |
-| Câu 4 `terminated` | Đ / S | `HS_NGHI` (`terminated`) vs `HS_CB001` | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | UT_04 / UT_01 |
-| Câu 6 `REWARD` thiếu | Đ / S | `REWARD` thiếu `decisionNo` vs đủ trường | Lỗi "Thiếu thông tin khen thưởng bắt buộc" | UT_05 / UT_01 |
-| Câu 8 `DISCIPLINE` thiếu | Đ / S | `DISCIPLINE` thiếu `reason` vs đủ trường | Lỗi "Thiếu thông tin kỷ luật bắt buộc" | UT_06 / UT_02 |
-| Câu 10 `decisionOn > today` | Đ / S | `2026-10-10` vs `2026-05-15` | Lỗi "Ngày quyết định không được sau ngày hiện tại" | UT_07 / UT_01 |
-| Câu 12 `REWARD` / `DISCIPLINE` | Đ / S | `REWARD` vs `DISCIPLINE` | `DISCIPLINE` không gọi `findEvaluationByDecision` | UT_01, 08, 09 / UT_02 |
-| Câu 15 `if (dup)` | Đ / S | `099/QĐ-KT-2026` (năm `2026`) vs số mới hoặc `010/QĐ-KT-2025` | Lỗi trùng số QĐ trong năm `2026` / khác năm vẫn hợp lệ | UT_08 / UT_01, 09 |
+| 2 `!empId` | `employeeId` = `""` | Câu 3: "Vui lòng nhập mã nhân sự" | UT_03 | UT_01 |
+| 5 `!employee` | `CB999999` ⇒ stub → `undefined` | Câu 6: "Không tìm thấy nhân sự" | UT_04 | UT_01 |
+| 7 `terminated` | `CB2025108` | Câu 8: "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | UT_05 | UT_01 |
+| 9, 37 `evalType === "REWARD"` | `REWARD` (Sai: `DISCIPLINE`) | Kiểm tra nhóm Khen thưởng (câu 10–22, 38–52) | UT_01 | UT_02 |
+| 11 `!rewardType` | Loại khen thưởng `""` | Câu 12 | UT_06 | UT_01 |
+| 13 `rewardType.length > 255` | Loại khen thưởng `T×256` | Câu 14 | UT_07 | UT_01 |
+| 16 `!content` | Nội dung `""` | Câu 17 | UT_08 | UT_01 |
+| 19 `!rewardName` | Tên khen thưởng `""` | Câu 20 | UT_09 | UT_01 |
+| 21 `rewardName.length > 255` | Tên khen thưởng `T×256` | Câu 22 | UT_10 | UT_01 |
+| 24 `!disciplineName` | Tên kỷ luật `""` | Câu 25 | UT_11 | UT_02 |
+| 26 `disciplineName.length > 255` | Tên kỷ luật `T×256` | Câu 27 | UT_12 | UT_02 |
+| 29 `!decisionOn` | Ngày QĐ `""` | Câu 30 | UT_13 | UT_01, 02 |
+| 31 `!isValidDate(decisionOn)` | `2026-02-31` | Câu 32 | UT_14 | UT_01, 02 |
+| 33 `decisionOn < employee.hiredOn` | `2020-08-31` (`hiredOn` = `2020-09-01`) | Câu 34 | UT_15 (Khen thưởng), UT_30 (Kỷ luật) | UT_01, 02 |
+| 35 `decisionOn > db.today()` | `2026-10-10` (stub `today` = `2026-10-09`) | Câu 36 | UT_16 | UT_01, 02 |
+| 39 `!decisionNo` | Số QĐ `"   "` | Câu 40 | UT_17 | UT_01 |
+| 41 `decisionNo.length > 50` | Số QĐ 51 ký tự | Câu 42 | UT_18 | UT_01 |
+| 44 `rawAmount !== ""` | Tiền `1500000.50` (Sai: `""`) | Kiểm tra tiền thưởng (câu 45–48) | UT_01 | UT_27, 29 |
+| 45 `!isValidAmount(rawAmount)` | Tiền `1000.123` | Câu 46 | UT_19 | UT_01 |
+| 47a loại `"Khen thưởng tinh thần"` | Loại `Khen thưởng tinh thần` | Xét tiếp 47b | UT_20, 28 | UT_01 |
+| 47b `Number(rawAmount) > 0` | Tiền `500000` (Sai: `0`) | Câu 48 | UT_20 | UT_28 |
+| 51 `dup` | Số QĐ `099/QĐ-KT-2026`, năm `2026` ⇒ stub trả bản ghi | Câu 52: trùng Số QĐ trong năm | UT_21, 29 | UT_01, 27, 28 |
+| 54 `!disciplineType` | Loại kỷ luật `""` | Câu 55 | UT_22 | UT_02 |
+| 56 `disciplineType.length > 255` | Loại kỷ luật `T×256` | Câu 57 | UT_23 | UT_02 |
+| 59 `!reason` | Lý do `""` | Câu 60 | UT_24 | UT_02 |
+| 62 `!actionForm` | Hình thức xử lý `""` | Câu 63 | UT_25 | UT_02 |
+| 64 `actionForm.length > 255` | Hình thức xử lý `H×256` | Câu 65 | UT_26 | UT_02 |
 
-*Ca bổ sung theo đặc tả kiểm tra chéo ngữ nghĩa (RB4, RB5):*
-- Mã nguồn chưa đối chiếu `decisionOn` với `employee.hiredOn` (**UT_UC1.6_10** từ `TC_UC1.6_10` phát hiện **BUG_UC1.6_01**).
-- Mã nguồn chưa kiểm tra rule *Khen thưởng tinh thần không được nhập số tiền thưởng > 0* (**UT_UC1.6_11** từ `TC_UC1.6_21` phát hiện **BUG_UC1.6_02**).
+**UT_UC1.6_k đi đường Tck** (k = 1…28; Tc1–Tc27 cũng là DF1–DF27). UT_UC1.6_29 và UT_UC1.6_30 đi đường DF28, DF29, là hai du-path bổ sung của kiểm thử dòng dữ liệu. Vì vậy bộ 30 test giữ được **C1 = C2 = C3 = 100%** và **All-du-paths** như phần hộp trắng.
+
+*Dữ liệu kiểm thử lấy từ đâu:*
+- **Từ hộp đen (25/30 ca):** dùng *Bộ chuẩn Khen thưởng* (`CB2026001`, Loại `Khen thưởng vật chất`, Tên `T×128`, Ngày `15/05/2026`, Số QĐ `1020/QĐ-ĐHTL-TCCB-KT-2026`, Nội dung `Hoàn thành xuất sắc nhiệm vụ năm học`, Tiền `1500000.50`, Hiển thị Đúng/Đúng) và *Bộ chuẩn Kỷ luật* của hộp đen. Mỗi ca lỗi chỉ thay một giá trị theo ca hộp đen ghi ở cột *Dữ liệu lấy từ ca hộp đen*.
+- **Bổ sung từ hộp trắng (3 ca):** UT_07, UT_12, UT_23 thử độ dài 256 ký tự của Loại khen thưởng, Tên kỷ luật và Loại kỷ luật. Đặc tả có ràng buộc `≤ 255` cho các trường này (`X3(2)`, `X7(3)`), nhưng bảng ca hộp đen chỉ có ca `max+` ở Tên khen thưởng và Hình thức xử lý.
+- **Ghép 2 ca hộp đen (2 ca):** UT_29 (DF28) ghép Số QĐ trùng của TC_UC1.6_22 với tiền thưởng trống của TC_UC1.6_38. UT_30 (DF29) ghép Bộ chuẩn Kỷ luật với ngày `31/08/2020` của TC_UC1.6_10.
+- Các ca hộp đen khác chỉ đi lại nhánh đã có test, ví dụ biên độ dài TC_UC1.6_24–27, 32–35 và ca trùng Số QĐ hợp lệ TC_UC1.6_36, 37 cùng nhánh với UT_01. TC_UC1.6_04, 42 (nhấn "Hủy", `RB2`) xử lý trên giao diện.
 
 **c) Bảng ca kiểm thử**
 
-| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào | Đầu ra mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.6_01 | WB_UC1.6_01 | TC_UC1.6_23 | `HS_CB001`, `STD_REWARD` (`2026-05-15`) | `"Ghi nhận khen thưởng thành công"`, gọi `insertAuditLog` | Đạt |
-| UT_UC1.6_02 | WB_UC1.6_02 | TC_UC1.6_14 | `HS_CB001`, `DISCIPLINE` hợp lệ | `"Ghi nhận kỷ luật thành công"`, không gọi `findEvaluationByDecision` | Đạt |
-| UT_UC1.6_03 | WB_UC1.6_03 | TC_UC1.6_02 | `"e-999"`, `STD_REWARD` | Lỗi "Không tìm thấy nhân sự" | Đạt |
-| UT_UC1.6_04 | WB_UC1.6_04 | TC_UC1.6_03 | `HS_NGHI` (`terminated`), `STD_REWARD` | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đạt |
-| UT_UC1.6_05 | WB_UC1.6_05 | TC_UC1.6_17 | `HS_CB001`, `decisionNo = ""` | Lỗi "Thiếu thông tin khen thưởng bắt buộc" | Đạt |
-| UT_UC1.6_06 | WB_UC1.6_06 | TC_UC1.6_12 | `HS_CB001`, `DISCIPLINE`, `reason = ""` | Lỗi "Thiếu thông tin kỷ luật bắt buộc" | Đạt |
-| UT_UC1.6_07 | WB_UC1.6_07 | TC_UC1.6_11 | `HS_CB001`, `decisionOn = "2026-10-10"` | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đạt |
-| UT_UC1.6_08 | WB_UC1.6_08 | TC_UC1.6_22 | `HS_CB001`, `decisionNo = "099/QĐ-KT-2026"` | Lỗi `Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026.` | Đạt |
-| UT_UC1.6_09 | – (biên năm) | TC_UC1.6_36 | `HS_CB001`, `decisionNo = "010/QĐ-KT-2025"`, `decisionOn = "2026-05-15"` | `"Ghi nhận khen thưởng thành công"` | Đạt |
-| UT_UC1.6_10 | – (RB4 cross-field) | TC_UC1.6_10 | `HS_CB001` (`hiredOn = 2020-09-01`), `decisionOn = "2020-08-31"` | Lỗi "Ngày quyết định không được trước ngày tuyển dụng của nhân sự" | **Không đạt** – `promise resolved ...` |
-| UT_UC1.6_11 | – (RB5 cross-field) | TC_UC1.6_21 | `HS_CB001`, `rewardType = "Khen thưởng tinh thần"`, `rewardAmount = "500000"` | Lỗi "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0" | **Không đạt** – `promise resolved ...` |
+Ngoài đầu ra ghi trong bảng, mọi ca lỗi còn khẳng định **không lưu đánh giá và không ghi lịch sử** (`expectNoEvaluationSaved()`).
+
+| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào (khác bộ chuẩn) | Giá trị stub quyết định nhánh | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.6_01 | Tc1 | TC_UC1.6_23 | Bộ chuẩn Khen thưởng | `findEvaluationByDecision("CB2026001", "1020/QĐ-ĐHTL-TCCB-KT-2026", "2026")` → `undefined`; `insertEvaluation` → `{ id: "ev-new" }` | Trả về `{ id: "ev-new", evalType: "REWARD", message: "Ghi nhận khen thưởng thành công" }`; lưu kèm hiển thị `true/true`; ghi lịch sử `CREATE` | Đạt |
+| UT_UC1.6_02 | Tc2 | TC_UC1.6_14 | Bộ chuẩn Kỷ luật, Hiển thị `false/false` | `insertEvaluation` → `{ id: "ev-new" }` | "Ghi nhận kỷ luật thành công"; không tra trùng Số QĐ; lưu kèm hiển thị `false/false`; ghi lịch sử `CREATE` | Đạt |
+| UT_UC1.6_03 | Tc3 | TC_UC1.6_01 | Mã nhân sự `""` | – | Lỗi "Vui lòng nhập mã nhân sự" | Đạt |
+| UT_UC1.6_04 | Tc4 | TC_UC1.6_02 | Mã nhân sự `CB999999` | `findEmployeeById` → `undefined` | Lỗi "Không tìm thấy nhân sự" | Đạt |
+| UT_UC1.6_05 | Tc5 | TC_UC1.6_03 | Mã nhân sự `CB2025108` | `findEmployeeById` → nhân sự `terminated` | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đạt |
+| UT_UC1.6_06 | Tc6 | TC_UC1.6_15 | Loại khen thưởng `""` | – | Lỗi "Loại khen thưởng không được để trống" | Đạt |
+| UT_UC1.6_07 | Tc7 | – (bổ sung từ hộp trắng) | Loại khen thưởng `T×256` | – | Lỗi "Loại khen thưởng không được vượt quá 255 ký tự" | Đạt |
+| UT_UC1.6_08 | Tc8 | TC_UC1.6_16 | Nội dung `""` | – | Lỗi "Nội dung không được để trống" | Đạt |
+| UT_UC1.6_09 | Tc9 | TC_UC1.6_05 | Tên khen thưởng `""` | – | Lỗi "Tên khen thưởng không được để trống" | Đạt |
+| UT_UC1.6_10 | Tc10 | TC_UC1.6_07 | Tên khen thưởng `T×256` | – | Lỗi "Tên đánh giá không được vượt quá 255 ký tự" | Đạt |
+| UT_UC1.6_11 | Tc11 | TC_UC1.6_43 | Kỷ luật, Tên kỷ luật `""` | – | Lỗi "Tên kỷ luật không được để trống" | Đạt |
+| UT_UC1.6_12 | Tc12 | – (bổ sung từ hộp trắng) | Kỷ luật, Tên kỷ luật `T×256` | – | Lỗi "Tên đánh giá không được vượt quá 255 ký tự" | Đạt |
+| UT_UC1.6_13 | Tc13 | TC_UC1.6_08 | Ngày QĐ `""` | – | Lỗi "Ngày quyết định không được để trống" | Đạt |
+| UT_UC1.6_14 | Tc14 | TC_UC1.6_09 | Ngày QĐ `2026-02-31` (31/02/2026) | – | Lỗi "Ngày quyết định không hợp lệ" | Đạt |
+| UT_UC1.6_15 | Tc15 | TC_UC1.6_10 | Ngày QĐ `2020-08-31` | `hiredOn` của `CB2026001` = `2020-09-01` | Lỗi "Ngày quyết định không được trước ngày tuyển dụng của nhân sự" | Đạt |
+| UT_UC1.6_16 | Tc16 | TC_UC1.6_11 | Ngày QĐ `2026-10-10` | `today()` → `2026-10-09` | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đạt |
+| UT_UC1.6_17 | Tc17 | TC_UC1.6_51 | Số QĐ `"   "` | – | Lỗi "Số quyết định không được để trống" | Đạt |
+| UT_UC1.6_18 | Tc18 | TC_UC1.6_18 | Số QĐ `1020/QĐ-ĐHTL-TCCB-KT-2026` + `X×26` (51 ký tự) | – | Lỗi "Số quyết định không được vượt quá 50 ký tự" | Đạt |
+| UT_UC1.6_19 | Tc19 | TC_UC1.6_19 | Tiền thưởng `1000.123` | – | Lỗi "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân" | Đạt |
+| UT_UC1.6_20 | Tc20 | TC_UC1.6_21 | Loại `Khen thưởng tinh thần`, Tiền `500000` | – | Lỗi "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0" | Đạt |
+| UT_UC1.6_21 | Tc21 | TC_UC1.6_22 | Số QĐ `099/QĐ-KT-2026` (Ngày QĐ `15/05/2026`) | `findEvaluationByDecision("CB2026001", "099/QĐ-KT-2026", "2026")` → bản ghi cũ | Lỗi `Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.` | Đạt |
+| UT_UC1.6_22 | Tc22 | TC_UC1.6_45 | Kỷ luật, Loại kỷ luật `""` | – | Lỗi "Loại kỷ luật không được để trống" | Đạt |
+| UT_UC1.6_23 | Tc23 | – (bổ sung từ hộp trắng) | Kỷ luật, Loại kỷ luật `T×256` | – | Lỗi "Loại kỷ luật không được vượt quá 255 ký tự" | Đạt |
+| UT_UC1.6_24 | Tc24 | TC_UC1.6_12 | Kỷ luật, Lý do `""` | – | Lỗi "Lý do không được để trống" | Đạt |
+| UT_UC1.6_25 | Tc25 | TC_UC1.6_13 | Kỷ luật, Hình thức xử lý `""` | – | Lỗi "Hình thức xử lý không được để trống" | Đạt |
+| UT_UC1.6_26 | Tc26 | TC_UC1.6_46 | Kỷ luật, Hình thức xử lý `H×256` | – | Lỗi "Hình thức xử lý không được vượt quá 255 ký tự" | Đạt |
+| UT_UC1.6_27 | Tc27 | TC_UC1.6_38 | Tiền thưởng `""` | `findEvaluationByDecision` → `undefined` | "Ghi nhận khen thưởng thành công"; lưu tiền thưởng rỗng | Đạt |
+| UT_UC1.6_28 | Tc28 (C3) | TC_UC1.6_56 | Loại `Khen thưởng tinh thần`, Tiền `0` | `findEvaluationByDecision` → `undefined` | "Ghi nhận khen thưởng thành công"; lưu tiền thưởng `0` | Đạt |
+| UT_UC1.6_29 | DF28 | TC_UC1.6_22 + TC_UC1.6_38 | Số QĐ `099/QĐ-KT-2026`, Tiền `""` | `findEvaluationByDecision` → bản ghi cũ | Lỗi `Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.` | Đạt |
+| UT_UC1.6_30 | DF29 | Bộ chuẩn Kỷ luật + TC_UC1.6_10 | Kỷ luật, Ngày QĐ `2020-08-31` | `hiredOn` = `2020-09-01` | Lỗi "Ngày quyết định không được trước ngày tuyển dụng của nhân sự" | Đạt |
 
 **d) Mã kiểm thử**
 
 ```ts
 describe("createEvaluation – UC 1.6 Ghi nhận đánh giá cho nhân sự", () => {
-  test("UT_UC1.6_01 Test_CreateEvaluation_KhenThuongHopLe_LuuVaGhiLog", async () => {
-    // Dữ liệu: TC_UC1.6_23
+  // "Dữ liệu chung" của bảng ca kiểm thử hộp đen UC 1.6
+  const EMPLOYEES = [
+    { id: "CB2026001", workStatus: "working", hiredOn: "2020-09-01" },
+    { id: "CB2026002", workStatus: "working", hiredOn: "2018-09-01" },
+    { id: "CB2025108", workStatus: "terminated", hiredOn: "2015-09-01" },
+  ]; // không có CB999999
+  const EVALUATIONS = [
+    { empId: "CB2026001", decisionNo: "099/QĐ-KT-2026", year: "2026" },
+    { empId: "CB2026001", decisionNo: "010/QĐ-KT-2025", year: "2025" },
+    { empId: "CB2026002", decisionNo: "200/QĐ-KT-2026", year: "2026" },
+  ];
+  const STD_REWARD = { // Bộ chuẩn Khen thưởng
+    evalType: "REWARD",
+    rewardType: "Khen thưởng vật chất",
+    rewardName: "T".repeat(128),
+    decisionOn: "2026-05-15",
+    decisionNo: "1020/QĐ-ĐHTL-TCCB-KT-2026",
+    content: "Hoàn thành xuất sắc nhiệm vụ năm học",
+    rewardAmount: "1500000.50",
+    showToEmployee: true,
+    showToFinance: true,
+  };
+  const STD_DISCIPLINE = { // Bộ chuẩn Kỷ luật
+    evalType: "DISCIPLINE",
+    disciplineType: "Kỷ luật hành chính",
+    disciplineName: "Vi phạm quy chế",
+    decisionOn: "2026-05-15",
+    reason: "Đi muộn nhiều lần",
+    actionForm: "Khiển trách",
+    showToEmployee: true,
+    showToFinance: true,
+  };
+
+  function givenEvaluationData() {
+    vi.mocked(db.today).mockReturnValue(TODAY);
+    vi.mocked(db.findEmployeeById).mockImplementation(async (id) => EMPLOYEES.find((e) => e.id === id));
+    vi.mocked(db.findEvaluationByDecision).mockImplementation(async (empId, no, year) =>
+      EVALUATIONS.find((e) => e.empId === empId && e.decisionNo === no && e.year === year),
+    );
+    vi.mocked(db.insertEvaluation).mockResolvedValue({ id: "ev-new" });
+  }
+
+  function expectNoEvaluationSaved() {
+    expect(db.insertEvaluation).not.toHaveBeenCalled();
+    expect(db.insertAuditLog).not.toHaveBeenCalled();
+  }
+
+  test("UT_UC1.6_01 Test_CreateEvaluation_KhenThuongHopLe_LuuVaGhiLichSu", async () => {
+    // Tc1 – Dữ liệu: TC_UC1.6_23
     givenEvaluationData();
-    const res = await createEvaluation(HS_CB001.id, STD_REWARD, ACTOR);
+    const res = await createEvaluation("CB2026001", STD_REWARD, ACTOR);
     expect(res).toEqual({ id: "ev-new", evalType: "REWARD", message: "Ghi nhận khen thưởng thành công" });
+    expect(db.findEvaluationByDecision).toHaveBeenCalledWith("CB2026001", "1020/QĐ-ĐHTL-TCCB-KT-2026", "2026");
+    expect(db.insertEvaluation).toHaveBeenCalledWith("CB2026001", STD_REWARD, true, true);
     expect(db.insertAuditLog).toHaveBeenCalledWith(ACTOR, "CREATE", "ev-new");
   });
 
-  test("UT_UC1.6_02 Test_CreateEvaluation_KyLuatHopLe_KhongTraTrungSoQD", async () => {
-    // Dữ liệu: TC_UC1.6_14
+  test("UT_UC1.6_02 Test_CreateEvaluation_KyLuatHopLeTatHienThi_LuuVaGhiLichSu", async () => {
+    // Tc2 – Dữ liệu: TC_UC1.6_14
     givenEvaluationData();
-    const res = await createEvaluation(HS_CB001.id, {
-      evalType: "DISCIPLINE", disciplineName: "Vi phạm quy chế", reason: "Đi muộn nhiều lần", decisionOn: "2026-05-15",
-    }, ACTOR);
+    const data = { ...STD_DISCIPLINE, showToEmployee: false, showToFinance: false };
+    const res = await createEvaluation("CB2026001", data, ACTOR);
     expect(res).toEqual({ id: "ev-new", evalType: "DISCIPLINE", message: "Ghi nhận kỷ luật thành công" });
     expect(db.findEvaluationByDecision).not.toHaveBeenCalled();
+    expect(db.insertEvaluation).toHaveBeenCalledWith("CB2026001", data, false, false);
+    expect(db.insertAuditLog).toHaveBeenCalledWith(ACTOR, "CREATE", "ev-new");
   });
 
-  test("UT_UC1.6_03 Test_CreateEvaluation_NhanSuKhongTonTai_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.6_02
+  test("UT_UC1.6_03 Test_CreateEvaluation_MaNhanSuTrong_BaoLoi", async () => {
+    // Tc3 – Dữ liệu: TC_UC1.6_01
     givenEvaluationData();
-    await expect(createEvaluation("e-999", STD_REWARD, ACTOR)).rejects.toThrow("Không tìm thấy nhân sự");
-    expect(db.insertEvaluation).not.toHaveBeenCalled();
+    await expect(createEvaluation("", STD_REWARD, ACTOR)).rejects.toThrow("Vui lòng nhập mã nhân sự");
+    expectNoEvaluationSaved();
   });
 
-  test("UT_UC1.6_04 Test_CreateEvaluation_NhanSuDaThoiViec_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.6_03
+  test("UT_UC1.6_04 Test_CreateEvaluation_NhanSuKhongTonTai_BaoLoi", async () => {
+    // Tc4 – Dữ liệu: TC_UC1.6_02
     givenEvaluationData();
-    await expect(createEvaluation(HS_NGHI.id, STD_REWARD, ACTOR))
+    await expect(createEvaluation("CB999999", STD_REWARD, ACTOR)).rejects.toThrow("Không tìm thấy nhân sự");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_05 Test_CreateEvaluation_NhanSuDaThoiViec_BaoLoi", async () => {
+    // Tc5 – Dữ liệu: TC_UC1.6_03
+    givenEvaluationData();
+    await expect(createEvaluation("CB2025108", STD_REWARD, ACTOR))
       .rejects.toThrow("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc.");
+    expectNoEvaluationSaved();
   });
 
-  test("UT_UC1.6_05 Test_CreateEvaluation_KhenThuongThieuSoQD_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.6_17
+  test("UT_UC1.6_06 Test_CreateEvaluation_LoaiKhenThuongTrong_BaoLoi", async () => {
+    // Tc6 – Dữ liệu: TC_UC1.6_15
     givenEvaluationData();
-    await expect(createEvaluation(HS_CB001.id, { ...STD_REWARD, decisionNo: "" }, ACTOR))
-      .rejects.toThrow("Thiếu thông tin khen thưởng bắt buộc");
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, rewardType: "" }, ACTOR))
+      .rejects.toThrow("Loại khen thưởng không được để trống");
+    expectNoEvaluationSaved();
   });
 
-  test("UT_UC1.6_06 Test_CreateEvaluation_KyLuatThieuLyDo_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.6_12
+  test("UT_UC1.6_07 Test_CreateEvaluation_LoaiKhenThuong256KyTu_BaoLoi", async () => {
+    // Tc7 – Dữ liệu bổ sung từ hộp trắng (đặc tả X7(3), hộp đen chưa có ca)
     givenEvaluationData();
-    await expect(createEvaluation(HS_CB001.id, {
-      evalType: "DISCIPLINE", disciplineName: "Vi phạm quy chế", reason: "", decisionOn: "2026-05-15",
-    }, ACTOR)).rejects.toThrow("Thiếu thông tin kỷ luật bắt buộc");
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, rewardType: "T".repeat(256) }, ACTOR))
+      .rejects.toThrow("Loại khen thưởng không được vượt quá 255 ký tự");
+    expectNoEvaluationSaved();
   });
 
-  test("UT_UC1.6_07 Test_CreateEvaluation_NgayQDSauHomNay_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.6_11
+  test("UT_UC1.6_08 Test_CreateEvaluation_NoiDungTrong_BaoLoi", async () => {
+    // Tc8 – Dữ liệu: TC_UC1.6_16
     givenEvaluationData();
-    await expect(createEvaluation(HS_CB001.id, { ...STD_REWARD, decisionOn: "2026-10-10" }, ACTOR))
-      .rejects.toThrow("Ngày quyết định không được sau ngày hiện tại");
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, content: "" }, ACTOR))
+      .rejects.toThrow("Nội dung không được để trống");
+    expectNoEvaluationSaved();
   });
 
-  test("UT_UC1.6_08 Test_CreateEvaluation_TrungSoQDCungNam_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.6_22
+  test("UT_UC1.6_09 Test_CreateEvaluation_TenKhenThuongTrong_BaoLoi", async () => {
+    // Tc9 – Dữ liệu: TC_UC1.6_05
     givenEvaluationData();
-    await expect(createEvaluation(HS_CB001.id, { ...STD_REWARD, decisionNo: "099/QĐ-KT-2026" }, ACTOR))
-      .rejects.toThrow('Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026.');
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, rewardName: "" }, ACTOR))
+      .rejects.toThrow("Tên khen thưởng không được để trống");
+    expectNoEvaluationSaved();
   });
 
-  test("UT_UC1.6_09 Test_CreateEvaluation_TrungSoQDKhacNam_VanHopLe", async () => {
-    // Dữ liệu: TC_UC1.6_36
+  test("UT_UC1.6_10 Test_CreateEvaluation_TenKhenThuong256KyTu_BaoLoi", async () => {
+    // Tc10 – Dữ liệu: TC_UC1.6_07
     givenEvaluationData();
-    const res = await createEvaluation(HS_CB001.id, { ...STD_REWARD, decisionNo: "010/QĐ-KT-2025", decisionOn: "2026-05-15" }, ACTOR);
-    expect(res.message).toBe("Ghi nhận khen thưởng thành công");
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, rewardName: "T".repeat(256) }, ACTOR))
+      .rejects.toThrow("Tên đánh giá không được vượt quá 255 ký tự");
+    expectNoEvaluationSaved();
   });
 
-  // 2 ca dưới thiết kế theo đặc tả semantic cross-field UC 1.6 (phát hiện BUG_UC1.6_01, BUG_UC1.6_02)
-  test("UT_UC1.6_10 Test_CreateEvaluation_NgayQDTruocNgayTuyenDung_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.6_10
+  test("UT_UC1.6_11 Test_CreateEvaluation_TenKyLuatTrong_BaoLoi", async () => {
+    // Tc11 – Dữ liệu: TC_UC1.6_43
     givenEvaluationData();
-    await expect(createEvaluation(HS_CB001.id, { ...STD_REWARD, decisionOn: "2020-08-31" }, ACTOR),
-      "đặc tả RB4: ngày quyết định không được trước ngày tuyển dụng của nhân sự")
+    await expect(createEvaluation("CB2026001", { ...STD_DISCIPLINE, disciplineName: "" }, ACTOR))
+      .rejects.toThrow("Tên kỷ luật không được để trống");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_12 Test_CreateEvaluation_TenKyLuat256KyTu_BaoLoi", async () => {
+    // Tc12 – Dữ liệu bổ sung từ hộp trắng (đặc tả X3(2), hộp đen chỉ có ca max+ ở nhánh Khen thưởng)
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_DISCIPLINE, disciplineName: "T".repeat(256) }, ACTOR))
+      .rejects.toThrow("Tên đánh giá không được vượt quá 255 ký tự");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_13 Test_CreateEvaluation_NgayQuyetDinhTrong_BaoLoi", async () => {
+    // Tc13 – Dữ liệu: TC_UC1.6_08
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, decisionOn: "" }, ACTOR))
+      .rejects.toThrow("Ngày quyết định không được để trống");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_14 Test_CreateEvaluation_NgayQuyetDinhKhongCoThat_BaoLoi", async () => {
+    // Tc14 – Dữ liệu: TC_UC1.6_09 (31/02/2026)
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, decisionOn: "2026-02-31" }, ACTOR))
+      .rejects.toThrow("Ngày quyết định không hợp lệ");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_15 Test_CreateEvaluation_NgayQDTruocNgayTuyenDung_BaoLoi", async () => {
+    // Tc15 – Dữ liệu: TC_UC1.6_10 (31/08/2020, tuyển dụng 01/09/2020)
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, decisionOn: "2020-08-31" }, ACTOR))
       .rejects.toThrow("Ngày quyết định không được trước ngày tuyển dụng của nhân sự");
+    expectNoEvaluationSaved();
   });
 
-  test("UT_UC1.6_11 Test_CreateEvaluation_KhenThuongTinhThanCoTien_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.6_21
+  test("UT_UC1.6_16 Test_CreateEvaluation_NgayQDSauHomNay_BaoLoi", async () => {
+    // Tc16 – Dữ liệu: TC_UC1.6_11 (10/10/2026, hôm nay 09/10/2026)
     givenEvaluationData();
-    await expect(createEvaluation(HS_CB001.id, { ...STD_REWARD, rewardType: "Khen thưởng tinh thần", rewardAmount: "500000" }, ACTOR),
-      "đặc tả RB5: khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0")
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, decisionOn: "2026-10-10" }, ACTOR))
+      .rejects.toThrow("Ngày quyết định không được sau ngày hiện tại");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_17 Test_CreateEvaluation_SoQDChiKhoangTrang_BaoLoi", async () => {
+    // Tc17 – Dữ liệu: TC_UC1.6_51
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, decisionNo: "   " }, ACTOR))
+      .rejects.toThrow("Số quyết định không được để trống");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_18 Test_CreateEvaluation_SoQD51KyTu_BaoLoi", async () => {
+    // Tc18 – Dữ liệu: TC_UC1.6_18
+    givenEvaluationData();
+    const decisionNo = "1020/QĐ-ĐHTL-TCCB-KT-2026" + "X".repeat(26);
+    expect(decisionNo).toHaveLength(51);
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, decisionNo }, ACTOR))
+      .rejects.toThrow("Số quyết định không được vượt quá 50 ký tự");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_19 Test_CreateEvaluation_TienThuong3ChuSoThapPhan_BaoLoi", async () => {
+    // Tc19 – Dữ liệu: TC_UC1.6_19
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, rewardAmount: "1000.123" }, ACTOR))
+      .rejects.toThrow("Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_20 Test_CreateEvaluation_TinhThanCoTienLonHon0_BaoLoi", async () => {
+    // Tc20 – Dữ liệu: TC_UC1.6_21
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, rewardType: "Khen thưởng tinh thần", rewardAmount: "500000" }, ACTOR))
       .rejects.toThrow("Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_21 Test_CreateEvaluation_TrungSoQDCungNam_BaoLoi", async () => {
+    // Tc21 – Dữ liệu: TC_UC1.6_22
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, decisionNo: "099/QĐ-KT-2026" }, ACTOR))
+      .rejects.toThrow('Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.');
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_22 Test_CreateEvaluation_LoaiKyLuatTrong_BaoLoi", async () => {
+    // Tc22 – Dữ liệu: TC_UC1.6_45
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_DISCIPLINE, disciplineType: "" }, ACTOR))
+      .rejects.toThrow("Loại kỷ luật không được để trống");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_23 Test_CreateEvaluation_LoaiKyLuat256KyTu_BaoLoi", async () => {
+    // Tc23 – Dữ liệu bổ sung từ hộp trắng (đặc tả X7(3), hộp đen chưa có ca)
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_DISCIPLINE, disciplineType: "T".repeat(256) }, ACTOR))
+      .rejects.toThrow("Loại kỷ luật không được vượt quá 255 ký tự");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_24 Test_CreateEvaluation_LyDoTrong_BaoLoi", async () => {
+    // Tc24 – Dữ liệu: TC_UC1.6_12
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_DISCIPLINE, reason: "" }, ACTOR))
+      .rejects.toThrow("Lý do không được để trống");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_25 Test_CreateEvaluation_HinhThucXuLyTrong_BaoLoi", async () => {
+    // Tc25 – Dữ liệu: TC_UC1.6_13
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_DISCIPLINE, actionForm: "" }, ACTOR))
+      .rejects.toThrow("Hình thức xử lý không được để trống");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_26 Test_CreateEvaluation_HinhThucXuLy256KyTu_BaoLoi", async () => {
+    // Tc26 – Dữ liệu: TC_UC1.6_46
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_DISCIPLINE, actionForm: "H".repeat(256) }, ACTOR))
+      .rejects.toThrow("Hình thức xử lý không được vượt quá 255 ký tự");
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_27 Test_CreateEvaluation_KhongNhapTienThuong_LuuThanhCong", async () => {
+    // Tc27 – Dữ liệu: TC_UC1.6_38
+    givenEvaluationData();
+    const data = { ...STD_REWARD, rewardAmount: "" };
+    const res = await createEvaluation("CB2026001", data, ACTOR);
+    expect(res.message).toBe("Ghi nhận khen thưởng thành công");
+    expect(db.insertEvaluation).toHaveBeenCalledWith("CB2026001", data, true, true);
+  });
+
+  test("UT_UC1.6_28 Test_CreateEvaluation_TinhThanTienBang0_LuuThanhCong", async () => {
+    // Tc28 – Dữ liệu: TC_UC1.6_56
+    givenEvaluationData();
+    const data = { ...STD_REWARD, rewardType: "Khen thưởng tinh thần", rewardAmount: "0" };
+    const res = await createEvaluation("CB2026001", data, ACTOR);
+    expect(res.message).toBe("Ghi nhận khen thưởng thành công");
+    expect(db.insertEvaluation).toHaveBeenCalledWith("CB2026001", data, true, true);
+  });
+
+  test("UT_UC1.6_29 Test_CreateEvaluation_TrungSoQDKhongNhapTien_BaoLoi", async () => {
+    // DF28 – Dữ liệu: Số QĐ của TC_UC1.6_22 + tiền thưởng trống của TC_UC1.6_38
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_REWARD, decisionNo: "099/QĐ-KT-2026", rewardAmount: "" }, ACTOR))
+      .rejects.toThrow('Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.');
+    expectNoEvaluationSaved();
+  });
+
+  test("UT_UC1.6_30 Test_CreateEvaluation_KyLuatNgayTruocTuyenDung_BaoLoi", async () => {
+    // DF29 – Dữ liệu: bộ chuẩn Kỷ luật + Ngày QĐ của TC_UC1.6_10
+    givenEvaluationData();
+    await expect(createEvaluation("CB2026001", { ...STD_DISCIPLINE, decisionOn: "2020-08-31" }, ACTOR))
+      .rejects.toThrow("Ngày quyết định không được trước ngày tuyển dụng của nhân sự");
+    expectNoEvaluationSaved();
   });
 });
 ```
 
 **e) Giải thích mã kiểm thử**
 
-- **Arrange:** `givenEvaluationData()` cấu hình `db.today()` trả `"2026-10-09"`, `db.findEmployeeById` trả `HS_CB001` hoặc `HS_NGHI`, `db.findEvaluationByDecision` trả bản ghi trùng khi gặp số quyết định `"099/QĐ-KT-2026"` trong năm `"2026"`.
-- **Act:** gọi `createEvaluation(employeeId, data, ACTOR)` ứng với dữ liệu hộp đen từng ca.
-- **Assert:** ca hợp lệ kiểm tra kết quả trả về và lời gọi `db.insertAuditLog(ACTOR, "CREATE", "ev-new")` (hoặc `not.toHaveBeenCalled()` với `findEvaluationByDecision` ở kỷ luật); ca lỗi kiểm tra `rejects.toThrow(...)` đúng thông báo đặc tả; `UT_UC1.6_10` và `UT_UC1.6_11` kiểm tra 2 ràng buộc chéo ngữ nghĩa RB4, RB5 nên phát hiện lỗi thiếu kiểm tra trong mã.
+- **Arrange** ← cột *Giá trị stub*: `givenEvaluationData()` cố định `db.today()` = `"2026-10-09"`, cài `findEmployeeById` và `findEvaluationByDecision` theo *Dữ liệu chung*, và cho `insertEvaluation` trả `{ id: "ev-new" }`. `STD_REWARD`, `STD_DISCIPLINE` là hai bộ chuẩn của hộp đen; mỗi ca chỉ ghi đè trường ở cột *Đầu vào*.
+- **Act** ← cột *Đầu vào*: gọi `createEvaluation(employeeId, data, ACTOR)`.
+- **Assert** ← cột *Đầu ra mong đợi*:
+  - Ca thành công kiểm tra kết quả trả về. Ca thành công cũng kiểm tra tham số của `insertEvaluation`, gồm 2 cờ hiển thị `X8` (`true/true` ở UT_01, `false/false` ở UT_02), và của `insertAuditLog(ACTOR, "CREATE", "ev-new")`.
+  - UT_02 còn khẳng định nhánh Kỷ luật **không** tra trùng Số QĐ (`findEvaluationByDecision` không được gọi).
+  - Ca lỗi kiểm tra `rejects.toThrow(...)` đúng thông báo của đặc tả và `expectNoEvaluationSaved()`. UT_18 khẳng định Số QĐ dài đúng 51 ký tự trước khi gọi hàm.
 
 #### 2.5. Kiểm thử tự động
 
@@ -4618,276 +4971,590 @@ flowchart TD
 
 #### 3.4. Kiểm thử đơn vị
 
-*Đơn vị kiểm thử (mã rút gọn, không phải backend HRMS):* hàm `appointEmployee(orgUnitId, data, userId)`; mã kiểm thử nằm trong khối `describe("appointEmployee …")`.
+*Đơn vị kiểm thử:* hàm `appointEmployee(orgUnitId, data, userId)`; mã kiểm thử nằm trong khối `describe("appointEmployee …")`.
 
-**a) Mã nguồn đơn vị cần kiểm thử** (giống phần hộp trắng)
+**a) Mã nguồn đơn vị cần kiểm thử** (chép từ mục a) phần hộp trắng UC 1.7, cùng 43 câu lệnh và đánh số; chỉ thêm `export` và khai báo kiểu)
 
 ```ts
-async function appointEmployee(orgUnitId, data, userId) {
+export async function appointEmployee(orgUnitId: string, data: any, userId: string) {
   const unit = await db.findOrgUnit(orgUnitId);                                // 1
   if (!unit || unit.status !== "active")                                       // 2
     throw new Error("Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm"); // 3
-  if (data.startedOn < db.today())                                             // 4
-    throw new Error("Ngày bắt đầu không được ở trong quá khứ");                // 5
-  const employee = await db.findEmployeeById(data.employeeId);                 // 6
-  if (!employee || employee.workStatus === "terminated")                       // 7
-    throw new Error("Nhân sự đã thôi việc, không thể bổ nhiệm");               // 8
-  if (employee.contractStatus !== "valid" && employee.contractStatus !== "renewal_wait") // 9
-    throw new Error("Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"); // 10
-  const active = await db.findActiveAssignments(data.employeeId);              // 11
-  if (active.some((a) => a.orgUnitId === orgUnitId))                           // 12
-    throw new Error("Nhân sự đã được bổ nhiệm tại đơn vị này");                // 13
-  if (data.sourceOrgUnitId) {                                                  // 14
-    if (data.sourceOrgUnitId === orgUnitId || !active.some((a) => a.orgUnitId === data.sourceOrgUnitId)) // 15
-      throw new Error("Nhân sự không đang công tác tại đơn vị nguồn đã chọn"); // 16
-    await db.endAssignment(data.employeeId, data.sourceOrgUnitId, data.startedOn); // 17
-  } else if (employee.workStatus !== "pending" || active.length > 0) {         // 18
-    throw new Error("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"); // 19
+  if (data.mode === "TRANSFER") {                                              // 4
+    if (!data.sourceOrgUnitId)                                                 // 5
+      throw new Error("Vui lòng chọn đơn vị nguồn để điều chuyển");            // 6
+    const srcUnit = await db.findOrgUnit(data.sourceOrgUnitId);                // 7
+    if (!srcUnit || srcUnit.status !== "active")                               // 8
+      throw new Error("Vui lòng chọn đơn vị nguồn để điều chuyển");            // 9
+    if (data.sourceOrgUnitId === orgUnitId)                                    // 10
+      throw new Error("Đơn vị nguồn không được trùng đơn vị đích");            // 11
   }
-  const created = await db.insertAssignment(orgUnitId, data, userId);          // 20
-  await db.updateEmployeeUnit(data.employeeId, orgUnitId, data.positionTitle); // 21
-  return { id: created.id, message: "Bổ nhiệm thành công" };                   // 22
+  if (!data.employeeId || !data.startedOn)                                     // 12
+    throw new Error("Vui lòng nhập đầy đủ thông tin");                         // 13
+  if (!isValidDate(data.startedOn))                                            // 14
+    throw new Error("Ngày bắt đầu không hợp lệ");                              // 15
+  if (data.startedOn < db.today())                                             // 16
+    throw new Error("Ngày bắt đầu không được ở trong quá khứ");                // 17
+  const employee = await db.findEmployeeById(data.employeeId);                 // 18
+  if (!employee || employee.workStatus === "terminated")                       // 19
+    throw new Error("Nhân sự đã thôi việc, không thể bổ nhiệm");               // 20
+  if (employee.contractStatus !== "valid" && employee.contractStatus !== "renewal_wait") // 21
+    throw new Error("Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"); // 22
+  const active = await db.findActiveAssignments(data.employeeId);              // 23
+  if (active.some((a: any) => a.orgUnitId === orgUnitId))                           // 24
+    throw new Error("Nhân sự đã được bổ nhiệm tại đơn vị này");                // 25
+  if (data.mode === "TRANSFER") {                                              // 26
+    if (!active.some((a: any) => a.orgUnitId === data.sourceOrgUnitId))             // 27
+      throw new Error("Nhân sự không đang công tác tại đơn vị nguồn đã chọn"); // 28
+  } else if (employee.workStatus !== "pending" || active.length > 0) {         // 29
+    throw new Error("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"); // 30
+  }
+  if (data.startedOn < unit.establishedOn)                                     // 31
+    throw new Error("Ngày bắt đầu không được trước ngày thành lập đơn vị");    // 32
+  if (data.startedOn > employee.contractExpiredOn)                             // 33
+    throw new Error("Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"); // 34
+  if (isLeaderPosition(data.positionTitle)) {                                  // 35
+    const hasLeader = await db.hasActiveLeader(orgUnitId, data.positionTitle); // 36
+    if (hasLeader)                                                             // 37
+      throw new Error("Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"); // 38
+  }
+  if (data.mode === "TRANSFER")                                                // 39
+    await db.endAssignment(data.employeeId, data.sourceOrgUnitId, data.startedOn); // 40
+  const created = await db.insertAssignment(orgUnitId, data, userId);          // 41
+  await db.updateEmployeeUnit(data.employeeId, orgUnitId, data.positionTitle, "working"); // 42
+  return { id: created.id, message: "Bổ nhiệm thành công" };                   // 43
 }
 ```
 
 **b) Phân tích mã nguồn: từ câu lệnh đến ca kiểm thử**
 
-*Đầu vào:* `orgUnitId`, `data` (`employeeId`, `sourceOrgUnitId`, `positionTitle`, `startedOn`), `userId` và stub `db.findOrgUnit`, `db.today` (`"2026-10-09"`), `db.findEmployeeById`, `db.findActiveAssignments`. *Đầu ra:* trả về `{ id, message: "Bổ nhiệm thành công" }` kèm đóng phân công cũ (`db.endAssignment` khi điều chuyển) và cập nhật đơn vị (`db.updateEmployeeUnit`), hoặc ném 7 thông báo lỗi theo câu 3, 5, 8, 10, 13, 16, 19.
+*Đầu vào của đơn vị* gồm `orgUnitId`, `data` (`mode`, `sourceOrgUnitId`, `employeeId`, `positionTitle`, `startedOn`), `userId` và giá trị stub ở các câu:
+- câu 1, 7 (`db.findOrgUnit`), 16 (`db.today()`, cố định `"2026-10-09"`), 18 (`db.findEmployeeById`);
+- câu 23 (`db.findActiveAssignments`), 36 (`db.hasActiveLeader`), 41 (`db.insertAssignment`).
 
-| Câu lệnh / điều kiện | Nhánh cần thử | Đầu vào chính | Đầu ra cần kiểm tra | Ca |
+Hàm `givenAssignmentData()` dựng dữ liệu theo *Dữ liệu chung* của hộp đen UC 1.7:
+- **Đơn vị:**
+  - `KHOA_CNTT` (thành lập `2000-09-01`, chưa có Trưởng khoa), `KHOA_CO_KHI` (`2005-09-01`, đã có Trưởng khoa);
+  - `PHONG_TB` – Phòng Thiết bị (`2010-01-01`), `DON_VI_MOI` (`2026-10-15`), `TT_TIN_HOC` – Trung tâm Tin học (giải thể); không có `u-404`.
+- **Nhân sự:**
+  - `CB2026010` (chờ xét, HĐ còn hiệu lực đến `2027-12-31`), `CB2026012` (chờ xét, HĐ chờ gia hạn đến `2026-10-31`);
+  - `CB2026011` (đang công tác tại `PHONG_TB`), `CB2026013` (chờ xét nhưng còn bổ nhiệm mở ở `PHONG_TB`), `CB2026001` (đang công tác tại `KHOA_CNTT`);
+  - `CB2026015` (chưa có hợp đồng), `CB2025108` (đã thôi việc); không có `CB999999`.
+
+*Đầu ra của đơn vị* là `{ id, message: "Bổ nhiệm thành công" }` ở câu 43 hoặc lỗi `throw` ở 15 câu (`3, 6, 9, 11, 13, 15, 17, 20, 22, 25, 28, 30, 32, 34, 38`). Tác dụng phụ cần kiểm tra:
+- `db.endAssignment` (câu 40, chỉ khi điều chuyển);
+- `db.insertAssignment` (câu 41);
+- `db.updateEmployeeUnit` (câu 42, cập nhật đơn vị, chức vụ và trạng thái `"working"`).
+
+| Điểm quyết định | Đầu vào làm điều kiện Đúng | Đầu ra khi Đúng | Ca Đúng | Ca Sai |
 | :--- | :--- | :--- | :--- | :--- |
-| Câu 2 `unit.status !== "active"` | Đ / S | `TT_GIAI_THE` vs `KHOA_CNTT` | Lỗi đơn vị không còn hoạt động | UT_03 / UT_01 |
-| Câu 4 `startedOn < today` | Đ / S | `2026-10-08` vs `2027-05-20` | Lỗi ngày bắt đầu ở quá khứ | UT_04 / UT_01 |
-| Câu 7 `terminated` | Đ / S | `HS_NGHI` vs `HS_CB010` | Lỗi nhân sự đã thôi việc | UT_05 / UT_01 |
-| Câu 9 `contractStatus` (`&&`) | `valid` / `renewal_wait` / `none` | `HS_CB010` / `HS_CB012` / `HS_CB015` | `valid` và `renewal_wait` thành công; `none` báo lỗi | UT_01, 07, 06 |
-| Câu 12 trùng đơn vị đích | Đ / S | `HS_CB001` vào `KHOA_CNTT` | Lỗi đã bổ nhiệm tại đơn vị này | UT_08 / UT_01 |
-| Câu 14 + 15 Điều chuyển | Đ / S | `HS_CB011` từ `PHONG_TB` vs `KHOA_CNTT` | Thành công gọi `endAssignment` / Lỗi sai nguồn | UT_02 / UT_09 |
-| Câu 14 + 18 Chờ xét | Đ / S | `HS_CB011` (`working`) vs `HS_CB010` (`pending`) | Lỗi chọn sai mode / Thành công không gọi `endAssignment` | UT_10 / UT_01 |
+| 2a `!unit` | Đơn vị đích `u-404` ⇒ stub → `undefined` | Câu 3: "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | UT_19 | UT_01 |
+| 2b `unit.status !== "active"` | Đơn vị đích `TT_TIN_HOC` (`dissolved`) | Câu 3 (như trên) | UT_03 | UT_01 |
+| 4, 26, 39 `mode === "TRANSFER"` | Điều chuyển (Sai: Chờ xét) | Kiểm tra đơn vị nguồn (5–11), nguồn hiện tại (27), đóng bổ nhiệm cũ (40) | UT_02 | UT_01 |
+| 5 `!data.sourceOrgUnitId` | Đơn vị nguồn `""` | Câu 6: "Vui lòng chọn đơn vị nguồn để điều chuyển" | UT_04 | UT_02 |
+| 8a `!srcUnit` | Đơn vị nguồn `u-404` | Câu 9 (như câu 6) | UT_20 | UT_02 |
+| 8b `srcUnit.status !== "active"` | Đơn vị nguồn `TT_TIN_HOC` | Câu 9 | UT_05 | UT_02 |
+| 10 `sourceOrgUnitId === orgUnitId` | Nguồn = đích = `KHOA_CNTT` | Câu 11: "Đơn vị nguồn không được trùng đơn vị đích" | UT_06 | UT_02 |
+| 12a `!data.employeeId` | Nhân sự `""` | Câu 13: "Vui lòng nhập đầy đủ thông tin" | UT_07 (Chờ xét), UT_25 (Điều chuyển) | UT_01, 02 |
+| 12b `!data.startedOn` | Ngày bắt đầu `""` | Câu 13 | UT_21 | UT_01 |
+| 14 `!isValidDate(startedOn)` | `2026-11-31` | Câu 15: "Ngày bắt đầu không hợp lệ" | UT_08, 26 | UT_01, 02 |
+| 16 `startedOn < db.today()` | `2026-10-08` (stub `today` = `2026-10-09`) | Câu 17: "Ngày bắt đầu không được ở trong quá khứ" | UT_09, 27 | UT_01, 02 |
+| 19a `!employee` | `CB999999` ⇒ stub → `undefined` | Câu 20: "Nhân sự đã thôi việc, không thể bổ nhiệm" | UT_22 | UT_01 |
+| 19b `workStatus === "terminated"` | `CB2025108` | Câu 20 | UT_10 | UT_01 |
+| 21a `contractStatus !== "valid"` | `CB2026015` (`no_contract`), `CB2026012` (`renewal_wait`) | Xét tiếp 21b | UT_11, 18, 23 | UT_01 |
+| 21b `contractStatus !== "renewal_wait"` | `CB2026015` | Câu 22: "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm" | UT_11 | UT_18, 23 |
+| 24 đã có bổ nhiệm mở ở đơn vị đích | `CB2026001` (đang ở `KHOA_CNTT`) | Câu 25: "Nhân sự đã được bổ nhiệm tại đơn vị này" | UT_12, 28 | UT_01, 02 |
+| 27 không có bổ nhiệm mở ở nguồn | Nguồn `KHOA_CO_KHI`, `CB2026011` đang ở `PHONG_TB` | Câu 28: "Nhân sự không đang công tác tại đơn vị nguồn đã chọn" | UT_13 | UT_02 |
+| 29a `workStatus !== "pending"` | Chờ xét với `CB2026011` (`working`) | Câu 30: "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | UT_14 | UT_01 |
+| 29b `active.length > 0` | `CB2026013` (chờ xét, còn bổ nhiệm mở) | Câu 30 | UT_24 | UT_01 |
+| 31 `startedOn < unit.establishedOn` | Đích `DON_VI_MOI` (`2026-10-15`), ngày `2026-10-14` | Câu 32: "Ngày bắt đầu không được trước ngày thành lập đơn vị" | UT_15, 29 | UT_01, 02 |
+| 33 `startedOn > contractExpiredOn` | `2028-01-01` (HĐ hết hạn `2027-12-31`) | Câu 34: "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự" | UT_16, 30 | UT_01, 02 |
+| 35 `isLeaderPosition(positionTitle)` | Chức vụ `Trưởng khoa` | Tra trưởng đương nhiệm (câu 36, 37) | UT_17, 18, 31 | UT_01, 02 |
+| 37 `hasLeader` | Đích `KHOA_CO_KHI` ⇒ stub → `true` | Câu 38: "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới" | UT_17 | UT_18, 31 |
 
-*Ca bổ sung theo đặc tả kiểm tra chéo ngữ nghĩa (RB5):*
-- Chưa kiểm tra `startedOn >= unit.foundedOn` (**UT_UC1.7_11** từ `TC_UC1.7_14` phát hiện **BUG_UC1.7_01**).
-- Chưa kiểm tra đơn vị đã có người giữ chức vụ trưởng duy nhất (**UT_UC1.7_12** từ `TC_UC1.7_16` phát hiện **BUG_UC1.7_02**).
+**UT_UC1.7_k đi đường Tck** (k = 1…24; Tc1–Tc18 cũng là DF1–DF18). UT_UC1.7_25–31 đi đường DF19–DF25, là các du-path qua nhánh Điều chuyển. Vì vậy bộ 31 test giữ được **C1 = C2 = C3 = 100%** và **All-du-paths** như phần hộp trắng. UT_18 dùng dữ liệu TC_UC1.7_22 (nhân sự HĐ chờ gia hạn làm Trưởng khoa). Ở mức nhánh, ca này đi cùng đường với Tc18 (21 Sai, 35 Đúng, 37 Sai).
+
+*Dữ liệu kiểm thử lấy từ đâu:*
+- **Từ hộp đen (24/31 ca):** dùng *Bộ chuẩn* (`Khoa CNTT`, `Nhân sự chờ xét`, `CB2026010`, `Không chức vụ`, `20/05/2027`) và *Bộ chuẩn Điều chuyển* (`Phòng Thiết bị` → `Khoa CNTT`, `CB2026011`, `Giảng viên`, `15/10/2026`) của hộp đen. Mỗi ca lỗi thay giá trị theo đúng ca hộp đen ghi ở cột *Dữ liệu lấy từ ca hộp đen*.
+- **Bổ sung từ hộp trắng (4 ca):**
+  - UT_19, UT_20, UT_22 dùng mã đơn vị đích, mã đơn vị nguồn và mã nhân sự không có trong CSDL. Giao diện chỉ cho chọn từ danh sách, nên trường hợp này chỉ xảy ra khi gọi API trực tiếp.
+  - UT_23 lấy nhân sự `CB2026012` của TC_UC1.7_22 nhưng giữ chức vụ `Không chức vụ` và ngày `20/10/2026` theo Tc23 của hộp trắng.
+- **Ghép 2 ca hộp đen (6 ca):** UT_25–30 (DF19–DF24) lấy Bộ chuẩn Điều chuyển (TC_UC1.7_23) rồi thay một giá trị lỗi của ca Chờ xét tương ứng (TC_UC1.7_06, 08, 09, 12, 27, 15). UT_31 (DF25) thay chức vụ `Trưởng khoa` của TC_UC1.7_22.
+- Các ca hộp đen khác chỉ đi lại nhánh đã có test:
+  - TC_UC1.7_02 (đơn vị sáp nhập) cùng nhánh với UT_03; TC_UC1.7_14 cùng nhánh với UT_15.
+  - Biên ngày TC_UC1.7_18–21, 28 cùng nhánh với UT_01; TC_UC1.7_29, 30 cùng nhánh với UT_13, UT_10.
+  - TC_UC1.7_03 (nhấn "Hủy", `RB2`) xử lý trên giao diện.
 
 **c) Bảng ca kiểm thử**
 
-| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào | Đầu ra mong đợi | Kết quả chạy |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| UT_UC1.7_01 | WB_UC1.7_01 | TC_UC1.7_17 | `KHOA_CNTT`, `HS_CB010` (chờ xét, `valid`), `2027-05-20` | `"Bổ nhiệm thành công"`, không gọi `endAssignment` | Đạt |
-| UT_UC1.7_02 | WB_UC1.7_02 | TC_UC1.7_23 | `KHOA_CNTT`, `HS_CB011`, nguồn `PHONG_TB`, `2026-10-15` | `"Bổ nhiệm thành công"`, gọi `endAssignment` | Đạt |
-| UT_UC1.7_03 | WB_UC1.7_03 | TC_UC1.7_01 | `TT_GIAI_THE`, `HS_CB010` | Lỗi đơn vị không còn hoạt động | Đạt |
-| UT_UC1.7_04 | WB_UC1.7_04 | TC_UC1.7_09 | `KHOA_CNTT`, `HS_CB010`, `startedOn = 2026-10-08` | Lỗi ngày bắt đầu ở quá khứ | Đạt |
-| UT_UC1.7_05 | WB_UC1.7_05 | TC_UC1.7_10 | `KHOA_CNTT`, `HS_NGHI` (`terminated`) | Lỗi nhân sự đã thôi việc | Đạt |
-| UT_UC1.7_06 | WB_UC1.7_06 | TC_UC1.7_11 | `KHOA_CNTT`, `HS_CB015` (`none`) | Lỗi chưa có hợp đồng hiệu lực | Đạt |
-| UT_UC1.7_07 | WB_UC1.7_12 | TC_UC1.7_22 | `KHOA_CNTT`, `HS_CB012` (`renewal_wait`), `Trưởng khoa` | `"Bổ nhiệm thành công"` | Đạt |
-| UT_UC1.7_08 | WB_UC1.7_07 | TC_UC1.7_12 | `KHOA_CNTT`, `HS_CB001` (đang ở `KHOA_CNTT`) | Lỗi đã bổ nhiệm tại đơn vị này | Đạt |
-| UT_UC1.7_09 | WB_UC1.7_08, 13 | TC_UC1.7_05 | `KHOA_CNTT`, `HS_CB011`, nguồn `KHOA_CNTT` | Lỗi không đang công tác tại đơn vị nguồn | Đạt |
-| UT_UC1.7_10 | WB_UC1.7_09 | TC_UC1.7_13 | `KHOA_CNTT`, `HS_CB011` (`working`), mode Chờ xét | Lỗi vui lòng chọn hình thức điều chuyển | Đạt |
-| UT_UC1.7_11 | – (RB5 cross-field) | TC_UC1.7_14 | `DON_VI_MOI` (`foundedOn = 2026-10-15`), `startedOn = 2026-10-10` | Lỗi ngày bắt đầu trước ngày thành lập đơn vị | **Không đạt** – `promise resolved ...` |
-| UT_UC1.7_12 | – (RB5 cross-field) | TC_UC1.7_16 | `KHOA_CO_KHI` (đã có `Trưởng khoa`), bổ nhiệm `Trưởng khoa` | Lỗi đơn vị đã có người giữ chức vụ trưởng | **Không đạt** – `promise resolved ...` |
+Ngoài đầu ra ghi trong bảng, mọi ca lỗi còn khẳng định **không ghi phân công** (`endAssignment`, `insertAssignment`, `updateEmployeeUnit` không được gọi – `expectNoAssignmentSaved()`).
+
+| Mã ca | Ca hộp trắng | Dữ liệu lấy từ ca hộp đen | Đầu vào (đơn vị đích; khác bộ chuẩn) | Giá trị stub quyết định nhánh | Đầu ra mong đợi | Kết quả chạy |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| UT_UC1.7_01 | Tc1 | TC_UC1.7_17 | `KHOA_CNTT`; Bộ chuẩn | `findActiveAssignments("CB2026010")` → `[]`; `insertAssignment` → `{ id: "as-new" }` | Trả về `{ id: "as-new", message: "Bổ nhiệm thành công" }`; không gọi `endAssignment`; gọi `updateEmployeeUnit("CB2026010", "KHOA_CNTT", "Không chức vụ", "working")` | Đạt |
+| UT_UC1.7_02 | Tc2 | TC_UC1.7_23 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển | `findActiveAssignments("CB2026011")` → `[PHONG_TB]` | "Bổ nhiệm thành công"; gọi `endAssignment("CB2026011", "PHONG_TB", "2026-10-15")` và `updateEmployeeUnit(…, "Giảng viên", "working")` | Đạt |
+| UT_UC1.7_03 | Tc3 | TC_UC1.7_01 | `TT_TIN_HOC` | `findOrgUnit` → đơn vị `dissolved` | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đạt |
+| UT_UC1.7_04 | Tc4 | TC_UC1.7_04 | `KHOA_CNTT`; Điều chuyển, nguồn `""`, nhân sự `""` | – | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đạt |
+| UT_UC1.7_05 | Tc5 | TC_UC1.7_25 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, nguồn `TT_TIN_HOC` | `findOrgUnit("TT_TIN_HOC")` → đơn vị `dissolved` | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đạt |
+| UT_UC1.7_06 | Tc6 | TC_UC1.7_05 | `KHOA_CNTT`; Điều chuyển, nguồn `KHOA_CNTT`, nhân sự `CB2026001` | – | Lỗi "Đơn vị nguồn không được trùng đơn vị đích" | Đạt |
+| UT_UC1.7_07 | Tc7 | TC_UC1.7_06 | `KHOA_CNTT`; nhân sự `""` | – | Lỗi "Vui lòng nhập đầy đủ thông tin" | Đạt |
+| UT_UC1.7_08 | Tc8 | TC_UC1.7_08 | `KHOA_CNTT`; ngày `2026-11-31` (31/11/2026) | – | Lỗi "Ngày bắt đầu không hợp lệ" | Đạt |
+| UT_UC1.7_09 | Tc9 | TC_UC1.7_09 | `KHOA_CNTT`; ngày `2026-10-08` | `today()` → `2026-10-09` | Lỗi "Ngày bắt đầu không được ở trong quá khứ" | Đạt |
+| UT_UC1.7_10 | Tc10 | TC_UC1.7_10 | `KHOA_CNTT`; nhân sự `CB2025108` | `findEmployeeById` → nhân sự `terminated` | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đạt |
+| UT_UC1.7_11 | Tc11 | TC_UC1.7_11 | `KHOA_CNTT`; nhân sự `CB2026015` | `findEmployeeById` → HĐ `no_contract` | Lỗi "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm" | Đạt |
+| UT_UC1.7_12 | Tc12 | TC_UC1.7_12 | `KHOA_CNTT`; nhân sự `CB2026001` | `findActiveAssignments` → `[KHOA_CNTT]` | Lỗi "Nhân sự đã được bổ nhiệm tại đơn vị này" | Đạt |
+| UT_UC1.7_13 | Tc13 | TC_UC1.7_24 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, nguồn `KHOA_CO_KHI` | `findActiveAssignments("CB2026011")` → `[PHONG_TB]` | Lỗi "Nhân sự không đang công tác tại đơn vị nguồn đã chọn" | Đạt |
+| UT_UC1.7_14 | Tc14 | TC_UC1.7_13 | `KHOA_CNTT`; Chờ xét, nhân sự `CB2026011` | `findEmployeeById` → `working` | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đạt |
+| UT_UC1.7_15 | Tc15 | TC_UC1.7_27 | `DON_VI_MOI`; ngày `2026-10-14` | `establishedOn` = `2026-10-15` | Lỗi "Ngày bắt đầu không được trước ngày thành lập đơn vị" | Đạt |
+| UT_UC1.7_16 | Tc16 | TC_UC1.7_15 | `KHOA_CNTT`; ngày `2028-01-01` | `contractExpiredOn` = `2027-12-31` | Lỗi "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự" | Đạt |
+| UT_UC1.7_17 | Tc17 | TC_UC1.7_16 | `KHOA_CO_KHI`; chức vụ `Trưởng khoa` | `hasActiveLeader("KHOA_CO_KHI", "Trưởng khoa")` → `true` | Lỗi "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới" | Đạt |
+| UT_UC1.7_18 | Tc18 | TC_UC1.7_22 | `KHOA_CNTT`; nhân sự `CB2026012`, `Trưởng khoa`, ngày `2026-10-15` | HĐ `renewal_wait`; `hasActiveLeader("KHOA_CNTT", "Trưởng khoa")` → `false` | "Bổ nhiệm thành công"; `updateEmployeeUnit("CB2026012", "KHOA_CNTT", "Trưởng khoa", "working")` | Đạt |
+| UT_UC1.7_19 | Tc19 (C3) | – (bổ sung từ hộp trắng) | `u-404` | `findOrgUnit` → `undefined` | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đạt |
+| UT_UC1.7_20 | Tc20 (C3) | – (bổ sung từ hộp trắng) | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, nguồn `u-404` | `findOrgUnit("u-404")` → `undefined` | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đạt |
+| UT_UC1.7_21 | Tc21 (C3) | TC_UC1.7_07 | `KHOA_CNTT`; ngày `""` | – | Lỗi "Vui lòng nhập đầy đủ thông tin" | Đạt |
+| UT_UC1.7_22 | Tc22 (C3) | – (bổ sung từ hộp trắng) | `KHOA_CNTT`; nhân sự `CB999999` | `findEmployeeById` → `undefined` | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đạt |
+| UT_UC1.7_23 | Tc23 (C3) | Nhân sự của TC_UC1.7_22 (chức vụ, ngày theo hộp trắng) | `KHOA_CNTT`; nhân sự `CB2026012`, ngày `2026-10-20` | HĐ `renewal_wait` | "Bổ nhiệm thành công"; không tra trưởng, không gọi `endAssignment` | Đạt |
+| UT_UC1.7_24 | Tc24 (C3) | TC_UC1.7_26 | `KHOA_CNTT`; nhân sự `CB2026013` | `findActiveAssignments` → `[PHONG_TB]` | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đạt |
+| UT_UC1.7_25 | DF19 | TC_UC1.7_23 + TC_UC1.7_06 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, nhân sự `""` | – | Lỗi "Vui lòng nhập đầy đủ thông tin" | Đạt |
+| UT_UC1.7_26 | DF20 | TC_UC1.7_23 + TC_UC1.7_08 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, ngày `2026-11-31` | – | Lỗi "Ngày bắt đầu không hợp lệ" | Đạt |
+| UT_UC1.7_27 | DF21 | TC_UC1.7_23 + TC_UC1.7_09 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, ngày `2026-10-08` | `today()` → `2026-10-09` | Lỗi "Ngày bắt đầu không được ở trong quá khứ" | Đạt |
+| UT_UC1.7_28 | DF22 | TC_UC1.7_23 + TC_UC1.7_12 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, nhân sự `CB2026001` | `findActiveAssignments` → `[KHOA_CNTT]` | Lỗi "Nhân sự đã được bổ nhiệm tại đơn vị này" | Đạt |
+| UT_UC1.7_29 | DF23 | TC_UC1.7_23 + TC_UC1.7_27 | `DON_VI_MOI`; Bộ chuẩn Điều chuyển, ngày `2026-10-14` | `establishedOn` = `2026-10-15` | Lỗi "Ngày bắt đầu không được trước ngày thành lập đơn vị" | Đạt |
+| UT_UC1.7_30 | DF24 | TC_UC1.7_23 + TC_UC1.7_15 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, ngày `2028-01-01` | `contractExpiredOn` = `2027-12-31` | Lỗi "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự" | Đạt |
+| UT_UC1.7_31 | DF25 | TC_UC1.7_23 + TC_UC1.7_22 | `KHOA_CNTT`; Bộ chuẩn Điều chuyển, chức vụ `Trưởng khoa` | `hasActiveLeader("KHOA_CNTT", "Trưởng khoa")` → `false` | "Bổ nhiệm thành công"; gọi `endAssignment("CB2026011", "PHONG_TB", "2026-10-15")`, `updateEmployeeUnit(…, "Trưởng khoa", "working")` | Đạt |
 
 **d) Mã kiểm thử**
 
 ```ts
 describe("appointEmployee – UC 1.7 Bổ nhiệm và điều chuyển nhân sự", () => {
-  test("UT_UC1.7_01 Test_AppointEmployee_BoNhiemMoiHopLe_ThanhCong", async () => {
-    // Dữ liệu: TC_UC1.7_17
+  // "Dữ liệu chung" của bảng ca kiểm thử hộp đen UC 1.7
+  const UNITS = [
+    { id: "KHOA_CNTT", status: "active", establishedOn: "2000-09-01" }, // chưa có Trưởng khoa
+    { id: "KHOA_CO_KHI", status: "active", establishedOn: "2005-09-01" }, // đã có Trưởng khoa
+    { id: "PHONG_TB", status: "active", establishedOn: "2010-01-01" }, // Phòng Thiết bị
+    { id: "DON_VI_MOI", status: "active", establishedOn: "2026-10-15" },
+    { id: "TT_TIN_HOC", status: "dissolved", establishedOn: "2002-09-01" }, // Trung tâm Tin học – giải thể
+  ]; // không có u-404
+  const STAFF = [
+    { id: "CB2026010", workStatus: "pending", contractStatus: "valid", contractExpiredOn: "2027-12-31" },
+    { id: "CB2026012", workStatus: "pending", contractStatus: "renewal_wait", contractExpiredOn: "2026-10-31" },
+    { id: "CB2026011", workStatus: "working", contractStatus: "valid", contractExpiredOn: "2027-12-31" },
+    { id: "CB2026013", workStatus: "pending", contractStatus: "valid", contractExpiredOn: "2027-12-31" },
+    { id: "CB2026001", workStatus: "working", contractStatus: "valid", contractExpiredOn: "2028-08-31" },
+    { id: "CB2026015", workStatus: "pending", contractStatus: "no_contract", contractExpiredOn: null },
+    { id: "CB2025108", workStatus: "terminated", contractStatus: "expired", contractExpiredOn: "2025-08-31" },
+  ]; // không có CB999999
+  const OPEN_ASSIGNMENTS: Record<string, string[]> = {
+    CB2026011: ["PHONG_TB"],
+    CB2026013: ["PHONG_TB"],
+    CB2026001: ["KHOA_CNTT"],
+  };
+  const STD = { mode: "PENDING", sourceOrgUnitId: "", employeeId: "CB2026010", positionTitle: "Không chức vụ", startedOn: "2027-05-20" }; // Bộ chuẩn (đơn vị đích Khoa CNTT)
+  const STD_TRANSFER = { mode: "TRANSFER", sourceOrgUnitId: "PHONG_TB", employeeId: "CB2026011", positionTitle: "Giảng viên", startedOn: "2026-10-15" }; // Bộ chuẩn Điều chuyển
+
+  function givenAssignmentData() {
+    vi.mocked(db.today).mockReturnValue(TODAY);
+    vi.mocked(db.findOrgUnit).mockImplementation(async (id) => UNITS.find((u) => u.id === id));
+    vi.mocked(db.findEmployeeById).mockImplementation(async (id) => STAFF.find((s) => s.id === id));
+    vi.mocked(db.findActiveAssignments).mockImplementation(async (empId) =>
+      (OPEN_ASSIGNMENTS[empId] ?? []).map((orgUnitId) => ({ orgUnitId })),
+    );
+    vi.mocked(db.hasActiveLeader).mockImplementation(async (orgId, title) => orgId === "KHOA_CO_KHI" && title === "Trưởng khoa");
+    vi.mocked(db.insertAssignment).mockResolvedValue({ id: "as-new" });
+  }
+
+  function expectNoAssignmentSaved() {
+    expect(db.endAssignment).not.toHaveBeenCalled();
+    expect(db.insertAssignment).not.toHaveBeenCalled();
+    expect(db.updateEmployeeUnit).not.toHaveBeenCalled();
+  }
+
+  test("UT_UC1.7_01 Test_AppointEmployee_BoNhiemChoXetHopLe_ThanhCong", async () => {
+    // Tc1 – Dữ liệu: TC_UC1.7_17
     givenAssignmentData();
-    const res = await appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_CB010.id, positionTitle: "Không chức vụ", startedOn: "2027-05-20",
-    }, ACTOR);
+    const res = await appointEmployee("KHOA_CNTT", STD, ACTOR);
     expect(res).toEqual({ id: "as-new", message: "Bổ nhiệm thành công" });
     expect(db.endAssignment).not.toHaveBeenCalled();
-    expect(db.updateEmployeeUnit).toHaveBeenCalledWith(HS_CB010.id, KHOA_CNTT.id, "Không chức vụ");
+    expect(db.insertAssignment).toHaveBeenCalledWith("KHOA_CNTT", STD, ACTOR);
+    expect(db.updateEmployeeUnit).toHaveBeenCalledWith("CB2026010", "KHOA_CNTT", "Không chức vụ", "working");
   });
 
   test("UT_UC1.7_02 Test_AppointEmployee_DieuChuyenHopLe_DongBoNhiemCu", async () => {
-    // Dữ liệu: TC_UC1.7_23
+    // Tc2 – Dữ liệu: TC_UC1.7_23
     givenAssignmentData();
-    const res = await appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_CB011.id, sourceOrgUnitId: PHONG_TB.id, positionTitle: "Giảng viên", startedOn: "2026-10-15",
-    }, ACTOR);
+    const res = await appointEmployee("KHOA_CNTT", STD_TRANSFER, ACTOR);
     expect(res).toEqual({ id: "as-new", message: "Bổ nhiệm thành công" });
-    expect(db.endAssignment).toHaveBeenCalledWith(HS_CB011.id, PHONG_TB.id, "2026-10-15");
+    expect(db.endAssignment).toHaveBeenCalledWith("CB2026011", "PHONG_TB", "2026-10-15");
+    expect(db.updateEmployeeUnit).toHaveBeenCalledWith("CB2026011", "KHOA_CNTT", "Giảng viên", "working");
   });
 
-  test("UT_UC1.7_03 Test_AppointEmployee_DonViDaGiaiThe_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_01
+  test("UT_UC1.7_03 Test_AppointEmployee_DonViDichDaGiaiThe_BaoLoi", async () => {
+    // Tc3 – Dữ liệu: TC_UC1.7_01
     givenAssignmentData();
-    await expect(appointEmployee(TT_GIAI_THE.id, {
-      employeeId: HS_CB010.id, positionTitle: "Không chức vụ", startedOn: "2027-05-20",
-    }, ACTOR)).rejects.toThrow("Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm");
+    await expect(appointEmployee("TT_TIN_HOC", STD, ACTOR))
+      .rejects.toThrow("Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm");
+    expectNoAssignmentSaved();
   });
 
-  test("UT_UC1.7_04 Test_AppointEmployee_NgayBatDauQuaKhu_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_09
+  test("UT_UC1.7_04 Test_AppointEmployee_DieuChuyenChuaChonNguon_BaoLoi", async () => {
+    // Tc4 – Dữ liệu: TC_UC1.7_04
     givenAssignmentData();
-    await expect(appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_CB010.id, positionTitle: "Không chức vụ", startedOn: "2026-10-08",
-    }, ACTOR)).rejects.toThrow("Ngày bắt đầu không được ở trong quá khứ");
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, mode: "TRANSFER", sourceOrgUnitId: "", employeeId: "" }, ACTOR))
+      .rejects.toThrow("Vui lòng chọn đơn vị nguồn để điều chuyển");
+    expectNoAssignmentSaved();
   });
 
-  test("UT_UC1.7_05 Test_AppointEmployee_NhanSuDaThoiViec_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_10
+  test("UT_UC1.7_05 Test_AppointEmployee_DonViNguonDaGiaiThe_BaoLoi", async () => {
+    // Tc5 – Dữ liệu: TC_UC1.7_25
     givenAssignmentData();
-    await expect(appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_NGHI.id, positionTitle: "Không chức vụ", startedOn: "2027-05-20",
-    }, ACTOR)).rejects.toThrow("Nhân sự đã thôi việc, không thể bổ nhiệm");
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, sourceOrgUnitId: "TT_TIN_HOC" }, ACTOR))
+      .rejects.toThrow("Vui lòng chọn đơn vị nguồn để điều chuyển");
+    expectNoAssignmentSaved();
   });
 
-  test("UT_UC1.7_06 Test_AppointEmployee_NhanSuChuaHopDong_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_11
+  test("UT_UC1.7_06 Test_AppointEmployee_NguonTrungDich_BaoLoi", async () => {
+    // Tc6 – Dữ liệu: TC_UC1.7_05
     givenAssignmentData();
-    await expect(appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_CB015.id, positionTitle: "Không chức vụ", startedOn: "2027-05-20",
-    }, ACTOR)).rejects.toThrow("Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm");
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, sourceOrgUnitId: "KHOA_CNTT", employeeId: "CB2026001" }, ACTOR))
+      .rejects.toThrow("Đơn vị nguồn không được trùng đơn vị đích");
+    expectNoAssignmentSaved();
   });
 
-  test("UT_UC1.7_07 Test_AppointEmployee_HopDongChoGiaHan_VanHopLe", async () => {
-    // Dữ liệu: TC_UC1.7_22
+  test("UT_UC1.7_07 Test_AppointEmployee_ChuaChonNhanSu_BaoLoi", async () => {
+    // Tc7 – Dữ liệu: TC_UC1.7_06
     givenAssignmentData();
-    const res = await appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_CB012.id, positionTitle: "Trưởng khoa", startedOn: "2026-10-15",
-    }, ACTOR);
-    expect(res.message).toBe("Bổ nhiệm thành công");
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, employeeId: "" }, ACTOR))
+      .rejects.toThrow("Vui lòng nhập đầy đủ thông tin");
+    expectNoAssignmentSaved();
   });
 
-  test("UT_UC1.7_08 Test_AppointEmployee_DaBoNhiemTaiDonViDich_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_12
+  test("UT_UC1.7_08 Test_AppointEmployee_NgayBatDauKhongCoThat_BaoLoi", async () => {
+    // Tc8 – Dữ liệu: TC_UC1.7_08 (31/11/2026)
     givenAssignmentData();
-    await expect(appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_CB001.id, positionTitle: "Không chức vụ", startedOn: "2027-05-20",
-    }, ACTOR)).rejects.toThrow("Nhân sự đã được bổ nhiệm tại đơn vị này");
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, startedOn: "2026-11-31" }, ACTOR))
+      .rejects.toThrow("Ngày bắt đầu không hợp lệ");
+    expectNoAssignmentSaved();
   });
 
-  test("UT_UC1.7_09 Test_AppointEmployee_DieuChuyenSaiDonViNguon_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_05
+  test("UT_UC1.7_09 Test_AppointEmployee_NgayBatDauQuaKhu_BaoLoi", async () => {
+    // Tc9 – Dữ liệu: TC_UC1.7_09 (08/10/2026, hôm nay 09/10/2026)
     givenAssignmentData();
-    await expect(appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_CB011.id, sourceOrgUnitId: KHOA_CNTT.id, positionTitle: "Giảng viên", startedOn: "2026-10-15",
-    }, ACTOR)).rejects.toThrow("Nhân sự không đang công tác tại đơn vị nguồn đã chọn");
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, startedOn: "2026-10-08" }, ACTOR))
+      .rejects.toThrow("Ngày bắt đầu không được ở trong quá khứ");
+    expectNoAssignmentSaved();
   });
 
-  test("UT_UC1.7_10 Test_AppointEmployee_NhanSuDangCongTacChonModeChoXet_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_13
+  test("UT_UC1.7_10 Test_AppointEmployee_NhanSuDaThoiViec_BaoLoi", async () => {
+    // Tc10 – Dữ liệu: TC_UC1.7_10
     givenAssignmentData();
-    await expect(appointEmployee(KHOA_CNTT.id, {
-      employeeId: HS_CB011.id, positionTitle: "Không chức vụ", startedOn: "2026-10-15",
-    }, ACTOR)).rejects.toThrow("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển");
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, employeeId: "CB2025108" }, ACTOR))
+      .rejects.toThrow("Nhân sự đã thôi việc, không thể bổ nhiệm");
+    expectNoAssignmentSaved();
   });
 
-  // 2 ca dưới thiết kế theo đặc tả semantic cross-field UC 1.7 (phát hiện BUG_UC1.7_01, BUG_UC1.7_02)
-  test("UT_UC1.7_11 Test_AppointEmployee_NgayBatDauTruocNgayThanhLapDonVi_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_14
+  test("UT_UC1.7_11 Test_AppointEmployee_ChuaCoHopDongHopLe_BaoLoi", async () => {
+    // Tc11 – Dữ liệu: TC_UC1.7_11
     givenAssignmentData();
-    await expect(appointEmployee(DON_VI_MOI.id, {
-      employeeId: HS_CB010.id, positionTitle: "Không chức vụ", startedOn: "2026-10-10",
-    }, ACTOR), "đặc tả RB5: ngày bắt đầu không được trước ngày thành lập đơn vị")
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, employeeId: "CB2026015" }, ACTOR))
+      .rejects.toThrow("Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_12 Test_AppointEmployee_DaBoNhiemTaiDonViDich_BaoLoi", async () => {
+    // Tc12 – Dữ liệu: TC_UC1.7_12
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, employeeId: "CB2026001" }, ACTOR))
+      .rejects.toThrow("Nhân sự đã được bổ nhiệm tại đơn vị này");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_13 Test_AppointEmployee_DieuChuyenSaiDonViNguon_BaoLoi", async () => {
+    // Tc13 – Dữ liệu: TC_UC1.7_24
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, sourceOrgUnitId: "KHOA_CO_KHI" }, ACTOR))
+      .rejects.toThrow("Nhân sự không đang công tác tại đơn vị nguồn đã chọn");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_14 Test_AppointEmployee_DangCongTacChonChoXet_BaoLoi", async () => {
+    // Tc14 – Dữ liệu: TC_UC1.7_13
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, employeeId: "CB2026011" }, ACTOR))
+      .rejects.toThrow("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_15 Test_AppointEmployee_TruocNgayThanhLapDonVi_BaoLoi", async () => {
+    // Tc15 – Dữ liệu: TC_UC1.7_27 (14/10/2026, Đơn vị mới thành lập 15/10/2026)
+    givenAssignmentData();
+    await expect(appointEmployee("DON_VI_MOI", { ...STD, startedOn: "2026-10-14" }, ACTOR))
       .rejects.toThrow("Ngày bắt đầu không được trước ngày thành lập đơn vị");
+    expectNoAssignmentSaved();
   });
 
-  test("UT_UC1.7_12 Test_AppointEmployee_DonViDaCoTruongKhoa_BaoLoi", async () => {
-    // Dữ liệu: TC_UC1.7_16
+  test("UT_UC1.7_16 Test_AppointEmployee_SauNgayHetHanHopDong_BaoLoi", async () => {
+    // Tc16 – Dữ liệu: TC_UC1.7_15 (01/01/2028, HĐ hết hạn 31/12/2027)
     givenAssignmentData();
-    await expect(appointEmployee(KHOA_CO_KHI.id, {
-      employeeId: HS_CB010.id, positionTitle: "Trưởng khoa", startedOn: "2027-05-20",
-    }, ACTOR), "đặc tả RB5: đơn vị đã có người giữ chức vụ trưởng")
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, startedOn: "2028-01-01" }, ACTOR))
+      .rejects.toThrow("Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_17 Test_AppointEmployee_DonViDaCoTruongKhoa_BaoLoi", async () => {
+    // Tc17 – Dữ liệu: TC_UC1.7_16
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CO_KHI", { ...STD, positionTitle: "Trưởng khoa" }, ACTOR))
       .rejects.toThrow("Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_18 Test_AppointEmployee_HDChoGiaHanLamTruongKhoa_ThanhCong", async () => {
+    // Tc18 – Dữ liệu: TC_UC1.7_22
+    givenAssignmentData();
+    const data = { ...STD, employeeId: "CB2026012", positionTitle: "Trưởng khoa", startedOn: "2026-10-15" };
+    const res = await appointEmployee("KHOA_CNTT", data, ACTOR);
+    expect(res).toEqual({ id: "as-new", message: "Bổ nhiệm thành công" });
+    expect(db.hasActiveLeader).toHaveBeenCalledWith("KHOA_CNTT", "Trưởng khoa");
+    expect(db.updateEmployeeUnit).toHaveBeenCalledWith("CB2026012", "KHOA_CNTT", "Trưởng khoa", "working");
+  });
+
+  test("UT_UC1.7_19 Test_AppointEmployee_DonViDichKhongTonTai_BaoLoi", async () => {
+    // Tc19 – Dữ liệu bổ sung từ hộp trắng (mã đơn vị không có trong CSDL, chỉ tạo được khi gọi API)
+    givenAssignmentData();
+    await expect(appointEmployee("u-404", STD, ACTOR))
+      .rejects.toThrow("Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_20 Test_AppointEmployee_DonViNguonKhongTonTai_BaoLoi", async () => {
+    // Tc20 – Dữ liệu bổ sung từ hộp trắng (mã đơn vị nguồn không có trong CSDL)
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, sourceOrgUnitId: "u-404" }, ACTOR))
+      .rejects.toThrow("Vui lòng chọn đơn vị nguồn để điều chuyển");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_21 Test_AppointEmployee_NgayBatDauTrong_BaoLoi", async () => {
+    // Tc21 – Dữ liệu: TC_UC1.7_07
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, startedOn: "" }, ACTOR))
+      .rejects.toThrow("Vui lòng nhập đầy đủ thông tin");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_22 Test_AppointEmployee_NhanSuKhongTonTai_BaoLoi", async () => {
+    // Tc22 – Dữ liệu bổ sung từ hộp trắng (mã nhân sự không có trong CSDL, chỉ tạo được khi gọi API)
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, employeeId: "CB999999" }, ACTOR))
+      .rejects.toThrow("Nhân sự đã thôi việc, không thể bổ nhiệm");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_23 Test_AppointEmployee_HDChoGiaHanKhongChucVu_ThanhCong", async () => {
+    // Tc23 – Dữ liệu: nhân sự CB2026012 của TC_UC1.7_22, chức vụ và ngày theo hộp trắng
+    givenAssignmentData();
+    const res = await appointEmployee("KHOA_CNTT", { ...STD, employeeId: "CB2026012", startedOn: "2026-10-20" }, ACTOR);
+    expect(res).toEqual({ id: "as-new", message: "Bổ nhiệm thành công" });
+    expect(db.hasActiveLeader).not.toHaveBeenCalled();
+    expect(db.endAssignment).not.toHaveBeenCalled();
+  });
+
+  test("UT_UC1.7_24 Test_AppointEmployee_ChoXetConBoNhiemMo_BaoLoi", async () => {
+    // Tc24 – Dữ liệu: TC_UC1.7_26
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD, employeeId: "CB2026013" }, ACTOR))
+      .rejects.toThrow("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_25 Test_AppointEmployee_DieuChuyenChuaChonNhanSu_BaoLoi", async () => {
+    // DF19 – Dữ liệu: bộ chuẩn Điều chuyển (TC_UC1.7_23) + Nhân sự trống (TC_UC1.7_06)
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, employeeId: "" }, ACTOR))
+      .rejects.toThrow("Vui lòng nhập đầy đủ thông tin");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_26 Test_AppointEmployee_DieuChuyenNgayKhongCoThat_BaoLoi", async () => {
+    // DF20 – Dữ liệu: bộ chuẩn Điều chuyển + Ngày bắt đầu của TC_UC1.7_08
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, startedOn: "2026-11-31" }, ACTOR))
+      .rejects.toThrow("Ngày bắt đầu không hợp lệ");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_27 Test_AppointEmployee_DieuChuyenNgayQuaKhu_BaoLoi", async () => {
+    // DF21 – Dữ liệu: bộ chuẩn Điều chuyển + Ngày bắt đầu của TC_UC1.7_09
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, startedOn: "2026-10-08" }, ACTOR))
+      .rejects.toThrow("Ngày bắt đầu không được ở trong quá khứ");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_28 Test_AppointEmployee_DieuChuyenDaODonViDich_BaoLoi", async () => {
+    // DF22 – Dữ liệu: bộ chuẩn Điều chuyển + Nhân sự của TC_UC1.7_12
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, employeeId: "CB2026001" }, ACTOR))
+      .rejects.toThrow("Nhân sự đã được bổ nhiệm tại đơn vị này");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_29 Test_AppointEmployee_DieuChuyenTruocNgayThanhLap_BaoLoi", async () => {
+    // DF23 – Dữ liệu: bộ chuẩn Điều chuyển + Đơn vị đích, Ngày bắt đầu của TC_UC1.7_27
+    givenAssignmentData();
+    await expect(appointEmployee("DON_VI_MOI", { ...STD_TRANSFER, startedOn: "2026-10-14" }, ACTOR))
+      .rejects.toThrow("Ngày bắt đầu không được trước ngày thành lập đơn vị");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_30 Test_AppointEmployee_DieuChuyenSauHetHanHopDong_BaoLoi", async () => {
+    // DF24 – Dữ liệu: bộ chuẩn Điều chuyển + Ngày bắt đầu của TC_UC1.7_15
+    givenAssignmentData();
+    await expect(appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, startedOn: "2028-01-01" }, ACTOR))
+      .rejects.toThrow("Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự");
+    expectNoAssignmentSaved();
+  });
+
+  test("UT_UC1.7_31 Test_AppointEmployee_DieuChuyenLamTruongKhoa_ThanhCong", async () => {
+    // DF25 – Dữ liệu: bộ chuẩn Điều chuyển + Chức vụ "Trưởng khoa" của TC_UC1.7_22
+    givenAssignmentData();
+    const res = await appointEmployee("KHOA_CNTT", { ...STD_TRANSFER, positionTitle: "Trưởng khoa" }, ACTOR);
+    expect(res).toEqual({ id: "as-new", message: "Bổ nhiệm thành công" });
+    expect(db.hasActiveLeader).toHaveBeenCalledWith("KHOA_CNTT", "Trưởng khoa");
+    expect(db.endAssignment).toHaveBeenCalledWith("CB2026011", "PHONG_TB", "2026-10-15");
+    expect(db.updateEmployeeUnit).toHaveBeenCalledWith("CB2026011", "KHOA_CNTT", "Trưởng khoa", "working");
   });
 });
 ```
 
 **e) Giải thích mã kiểm thử**
 
-- **Arrange:** `givenAssignmentData()` thiết lập 5 đơn vị (`KHOA_CNTT`, `KHOA_CO_KHI`, `PHONG_TB`, `DON_VI_MOI`, `TT_GIAI_THE`), 6 nhân sự với các trạng thái công tác/hợp đồng khác nhau và lịch sử phân công đang hoạt động (`HS_CB001` tại `KHOA_CNTT`, `HS_CB011` tại `PHONG_TB`).
-- **Act:** gọi `appointEmployee(orgUnitId, data, ACTOR)`.
-- **Assert:** kiểm tra `"Bổ nhiệm thành công"` cùng `db.updateEmployeeUnit` / `db.endAssignment` ở các ca thành công; kiểm tra `rejects.toThrow(...)` ở các ca lỗi; `UT_UC1.7_11` và `UT_UC1.7_12` phát hiện 2 lỗi kiểm tra chéo ngữ nghĩa RB5 trong mã rút gọn.
+- **Arrange** ← cột *Giá trị stub*: `givenAssignmentData()` cố định `db.today()` = `"2026-10-09"` và cài các stub sau theo *Dữ liệu chung*:
+  - `findOrgUnit`, `findEmployeeById` trả đơn vị, nhân sự tương ứng;
+  - `findActiveAssignments` trả các bổ nhiệm đang mở của nhân sự;
+  - `hasActiveLeader` trả `true` chỉ với `Trưởng khoa` của `KHOA_CO_KHI`.
+
+  `STD`, `STD_TRANSFER` là *Bộ chuẩn* và *Bộ chuẩn Điều chuyển* của hộp đen.
+- **Act** ← cột *Đầu vào*: gọi `appointEmployee(orgUnitId, data, ACTOR)`.
+- **Assert** ← cột *Đầu ra mong đợi*:
+  - Ca thành công kiểm tra kết quả trả về và tham số của `insertAssignment`, `updateEmployeeUnit`.
+  - Ca Điều chuyển kiểm tra thêm `endAssignment` (đóng bổ nhiệm cũ với ngày kết thúc bằng ngày bắt đầu mới, `RB6`). Ca Chờ xét khẳng định `endAssignment` **không** được gọi.
+  - Ca có chức vụ trưởng kiểm tra lời gọi `hasActiveLeader(orgUnitId, "Trưởng khoa")`.
+  - Ca lỗi kiểm tra `rejects.toThrow(...)` đúng thông báo của đặc tả và `expectNoAssignmentSaved()`.
 
 ##### Tổng hợp kiểm thử đơn vị của thành viên
 
 **a) Kết quả chạy Vitest**
 
 ```text
- ✓ createAccount – UC 1.5 Thêm mới tài khoản người dùng (9)
-   ✓ UT_UC1.5_01 Test_CreateAccount_DuLieuHopLe_TaoVaLienKetHoSo 4ms
-   ✓ UT_UC1.5_02 Test_CreateAccount_EmailDaTonTai_BaoLoi 2ms
-   ✓ UT_UC1.5_03 Test_CreateAccount_HoSoKhongTonTai_BaoLoi 0ms
-   ✓ UT_UC1.5_04 Test_CreateAccount_HoSoDaCoTaiKhoan_BaoLoi 0ms
-   ✓ UT_UC1.5_05 Test_CreateAccount_VaiTroKhongHopLe_BaoLoi 0ms
-   ✓ UT_UC1.5_06 Test_CreateAccount_EmailKhacHoaThuong_VanBaoTrung 0ms
-   × UT_UC1.5_07 Test_CreateAccount_EmailSaiDinhDang_BaoLoi 11ms
-     → promise resolved "{ username: 'cb010', …(1) }" instead of rejecting
-   × UT_UC1.5_08 Test_CreateAccount_HoSoDaThoiViec_BaoLoi 1ms
-     → promise resolved "{ username: 'cb2025108', …(1) }" instead of rejecting
-   × UT_UC1.5_09 Test_CreateAccount_TrungTenDangNhap_BaoLoi 1ms
-     → promise resolved "{ username: 'cb016', …(1) }" instead of rejecting
- ✓ createEvaluation – UC 1.6 Ghi nhận đánh giá cho nhân sự (11)
-   ✓ UT_UC1.6_01 Test_CreateEvaluation_KhenThuongHopLe_LuuVaGhiLog 1ms
-   ✓ UT_UC1.6_02 Test_CreateEvaluation_KyLuatHopLe_KhongTraTrungSoQD 0ms
-   ✓ UT_UC1.6_03 Test_CreateEvaluation_NhanSuKhongTonTai_BaoLoi 0ms
-   ✓ UT_UC1.6_04 Test_CreateEvaluation_NhanSuDaThoiViec_BaoLoi 0ms
-   ✓ UT_UC1.6_05 Test_CreateEvaluation_KhenThuongThieuSoQD_BaoLoi 0ms
-   ✓ UT_UC1.6_06 Test_CreateEvaluation_KyLuatThieuLyDo_BaoLoi 0ms
-   ✓ UT_UC1.6_07 Test_CreateEvaluation_NgayQDSauHomNay_BaoLoi 0ms
-   ✓ UT_UC1.6_08 Test_CreateEvaluation_TrungSoQDCungNam_BaoLoi 0ms
-   ✓ UT_UC1.6_09 Test_CreateEvaluation_TrungSoQDKhacNam_VanHopLe 0ms
-   × UT_UC1.6_10 Test_CreateEvaluation_NgayQDTruocNgayTuyenDung_BaoLoi 1ms
-     → promise resolved "{ id: 'ev-new', …(2) }" instead of rejecting
-   × UT_UC1.6_11 Test_CreateEvaluation_KhenThuongTinhThanCoTien_BaoLoi 1ms
-     → promise resolved "{ id: 'ev-new', …(2) }" instead of rejecting
- ✓ appointEmployee – UC 1.7 Bổ nhiệm và điều chuyển nhân sự (12)
-   ✓ UT_UC1.7_01 Test_AppointEmployee_BoNhiemMoiHopLe_ThanhCong 1ms
+ ✓ createAccount – UC 1.5 Thêm mới tài khoản người dùng (13)
+   ✓ UT_UC1.5_01 Test_CreateAccount_DuLieuHopLeCanChuanHoa_TaoTaiKhoanVaGuiMail 3ms
+   ✓ UT_UC1.5_02 Test_CreateAccount_EmailChiKhoangTrang_BaoLoi 1ms
+   ✓ UT_UC1.5_03 Test_CreateAccount_ChuaChonHoSo_BaoLoi 0ms
+   ✓ UT_UC1.5_04 Test_CreateAccount_ChuaChonVaiTro_BaoLoi 0ms
+   ✓ UT_UC1.5_05 Test_CreateAccount_EmailThieuAcong_BaoLoi 0ms
+   ✓ UT_UC1.5_06 Test_CreateAccount_EmailDai256KyTu_BaoLoi 1ms
+   ✓ UT_UC1.5_07 Test_CreateAccount_EmailTrungKhacHoaThuong_BaoLoi 0ms
+   ✓ UT_UC1.5_08 Test_CreateAccount_HoSoKhongTonTai_BaoLoi 0ms
+   ✓ UT_UC1.5_09 Test_CreateAccount_HoSoDaThoiViec_BaoLoi 0ms
+   ✓ UT_UC1.5_10 Test_CreateAccount_MaCanBoTrungTenDangNhap_BaoLoi 0ms
+   ✓ UT_UC1.5_11 Test_CreateAccount_VaiTroKhongCoTrongHeThong_BaoLoi 0ms
+   ✓ UT_UC1.5_12 Test_CreateAccount_GuiMailThatBai_VanTaoTaiKhoan 0ms
+   ✓ UT_UC1.5_13 Test_CreateAccount_HoSoDaCoTaiKhoan_BaoLoi 0ms
+ ✓ createEvaluation – UC 1.6 Ghi nhận đánh giá cho nhân sự (30)
+   ✓ UT_UC1.6_01 Test_CreateEvaluation_KhenThuongHopLe_LuuVaGhiLichSu 1ms
+   ✓ UT_UC1.6_02 Test_CreateEvaluation_KyLuatHopLeTatHienThi_LuuVaGhiLichSu 0ms
+   ✓ UT_UC1.6_03 Test_CreateEvaluation_MaNhanSuTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_04 Test_CreateEvaluation_NhanSuKhongTonTai_BaoLoi 0ms
+   ✓ UT_UC1.6_05 Test_CreateEvaluation_NhanSuDaThoiViec_BaoLoi 0ms
+   ✓ UT_UC1.6_06 Test_CreateEvaluation_LoaiKhenThuongTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_07 Test_CreateEvaluation_LoaiKhenThuong256KyTu_BaoLoi 0ms
+   ✓ UT_UC1.6_08 Test_CreateEvaluation_NoiDungTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_09 Test_CreateEvaluation_TenKhenThuongTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_10 Test_CreateEvaluation_TenKhenThuong256KyTu_BaoLoi 0ms
+   ✓ UT_UC1.6_11 Test_CreateEvaluation_TenKyLuatTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_12 Test_CreateEvaluation_TenKyLuat256KyTu_BaoLoi 0ms
+   ✓ UT_UC1.6_13 Test_CreateEvaluation_NgayQuyetDinhTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_14 Test_CreateEvaluation_NgayQuyetDinhKhongCoThat_BaoLoi 0ms
+   ✓ UT_UC1.6_15 Test_CreateEvaluation_NgayQDTruocNgayTuyenDung_BaoLoi 0ms
+   ✓ UT_UC1.6_16 Test_CreateEvaluation_NgayQDSauHomNay_BaoLoi 0ms
+   ✓ UT_UC1.6_17 Test_CreateEvaluation_SoQDChiKhoangTrang_BaoLoi 0ms
+   ✓ UT_UC1.6_18 Test_CreateEvaluation_SoQD51KyTu_BaoLoi 0ms
+   ✓ UT_UC1.6_19 Test_CreateEvaluation_TienThuong3ChuSoThapPhan_BaoLoi 0ms
+   ✓ UT_UC1.6_20 Test_CreateEvaluation_TinhThanCoTienLonHon0_BaoLoi 0ms
+   ✓ UT_UC1.6_21 Test_CreateEvaluation_TrungSoQDCungNam_BaoLoi 0ms
+   ✓ UT_UC1.6_22 Test_CreateEvaluation_LoaiKyLuatTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_23 Test_CreateEvaluation_LoaiKyLuat256KyTu_BaoLoi 0ms
+   ✓ UT_UC1.6_24 Test_CreateEvaluation_LyDoTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_25 Test_CreateEvaluation_HinhThucXuLyTrong_BaoLoi 0ms
+   ✓ UT_UC1.6_26 Test_CreateEvaluation_HinhThucXuLy256KyTu_BaoLoi 0ms
+   ✓ UT_UC1.6_27 Test_CreateEvaluation_KhongNhapTienThuong_LuuThanhCong 0ms
+   ✓ UT_UC1.6_28 Test_CreateEvaluation_TinhThanTienBang0_LuuThanhCong 0ms
+   ✓ UT_UC1.6_29 Test_CreateEvaluation_TrungSoQDKhongNhapTien_BaoLoi 0ms
+   ✓ UT_UC1.6_30 Test_CreateEvaluation_KyLuatNgayTruocTuyenDung_BaoLoi 0ms
+ ✓ appointEmployee – UC 1.7 Bổ nhiệm và điều chuyển nhân sự (31)
+   ✓ UT_UC1.7_01 Test_AppointEmployee_BoNhiemChoXetHopLe_ThanhCong 0ms
    ✓ UT_UC1.7_02 Test_AppointEmployee_DieuChuyenHopLe_DongBoNhiemCu 0ms
-   ✓ UT_UC1.7_03 Test_AppointEmployee_DonViDaGiaiThe_BaoLoi 0ms
-   ✓ UT_UC1.7_04 Test_AppointEmployee_NgayBatDauQuaKhu_BaoLoi 0ms
-   ✓ UT_UC1.7_05 Test_AppointEmployee_NhanSuDaThoiViec_BaoLoi 0ms
-   ✓ UT_UC1.7_06 Test_AppointEmployee_NhanSuChuaHopDong_BaoLoi 0ms
-   ✓ UT_UC1.7_07 Test_AppointEmployee_HopDongChoGiaHan_VanHopLe 0ms
-   ✓ UT_UC1.7_08 Test_AppointEmployee_DaBoNhiemTaiDonViDich_BaoLoi 0ms
-   ✓ UT_UC1.7_09 Test_AppointEmployee_DieuChuyenSaiDonViNguon_BaoLoi 0ms
-   ✓ UT_UC1.7_10 Test_AppointEmployee_NhanSuDangCongTacChonModeChoXet_BaoLoi 0ms
-   × UT_UC1.7_11 Test_AppointEmployee_NgayBatDauTruocNgayThanhLapDonVi_BaoLoi 1ms
-     → promise resolved "{ id: 'as-new', …(1) }" instead of rejecting
-   × UT_UC1.7_12 Test_AppointEmployee_DonViDaCoTruongKhoa_BaoLoi 1ms
-     → promise resolved "{ id: 'as-new', …(1) }" instead of rejecting
- Test Files  1 failed (1)
-      Tests  7 failed | 25 passed (32)
-   Duration  803ms
+   ✓ UT_UC1.7_03 Test_AppointEmployee_DonViDichDaGiaiThe_BaoLoi 0ms
+   ✓ UT_UC1.7_04 Test_AppointEmployee_DieuChuyenChuaChonNguon_BaoLoi 0ms
+   ✓ UT_UC1.7_05 Test_AppointEmployee_DonViNguonDaGiaiThe_BaoLoi 0ms
+   ✓ UT_UC1.7_06 Test_AppointEmployee_NguonTrungDich_BaoLoi 0ms
+   ✓ UT_UC1.7_07 Test_AppointEmployee_ChuaChonNhanSu_BaoLoi 0ms
+   ✓ UT_UC1.7_08 Test_AppointEmployee_NgayBatDauKhongCoThat_BaoLoi 0ms
+   ✓ UT_UC1.7_09 Test_AppointEmployee_NgayBatDauQuaKhu_BaoLoi 0ms
+   ✓ UT_UC1.7_10 Test_AppointEmployee_NhanSuDaThoiViec_BaoLoi 0ms
+   ✓ UT_UC1.7_11 Test_AppointEmployee_ChuaCoHopDongHopLe_BaoLoi 0ms
+   ✓ UT_UC1.7_12 Test_AppointEmployee_DaBoNhiemTaiDonViDich_BaoLoi 0ms
+   ✓ UT_UC1.7_13 Test_AppointEmployee_DieuChuyenSaiDonViNguon_BaoLoi 0ms
+   ✓ UT_UC1.7_14 Test_AppointEmployee_DangCongTacChonChoXet_BaoLoi 0ms
+   ✓ UT_UC1.7_15 Test_AppointEmployee_TruocNgayThanhLapDonVi_BaoLoi 0ms
+   ✓ UT_UC1.7_16 Test_AppointEmployee_SauNgayHetHanHopDong_BaoLoi 0ms
+   ✓ UT_UC1.7_17 Test_AppointEmployee_DonViDaCoTruongKhoa_BaoLoi 0ms
+   ✓ UT_UC1.7_18 Test_AppointEmployee_HDChoGiaHanLamTruongKhoa_ThanhCong 0ms
+   ✓ UT_UC1.7_19 Test_AppointEmployee_DonViDichKhongTonTai_BaoLoi 0ms
+   ✓ UT_UC1.7_20 Test_AppointEmployee_DonViNguonKhongTonTai_BaoLoi 0ms
+   ✓ UT_UC1.7_21 Test_AppointEmployee_NgayBatDauTrong_BaoLoi 0ms
+   ✓ UT_UC1.7_22 Test_AppointEmployee_NhanSuKhongTonTai_BaoLoi 0ms
+   ✓ UT_UC1.7_23 Test_AppointEmployee_HDChoGiaHanKhongChucVu_ThanhCong 0ms
+   ✓ UT_UC1.7_24 Test_AppointEmployee_ChoXetConBoNhiemMo_BaoLoi 0ms
+   ✓ UT_UC1.7_25 Test_AppointEmployee_DieuChuyenChuaChonNhanSu_BaoLoi 0ms
+   ✓ UT_UC1.7_26 Test_AppointEmployee_DieuChuyenNgayKhongCoThat_BaoLoi 0ms
+   ✓ UT_UC1.7_27 Test_AppointEmployee_DieuChuyenNgayQuaKhu_BaoLoi 0ms
+   ✓ UT_UC1.7_28 Test_AppointEmployee_DieuChuyenDaODonViDich_BaoLoi 0ms
+   ✓ UT_UC1.7_29 Test_AppointEmployee_DieuChuyenTruocNgayThanhLap_BaoLoi 0ms
+   ✓ UT_UC1.7_30 Test_AppointEmployee_DieuChuyenSauHetHanHopDong_BaoLoi 0ms
+   ✓ UT_UC1.7_31 Test_AppointEmployee_DieuChuyenLamTruongKhoa_ThanhCong 0ms
+ Test Files  1 passed (1)
+      Tests  74 passed (74)
+   Duration  578ms
 ```
 
-**b) Độ bao phủ trên mã rút gọn**
+**b) Độ bao phủ trên mã theo đặc tả** (bộ đo v8 của Vitest)
 
 ```text
--------------------|---------|----------|---------|-------------------
+-------------------|---------|----------|---------|---------
 File               | % Stmts | % Branch | % Funcs | % Lines
--------------------|---------|----------|---------|-------------------
-  auth.service.ts  |     100 |      100 |     100 |     100
--------------------|---------|----------|---------|-------------------
+-------------------|---------|----------|---------|---------
+auth.service.ts    |     100 |      100 |     100 |     100
+-------------------|---------|----------|---------|---------
 ```
 
-Công cụ xác nhận bộ test đạt **100% câu lệnh (C1)** và **100% nhánh (C2)** trên cả 3 hàm trong `auth.service.ts`.
+Công cụ xác nhận bộ test đạt **100% câu lệnh (C1)** và **100% nhánh (C2)** trên cả 3 hàm. Bộ đo v8 không tách điều kiện con của `||` / `&&`. UC 1.5 không có điều kiện phức hợp nên C3 trùng C2. Với UC 1.6 và UC 1.7, kết luận **C3 = 100%** dựa vào việc bộ test có đủ các ca C3 của hộp trắng: Tc28 của UC 1.6 và Tc19–Tc24 của UC 1.7.
 
-**c) Sai khác giữa mã rút gọn và đặc tả**
+**c) Đối chiếu kết quả với đặc tả**
 
-Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạy với stub; chưa xác nhận lỗi trên HRMS.
+Cả 74 test đều đạt. Với dữ liệu lấy từ hộp đen, hàm cho đúng kết quả mong đợi của đặc tả ở mọi nhánh: thông báo lỗi, thứ tự kiểm tra (`RB2`–`RB6` của UC 1.5, `RB1`, `RB3`–`RB7` của UC 1.6, `RB1`, `RB3`–`RB6` của UC 1.7; riêng nút "Hủy" (`RB1` của UC 1.5, `RB2` của UC 1.6, 1.7) xử lý trên giao diện) và các lời gọi ghi CSDL. Phần này **không ghi nhận sai khác** giữa mã đơn vị và đặc tả.
 
-| Mã lỗi (ca phát hiện) | Mô tả và nguyên nhân | Đề xuất sửa |
-| :--- | :--- | :--- |
-| BUG_UC1.5_01<br>(UT_UC1.5_07, dữ liệu TC_UC1.5_05) | Tạo được tài khoản với email **sai định dạng** (`long.dvtlu.edu.vn`, hoặc có khoảng trắng giữa / dấu `..` liên tiếp). *Nguyên nhân:* `createAccount` chưa kiểm tra định dạng email. | Sau câu 1 thêm kiểm tra cấu trúc email (không khoảng trắng, không `..`, không chấm đầu/cuối phần tên hoặc nhãn miền, đúng dạng `tên@tên-miền` đuôi `≥ 2` chữ cái) |
-| BUG_UC1.5_02<br>(UT_UC1.5_08, dữ liệu TC_UC1.5_21) | Tạo được tài khoản cho nhân sự **đã thôi việc** (`CB2025108`). *Nguyên nhân:* câu 6 chỉ kiểm tra `!employee \|\| employee.userId`, không kiểm tra `employee.workStatus === "terminated"`. | Sau câu 6 thêm `if (employee.workStatus === "terminated") throw new Error("Không thể tạo tài khoản cho nhân sự đã thôi việc")` |
-| BUG_UC1.5_03<br>(UT_UC1.5_09, dữ liệu TC_UC1.5_22) | Tạo được tài khoản ngay cả khi `staffCode` viết thường trùng `username` của tài khoản khác (`CB016`). *Nguyên nhân:* `createAccount` thiếu bước truy vấn `findUserByUsername(employee.staffCode.toLowerCase())` như `accounts.service.ts` của HRMS. | Trước câu 11 thêm kiểm tra trùng `username` theo `staffCode.toLowerCase()`, trùng thì ném lỗi `"Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"` |
-| BUG_UC1.6_01<br>(UT_UC1.6_10, dữ liệu TC_UC1.6_10) | Cho phép ghi nhận quyết định có `decisionOn` (`2020-08-31`) **trước ngày tuyển dụng** `hiredOn` (`2020-09-01`) của nhân sự. *Nguyên nhân:* câu 10 chỉ kiểm tra chặn trên `decisionOn <= today`, bỏ sót chặn dưới `decisionOn >= employee.hiredOn`. | Sau câu 10 thêm `if (data.decisionOn < employee.hiredOn) throw new Error(...)` |
-| BUG_UC1.6_02<br>(UT_UC1.6_11, dữ liệu TC_UC1.6_21) | Cho phép lưu **Khen thưởng tinh thần** kèm `rewardAmount = 500000 > 0`. *Nguyên nhân:* `createEvaluation` không kiểm tra chéo giữa `rewardType` và `rewardAmount`. | Kiểm tra nếu `rewardType === "Khen thưởng tinh thần"` và `Number(rewardAmount) > 0` thì báo lỗi |
-| BUG_UC1.7_01<br>(UT_UC1.7_11, dữ liệu TC_UC1.7_14) | Cho phép bổ nhiệm ngày bắt đầu (`2026-10-10`) **trước ngày thành lập đơn vị** (`2026-10-15`). *Nguyên nhân:* câu 4 chỉ so `startedOn < today`, không đối chiếu với `unit.foundedOn`. | Sau câu 4 kiểm tra thêm `if (data.startedOn < unit.foundedOn) throw new Error(...)` |
-| BUG_UC1.7_02<br>(UT_UC1.7_12, dữ liệu TC_UC1.7_16) | Cho phép bổ nhiệm thêm **Trưởng khoa** vào `Khoa Cơ khí` dù đơn vị đã có Trưởng khoa đương nhiệm. *Nguyên nhân:* `appointEmployee` không truy vấn `db.hasHeadPosition(orgUnitId, data.positionTitle)`. | Kiểm tra chức vụ trưởng duy nhất bằng `db.hasHeadPosition` trước khi chèn phân công |
+Kết luận trên chỉ áp dụng cho mã đầy đủ theo đặc tả được trình bày ở phần hộp trắng. Đây không phải backend HRMS; hành vi trên hệ thống thật được đánh giá ở phần kiểm thử tự động.
 
 **Tổng hợp kiểm thử đơn vị – Nguyễn Hồng Phúc (2351170611)**
 
-| Use Case | Đơn vị (hàm) | Số test | Đạt | Không đạt | Bao phủ câu lệnh / nhánh |
+| Use Case | Đơn vị (hàm) | Số test (Tc + DF bổ sung) | Đạt | Không đạt | Bao phủ câu lệnh / nhánh |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| 1.5 Thêm mới tài khoản người dùng | `createAccount()` | 9 | 6 | 3 | 100% / 100% |
-| 1.6 Ghi nhận đánh giá cho nhân sự | `createEvaluation()` | 11 | 9 | 2 | 100% / 100% |
-| 1.7 Bổ nhiệm và điều chuyển nhân sự | `appointEmployee()` | 12 | 10 | 2 | 100% / 100% |
-| **Tổng** | | **32** | **25** | **7** | |
+| 1.5 Thêm mới tài khoản người dùng | `createAccount()` | 13 (13 + 0) | 13 | 0 | 100% / 100% |
+| 1.6 Ghi nhận đánh giá cho nhân sự | `createEvaluation()` | 30 (28 + 2) | 30 | 0 | 100% / 100% |
+| 1.7 Bổ nhiệm và điều chuyển nhân sự | `appointEmployee()` | 31 (24 + 7) | 31 | 0 | 100% / 100% |
+| **Tổng** | | **74** | **74** | **0** | |
 
 #### 3.5. Kiểm thử tự động
 
