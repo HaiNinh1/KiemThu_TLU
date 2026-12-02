@@ -32,7 +32,7 @@ beforeEach(() => {
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.8: TẠO MỚI ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử (mã đầy đủ theo đặc tả, không phải backend HRMS):* hàm `createOrgUnit(data)`; mã kiểm thử nằm trong khối `describe("createOrgUnit …")`. Lớp CSDL `db` (`findUnit`, `findUnitByCode`, `insertUnit`, `insertHistory`, `today`) được thay bằng stub; các hàm xử lý thuần `isValidUnitName`, `isValidUnitCode`, `isValidUnitType`, `isValidDate`, `toIsoDate`, `isValidEmail`, `isDigitsOnly` dùng bản cài đặt thật theo đặc tả (theo quy ước hộp trắng, mỗi lời gọi là một câu lệnh, thân hàm nằm ngoài đơn vị).
+*Đơn vị kiểm thử:* hàm `createOrgUnit(data)`; mã kiểm thử nằm trong khối `describe("createOrgUnit …")`. Lớp CSDL `db` (`findUnit`, `findUnitByCode`, `insertUnit`, `insertHistory`, `today`) được thay bằng stub; các hàm xử lý thuần `isValidUnitName`, `isValidUnitCode`, `isValidUnitType`, `isValidDate`, `toIsoDate`, `isValidEmail`, `isDigitsOnly` dùng bản cài đặt thật theo đặc tả (theo quy ước hộp trắng, mỗi lời gọi là một câu lệnh, thân hàm nằm ngoài đơn vị).
 
 **a) Mã nguồn đơn vị cần kiểm thử** (chép từ mục a) phần hộp trắng UC 1.8, cùng 36 câu lệnh và đánh số; chỉ thêm `export` và khai báo kiểu)
 
@@ -645,7 +645,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ### KIỂM THỬ ĐƠN VỊ - USE CASE 1.12: SÁP NHẬP ĐƠN VỊ TỔ CHỨC NHÂN SỰ
 
-*Đơn vị kiểm thử:* hàm `mergeOrgUnit(id, body)` (mã đầy đủ theo đặc tả UC 1.12); mã kiểm thử nằm trong khối `describe("mergeOrgUnit …")`. Lớp CSDL `db` được thay bằng stub (`vi.mock`); các hàm xử lý thuần `isValidDate`, `isValidDecisionNo`, `isMergeReason` dùng bản cài đặt thật theo đặc tả, theo quy ước hộp trắng mỗi lời gọi chỉ là một câu lệnh và thân các hàm này nằm ngoài đơn vị.
+*Đơn vị kiểm thử:* hàm `mergeOrgUnit(id, body)`; mã kiểm thử nằm trong khối `describe("mergeOrgUnit …")`. Lớp CSDL `db` được thay bằng stub (`vi.mock`); các hàm xử lý thuần `isValidDate`, `isValidDecisionNo`, `isMergeReason` dùng bản cài đặt thật theo đặc tả, theo quy ước hộp trắng mỗi lời gọi chỉ là một câu lệnh và thân các hàm này nằm ngoài đơn vị.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (chép từ mục a) phần hộp trắng UC 1.12, cùng 38 câu lệnh và đánh số; chỉ thêm `export` và khai báo kiểu)
 
@@ -1000,8 +1000,6 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
   - UT_07 khẳng định chuỗi 51 ký tự có độ dài đúng 51 trước khi gọi hàm. UT_12, UT_13 khẳng định `hasActiveManager` chưa được gọi (đúng thứ tự `RB3 → RB4`); UT_20 khẳng định `findSubtreeIds` nhận đúng mã đơn vị cần sáp nhập.
 
 *Cách `test.each` sinh 7 test vòng lặp:* bảng 7 trường hợp ở mục f phần hộp trắng được chép thành mảng 7 phần tử `[tên trường hợp, m]`. `test.each(mảng)(tên, hàm)` chạy hàm test một lần cho **mỗi phần tử**, truyền phần tử đó làm tham số `(_, m)` (`_` là tên trường hợp, chỉ dùng để đặt tên). Trong tên test, `%s` được thay bằng phần tử thứ nhất và `%i` bằng số nguyên m, nên phần tử `["tcl0", 0]` sinh test `UT_UC1.12_tcl0 Test_MergeOrgUnit_VongLap0NhanSu_ChuyenDuNhanSu`, phần tử `["tcl(n+1)", 6]` sinh test `UT_UC1.12_tcl(n+1) Test_MergeOrgUnit_VongLap6NhanSu_ChuyenDuNhanSu`. Mỗi lần chạy, thân test tạo danh sách m nhân sự (`CB2026010`, `CB2026011`, …), cài vào `givenOrgData({ "u-ptb": list })` để câu 33 lặp đúng m lần, rồi khẳng định `moveEmployee` được gọi đúng m lần (`toHaveBeenCalledTimes(m)`) và lần thứ i nhận nhân sự thứ i. Kết quả là **7 test riêng biệt**, có tên riêng, chạy và báo kết quả độc lập, trong khi phần thân test chỉ viết một lần.
-
-*Kết quả chạy* (`npx vitest run tests/org-units.test.ts --reporter=verbose`, phần UC 1.12): **27/27 test đạt** (20 test `UT_UC1.12_01…20` + 7 test vòng lặp). *Độ bao phủ* trên hàm `mergeOrgUnit`: **100% câu lệnh, 100% nhánh** (v8), khớp kết quả tính tay ở phần hộp trắng.
 
 ---
 

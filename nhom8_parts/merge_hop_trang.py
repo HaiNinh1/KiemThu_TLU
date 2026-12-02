@@ -24,6 +24,8 @@ Chạy:  uv run --no-project --with pypandoc --with python-docx --with docxcompo
 import copy
 import os
 import re
+import subprocess
+import zipfile
 from tempfile import TemporaryDirectory
 
 import pypandoc
@@ -307,6 +309,68 @@ def update_toc(doc):
         update = settings.makeelement(qn('w:updateFields'), {})
         settings.append(update)
     update.set(qn('w:val'), 'true')
+
+
+def add_page_numbers(doc):
+    """Số trang (trường PAGE) căn giữa chân trang; trang bìa (trang đầu) không hiện số.
+    Các section sau không có footerReference riêng nên kế thừa chân trang của section đầu."""
+    sec = doc.sections[0]
+    sec.different_first_page_header_footer = True
+    p = sec.footer.paragraphs[0]
+    ppr = p._p.get_or_add_pPr()
+    jc = ppr.makeelement(qn('w:jc'), {qn('w:val'): 'center'})
+    ppr.append(jc)
+    for kind, value in (('begin', None), ('instr', ' PAGE '), ('separate', None), ('text', '1'), ('end', None)):
+        r = p._p.makeelement(qn('w:r'), {})
+        if kind == 'instr':
+            c = r.makeelement(qn('w:instrText'), {'{http://www.w3.org/XML/1998/namespace}space': 'preserve'})
+            c.text = value
+        elif kind == 'text':
+            c = r.makeelement(qn('w:t'), {})
+            c.text = value
+        else:
+            c = r.makeelement(qn('w:fldChar'), {qn('w:fldCharType'): kind})
+        r.append(c)
+        p._p.append(r)
+    for s in doc.sections[1:]:
+        s.footer.is_linked_to_previous = True
+        s.different_first_page_header_footer = False
+
+
+def word_refresh(path):
+    """Nhờ Microsoft Word (nếu có trên máy) dàn trang, cập nhật mục lục và mọi trường rồi lưu,
+    để tệp mở ra đã có số trang trong mục lục. Thành công thì bỏ w:updateFields để Word không hỏi lại."""
+    ps = r'''
+$ErrorActionPreference = 'Stop'
+$w = New-Object -ComObject Word.Application
+$w.Visible = $false; $w.DisplayAlerts = 0
+try {
+  $d = $w.Documents.Open($env:DOCX_PATH, $false, $false, $false)
+  foreach ($t in $d.TablesOfContents) { $t.Update() }
+  $d.Fields.Update() | Out-Null
+  foreach ($t in $d.TablesOfContents) { $t.UpdatePageNumbers() }
+  $d.Save(); $d.Close()
+} finally { $w.Quit() }
+'''
+    env = dict(os.environ, DOCX_PATH=os.path.abspath(path))
+    try:
+        res = subprocess.run(['powershell', '-NoProfile', '-NonInteractive', '-Command', ps],
+                             env=env, capture_output=True, text=True, timeout=900)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print('Word refresh skipped:', e)
+        return False
+    if res.returncode != 0:
+        print('Word refresh failed (mục lục sẽ cập nhật khi mở tệp):', res.stderr.strip()[:300])
+        return False
+    tmp = path + '.tmp'
+    with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == 'word/settings.xml':
+                data = re.sub(rb'<w:updateFields[^>]*/>', b'', data)
+            zout.writestr(item, data)
+    os.replace(tmp, path)
+    return True
 
 
 def a4_portrait(root):
@@ -828,8 +892,11 @@ def main():
     print('page breaks added:', ensure_page_breaks(root.body))
     print('toc entries:', rebuild_toc(composer.doc))
     update_toc(composer.doc)
+    add_page_numbers(composer.doc)
     os.makedirs(os.path.dirname(DST), exist_ok=True)
     composer.save(DST)
+    if os.environ.get('NO_WORD_REFRESH') != '1':
+        print('Word refresh:', 'ok' if word_refresh(DST) else 'skipped')
     print('merged', len(ranges), 'UC →', os.path.relpath(DST, HERE))
 
 

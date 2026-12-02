@@ -1048,7 +1048,7 @@ beforeEach(() => {
 - Dữ liệu mẫu (đơn vị, bộ dữ liệu chuẩn `D`…) khai báo **trong** khối `describe` của từng UC, khớp với "Dữ liệu chung" của bảng ca kiểm thử hộp đen UC tương ứng, nên ba khối không phụ thuộc nhau.
 - `beforeEach(() => vi.resetAllMocks())` xóa trạng thái stub trước mỗi test để các test độc lập.
 
-*Đơn vị kiểm thử (mã đầy đủ theo đặc tả, không phải backend HRMS):* hàm `createOrgUnit(data)`; mã kiểm thử nằm trong khối `describe("createOrgUnit …")`. Lớp CSDL `db` (`findUnit`, `findUnitByCode`, `insertUnit`, `insertHistory`, `today`) được thay bằng stub; các hàm xử lý thuần `isValidUnitName`, `isValidUnitCode`, `isValidUnitType`, `isValidDate`, `toIsoDate`, `isValidEmail`, `isDigitsOnly` dùng bản cài đặt thật theo đặc tả (theo quy ước hộp trắng, mỗi lời gọi là một câu lệnh, thân hàm nằm ngoài đơn vị).
+*Đơn vị kiểm thử:* hàm `createOrgUnit(data)`; mã kiểm thử nằm trong khối `describe("createOrgUnit …")`. Lớp CSDL `db` (`findUnit`, `findUnitByCode`, `insertUnit`, `insertHistory`, `today`) được thay bằng stub; các hàm xử lý thuần `isValidUnitName`, `isValidUnitCode`, `isValidUnitType`, `isValidDate`, `toIsoDate`, `isValidEmail`, `isDigitsOnly` dùng bản cài đặt thật theo đặc tả (theo quy ước hộp trắng, mỗi lời gọi là một câu lệnh, thân hàm nằm ngoài đơn vị).
 
 **a) Mã nguồn đơn vị cần kiểm thử** (chép từ mục a) phần hộp trắng UC 1.8, cùng 36 câu lệnh và đánh số; chỉ thêm `export` và khai báo kiểu)
 
@@ -2261,7 +2261,7 @@ Vòng đời trạng thái của đơn vị dùng chung cho UC 1.8, 1.10, 1.12 �
 | **TC_UC1.10_41** | Phương án đơn vị con mặc định là Tùy chọn B | R8 – X8-R1 (X7 mặc định) | 1. Chọn `Khoa Môi trường` → "Giải thể đơn vị"; quan sát trường "Phương án xử lý đơn vị con".<br>2. Nhập bộ D (trừ đơn vị), **không** thay đổi phương án, để trống Đơn vị cha mới.<br>3. Nhấn "Lưu xác nhận". | Đơn vị: `Khoa Môi trường`; Phương án: *(giữ mặc định)*; Đơn vị cha mới: *(trống)* | Trường "Phương án xử lý đơn vị con" hiện, Tùy chọn B được chọn sẵn; báo "Vui lòng chọn đơn vị quản lý mới cho các đơn vị trực thuộc trước khi giải thể."; `Khoa Môi trường` và 2 bộ môn vẫn "Đang hoạt động". |
 | **TC_UC1.10_42** | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | R3 – X2-R1 (RB3) | Như TC_UC1.10_04. | Ngày hiệu lực: *(trống)*, Số quyết định: *(trống)* (các trường khác như bộ D) | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Số quyết định; Ngày quyết định, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". |
 
-*Ghi chú (ngoài phạm vi hộp đen giao diện):* thông báo máy chủ "Không tìm thấy đơn vị tổ chức" và "Giải thể đơn vị thành công" (RB7) không quan sát được qua giao diện (đơn vị không tồn tại thì không chọn được trên cây; giao diện hiển thị "Giải thể thành công"), nên được kiểm tra ở kiểm thử đơn vị hàm `dissolveOrgUnit`.
+*Ghi chú:* ngoài phạm vi hộp đen giao diện, thông báo máy chủ "Không tìm thấy đơn vị tổ chức" và "Giải thể đơn vị thành công" (RB7) không quan sát được qua giao diện (đơn vị không tồn tại thì không chọn được trên cây; giao diện hiển thị "Giải thể thành công"), nên được kiểm tra ở kiểm thử đơn vị hàm `dissolveOrgUnit`.
 
 #### Kiểm thử hộp trắng
 
@@ -4144,7 +4144,7 @@ Bảng có 4 × 4 = 16 ô: **4 ô hợp lệ** (T1–T4) và **12 ô `–`**.
 | **TC_UC1.12_40** | Số quyết định có khoảng trắng đầu/cuối được bỏ | R10 – X3 giá trị đặc biệt | Như TC_UC1.12_22. | Số quyết định: `"  85  "` (2 khoảng trắng + `85` + 2 khoảng trắng) | Như TC_UC1.12_22; lịch sử lưu Số QĐ `85` (không còn khoảng trắng đầu/cuối). |
 | **TC_UC1.12_41** | Hai trường sai cùng lúc – chỉ báo trường đầu tiên | R3 – X2-R1 (RB3) | Như TC_UC1.12_04. | Ngày hiệu lực: *(trống)*, Đơn vị nhận: *(trống)* (các trường khác như bộ D) | Chỉ báo "Ngày hiệu lực không được để trống" (trường sai đầu tiên theo RB3); **không** báo lỗi Đơn vị nhận; Số QĐ, Ngày QĐ, File, Lý do đã nhập vẫn được giữ; đơn vị vẫn "Đang hoạt động". |
 
-*Ghi chú (ngoài phạm vi hộp đen giao diện – RB7):* (1) thông báo máy chủ "Đơn vị nhận sáp nhập không hợp lệ" không tạo ra được qua giao diện vì danh sách Đơn vị nhận đã lọc bỏ mọi đơn vị không thỏa X7 (TC_UC1.12_18–20, TC_UC1.12_36 chỉ kiểm tra được việc lọc); (2) giá trị trả về "số nhân sự đã chuyển" là kết quả của hàm `mergeOrgUnit`, giao diện không hiển thị. Cả hai được kiểm tra ở kiểm thử đơn vị hàm `mergeOrgUnit` (gọi trực tiếp với `targetId` không hợp lệ và kiểm tra `{ moved: n }`); ở hộp đen, số nhân sự được chuyển được kiểm tra gián tiếp qua đơn vị công tác của từng nhân sự (TC_UC1.12_22, TC_UC1.12_37).
+*Ghi chú:* ngoài phạm vi hộp đen giao diện (RB7), (1) thông báo máy chủ "Đơn vị nhận sáp nhập không hợp lệ" không tạo ra được qua giao diện vì danh sách Đơn vị nhận đã lọc bỏ mọi đơn vị không thỏa X7 (TC_UC1.12_18–20, TC_UC1.12_36 chỉ kiểm tra được việc lọc); (2) giá trị trả về "số nhân sự đã chuyển" là kết quả của hàm `mergeOrgUnit`, giao diện không hiển thị. Cả hai được kiểm tra ở kiểm thử đơn vị hàm `mergeOrgUnit` (gọi trực tiếp với `targetId` không hợp lệ và kiểm tra `{ moved: n }`); ở hộp đen, số nhân sự được chuyển được kiểm tra gián tiếp qua đơn vị công tác của từng nhân sự (TC_UC1.12_22, TC_UC1.12_37).
 
 #### Kiểm thử hộp trắng
 
@@ -4725,15 +4725,9 @@ flowchart TD
 
 *Kết luận dòng dữ liệu:* bộ 15 ca **{DF1 … DF15}** (trùng `Tc1 … Tc15`) đạt **All-du-paths** cho cả 9 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
----
-
-*Dòng tổng hợp đề xuất (thay dòng UC 1.12 trong bảng "Tổng hợp kiểm thử hộp trắng"):*
-
-| 1.12 Sáp nhập đơn vị tổ chức nhân sự | `mergeOrgUnit()` | 20 + 7 vòng lặp = 27 | 38/38 = 100% | 28/28 = 100% | 38/38 = 100% | V(G) = 15; 9 biến, 15 ca DF (trùng Tc1..Tc15) – All-du-paths |
-
 #### Kiểm thử đơn vị
 
-*Đơn vị kiểm thử:* hàm `mergeOrgUnit(id, body)` (mã đầy đủ theo đặc tả UC 1.12); mã kiểm thử nằm trong khối `describe("mergeOrgUnit …")`. Lớp CSDL `db` được thay bằng stub (`vi.mock`); các hàm xử lý thuần `isValidDate`, `isValidDecisionNo`, `isMergeReason` dùng bản cài đặt thật theo đặc tả, theo quy ước hộp trắng mỗi lời gọi chỉ là một câu lệnh và thân các hàm này nằm ngoài đơn vị.
+*Đơn vị kiểm thử:* hàm `mergeOrgUnit(id, body)`; mã kiểm thử nằm trong khối `describe("mergeOrgUnit …")`. Lớp CSDL `db` được thay bằng stub (`vi.mock`); các hàm xử lý thuần `isValidDate`, `isValidDecisionNo`, `isMergeReason` dùng bản cài đặt thật theo đặc tả, theo quy ước hộp trắng mỗi lời gọi chỉ là một câu lệnh và thân các hàm này nằm ngoài đơn vị.
 
 **a) Mã nguồn đơn vị cần kiểm thử** (chép từ mục a) phần hộp trắng UC 1.12, cùng 38 câu lệnh và đánh số; chỉ thêm `export` và khai báo kiểu)
 
@@ -5088,8 +5082,6 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
   - UT_07 khẳng định chuỗi 51 ký tự có độ dài đúng 51 trước khi gọi hàm. UT_12, UT_13 khẳng định `hasActiveManager` chưa được gọi (đúng thứ tự `RB3 → RB4`); UT_20 khẳng định `findSubtreeIds` nhận đúng mã đơn vị cần sáp nhập.
 
 *Cách `test.each` sinh 7 test vòng lặp:* bảng 7 trường hợp ở mục f phần hộp trắng được chép thành mảng 7 phần tử `[tên trường hợp, m]`. `test.each(mảng)(tên, hàm)` chạy hàm test một lần cho **mỗi phần tử**, truyền phần tử đó làm tham số `(_, m)` (`_` là tên trường hợp, chỉ dùng để đặt tên). Trong tên test, `%s` được thay bằng phần tử thứ nhất và `%i` bằng số nguyên m, nên phần tử `["tcl0", 0]` sinh test `UT_UC1.12_tcl0 Test_MergeOrgUnit_VongLap0NhanSu_ChuyenDuNhanSu`, phần tử `["tcl(n+1)", 6]` sinh test `UT_UC1.12_tcl(n+1) Test_MergeOrgUnit_VongLap6NhanSu_ChuyenDuNhanSu`. Mỗi lần chạy, thân test tạo danh sách m nhân sự (`CB2026010`, `CB2026011`, …), cài vào `givenOrgData({ "u-ptb": list })` để câu 33 lặp đúng m lần, rồi khẳng định `moveEmployee` được gọi đúng m lần (`toHaveBeenCalledTimes(m)`) và lần thứ i nhận nhân sự thứ i. Kết quả là **7 test riêng biệt**, có tên riêng, chạy và báo kết quả độc lập, trong khi phần thân test chỉ viết một lần.
-
-*Kết quả chạy* (`npx vitest run tests/org-units.test.ts --reporter=verbose`, phần UC 1.12): **27/27 test đạt** (20 test `UT_UC1.12_01…20` + 7 test vòng lặp). *Độ bao phủ* trên hàm `mergeOrgUnit`: **100% câu lệnh, 100% nhánh** (v8), khớp kết quả tính tay ở phần hộp trắng.
 
 ##### Tổng hợp kiểm thử đơn vị của thành viên
 

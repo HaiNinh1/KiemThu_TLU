@@ -2,7 +2,7 @@
 
 **Phân hệ: Cơ cấu Tổ chức, Bổ nhiệm & Bãi nhiệm**
 
-**Kiểm thử hộp trắng (White-box testing)**
+**Kiểm thử hộp trắng**
 
 *Quy ước:* `db.xxx()`, `isValidXxx()`, `isDigitsOnly()`, `isMergeReason()`, `toIsoDate()` là các hàm xử lý/truy vấn dùng trong mã nguồn, mỗi lời gọi là 1 câu lệnh (không ghép thân hàm được gọi vào đồ thị). Trong CFG, các câu lệnh tuần tự liền nhau được gộp thành một đỉnh và mọi `throw` / `return` nối về đỉnh `end`; số đỉnh N tính cả `start` và `end`. Trong kiểm thử dòng dữ liệu (DFG), mỗi câu lệnh là một đỉnh riêng (không gộp), đỉnh `1` là `def` của các tham số đầu vào, đỉnh `if` / điều kiện lặp là đỉnh `Null` (biến trong điều kiện ghi ở p-use của cạnh ra), vòng `for … of` tách thành đỉnh điều kiện lặp và đỉnh gán phần tử, các đỉnh `throw` / `return` là đỉnh kết thúc, và các biến đối tượng (`data`, `body`, `parent`, `unit`, `target`) được xem như một biến đơn. Trong phạm vi từng UC, mã ca kiểm thử dòng điều khiển ký hiệu `Tc1, Tc2…`, dòng dữ liệu ký hiệu `DF1, DF2…` và kiểm thử vòng lặp ký hiệu `tcl0 … tcl(n+1)`. Hàm `createOrgUnit` (UC 1.8) không có vòng lặp; `dissolveOrgUnit` (UC 1.10) và `mergeOrgUnit` (UC 1.12) có vòng lặp nên áp dụng thêm kiểm thử vòng lặp.
 
@@ -1711,9 +1711,3 @@ flowchart TD
 | DF15 | P15 | Khoa Cơ khí → Khoa Điện - Điện tử, `reason` = `"Khác"` | `{ moved: 0, message: "Sáp nhập thành công" }`; chuyển 2 đơn vị con | Đúng như mong đợi | Du-path qua `34-37` của `id`, `body`, `decisionNo`, `target`, `employees` |
 
 *Kết luận dòng dữ liệu:* bộ 15 ca **{DF1 … DF15}** (trùng `Tc1 … Tc15`) đạt **All-du-paths** cho cả 9 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
-
----
-
-*Dòng tổng hợp đề xuất (thay dòng UC 1.12 trong bảng "Tổng hợp kiểm thử hộp trắng"):*
-
-| 1.12 Sáp nhập đơn vị tổ chức nhân sự | `mergeOrgUnit()` | 20 + 7 vòng lặp = 27 | 38/38 = 100% | 28/28 = 100% | 38/38 = 100% | V(G) = 15; 9 biến, 15 ca DF (trùng Tc1..Tc15) – All-du-paths |
