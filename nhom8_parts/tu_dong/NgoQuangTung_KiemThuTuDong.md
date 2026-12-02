@@ -950,6 +950,7 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 
 **Nhận xét – lỗi phát hiện**
 
+- *Phân nhóm 43 ca không đạt:* (1) lỗi hệ thống thiếu kiểm tra đầu vào hoặc thiếu trường trên biểu mẫu (`TC_03, 16–18, 21–23, 26, 28–32, 44, 45, 51–55`); (2) khác câu chữ thông báo hoặc bị trình duyệt chặn trước bằng HTML5 validation (`TC_05, 07–10, 12, 13, 19, 24, 25, 35, 42, 46–50, 56, 57`, cùng `TC_40` kiểm tra đủ/thừa thông báo); (3) lệch đánh số dòng Excel +1 do hệ thống tính từ dòng tiêu đề (`TC_36, 58, 59`).
 - **X8 – ngày công tác (TC_UC1.31_20, Đạt):** khi hai ngày bằng nhau, kịch bản xác nhận thông báo lỗi, biểu mẫu vẫn mở và số hồ sơ trong CSDL không tăng. Kết quả này chỉ xác nhận trường hợp ngày bằng nhau.
 - **X9 – ngày chứng chỉ (TC_UC1.31_22, _23, _31, _32, Không đạt):** kịch bản dừng trước khi nhập ngày vì tìm thấy 0 trong 2 ô ngày cần có. Lần chạy xác nhận thiếu hai ô trên biểu mẫu, chưa kiểm được định dạng hay quan hệ giữa Ngày cấp và Ngày hết hạn.
 - **X10 – người nước ngoài (TC_UC1.31_33, Đạt):** kịch bản xác nhận hồ sơ được tạo, sinh mã cán bộ, lưu đúng trạng thái, không gắn đơn vị và lưu đủ 7 trường mở rộng. Ca này không kiểm việc gán Đơn vị công tác, nhập ngày chứng chỉ, Lương hay Phụ cấp. Lần chạy cũng ghi nhận biểu mẫu thiếu trường Đơn vị công tác (TC_UC1.31_28–_30: hồ sơ không thuộc Khoa CNTT) và mục Lương & Phụ cấp.

@@ -193,7 +193,7 @@ Không áp dụng cho chức năng này: UC 1.29 chỉ **đọc** dữ liệu, k
 
 #### Kiểm thử hộp trắng
 
-*Quy ước:* `db.xxx()` là hàm truy vấn CSDL, mỗi lời gọi là 1 câu lệnh; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi `throw` / `return` nối về đỉnh `end`. Số đỉnh N tính cả `start` và `end`.
+*Quy ước:* `db.xxx()` là hàm truy vấn CSDL, mỗi lời gọi là 1 câu lệnh (không ghép thân hàm được gọi vào đồ thị); trong CFG, các câu lệnh tuần tự liền nhau được gộp thành một đỉnh và mọi `throw` / `return` nối về đỉnh `end`, số đỉnh N tính cả `start` và `end`. Trong DFG, mỗi câu lệnh là một đỉnh riêng (không gộp), đỉnh `1` là `def` của các tham số đầu vào, đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), các đỉnh `throw` / `return` là đỉnh kết thúc, và các biến đối tượng (`data`, `emp`, `unit`) được xem như một biến đơn (tương tự tham số mảng trong lý thuyết).
 
 *Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `searchEmployees(keyword, orgUnitId)` – tìm hồ sơ theo họ tên hoặc mã cán bộ trong một đơn vị. Điểm cuối API tham chiếu: `GET /api/employees`
 
@@ -214,6 +214,11 @@ async function searchEmployees(keyword, orgUnitId) {
 ```
 
 *Tiền đề của hàm `searchEmployees`:* thiết lập dữ liệu trả về của `db.findEmployees` như sau: Khoa CNTT có CB2025101 "Nguyễn Văn An", CB2025102 "Trần Minh Đức" (`db.findEmployees` trả về theo thứ tự này); Khoa Kinh tế có CB2025103 "Lê Văn Cường", CB2025104 "Phạm Thị Dung", CB2025105 "Nguyễn Thị Hoa"; Khoa Môi trường chưa có hồ sơ nào.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB4` và `X1–X3`):*
+- `RB1` *(câu 1–2 – kiểm tra rỗng `X1(1)`)*: kiểm tra `!keyword` trước khi truy vấn CSDL; nếu rỗng thì `throw` `"Vui lòng nhập từ khóa tìm kiếm"` và dừng *(lưu ý: hàm rút gọn chưa `trim()` chuỗi chỉ gồm khoảng trắng)*.
+- `RB2` *(câu 3–7 – lọc theo đơn vị `X2` và so khớp `X1(2)`)*: gọi `db.findEmployees(orgUnitId)` để lấy danh sách hồ sơ thuộc đơn vị được chọn (`3`), rồi lặp từng hồ sơ (`5–7`) giữ lại hồ sơ có `fullName.includes(keyword)` hoặc `staffCode === keyword` *(mã rút gọn đang dùng `includes` phân biệt hoa/thường thay vì không phân biệt hoa/thường như đặc tả)*.
+- `RB3`, `RB4` & `X3` *(hiển thị kết quả, phân trang và phân quyền)*: câu `8` trả về `{ total, items }`; thông báo `"Không tìm thấy hồ sơ phù hợp."` khi `total = 0`, phân trang từ trang 1 (`RB4`) và phân quyền vai trò Phòng TCCB/TCKT (`X3`) được xử lý ở tầng giao diện / định tuyến trước khi gọi hàm.
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -437,10 +442,10 @@ Du-path tới c-use là simple path (dòng 11: đỉnh đầu và đỉnh cuối
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
 | `keyword` | {P1}: P1 chứa 1-2-3 (def tại 1 → p-use cạnh (2, 3)) | không áp dụng – `keyword` chỉ có p-use | {P1, P3}: (2, 3) chỉ ở P1; P3 có đường def-clear từ đỉnh 1 tới cả (2, 4), (8, 9) và (8, 6) | {P1, P3, P4}: du-path 1-2-4-5-6-7-8-6 (hồ sơ **đầu tiên** không khớp) chỉ có ở P4 |
-| `orgUnitId` | {P2}: P2 chứa 1-2-4 | {P2} | không áp dụng – không có p-use | {P2} |
-| `employees` | {P3}: P3 chứa 4-5-6-7 | {P3}: c-use duy nhất ở đỉnh 7 | {P2, P3}: (6, 10) ngay lần đầu chỉ ở P2; (6, 7) ở P3 | {P2, P3} |
-| `result` | {P3}: P3 chứa 5-6-7-8-9 (def 5) và đường def-clear 9-6-7-8-6-10 (def 9) | {P2, P4}: 5-6-10 chỉ ở P2; P4 có đường def-clear 5-…-9, 9-6-7-8-9 và 9-6-10 | không áp dụng – không có p-use | {P2, P3, P4}: 5-6-7-8-9 ở P3; 5-6-10 ở P2; 9-6-7-8-9 và 9-6-10 ở P4 |
-| `emp` | {P3}: P3 chứa 7-8-9 | {P3} | {P3}: (8, 9) với hồ sơ thứ nhất, (8, 6) với hồ sơ thứ hai, mỗi lần `emp` vừa được gán ở đỉnh 7 | {P3}: P3 chứa cả 7-8-9 và 7-8-6 |
+| `orgUnitId` | {P2}: `P2` đi qua `1-2-4` (`def` tại `1` → `c-use` tại đỉnh `4`). | {P2}: `P2` (cũng như `P3`, `P4`) phủ `c-use` duy nhất của `orgUnitId` tại đỉnh `4`. | không áp dụng – không có `p-use` | {P2}: chỉ có 1 `du-path` duy nhất `1-2-4`. |
+| `employees` | {P3}: `P3` chứa `4-5-6-7` (`def` tại `4` → `c-use` tại `7`). | {P3}: `c-use` duy nhất ở đỉnh `7` nằm trên `P3`. | {P2, P3}: `(6, 10)` ngay lần đầu chỉ ở `P2`; `(6, 7)` ở `P3`. | {P2, P3}: phủ đủ `4-5-6-7` và `4-5-6-10`. |
+| `result` | {P3}: `P3` chứa `5-6-7-8-9` (`def` `5`) và đường def-clear `9-6-7-8-6-10` (`def` `9`). | {P2, P4}: `5-6-10` chỉ ở `P2`; `P4` chứa `5-6-7-8-9`, `9-6-7-8-9` và `9-6-10`. | không áp dụng – không có `p-use` | {P2, P3, P4}: `5-6-7-8-9` ở `P3`; `5-6-10` ở `P2`; `9-6-7-8-9` và `9-6-10` ở `P4`. |
+| `emp` | {P3}: `P3` chứa `7-8-9` (`def` tại `7` → `c-use` tại `9`). | {P3}: `c-use` duy nhất tại đỉnh `9` nằm trên `P3`. | {P3}: `(8, 9)` với hồ sơ thứ nhất, `(8, 6)` với hồ sơ thứ hai, mỗi lần `emp` vừa được gán ở đỉnh `7`. | {P3}: `P3` chứa cả `7-8-9` và `7-8-6`. |
 
 *Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường* (`khớp(e)` viết tắt cho `e.fullName.includes(keyword) || e.staffCode === keyword`):
 
@@ -1383,7 +1388,7 @@ Không áp dụng sơ đồ chuyển trạng thái riêng cho UC 1.31: chức n�
 | **C9:** Quá trình công tác hợp lệ (`X8`) | – | – | – | – | – | – | – | – | F | T | T | T | T |
 | **C10:** Chứng chỉ hợp lệ (`X9`) | – | – | – | – | – | – | – | – | – | F | T | T | T |
 | **C11:** Người nước ngoài hợp lệ (`X10`) | – | – | – | – | – | – | – | – | – | – | F | T | T |
-| **C12:** CCCD chưa có trong CSDL (`X4-N3`) | – | – | – | – | – | – | – | – | – | – | – | F | T |
+| **C12:** CCCD chưa có trong CSDL (khác `X4-N3`) | – | – | – | – | – | – | – | – | – | – | – | F | T |
 | **A1:** Quay lại danh sách, không lưu | X | | | | | | | | | | | | |
 | **A2:** Báo lỗi Họ tên | | X | | | | | | | | | | | |
 | **A3:** Báo lỗi Ngày sinh | | | X | | | | | | | | | | |
@@ -1540,6 +1545,13 @@ async function createEmployee(data) {
 ```
 
 *Dữ liệu gốc `B`:* `fullName: "Lê Hoàng Long"`, `dob: "1985-05-15"`, `gender: "NAM"`, `email: "long.lh@tlu.edu.vn"`, `phone: "0987650001"`. Tiền đề của hàm `createEmployee`: CCCD `034088034567` đã thuộc hồ sơ CB2025103 Lê Văn Cường; Khoa CNTT tồn tại; năm 2026 đã có 14 hồ sơ, CSDL được khôi phục trước mỗi ca nên mã sinh cho hồ sơ mới là `CB2026015`.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB6` và `X1–X12`):*
+- `RB1`, `RB3`, `RB6` *(nút "Hủy", ẩn/hiện trường Người nước ngoài, luồng nhập Excel `X12`)*: xử lý trên giao diện / luồng nhập tệp riêng trước hoặc tách khỏi hàm `createEmployee(data)`.
+- `RB2` *(câu 1–2 – kiểm tra CCCD `X4(2)`)*: hàm rút gọn chỉ kiểm tra `!data.nationalId || data.nationalId.length !== 12` (`1–2`); việc kiểm tra `X4(1)` (chỉ gồm chữ số) và các trường biểu mẫu còn lại (`X1–X3`, `X5–X10`) chưa nằm trong thân hàm rút gọn (được kiểm tra ở Kiểm thử đơn vị, Hộp đen và Tự động).
+- `RB4` *(câu 3–5 – `X4(3)` ↔ CSDL)*: chỉ sau bước kiểm tra định dạng CCCD mới gọi `db.findByNationalId` để kiểm tra trùng CCCD (`3–5`).
+- `X11` *(câu 6–9 – Đơn vị công tác)*: nếu có `data.orgUnitId` (`6`), gọi `db.findOrgUnit` (`7`) và báo lỗi nếu đơn vị không tồn tại (`8–9`).
+- `RB5` *(câu 10–12 – sinh mã và gán trạng thái mặc định)*: sinh `staffCode` (`10`), lưu hồ sơ với `workStatus: "pending"` (`11`) và trả về `emp` (`12`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -1773,10 +1785,10 @@ Không biến nào bị gán lại sau khi gán lần đầu và hàm không có
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
 | `data` | {P1}: P1 chứa 1-2-4 (def tại 1 → c-use tại 4) | {P1}: P1 chứa 1-2-4, 1-2-4-5-7-8, 1-2-4-5-7-8-9-11-12 → tới cả 3 c-use | {P1, P2, P4}: (2, 3) chỉ ở P2; (2, 4), (7, 8) ở P1; (7, 11) chỉ ở P4 | {P1, P2, P4}: P4 phủ thêm 1-2-4-5-7-11-12 và 1-2-4-5-7-11 |
-| `dup` | {P1} (4-5-7) | không áp dụng – `dup` không có c-use | {P1, P3}: 4-5-7 ở P1, 4-5-6 ở P3 | {P1, P3} |
-| `unit` | {P1} (8-9-11) | không áp dụng – không có c-use | {P1, P5}: 8-9-11 ở P1, 8-9-10 ở P5 | {P1, P5} |
-| `staffCode` | {P1} (11-12) | {P1} | không áp dụng – không có p-use | {P1} |
-| `emp` | {P1} (12-13) | {P1} | không áp dụng – không có p-use | {P1} |
+| `dup` | {P1}: `P1` đi qua `4-5-7`. | không áp dụng – `dup` chỉ kiểm tra ở `if` (không có `c-use`) | {P1, P3}: `4-5-7` (`~dup`) ở `P1`, `4-5-6` (`dup`) ở `P3`. | {P1, P3}: có đúng 2 `du-path` đơn `4-5-6` và `4-5-7`. |
+| `unit` | {P1}: `P1` đi qua `8-9-11`. | không áp dụng – `unit` chỉ kiểm tra ở `if` (không có `c-use`) | {P1, P5}: `8-9-11` (`unit`) ở `P1`, `8-9-10` (`!unit`) ở `P5`. | {P1, P5}: có đúng 2 `du-path` đơn `8-9-10` và `8-9-11`. |
+| `staffCode` | {P1}: `P1` đi qua `11-12`. | {P1}: `P1` tới `c-use` duy nhất ở đỉnh `12`. | không áp dụng – không có `p-use` | {P1}: chỉ có 1 `du-path` đơn `11-12`. |
+| `emp` | {P1}: `P1` đi qua `12-13`. | {P1}: `P1` tới `c-use` duy nhất ở đỉnh `13`. | không áp dụng – không có `p-use` | {P1}: chỉ có 1 `du-path` đơn `12-13`. |
 
 *Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:*
 
@@ -2718,6 +2730,7 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 
 **Nhận xét – lỗi phát hiện**
 
+- *Phân nhóm 43 ca không đạt:* (1) lỗi hệ thống thiếu kiểm tra đầu vào hoặc thiếu trường trên biểu mẫu (`TC_03, 16–18, 21–23, 26, 28–32, 44, 45, 51–55`); (2) khác câu chữ thông báo hoặc bị trình duyệt chặn trước bằng HTML5 validation (`TC_05, 07–10, 12, 13, 19, 24, 25, 35, 42, 46–50, 56, 57`, cùng `TC_40` kiểm tra đủ/thừa thông báo); (3) lệch đánh số dòng Excel +1 do hệ thống tính từ dòng tiêu đề (`TC_36, 58, 59`).
 - **X8 – ngày công tác (TC_UC1.31_20, Đạt):** khi hai ngày bằng nhau, kịch bản xác nhận thông báo lỗi, biểu mẫu vẫn mở và số hồ sơ trong CSDL không tăng. Kết quả này chỉ xác nhận trường hợp ngày bằng nhau.
 - **X9 – ngày chứng chỉ (TC_UC1.31_22, _23, _31, _32, Không đạt):** kịch bản dừng trước khi nhập ngày vì tìm thấy 0 trong 2 ô ngày cần có. Lần chạy xác nhận thiếu hai ô trên biểu mẫu, chưa kiểm được định dạng hay quan hệ giữa Ngày cấp và Ngày hết hạn.
 - **X10 – người nước ngoài (TC_UC1.31_33, Đạt):** kịch bản xác nhận hồ sơ được tạo, sinh mã cán bộ, lưu đúng trạng thái, không gắn đơn vị và lưu đủ 7 trường mở rộng. Ca này không kiểm việc gán Đơn vị công tác, nhập ngày chứng chỉ, Lương hay Phụ cấp. Lần chạy cũng ghi nhận biểu mẫu thiếu trường Đơn vị công tác (TC_UC1.31_28–_30: hồ sơ không thuộc Khoa CNTT) và mục Lương & Phụ cấp.
@@ -3112,6 +3125,11 @@ async function terminateEmployee(id, data) {
 
 *Tiền đề của hàm `terminateEmployee`:* dữ liệu nhân sự dùng để tạo các trạng thái cần kiểm tra – CB2025107 "Lê Hoàng Long" (đang công tác, HĐ "Còn hiệu lực", không chức vụ), CB2025104 "Phạm Thị Dung" (đang chờ xét, chưa có HĐ), CB2025105 "Nguyễn Thị Hoa" (đã thôi việc), CB2025101 "Nguyễn Văn An" (Trưởng khoa).
 
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB5` và `X1–X5`):*
+- `RB1` *(câu 1–5 – kiểm tra hồ sơ tồn tại và trạng thái `X1(1)`)*: truy vấn `db.findEmployee(id)` (`1`), chặn nếu không tồn tại (`2–3`) hoặc đã `"terminated"` (`4–5`).
+- `RB2`, `RB4` *(câu 6–9 – thứ tự kiểm tra chức vụ `X1(2)` và lý do thanh lý `X5` khi `X2 = "valid"`)*: kiểm tra `emp.isManager` (`6–7`) rồi kiểm tra `emp.contractStatus === "valid" && !data.contractLiquidationReason` (`8–9`). Các bước kiểm tra Ngày thôi việc `X3`, Lý do thôi việc `X4`, độ dài `X5` và nút "Hủy" (`RB3`) thực hiện ở biểu mẫu trước khi gọi hàm.
+- `RB5` *(câu 10–12 – cập nhật trạng thái và hợp đồng)*: cập nhật `{ workStatus: "terminated", terminatedOn }` (`10`), gọi `db.expireContracts(id)` (`11`) và trả thông báo thành công (`12`) *(mã rút gọn chưa lưu `reason`, `contractLiquidationReason` và gọi `expireContracts` không kiểm tra trạng thái HĐ)*.
+
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
 ```mermaid
@@ -3344,9 +3362,9 @@ Không biến nào bị gán lại và hàm không có vòng lặp, nên mọi �
 
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
-| `id` | {P1}: P1 chứa 1-2 (def tại 1 → c-use tại 2) | {P1}: P1 chứa 1-2, 1-2-3-5-7-9-11, 1-2-3-5-7-9-11-12 → tới cả 3 c-use | không áp dụng – `id` không có p-use | {P1} |
-| `data` | {P1}: P1 chứa 1-2-3-5-7-9-11 | {P1}: c-use duy nhất ở đỉnh 11 | {P1, P5}: (9, 11) ở P1, (9, 10) chỉ ở P5 | {P1, P5} |
-| `emp` | {P1}: P1 chứa 2-3-5 | không áp dụng – `emp` không có c-use | {P1, P2, P3, P4, P5}: (3, 4) chỉ ở P2, (5, 6) chỉ ở P3, (7, 8) chỉ ở P4, (9, 10) chỉ ở P5, các cạnh Sai ở P1 | {P1, P2, P3, P4, P5} |
+| `id` | {P1}: `P1` đi qua `1-2` (`def` tại `1` → `c-use` tại đỉnh `2`). | {P1}: `P1` đi thẳng tới cuối hàm nên chứa `1-2`, `1-2-3-5-7-9-11` và `1-2-3-5-7-9-11-12` tới cả 3 `c-use`. | không áp dụng – `id` không có `p-use` | {P1}: mỗi cặp `def–use` của `id` chỉ có 1 `du-path` duy nhất nằm trên `P1`. |
+| `data` | {P1}: `P1` chứa `1-2-3-5-7-9-11`. | {P1}: `c-use` duy nhất ở đỉnh `11` nằm trên `P1`. | {P1, P5}: `(9, 11)` ở `P1`, `(9, 10)` chỉ ở `P5`. | {P1, P5}: phủ đủ `c-use` tại `11` và cả 2 nhánh `p-use` tại `9`. |
+| `emp` | {P1}: `P1` chứa `2-3-5`. | không áp dụng – `emp` chỉ kiểm tra ở `if` (không có `c-use`) | {P1, P2, P3, P4, P5}: `(3, 4)` ở `P2`, `(5, 6)` ở `P3`, `(7, 8)` ở `P4`, `(9, 10)` ở `P5`, các cạnh Sai ở `P1`. | {P1, P2, P3, P4, P5}: mỗi cặp `def–use` của `emp` có 1 `du-path` duy nhất, trùng tập All-p-uses. |
 
 *Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:*
 

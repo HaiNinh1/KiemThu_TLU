@@ -711,7 +711,7 @@ Không áp dụng sơ đồ chuyển trạng thái riêng cho UC 1.31: chức n�
 | **C9:** Quá trình công tác hợp lệ (`X8`) | – | – | – | – | – | – | – | – | F | T | T | T | T |
 | **C10:** Chứng chỉ hợp lệ (`X9`) | – | – | – | – | – | – | – | – | – | F | T | T | T |
 | **C11:** Người nước ngoài hợp lệ (`X10`) | – | – | – | – | – | – | – | – | – | – | F | T | T |
-| **C12:** CCCD chưa có trong CSDL (`X4-N3`) | – | – | – | – | – | – | – | – | – | – | – | F | T |
+| **C12:** CCCD chưa có trong CSDL (khác `X4-N3`) | – | – | – | – | – | – | – | – | – | – | – | F | T |
 | **A1:** Quay lại danh sách, không lưu | X | | | | | | | | | | | | |
 | **A2:** Báo lỗi Họ tên | | X | | | | | | | | | | | |
 | **A3:** Báo lỗi Ngày sinh | | | X | | | | | | | | | | |

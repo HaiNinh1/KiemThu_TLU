@@ -342,33 +342,64 @@ Không áp dụng cho chức năng này: Use Case chỉ tạo tài khoản ở m
 
 #### 1.3. Kiểm thử hộp trắng
 
-*Quy ước:* `db.xxx()` là hàm truy vấn CSDL, mỗi lời gọi là 1 câu lệnh; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi `throw` / `return` nối về đỉnh `end`. Số đỉnh N tính cả `start` và `end`.
+*Quy ước:* `db.xxx()`, `mailer.xxx()`, `isValidXxx()`, `generateTempPassword()`, `isLeaderPosition()` là các hàm xử lý/truy vấn dùng trong mã nguồn, mỗi lời gọi là 1 câu lệnh (không ghép thân hàm được gọi vào đồ thị). Trong CFG, các câu lệnh tuần tự liền nhau được gộp thành một đỉnh và mọi `throw` / `return` nối về đỉnh `end`. Trong kiểm thử dòng dữ liệu (DFG), mỗi câu lệnh là một đỉnh riêng (không gộp), đỉnh `1` là `def` của các tham số đầu vào, các đỉnh `throw` / `return` là đỉnh kết thúc, và các biến đối tượng (`data`, `employee`, `unit`, `srcUnit`, `user`, `saved`, `created`) được xem như một biến đơn (tương tự tham số mảng trong lý thuyết). Trong phạm vi từng UC, mã ca kiểm thử dòng điều khiển ký hiệu `Tc1, Tc2…` và dòng dữ liệu ký hiệu `DF1, DF2…`. Cả 3 hàm đều không có vòng lặp nên không áp dụng kiểm thử vòng lặp.
 
-*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `createAccount(data)` – tạo tài khoản cho một hồ sơ nhân sự. Điểm cuối API tham chiếu: `POST /api/accounts`
+*Hàm được phân tích (mã đầy đủ theo đặc tả UC 1.5):* `createAccount(data)` – kiểm tra dữ liệu đầu vào theo thứ tự `RB2`, đối chiếu CSDL email (`RB3`), hồ sơ nhân sự và tên đăng nhập (`RB4`), vai trò (`RB5`), sau đó lưu tài khoản/lịch sử và gửi mật khẩu tạm thời qua email (`RB6`). Điểm cuối API tham chiếu: `POST /api/accounts`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
 async function createAccount(data) {
   const email = data.email.trim().toLowerCase();                       // 1
-  const existing = await db.findUserByEmail(email);                    // 2
-  if (existing)                                                        // 3
-    throw new Error("Email đã tồn tại");                               // 4
-  const employee = await db.findEmployee(data.employeeId);             // 5
-  if (!employee || employee.userId)                                    // 6
-    throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 7
-  const role = await db.findRole(data.roleCode);                       // 8
-  if (!role)                                                           // 9
-    throw new Error("Vai trò không hợp lệ");                           // 10
-  const user = await db.insertUser(email, employee, role);             // 11
-  await db.linkEmployee(employee.id, user.id);                         // 12
-  return { username: user.username, message: "Tạo tài khoản thành công" }; // 13
+  if (!email)                                                          // 2
+    throw new Error("Vui lòng nhập Email");                            // 3
+  if (!data.employeeId)                                                // 4
+    throw new Error("Vui lòng chọn hồ sơ nhân sự");                    // 5
+  if (!data.roleCode)                                                  // 6
+    throw new Error("Vui lòng chọn vai trò");                          // 7
+  if (!isValidEmail(email))                                            // 8
+    throw new Error("Email không đúng định dạng");                     // 9
+  if (email.length > 255)                                              // 10
+    throw new Error("Email không được vượt quá 255 ký tự");            // 11
+  const existing = await db.findUserByEmail(email);                    // 12
+  if (existing)                                                        // 13
+    throw new Error("Email đã tồn tại");                               // 14
+  const employee = await db.findEmployee(data.employeeId);             // 15
+  if (!employee || employee.userId)                                    // 16
+    throw new Error("Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác"); // 17
+  if (employee.workStatus === "terminated")                            // 18
+    throw new Error("Không thể tạo tài khoản cho nhân sự đã thôi việc"); // 19
+  const username = employee.staffCode.toLowerCase();                   // 20
+  const dupUser = await db.findUserByUsername(username);               // 21
+  if (dupUser)                                                         // 22
+    throw new Error("Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"); // 23
+  const role = await db.findRole(data.roleCode);                       // 24
+  if (!role)                                                           // 25
+    throw new Error("Vai trò không hợp lệ");                           // 26
+  const tempPassword = generateTempPassword();                         // 27
+  const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active"); // 28
+  await db.linkEmployee(employee.id, user.id);                         // 29
+  await db.insertAuditLog(user.id, "CREATE");                          // 30
+  const sent = await mailer.sendTempPassword(email, tempPassword);     // 31
+  if (!sent)                                                           // 32
+    return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau." }; // 33
+  return { username, message: "Tạo tài khoản thành công" };            // 34
 }
 ```
 
-*Ghi chú:* `db.insertUser` lấy mã cán bộ (viết thường) làm tên đăng nhập; `employee.userId` khác rỗng nghĩa là hồ sơ đã liên kết với một tài khoản. Tiền đề của hàm: đăng nhập Quản trị viên `cb001`; tài khoản `cb002` đã dùng email `binh.tt@tlu.edu.vn`; hồ sơ `CB010` chưa có tài khoản, hồ sơ `CB004` đã liên kết tài khoản `cb004`; không có hồ sơ `CB998`.
+*Ghi chú:* Các trường văn bản bỏ trống từ biểu mẫu được truyền vào dưới dạng chuỗi `""` (thao tác nhấn "Hủy" ở `RB1` đóng biểu mẫu trên giao diện trước khi gọi hàm). Tiền đề dữ liệu mẫu (đồng bộ với Đặc tả): đăng nhập Quản trị viên; tài khoản `cb002` đã dùng email `binh.tt@tlu.edu.vn`; `CB010` chưa có tài khoản; `CB004` đã có tài khoản `cb004`; `CB2025108` ở trạng thái `"terminated"` (chưa có tài khoản); `CB016` chưa liên kết tài khoản nhưng đã tồn tại tài khoản `cb016`; không có `CB998`; hệ thống có 4 vai trò (`ADMIN`, `TCCB`, `TCKT`, `EMPLOYEE`), không có `KHACH`. Chuỗi `E(60)` là email hợp lệ dài `256` ký tự.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB6` và `X1–X3`):*
+- `RB1` *(Nút "Hủy")*: xử lý trên giao diện trước khi gọi `createAccount(data)`.
+- `RB2` *(câu 1–11 – bắt buộc `X1, X2, X3` và định dạng, độ dài `X1`)*: chuẩn hóa `email` và kiểm tra rỗng `X1` (câu `1–3`), bắt buộc `X2` (`4–5`), bắt buộc `X3` (`6–7`), định dạng `X1(1), X1(3)` qua `isValidEmail` (`8–9`) và tổng độ dài `X1(4)` `<= 255` (`10–11`); gặp lỗi đầu tiên thì `throw` và dừng.
+- `RB3` *(câu 12–14 – `X1(2)` ↔ CSDL)*: chỉ khi `RB2` đạt mới truy vấn trùng `email` đã chuẩn hóa chữ thường (`12–14`).
+- `RB4` *(câu 15–23 – `X2(1)–(4)` ↔ CSDL)*: kiểm tra hồ sơ tồn tại `X2(1)` và chưa liên kết tài khoản `X2(3)` (`15–17`), chưa thôi việc `X2(2)` (`18–19`), và `staffCode.toLowerCase()` chưa trùng `username` tài khoản khác `X2(4)` (`20–23`).
+- `RB5` *(câu 24–26 – `X3(1)` ↔ CSDL)*: kiểm tra mã vai trò tồn tại trong 4 vai trò hệ thống (`24–26`).
+- `RB6` *(câu 27–34 – lưu tài khoản, lịch sử và gửi email)*: sinh mật khẩu tạm, chèn tài khoản, liên kết hồ sơ và ghi lịch sử `CREATE` trước (`27–30`), sau đó mới gửi email (`31`); gửi email thất bại vẫn giữ tài khoản đã tạo và trả cảnh báo (`32–33`), thành công trả thông báo hoàn tất (`34`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
+
+Hàm gồm 34 câu lệnh, gộp các khối tuần tự (`20,21` và `27..31`) cùng 11 điểm quyết định (`2, 4, 6, 8, 10, 13, 16, 18, 22, 25, 32`) ứng với 22 nhánh Đúng/Sai; 10 lệnh `throw` và 2 lệnh `return` đều nối về đỉnh `end`.
 
 ```mermaid
 ---
@@ -376,64 +407,110 @@ config:
   layout: elk
 ---
 flowchart TD
-    S((start)) --> n12["1,2"]
-    n12 --> n3{3}
-    n3 -->|"Đ: email đã có"| n4[4]
-    n3 -->|"S: email mới"| n5[5]
-    n5 --> n6{6}
-    n6 -->|"Đ: hồ sơ không hợp lệ"| n7[7]
-    n6 -->|"S: hồ sơ chưa liên kết"| n8[8]
-    n8 --> n9{9}
-    n9 -->|"Đ: không có vai trò"| n10[10]
-    n9 -->|"S: vai trò hợp lệ"| n1113["11,12,13"]
-    n4 --> E(((end)))
+    S((start)) --> n1[1]
+    n1 --> n2{2}
+    n2 -->|"Đ: trống email"| n3[3]
+    n2 -->|"S: có email"| n4{4}
+    n4 -->|"Đ: chưa chọn HS"| n5[5]
+    n4 -->|"S: có employeeId"| n6{6}
+    n6 -->|"Đ: chưa chọn vai trò"| n7[7]
+    n6 -->|"S: có roleCode"| n8{8}
+    n8 -->|"Đ: sai định dạng"| n9[9]
+    n8 -->|"S: đúng định dạng"| n10{10}
+    n10 -->|"Đ: > 255 ký tự"| n11[11]
+    n10 -->|"S: <= 255 ký tự"| n12[12]
+    n12 --> n13{13}
+    n13 -->|"Đ: email đã có"| n14[14]
+    n13 -->|"S: email mới"| n15[15]
+    n15 --> n16{16}
+    n16 -->|"Đ: không có / đã liên kết"| n17[17]
+    n16 -->|"S: tồn tại, chưa liên kết"| n18{18}
+    n18 -->|"Đ: đã thôi việc"| n19[19]
+    n18 -->|"S: đang công tác"| n2021["20,21"]
+    n2021 --> n22{22}
+    n22 -->|"Đ: trùng username"| n23[23]
+    n22 -->|"S: username mới"| n24[24]
+    n24 --> n25{25}
+    n25 -->|"Đ: không có vai trò"| n26[26]
+    n25 -->|"S: vai trò hợp lệ"| n2731["27..31"]
+    n2731 --> n32{32}
+    n32 -->|"Đ: gửi mail lỗi"| n33[33]
+    n32 -->|"S: gửi mail thành công"| n34[34]
+    n3 --> E(((end)))
+    n5 --> E
     n7 --> E
-    n10 --> E
-    n1113 --> E
+    n9 --> E
+    n11 --> E
+    n14 --> E
+    n17 --> E
+    n19 --> E
+    n23 --> E
+    n26 --> E
+    n33 --> E
+    n34 --> E
 ```
 
 **c) Độ đo C1 – bao phủ câu lệnh**
 
-*Cách sinh ca kiểm thử:* 3 lệnh `throw` (4, 7, 10) và đoạn tạo tài khoản (11, 12, 13) nằm trên 4 nhánh khác nhau, mỗi nhánh kết thúc hàm, nên cần 4 đường đi riêng. Với mỗi đường, chọn email, hồ sơ và vai trò sao cho các điểm quyết định đứng trước nhận nhánh Sai, còn điểm ngay trước lệnh cần phủ nhận nhánh Đúng. Đầu ra mong đợi là thông báo của lệnh `throw` / `return` ở cuối đường.
+*Cách sinh ca kiểm thử:* 10 lệnh `throw` (`3, 5, 7, 9, 11, 14, 17, 19, 23, 26`) và 2 lệnh `return` (`33, 34`) nằm trên 12 nhánh thoát khác nhau, nên cần 12 đường đi riêng (`Tc1 … Tc12`) để thực thi hết toàn bộ 34 câu lệnh.
 
 | Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.5_01 | start → 1 → 2 → 3 → 5 → 6 → 8 → 9 → 11 → 12 → 13 → end | `email` = "long.dv@tlu.edu.vn", `employeeId` = hồ sơ `CB010` (chưa có tài khoản), `roleCode` = "EMPLOYEE" | "Tạo tài khoản thành công", `username = "cb010"`; hồ sơ `CB010` được liên kết tài khoản mới | Đúng như mong đợi |
-| WB_UC1.5_02 | start → 1 → 2 → 3 → 4 → end | `email` = "binh.tt@tlu.edu.vn" (đã có), `employeeId` = hồ sơ `CB010`, `roleCode` = "EMPLOYEE" | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
-| WB_UC1.5_03 | start → 1 → 2 → 3 → 5 → 6 → 7 → end | `email` = "long.dv@tlu.edu.vn", `employeeId` = hồ sơ `CB998` (không có trong CSDL), `roleCode` = "EMPLOYEE" | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
-| WB_UC1.5_05 | start → 1 → 2 → 3 → 5 → 6 → 8 → 9 → 10 → end | `email` = "long.dv@tlu.edu.vn", `employeeId` = hồ sơ `CB010`, `roleCode` = "KHACH" (mã vai trò không có trong hệ thống) | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 34 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc2 | start → 1 → 2 → 3 → end | `email` = `"   "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi |
+| Tc3 | start → 1 → 2 → 4 → 5 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `""`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi |
+| Tc4 | start → 1 → 2 → 4 → 6 → 7 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi |
+| Tc5 | start → 1 → 2 → 4 → 6 → 8 → 9 → end | `email` = `"long.dvtlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email không đúng định dạng" | Đúng như mong đợi |
+| Tc6 | start → 1 → 2 → 4 → 6 → 8 → 10 → 11 → end | `email` = `E(60)` (256 ký tự), `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc7 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → end | `email` = `"Binh.TT@tlu.edu.vn"` (trùng khác hoa/thường), `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
+| Tc8 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB998` (không có), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
+| Tc9 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 19 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB2025108` (`terminated`), `roleCode` = `"EMPLOYEE"` | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 23 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 26 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 33 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
 
-**Độ bao phủ C1 = 13/13 câu lệnh = 100%.**
-
-*Kết luận C1:* bộ ca **{WB_UC1.5_01, WB_UC1.5_02, WB_UC1.5_03, WB_UC1.5_05}** (4 ca) đạt C1 = 100%.
+*Kết luận C1:* bộ 12 ca **{Tc1 … Tc12}** phủ 34/34 câu lệnh, đạt **C1 = 100%**.
 
 **d) Độ đo C2 – bao phủ nhánh**
 
-*Cách sinh ca kiểm thử:* ca gốc WB_UC1.5_01 đi nhánh Sai ở cả 3 điểm quyết định (tạo tài khoản thành công); WB_UC1.5_02, 03, 05 mỗi ca lật đúng một điểm quyết định sang nhánh Đúng. WB_UC1.5_06 đi lại nhánh 3 Đúng với email khác hoa/thường để kiểm tra câu 1 chuẩn hóa chữ thường.
+*Cách sinh ca kiểm thử:* mỗi điểm quyết định trong 11 điểm (`2, 4, 6, 8, 10, 13, 16, 18, 22, 25, 32`) đều rẽ ra một nhánh thoát riêng ở nhánh Đúng và chỉ đi tiếp ở nhánh Sai (riêng điểm `32` rẽ ra 2 lệnh `return` ở hai nhánh). Do đó 12 đường đi ở C1 đã đi qua đủ cả 22 nhánh.
 
 | Điểm quyết định | Điều kiện | Đúng | Sai |
 |---|---|---|---|
-| 3 | `existing` | WB_UC1.5_02, 06 | WB_UC1.5_01, 03, 05 |
-| 6 | `!employee \|\| employee.userId` | WB_UC1.5_03 | WB_UC1.5_01, 05 |
-| 9 | `!role` | WB_UC1.5_05 | WB_UC1.5_01 |
+| 2 | `!email` | Tc2 | Tc1, Tc3..Tc12 |
+| 4 | `!data.employeeId` | Tc3 | Tc1, Tc4..Tc12 |
+| 6 | `!data.roleCode` | Tc4 | Tc1, Tc5..Tc12 |
+| 8 | `!isValidEmail(email)` | Tc5 | Tc1, Tc6..Tc12 |
+| 10 | `email.length > 255` | Tc6 | Tc1, Tc7..Tc12 |
+| 13 | `existing` | Tc7 | Tc1, Tc8..Tc12 |
+| 16 | `!employee \|\| employee.userId` | Tc8 | Tc1, Tc9..Tc12 |
+| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc12 |
+| 22 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
+| 25 | `!role` | Tc11 | Tc1, Tc12 |
+| 32 | `!sent` | Tc12 | Tc1 |
+
+*Bảng ca kiểm thử C2 (tách riêng cho độ đo phủ nhánh):*
 
 | Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.5_01 | start → 1 → 2 → 3 → 5 → 6 → 8 → 9 → 11 → 12 → 13 → end | `email` = "long.dv@tlu.edu.vn", hồ sơ `CB010`, `roleCode` = "EMPLOYEE" | "Tạo tài khoản thành công", `username = "cb010"` | Đúng như mong đợi |
-| WB_UC1.5_02 | start → 1 → 2 → 3 → 4 → end | `email` = "binh.tt@tlu.edu.vn" (đã có) | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
-| WB_UC1.5_03 | start → 1 → 2 → 3 → 5 → 6 → 7 → end | `email` = "long.dv@tlu.edu.vn", `employeeId` không có trong CSDL | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
-| WB_UC1.5_05 | start → 1 → 2 → 3 → 5 → 6 → 8 → 9 → 10 → end | `email` = "long.dv@tlu.edu.vn", hồ sơ `CB010`, `roleCode` = "KHACH" | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
-| WB_UC1.5_06 | start → 1 → 2 → 3 → 4 → end | `email` = "Binh.TT@tlu.edu.vn" (chỉ khác hoa/thường), `employeeId` = hồ sơ `CB010`, `roleCode` = "EMPLOYEE" | Lỗi "Email đã tồn tại"; `CB010` không được liên kết tài khoản nào | Đúng như mong đợi |
+| Tc1 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 34 → end | `email` = `"  Long.DV@TLU.edu.vn "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, gửi mail thành công | "Tạo tài khoản thành công", `username = "cb010"`, lưu email `long.dv@tlu.edu.vn`, ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc2 | start → 1 → 2 → 3 → end | `email` = `"   "`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi |
+| Tc3 | start → 1 → 2 → 4 → 5 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `""`, `roleCode` = `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi |
+| Tc4 | start → 1 → 2 → 4 → 6 → 7 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi |
+| Tc5 | start → 1 → 2 → 4 → 6 → 8 → 9 → end | `email` = `"long.dvtlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email không đúng định dạng" | Đúng như mong đợi |
+| Tc6 | start → 1 → 2 → 4 → 6 → 8 → 10 → 11 → end | `email` = `E(60)` (256 ký tự), `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc7 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → end | `email` = `"Binh.TT@tlu.edu.vn"` (trùng khác hoa/thường), `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
+| Tc8 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB998` (không có), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
+| Tc9 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 19 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB2025108` (`terminated`), `roleCode` = `"EMPLOYEE"` | Lỗi "Không thể tạo tài khoản cho nhân sự đã thôi việc" | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 23 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB016` (đã có TK `cb016`), `roleCode` = `"EMPLOYEE"` | Lỗi "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 26 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16 → 18 → 20,21 → 22 → 24 → 25 → 27..31 → 32 → 33 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB010`, `roleCode` = `"EMPLOYEE"`, dịch vụ gửi mail lỗi | "Tài khoản đã được tạo nhưng không thể gửi email mật khẩu. Vui lòng thử gửi lại sau.", vẫn lưu tài khoản & audit log | Đúng như mong đợi |
 
-**Độ bao phủ C2 = 6/6 nhánh = 100%** (01, 02, 03, 05 ứng với 4 đường cơ sở; 06 là dữ liệu thứ hai của đường 1, 2, 3, 4 để kiểm tra câu 1 chuẩn hóa chữ thường).
+*Kết luận C2:* bộ 12 ca **{Tc1 … Tc12}** phủ 22/22 nhánh, đạt **C2 = 100%**.
 
-*Độ phức tạp cyclomatic:* đồ thị ở mục b có N = 12 đỉnh (kể cả `start`, `end`), E = 14 cạnh, P = 3 điểm quyết định (3, 6, 9) ⇒ V(G) = E − N + 2 = 14 − 12 + 2 = 4 = P + 1, đúng bằng 4 đường cơ sở WB_UC1.5_01, 02, 03, 05.
+**e) Độ đo C3 – bao phủ điều kiện con**
 
-*Kết luận C2:* bộ ca **{WB_UC1.5_01, WB_UC1.5_02, WB_UC1.5_03, WB_UC1.5_05}** (4 ca) đạt C2 = 100%; WB_UC1.5_06 là ca bổ sung, không cần cho C2.
-
-**e) Đồ thị dòng điều khiển ứng với C3**
-
-Câu 6 tách thành **6a** `!employee` và **6b** `employee.userId` (hồ sơ đã liên kết); với `||`, 6a Đúng thì sang câu 7 luôn, không xét 6b.
+*Đồ thị dòng điều khiển ứng với C3:* điểm quyết định 16 là điều kiện phức hợp (`||`), tách theo đánh giá tắt thành **16a** `!employee` và **16b** `employee.userId` (nếu 16a Đúng thì rẽ sang câu 17 luôn, không xét 16b). Kết hợp với 10 điều kiện đơn (`2, 4, 6, 8, 10, 13, 18, 22, 25, 32`), toàn hàm có **12 điều kiện con** (tương ứng 24 giá trị Đ/S cần phủ).
 
 ```mermaid
 ---
@@ -441,83 +518,154 @@ config:
   layout: elk
 ---
 flowchart TD
-    S((start)) --> n12["1,2"]
-    n12 --> n3{3}
-    n3 -->|Đ| n4[4]
-    n3 -->|S| n5[5]
-    n5 --> n6a{"6a: !employee"}
-    n6a -->|Đ| n7[7]
-    n6a -->|S| n6b{"6b: đã liên kết"}
-    n6b -->|Đ| n7
-    n6b -->|S| n8[8]
-    n8 --> n9{9}
-    n9 -->|Đ| n10[10]
-    n9 -->|S| n1113["11,12,13"]
-    n4 --> E(((end)))
+    S((start)) --> n1[1]
+    n1 --> n2{2}
+    n2 -->|Đ| n3[3]
+    n2 -->|S| n4{4}
+    n4 -->|Đ| n5[5]
+    n4 -->|S| n6{6}
+    n6 -->|Đ| n7[7]
+    n6 -->|S| n8{8}
+    n8 -->|Đ| n9[9]
+    n8 -->|S| n10{10}
+    n10 -->|Đ| n11[11]
+    n10 -->|S| n12[12]
+    n12 --> n13{13}
+    n13 -->|Đ| n14[14]
+    n13 -->|S| n15[15]
+    n15 --> n16a{"16a: !employee"}
+    n16a -->|Đ| n17[17]
+    n16a -->|S| n16b{"16b: employee.userId"}
+    n16b -->|Đ| n17
+    n16b -->|S| n18{18}
+    n18 -->|Đ| n19[19]
+    n18 -->|S| n2021["20,21"]
+    n2021 --> n22{22}
+    n22 -->|Đ| n23[23]
+    n22 -->|S| n24[24]
+    n24 --> n25{25}
+    n25 -->|Đ| n26[26]
+    n25 -->|S| n2731["27..31"]
+    n2731 --> n32{32}
+    n32 -->|Đ| n33[33]
+    n32 -->|S| n34[34]
+    n3 --> E(((end)))
+    n5 --> E
     n7 --> E
-    n10 --> E
-    n1113 --> E
+    n9 --> E
+    n11 --> E
+    n14 --> E
+    n17 --> E
+    n19 --> E
+    n23 --> E
+    n26 --> E
+    n33 --> E
+    n34 --> E
 ```
 
-**f) Độ đo C3 – bao phủ điều kiện con**
-
-*Cách sinh ca kiểm thử:* WB_UC1.5_03 (hồ sơ không tồn tại) cho 6a = Đ nên 6b không được xét; muốn 6b = Đ thì hồ sơ phải tồn tại (6a Sai) nhưng đã liên kết tài khoản, nên thêm ca WB_UC1.5_04.
+*Cách sinh ca kiểm thử:* `Tc8` (`CB998`) cho `16a = Đ` nên `16b` không được xét; cần thêm **Tc13** (`CB004` đã liên kết tài khoản `cb004`) để phủ `16a = S, 16b = Đ`.
 
 | Điều kiện con | Biểu thức | Đúng | Sai |
 |---|---|---|---|
-| 3 | `existing` | WB_UC1.5_02 | WB_UC1.5_01, 03, 04, 05 |
-| 6a | `!employee` | WB_UC1.5_03 | WB_UC1.5_01, 04, 05 |
-| 6b | `employee.userId` | WB_UC1.5_04 | WB_UC1.5_01, 05 |
-| 9 | `!role` | WB_UC1.5_05 | WB_UC1.5_01 |
+| 2 | `!email` | Tc2 | Tc1, Tc3..Tc13 |
+| 4 | `!data.employeeId` | Tc3 | Tc1, Tc4..Tc13 |
+| 6 | `!data.roleCode` | Tc4 | Tc1, Tc5..Tc13 |
+| 8 | `!isValidEmail(email)` | Tc5 | Tc1, Tc6..Tc13 |
+| 10 | `email.length > 255` | Tc6 | Tc1, Tc7..Tc13 |
+| 13 | `existing` | Tc7 | Tc1, Tc8..Tc13 |
+| 16a | `!employee` | Tc8 | Tc1, Tc9..Tc13 |
+| 16b | `employee.userId` | Tc13 | Tc1, Tc9..Tc12 |
+| 18 | `employee.workStatus === "terminated"` | Tc9 | Tc1, Tc10..Tc12 |
+| 22 | `dupUser` | Tc10 | Tc1, Tc11, Tc12 |
+| 25 | `!role` | Tc11 | Tc1, Tc12 |
+| 32 | `!sent` | Tc12 | Tc1 |
 
-| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca (bổ sung cho C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.5_01 | start → 1 → 2 → 3 → 5 → 6a → 6b → 8 → 9 → 11 → 12 → 13 → end | `email` = "long.dv@tlu.edu.vn", hồ sơ `CB010` (chưa liên kết), `roleCode` = "EMPLOYEE" | "Tạo tài khoản thành công", `username = "cb010"` | Đúng như mong đợi |
-| WB_UC1.5_02 | start → 1 → 2 → 3 → 4 → end | `email` = "binh.tt@tlu.edu.vn" (đã có) | Lỗi "Email đã tồn tại" | Đúng như mong đợi |
-| WB_UC1.5_03 | start → 1 → 2 → 3 → 5 → 6a → 7 → end | `email` = "long.dv@tlu.edu.vn", `employeeId` = hồ sơ `CB998` (không có) | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
-| WB_UC1.5_04 | start → 1 → 2 → 3 → 5 → 6a → 6b → 7 → end | `email` = "long.dv@tlu.edu.vn", `employeeId` = hồ sơ `CB004` (đã liên kết tài khoản `cb004`), `roleCode` = "EMPLOYEE" | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
-| WB_UC1.5_05 | start → 1 → 2 → 3 → 5 → 6a → 6b → 8 → 9 → 10 → end | `email` = "long.dv@tlu.edu.vn", hồ sơ `CB010`, `roleCode` = "KHACH" | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 15 → 16a → 16b → 17 → end | `email` = `"long.dv@tlu.edu.vn"`, `employeeId` = `CB004` (đã có tài khoản `cb004`), `roleCode` = `"EMPLOYEE"` | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi |
 
-**Độ bao phủ C3 = 8/8 giá trị điều kiện con = 100%** (3, 6a, 6b, 9 đều nhận cả Đ và S).
+*(Kết hợp với 12 ca `Tc1 … Tc12` ở mục c.)*
 
-*Kết luận C3:* bộ ca **{WB_UC1.5_01, WB_UC1.5_02, WB_UC1.5_03, WB_UC1.5_04, WB_UC1.5_05}** (5 ca) đạt C3 = 100%.
+*Kết luận C3:* bộ 13 ca **{Tc1 … Tc13}** phủ 24/24 giá trị điều kiện con, đạt **C3 = 100%**.
 
-**g) Kiểm thử dòng dữ liệu**
+**f) Kiểm thử dòng dữ liệu**
 
-*Đồ thị dòng dữ liệu:* mỗi câu lệnh là một đỉnh (không gộp); đỉnh 1 là def của tham số `data`; đỉnh `if` không def, không c-use, biến trong điều kiện ghi ở p-use của cạnh ra. Đỉnh kết thúc là 5, 8, 11 (`throw`) và 14 (`return`). Hàm không có vòng lặp nên không có kiểm thử vòng lặp.
+*Đồ thị dòng dữ liệu:* tách từng câu lệnh thành 1 đỉnh (không gộp như CFG) và thêm đỉnh `1` làm `def` của tham số `data`, nên đỉnh `2 … 35` tương ứng với câu `1 … 34` ở mục a. Các đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), biến điều kiện đặt ở `p-use` của hai cạnh ra. Đỉnh kết thúc là 4, 6, 8, 10, 12, 15, 18, 20, 24, 27 (`throw`) và 34, 35 (`return`).
 
 | Đỉnh | Câu lệnh (số ở mục a) |
 | :---: | :--- |
 | 1 | `data` – def tham số |
 | 2 | `const email = data.email.trim().toLowerCase()` (câu 1) |
-| 3 | `const existing = await db.findUserByEmail(email)` (câu 2) |
-| 4 | `if (existing)` (câu 3) |
-| 5 | `throw new Error("Email đã tồn tại")` (câu 4) |
-| 6 | `const employee = await db.findEmployee(data.employeeId)` (câu 5) |
-| 7 | `if (!employee \|\| employee.userId)` (câu 6) |
-| 8 | `throw new Error("Hồ sơ nhân sự không tồn tại …")` (câu 7) |
-| 9 | `const role = await db.findRole(data.roleCode)` (câu 8) |
-| 10 | `if (!role)` (câu 9) |
-| 11 | `throw new Error("Vai trò không hợp lệ")` (câu 10) |
-| 12 | `const user = await db.insertUser(email, employee, role)` (câu 11) |
-| 13 | `await db.linkEmployee(employee.id, user.id)` (câu 12) |
-| 14 | `return { username: user.username, message: … }` (câu 13) |
+| 3 | `if (!email)` (câu 2) |
+| 4 | `throw new Error("Vui lòng nhập Email")` (câu 3) |
+| 5 | `if (!data.employeeId)` (câu 4) |
+| 6 | `throw new Error("Vui lòng chọn hồ sơ nhân sự")` (câu 5) |
+| 7 | `if (!data.roleCode)` (câu 6) |
+| 8 | `throw new Error("Vui lòng chọn vai trò")` (câu 7) |
+| 9 | `if (!isValidEmail(email))` (câu 8) |
+| 10 | `throw new Error("Email không đúng định dạng")` (câu 9) |
+| 11 | `if (email.length > 255)` (câu 10) |
+| 12 | `throw new Error("Email không được vượt quá 255 ký tự")` (câu 11) |
+| 13 | `const existing = await db.findUserByEmail(email)` (câu 12) |
+| 14 | `if (existing)` (câu 13) |
+| 15 | `throw new Error("Email đã tồn tại")` (câu 14) |
+| 16 | `const employee = await db.findEmployee(data.employeeId)` (câu 15) |
+| 17 | `if (!employee \|\| employee.userId)` (câu 16) |
+| 18 | `throw ...` (câu 17) |
+| 19 | `if (employee.workStatus === "terminated")` (câu 18) |
+| 20 | `throw ...` (câu 19) |
+| 21 | `const username = employee.staffCode.toLowerCase()` (câu 20) |
+| 22 | `const dupUser = await db.findUserByUsername(username)` (câu 21) |
+| 23 | `if (dupUser)` (câu 22) |
+| 24 | `throw ...` (câu 23) |
+| 25 | `const role = await db.findRole(data.roleCode)` (câu 24) |
+| 26 | `if (!role)` (câu 25) |
+| 27 | `throw new Error("Vai trò không hợp lệ")` (câu 26) |
+| 28 | `const tempPassword = generateTempPassword()` (câu 27) |
+| 29 | `const user = await db.insertUser(email, username, employee.id, role, tempPassword, "active")` (câu 28) |
+| 30 | `await db.linkEmployee(employee.id, user.id)` (câu 29) |
+| 31 | `await db.insertAuditLog(user.id, "CREATE")` (câu 30) |
+| 32 | `const sent = await mailer.sendTempPassword(email, tempPassword)` (câu 31) |
+| 33 | `if (!sent)` (câu 32) |
+| 34 | `return { username, message: "Tài khoản đã được tạo nhưng không thể gửi email..." }` (câu 33) |
+| 35 | `return { username, message: "Tạo tài khoản thành công" }` (câu 34) |
 
 ```mermaid
 flowchart TD
     n1["1: data"] --> n2["2: email = data.email.trim().toLowerCase()"]
-    n2 --> n3["3: existing = findUserByEmail(email)"]
-    n3 --> n4{"4: Null"}
-    n4 -->|"existing"| n5(["5: throw"])
-    n4 -->|"~existing"| n6["6: employee = findEmployee(data.employeeId)"]
-    n6 --> n7{"7: Null"}
-    n7 -->|"!employee OR employee.userId"| n8(["8: throw"])
-    n7 -->|"~(!employee OR employee.userId)"| n9["9: role = findRole(data.roleCode)"]
-    n9 --> n10{"10: Null"}
-    n10 -->|"!role"| n11(["11: throw"])
-    n10 -->|"~(!role)"| n12["12: user = insertUser(email, employee, role)"]
-    n12 --> n13["13: linkEmployee(employee.id, user.id)"]
-    n13 --> n14(["14: return user.username"])
+    n2 --> n3{"3: Null"}
+    n3 -->|"!email"| n4(["4: throw"])
+    n3 -->|"email"| n5{"5: Null"}
+    n5 -->|"!data.employeeId"| n6(["6: throw"])
+    n5 -->|"data.employeeId"| n7{"7: Null"}
+    n7 -->|"!data.roleCode"| n8(["8: throw"])
+    n7 -->|"data.roleCode"| n9{"9: Null"}
+    n9 -->|"!isValidEmail(email)"| n10(["10: throw"])
+    n9 -->|"isValidEmail(email)"| n11{"11: Null"}
+    n11 -->|"email.length > 255"| n12(["12: throw"])
+    n11 -->|"email.length <= 255"| n13["13: existing = findUserByEmail(email)"]
+    n13 --> n14{"14: Null"}
+    n14 -->|"existing"| n15(["15: throw"])
+    n14 -->|"!existing"| n16["16: employee = findEmployee(data.employeeId)"]
+    n16 --> n17{"17: Null"}
+    n17 -->|"!employee || userId"| n18(["18: throw"])
+    n17 -->|"employee && !userId"| n19{"19: Null"}
+    n19 -->|"terminated"| n20(["20: throw"])
+    n19 -->|"!terminated"| n21["21: username = staffCode.toLowerCase()"]
+    n21 --> n22["22: dupUser = findUserByUsername(username)"]
+    n22 --> n23{"23: Null"}
+    n23 -->|"dupUser"| n24(["24: throw"])
+    n23 -->|"!dupUser"| n25["25: role = findRole(data.roleCode)"]
+    n25 --> n26{"26: Null"}
+    n26 -->|"!role"| n27(["27: throw"])
+    n26 -->|"role"| n28["28: tempPassword = generateTempPassword()"]
+    n28 --> n29["29: user = insertUser(...)"]
+    n29 --> n30["30: linkEmployee(employee.id, user.id)"]
+    n30 --> n31["31: insertAuditLog(user.id, 'CREATE')"]
+    n31 --> n32["32: sent = sendTempPassword(email, tempPassword)"]
+    n32 --> n33{"33: Null"}
+    n33 -->|"!sent"| n34(["34: return fail-mail"])
+    n33 -->|"sent"| n35(["35: return ok"])
 ```
 
 *Bảng 1 – def và c-use của các đỉnh:*
@@ -526,92 +674,136 @@ flowchart TD
 | :---: | :--- | :--- |
 | 1 | {data} | {} |
 | 2 | {email} | {data} |
-| 3 | {existing} | {email} |
-| 4 | {} | {} |
-| 5 | {} | {} |
-| 6 | {employee} | {data} |
-| 7 | {} | {} |
-| 8 | {} | {} |
-| 9 | {role} | {data} |
-| 10 | {} | {} |
-| 11 | {} | {} |
-| 12 | {user} | {email, employee, role} |
-| 13 | {} | {employee, user} |
-| 14 | {} | {user} |
+| 3..12, 14..15, 17..20, 23..24, 26..27, 33 | {} | {} |
+| 13 | {existing} | {email} |
+| 16 | {employee} | {data} |
+| 21 | {username} | {employee} |
+| 22 | {dupUser} | {username} |
+| 25 | {role} | {data} |
+| 28 | {tempPassword} | {} |
+| 29 | {user} | {email, username, employee, role, tempPassword} |
+| 30 | {} | {employee, user} |
+| 31 | {} | {user} |
+| 32 | {sent} | {email, tempPassword} |
+| 34, 35 | {} | {username} |
 
-*Bảng 2 – điều kiện và p-use của các cạnh* (cạnh còn lại `1→2`, `2→3`, `3→4`, `6→7`, `9→10`, `12→13`, `13→14` là `True`, p-use = {}):
+*Bảng 2 – điều kiện và p-use của các cạnh:*
 
 | Cạnh (i, j) | Điều kiện | p-use(i, j) |
 | :---: | :--- | :--- |
-| (4, 5) | `existing` | {existing} |
-| (4, 6) | `~existing` | {existing} |
-| (7, 8) | `!employee \|\| employee.userId` | {employee} |
-| (7, 9) | `~(!employee \|\| employee.userId)` | {employee} |
-| (10, 11) | `!role` | {role} |
-| (10, 12) | `~(!role)` | {role} |
+| (1, 2), (2, 3), (13, 14), (16, 17), (21, 22), (22, 23), (25, 26), (28, 29), (29, 30), (30, 31), (31, 32), (32, 33) | `True` | {} |
+| (3, 4) / (3, 5) | `!email` / `~(!email)` | {email} |
+| (5, 6) / (5, 7) | `!data.employeeId` / `~(!data.employeeId)` | {data} |
+| (7, 8) / (7, 9) | `!data.roleCode` / `~(!data.roleCode)` | {data} |
+| (9, 10) / (9, 11) | `!isValidEmail(email)` / `~(!isValidEmail(email))` | {email} |
+| (11, 12) / (11, 13) | `email.length > 255` / `~(email.length > 255)` | {email} |
+| (14, 15) / (14, 16) | `existing` / `~existing` | {existing} |
+| (17, 18) / (17, 19) | `!employee \|\| employee.userId` / `~(!employee \|\| employee.userId)` | {employee} |
+| (19, 20) / (19, 21) | `employee.workStatus === "terminated"` / `~(employee.workStatus === "terminated")` | {employee} |
+| (23, 24) / (23, 25) | `dupUser` / `~dupUser` | {dupUser} |
+| (26, 27) / (26, 28) | `!role` / `~(!role)` | {role} |
+| (33, 34) / (33, 35) | `!sent` / `~(!sent)` | {sent} |
 
-*Các biến:* hàm có **6 biến** – `data` (tham số, def tại đỉnh 1), `email` (đỉnh 2), `existing` (đỉnh 3), `employee` (đỉnh 6), `role` (đỉnh 9), `user` (đỉnh 12).
+*Các biến:* hàm có **10 biến** – `data` (1), `email` (2), `existing` (13), `employee` (16), `username` (21), `dupUser` (22), `role` (25), `tempPassword` (28), `user` (29), `sent` (32).
 
 *Các cặp def – use và du-path theo từng biến:*
 
 | # | Biến | Def tại | Use | Du-path |
 | :---: | :--- | :---: | :--- | :--- |
 | 1 | data | 1 | c-use đỉnh 2 | 1-2 |
-| 2 | data | 1 | c-use đỉnh 6 | 1-2-3-4-6 |
-| 3 | data | 1 | c-use đỉnh 9 | 1-2-3-4-6-7-9 |
-| 4 | email | 2 | c-use đỉnh 3 | 2-3 |
-| 5 | email | 2 | c-use đỉnh 12 | 2-3-4-6-7-9-10-12 |
-| 6 | existing | 3 | p-use cạnh (4, 5) | 3-4-5 |
-| 7 | existing | 3 | p-use cạnh (4, 6) | 3-4-6 |
-| 8 | employee | 6 | p-use cạnh (7, 8) | 6-7-8 |
-| 9 | employee | 6 | p-use cạnh (7, 9) | 6-7-9 |
-| 10 | employee | 6 | c-use đỉnh 12 | 6-7-9-10-12 |
-| 11 | employee | 6 | c-use đỉnh 13 | 6-7-9-10-12-13 |
-| 12 | role | 9 | p-use cạnh (10, 11) | 9-10-11 |
-| 13 | role | 9 | p-use cạnh (10, 12) | 9-10-12 |
-| 14 | role | 9 | c-use đỉnh 12 | 9-10-12 |
-| 15 | user | 12 | c-use đỉnh 13 | 12-13 |
-| 16 | user | 12 | c-use đỉnh 14 | 12-13-14 |
+| 2 | data | 1 | p-use (5,6) / (5,7) | 1-2-3-5-6 / 1-2-3-5-7 |
+| 3 | data | 1 | p-use (7,8) / (7,9) | 1-2-3-5-7-8 / 1-2-3-5-7-9 |
+| 4 | data | 1 | c-use đỉnh 16 | 1-2-3-5-7-9-11-13-14-16 |
+| 5 | data | 1 | c-use đỉnh 25 | 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25 |
+| 6 | email | 2 | p-use (3,4) / (3,5) | 2-3-4 / 2-3-5 |
+| 7 | email | 2 | p-use (9,10) / (9,11) | 2-3-5-7-9-10 / 2-3-5-7-9-11 |
+| 8 | email | 2 | p-use (11,12) / (11,13) | 2-3-5-7-9-11-12 / 2-3-5-7-9-11-13 |
+| 9 | email | 2 | c-use đỉnh 13 | 2-3-5-7-9-11-13 |
+| 10 | email | 2 | c-use đỉnh 29 | 2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29 |
+| 11 | email | 2 | c-use đỉnh 32 | 2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32 |
+| 12 | existing | 13 | p-use (14,15) / (14,16) | 13-14-15 / 13-14-16 |
+| 13 | employee | 16 | p-use (17,18) / (17,19) | 16-17-18 / 16-17-19 |
+| 14 | employee | 16 | p-use (19,20) / (19,21) | 16-17-19-20 / 16-17-19-21 |
+| 15 | employee | 16 | c-use đỉnh 21 | 16-17-19-21 |
+| 16 | employee | 16 | c-use đỉnh 29 | 16-17-19-21-22-23-25-26-28-29 |
+| 17 | employee | 16 | c-use đỉnh 30 | 16-17-19-21-22-23-25-26-28-29-30 |
+| 18 | username | 21 | c-use đỉnh 22 | 21-22 |
+| 19 | username | 21 | c-use đỉnh 29 | 21-22-23-25-26-28-29 |
+| 20 | username | 21 | c-use đỉnh 34 | 21-22-23-25-26-28-29-30-31-32-33-34 |
+| 21 | username | 21 | c-use đỉnh 35 | 21-22-23-25-26-28-29-30-31-32-33-35 |
+| 22 | dupUser | 22 | p-use (23,24) / (23,25) | 22-23-24 / 22-23-25 |
+| 23 | role | 25 | p-use (26,27) / (26,28) | 25-26-27 / 25-26-28 |
+| 24 | role | 25 | c-use đỉnh 29 | 25-26-28-29 |
+| 25 | tempPassword | 28 | c-use đỉnh 29 | 28-29 |
+| 26 | tempPassword | 28 | c-use đỉnh 32 | 28-29-30-31-32 |
+| 27 | user | 29 | c-use đỉnh 30 | 29-30 |
+| 28 | user | 29 | c-use đỉnh 31 | 29-30-31 |
+| 29 | sent | 32 | p-use (33,34) / (33,35) | 32-33-34 / 32-33-35 |
 
-Không biến nào bị gán lại sau khi gán lần đầu, nên mọi đường trong bảng đều là def-clear; không có bất thường dòng dữ liệu (biến nào cũng được gán trước khi dùng và được dùng sau khi gán).
+Không biến nào bị gán lại sau lần gán đầu nên mọi đường đều def-clear; không có bất thường dòng dữ liệu; hàm không có vòng lặp nên mọi đường từ đỉnh 1 tới đỉnh kết thúc đều khả thi.
 
-*Complete-path* (từ đỉnh 1 tới một đỉnh kết thúc):
-
-- **P1** = 1-2-3-4-6-7-9-10-12-13-14 (tạo tài khoản thành công)
-- **P2** = 1-2-3-4-5 (email đã tồn tại)
-- **P3** = 1-2-3-4-6-7-8 (hồ sơ không tồn tại hoặc đã liên kết)
-- **P4** = 1-2-3-4-6-7-9-10-11 (vai trò không hợp lệ)
+*Complete-path* (từ đỉnh 1 tới đỉnh kết thúc):
+- **P1** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32-33-35 (Tạo tài khoản & gửi mail thành công)
+- **P2** = 1-2-3-4 (Trống email)
+- **P3** = 1-2-3-5-6 (Chưa chọn hồ sơ)
+- **P4** = 1-2-3-5-7-8 (Chưa chọn vai trò)
+- **P5** = 1-2-3-5-7-9-10 (Email sai định dạng)
+- **P6** = 1-2-3-5-7-9-11-12 (Email > 255 ký tự)
+- **P7** = 1-2-3-5-7-9-11-13-14-15 (Email đã tồn tại)
+- **P8** = 1-2-3-5-7-9-11-13-14-16-17-18 (Hồ sơ không tồn tại / đã liên kết)
+- **P9** = 1-2-3-5-7-9-11-13-14-16-17-19-20 (Nhân sự đã thôi việc)
+- **P10** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-24 (Trùng username)
+- **P11** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-27 (Vai trò không hợp lệ)
+- **P12** = 1-2-3-5-7-9-11-13-14-16-17-19-21-22-23-25-26-28-29-30-31-32-33-34 (Tạo tài khoản thành công nhưng gửi mail thất bại)
 
 *Xét từng biến – đạt độ đo nào, vì sao:*
 
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
-| `data` | {P1}: P1 chứa 1-2 (def tại 1 → c-use tại 2) | {P1}: P1 chứa 1-2, 1-2-3-4-6, 1-2-3-4-6-7-9 → tới cả 3 c-use | không áp dụng – `data` không có p-use | {P1} |
-| `email` | {P1} (2-3) | {P1}: P1 chứa 2-3 và 2-3-4-6-7-9-10-12 | không áp dụng – không có p-use | {P1} |
-| `existing` | {P1} (3-4-6) | không áp dụng – không có c-use | {P1, P2}: 3-4-6 ở P1, 3-4-5 ở P2 | {P1, P2} |
-| `employee` | {P1} (6-7-9) | {P1}: P1 chứa 6-7-9-10-12 và 6-7-9-10-12-13 | {P1, P3}: 6-7-9 ở P1, 6-7-8 ở P3 | {P1, P3} |
-| `role` | {P1} (9-10-12) | {P1} | {P1, P4}: 9-10-12 ở P1, 9-10-11 ở P4 | {P1, P4} |
-| `user` | {P1} (12-13) | {P1}: P1 chứa 12-13 và 12-13-14 | không áp dụng – không có p-use | {P1} |
+| `data` | {P1}: `P1` đi qua đường `1-2` (def tại 1 tới sử dụng đầu tiên tại đỉnh 2). | {P1}: `P1` đi thẳng tới cuối hàm nên phủ đủ cả 3 `c-use` tại 2, 16, 25. | {P1, P3, P4}: `P3` phủ `(5,6)`, `P4` phủ `(7,8)`, `P1` phủ `(5,7)` và `(7,9)`. | {P1, P3, P4}: không có nhánh song song ở giữa nên mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất, trùng tập All-p-uses. |
+| `email` | {P1}: `P1` qua `2-3-5-..-13` tới sử dụng của `email`. | {P1}: `P1` đi qua đủ 3 đỉnh `c-use` tại 13, 29, 32. | {P1, P2, P5, P6}: `P2` phủ `(3,4)`, `P5` phủ `(9,10)`, `P6` phủ `(11,12)`, `P1` phủ `(3,5)`, `(9,11)`, `(11,13)`. | {P1, P2, P5, P6}: mỗi cặp `def–use` chỉ có 1 `du-path` duy nhất nên tập All-p-uses đã phủ đủ All-du-paths. |
+| `existing` | {P1}: `P1` đi qua đường `13-14-16`. | không áp dụng – chỉ kiểm tra ở `if` (không có `c-use`). | {P1, P7}: `P1` phủ `(14,16)` (`~existing`), `P7` phủ `(14,15)` (`existing`). | {P1, P7}: có đúng 2 `du-path` đơn `13-14-15` và `13-14-16`. |
+| `employee` | {P1}: `P1` đi qua `16-17-19-21` tới `c-use` đầu tiên tại 21. | {P1}: `P1` đi qua đủ cả 3 đỉnh `c-use` tại 21, 29, 30. | {P1, P8, P9}: `P8` phủ `(17,18)`, `P9` phủ `(19,20)`, `P1` phủ `(17,19)` và `(19,21)`. | {P1, P8, P9}: mỗi cặp `def–use` của `employee` chỉ có 1 `du-path` duy nhất. |
+| `username` | {P1}: `P1` đi qua đường `21-22`. | {P1, P12}: `P1` tới đỉnh 22, 29, 35 (gửi mail thành công); phải thêm `P12` để tới đỉnh 34 (gửi mail thất bại). | không áp dụng – `username` không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1, P12}: hai nhánh thoát cuối tại 34 và 35 tạo ra 2 `du-path` riêng từ đỉnh 21. |
+| `dupUser` | {P1}: `P1` đi qua đường `22-23-25`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P10}: `P1` phủ `(23,25)` (`~dupUser`), `P10` phủ `(23,24)` (`dupUser`). | {P1, P10}: có đúng 2 `du-path` đơn `22-23-24` và `22-23-25`. |
+| `role` | {P1}: `P1` đi qua `25-26-28-29`. | {P1}: `P1` tới đỉnh `c-use` duy nhất là 29. | {P1, P11}: `P1` phủ `(26,28)` (`role`), `P11` phủ `(26,27)` (`!role`). | {P1, P11}: phủ cả 2 nhánh rẽ tại 26 và đường tới 29. |
+| `tempPassword` | {P1}: `P1` đi qua đường `28-29`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 29 và 32. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: chỉ có 2 `du-path` đơn đều nằm trọn trên `P1`. |
+| `user` | {P1}: `P1` đi qua đường `29-30`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` tại 30 và 31. | không áp dụng – không xuất hiện trong điều kiện rẽ nhánh (`p-use`). | {P1}: cả 2 `du-path` tới 30 và 31 đều nằm trên `P1`. |
+| `sent` | {P1}: `P1` đi qua đường `32-33-35`. | không áp dụng – chỉ kiểm tra điều kiện ở `if` (không có `c-use`). | {P1, P12}: `P1` phủ `(33,35)` (`sent`), `P12` phủ `(33,34)` (`!sent`). | {P1, P12}: có đúng 2 `du-path` đơn `32-33-34` và `32-33-35`. |
 
-*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:*
+*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:* lấy hội điều kiện các cạnh dọc theo từng đường `P1 … P12`, rút gọn tương đương sang dạng khẳng định rồi đối chiếu dữ liệu mẫu để chọn nghiệm.
 
 | Đường | Hệ điều kiện | Nghiệm (đầu vào) |
 | :--- | :--- | :--- |
-| P1 | `~existing` ∧ `~(!employee ∨ employee.userId)` ∧ `~(!role)` | Email chưa có (`long.dv@tlu.edu.vn`), hồ sơ `CB010` chưa liên kết, `roleCode` = `EMPLOYEE` |
-| P2 | `existing` | Email đã có (`binh.tt@tlu.edu.vn`) |
-| P3 | `~existing` ∧ `(!employee ∨ employee.userId)` | Email chưa có (`long.dv@tlu.edu.vn`), `employeeId` không có trong CSDL |
-| P4 | `~existing` ∧ `~(!employee ∨ employee.userId)` ∧ `!role` | Email chưa có, hồ sơ `CB010`, `roleCode` = `KHACH` |
+| P1 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length <= 255 && !existing && (employee && !employee.userId) && workStatus !== "terminated" && !dupUser && role && sent` | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"`, mail OK |
+| P2 | `!email` | `"   "`, `CB010`, `"EMPLOYEE"` |
+| P3 | `email && !data.employeeId` | `"long.dv@tlu.edu.vn"`, `""`, `"EMPLOYEE"` |
+| P4 | `email && data.employeeId && !data.roleCode` | `"long.dv@tlu.edu.vn"`, `CB010`, `""` |
+| P5 | `email && data.employeeId && data.roleCode && !isValidEmail(email)` | `"long.dvtlu.edu.vn"`, `CB010`, `"EMPLOYEE"` |
+| P6 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length > 255` | `E(60)` (256 ký tự), `CB010`, `"EMPLOYEE"` |
+| P7 | `email && data.employeeId && data.roleCode && isValidEmail(email) && email.length <= 255 && existing` | `"Binh.TT@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"` |
+| P8 | `... && !existing && (!employee \|\| employee.userId)` | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` |
+| P9 | `... && !existing && (employee && !employee.userId) && workStatus === "terminated"` | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` |
+| P10 | `... && !terminated && dupUser` | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` |
+| P11 | `... && !dupUser && !role` | `"long.dv@tlu.edu.vn"`, `CB010`, `"KHACH"` |
+| P12 | `... && role && !sent` | `"long.dv@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"`, mail lỗi |
 
-| Mã ca | Đường đi | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| DF_UC1.5_01 | P1 | `email` = "long.dv@tlu.edu.vn", hồ sơ `CB010`, `roleCode` = "EMPLOYEE" | "Tạo tài khoản thành công", `username = "cb010"` | Đúng như mong đợi | All-defs của cả 6 biến; All-c-uses của `data`, `email`, `employee`, `role`, `user`; p-use (4, 6), (7, 9), (10, 12) |
-| DF_UC1.5_02 | P2 | `email` = "binh.tt@tlu.edu.vn" (đã có) | Lỗi "Email đã tồn tại" | Đúng như mong đợi | All-p-uses của `existing` (cạnh (4, 5)) |
-| DF_UC1.5_03 | P3 | `email` = "long.dv@tlu.edu.vn", `employeeId` không có trong CSDL | Lỗi "Hồ sơ nhân sự không tồn tại hoặc đã được liên kết với tài khoản khác" | Đúng như mong đợi | All-p-uses của `employee` (cạnh (7, 8)) |
-| DF_UC1.5_04 | P4 | `email` = "long.dv@tlu.edu.vn", hồ sơ `CB010`, `roleCode` = "KHACH" | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi | All-p-uses của `role` (cạnh (10, 11)) |
+| Mã ca | Đường đi | Đầu vào chính | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
+|---|---|---|---|---|---|
+| DF1 | P1 | `"  Long.DV@TLU.edu.vn "`, `CB010`, `"EMPLOYEE"` | "Tạo tài khoản thành công" | Đúng như mong đợi | All-defs cả 10 biến; All-c-uses `data, email, employee, role, tempPassword, user`; p-use (33,35) |
+| DF2 | P2 | `"   "`, `CB010`, `"EMPLOYEE"` | Lỗi "Vui lòng nhập Email" | Đúng như mong đợi | p-use (3,4) của `email` |
+| DF3 | P3 | `"long.dv@tlu.edu.vn"`, `""`, `"EMPLOYEE"` | Lỗi "Vui lòng chọn hồ sơ nhân sự" | Đúng như mong đợi | p-use (5,6) của `data` |
+| DF4 | P4 | `"long.dv@tlu.edu.vn"`, `CB010`, `""` | Lỗi "Vui lòng chọn vai trò" | Đúng như mong đợi | All-p-uses còn lại của `data` (7,8) |
+| DF5 | P5 | `"long.dvtlu.edu.vn"`, `CB010`, `"EMPLOYEE"` | Lỗi "Email không đúng định dạng" | Đúng như mong đợi | p-use (9,10) của `email` |
+| DF6 | P6 | `E(60)` (256 ký tự), `CB010`, `"EMPLOYEE"` | Lỗi "Email không được vượt quá 255 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `email` (11,12) |
+| DF7 | P7 | `"Binh.TT@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"` | Lỗi "Email đã tồn tại" | Đúng như mong đợi | All-p-uses còn lại của `existing` (14,15) |
+| DF8 | P8 | `"long.dv@tlu.edu.vn"`, `CB998`, `"EMPLOYEE"` | Lỗi hồ sơ không tồn tại / đã liên kết | Đúng như mong đợi | p-use (17,18) của `employee` |
+| DF9 | P9 | `"long.dv@tlu.edu.vn"`, `CB2025108`, `"EMPLOYEE"` | Lỗi nhân sự đã thôi việc | Đúng như mong đợi | All-p-uses còn lại của `employee` (19,20) |
+| DF10 | P10 | `"long.dv@tlu.edu.vn"`, `CB016`, `"EMPLOYEE"` | Lỗi trùng tên đăng nhập | Đúng như mong đợi | All-p-uses còn lại của `dupUser` (23,24) |
+| DF11 | P11 | `"long.dv@tlu.edu.vn"`, `CB010`, `"KHACH"` | Lỗi "Vai trò không hợp lệ" | Đúng như mong đợi | All-p-uses còn lại của `role` (26,27) |
+| DF12 | P12 | `"long.dv@tlu.edu.vn"`, `CB010`, `"EMPLOYEE"`, mail lỗi | Tạo thành công nhưng báo gửi mail thất bại | Đúng như mong đợi | All-c-uses còn lại của `username` (đỉnh 34); All-p-uses còn lại của `sent` (33,34) |
 
-*Kết luận dòng dữ liệu:* bộ 4 ca **{DF_UC1.5_01 … DF_UC1.5_04}** (trùng WB_UC1.5_01, 02, 03, 05) đạt **All-du-paths** cho cả 6 biến `data`, `email`, `existing`, `employee`, `role`, `user`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
-
-*Ghi chú đối chiếu đặc tả:* hàm `createAccount` rút gọn chưa có nhánh kiểm tra định dạng Email (`X1`), trạng thái `"Đã thôi việc"` và trùng `username` theo `staffCode` (`X2`); các điều kiện này được bổ sung từ đặc tả trong phần kiểm thử đơn vị (`UT_UC1.5_07…09`, phát hiện `BUG_UC1.5_01…03`).
+*Kết luận dòng dữ liệu:* bộ 12 ca **{DF1 … DF12}** (trùng `Tc1 … Tc12`) đạt **All-du-paths** cho cả 10 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
 ---
 
@@ -1771,119 +1963,106 @@ Không áp dụng cho chức năng này: Use Case chỉ tạo mới một bản 
 
 #### 2.3. Kiểm thử hộp trắng
 
-*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `createEvaluation(employeeId, data, actorUserId)` – ghi nhận khen thưởng hoặc kỷ luật cho một nhân sự. Điểm cuối API tham chiếu: `POST /api/employees/:employeeId/evaluations`
+*Hàm được phân tích (mã đầy đủ theo đặc tả UC 1.6):* `createEvaluation(employeeId, data, actorUserId)` – kiểm tra nhân sự, rẽ nhánh kiểm tra thông tin Khen thưởng / Kỷ luật theo đúng thứ tự `RB3` với thông báo lỗi riêng cho từng trường, kiểm tra ngày quyết định (`RB4`), số tiền thưởng (`RB5`), trùng số quyết định (`RB6`), lưu cài đặt hiển thị (`X8`) và lịch sử (`RB7`). Điểm cuối API tham chiếu: `POST /api/employees/:employeeId/evaluations`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
 ```ts
 async function createEvaluation(employeeId, data, actorUserId) {
-  const employee = await db.findEmployeeById(employeeId);                  // 1
-  if (!employee)                                                           // 2
-    throw new Error("Không tìm thấy nhân sự");                             // 3
-  if (employee.workStatus === "terminated")                                // 4
-    throw new Error("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."); // 5
-  if (data.evalType === "REWARD" && (!data.rewardName || !data.decisionNo)) // 6
-    throw new Error("Thiếu thông tin khen thưởng bắt buộc");               // 7
-  if (data.evalType === "DISCIPLINE" && (!data.disciplineName || !data.reason)) // 8
-    throw new Error("Thiếu thông tin kỷ luật bắt buộc");                 // 9
-  if (data.decisionOn > db.today())                                        // 10
-    throw new Error("Ngày quyết định không được sau ngày hiện tại");       // 11
-  if (data.evalType === "REWARD") {                                        // 12
-    const year = data.decisionOn.slice(0, 4);                              // 13
-    const dup = await db.findEvaluationByDecision(employeeId, data.decisionNo, year); // 14
-    if (dup)                                                               // 15
-      throw new Error(`Số quyết định "${data.decisionNo}" đã tồn tại trong năm ${year}. Vui lòng sử dụng số quyết định khác.`); // 16
+  const empId = employeeId.trim();                                          // 1
+  if (!empId)                                                               // 2
+    throw new Error("Vui lòng nhập mã nhân sự");                            // 3
+  const employee = await db.findEmployeeById(empId);                        // 4
+  if (!employee)                                                            // 5
+    throw new Error("Không tìm thấy nhân sự");                              // 6
+  if (employee.workStatus === "terminated")                                 // 7
+    throw new Error("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc."); // 8
+  if (data.evalType === "REWARD") {                                         // 9
+    const rewardType = data.rewardType.trim();                              // 10
+    if (!rewardType)                                                        // 11
+      throw new Error("Loại khen thưởng không được để trống");              // 12
+    if (rewardType.length > 255)                                            // 13
+      throw new Error("Loại khen thưởng không được vượt quá 255 ký tự");    // 14
+    const content = data.content.trim();                                    // 15
+    if (!content)                                                           // 16
+      throw new Error("Nội dung không được để trống");                      // 17
+    const rewardName = data.rewardName.trim();                              // 18
+    if (!rewardName)                                                        // 19
+      throw new Error("Tên khen thưởng không được để trống");               // 20
+    if (rewardName.length > 255)                                            // 21
+      throw new Error("Tên đánh giá không được vượt quá 255 ký tự");        // 22
+  } else {
+    const disciplineName = data.disciplineName.trim();                      // 23
+    if (!disciplineName)                                                    // 24
+      throw new Error("Tên kỷ luật không được để trống");                   // 25
+    if (disciplineName.length > 255)                                        // 26
+      throw new Error("Tên đánh giá không được vượt quá 255 ký tự");        // 27
   }
-  const saved = await db.insertEvaluation(employeeId, data);               // 17
-  await db.insertAuditLog(actorUserId, "CREATE", saved.id);                // 18
+  const decisionOn = data.decisionOn.trim();                                // 28
+  if (!decisionOn)                                                          // 29
+    throw new Error("Ngày quyết định không được để trống");                 // 30
+  if (!isValidDate(decisionOn))                                             // 31
+    throw new Error("Ngày quyết định không hợp lệ");                        // 32
+  if (decisionOn < employee.hiredOn)                                        // 33
+    throw new Error("Ngày quyết định không được trước ngày tuyển dụng của nhân sự"); // 34
+  if (decisionOn > db.today())                                              // 35
+    throw new Error("Ngày quyết định không được sau ngày hiện tại");        // 36
+  if (data.evalType === "REWARD") {                                         // 37
+    const decisionNo = data.decisionNo.trim();                              // 38
+    if (!decisionNo)                                                        // 39
+      throw new Error("Số quyết định không được để trống");                 // 40
+    if (decisionNo.length > 50)                                             // 41
+      throw new Error("Số quyết định không được vượt quá 50 ký tự");        // 42
+    const rawAmount = data.rewardAmount.trim();                             // 43
+    if (rawAmount !== "") {                                                 // 44
+      if (!isValidAmount(rawAmount))                                        // 45
+        throw new Error("Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân"); // 46
+      if (data.rewardType.trim() === "Khen thưởng tinh thần" && Number(rawAmount) > 0) // 47
+        throw new Error("Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0"); // 48
+    }
+    const year = decisionOn.slice(0, 4);                                    // 49
+    const dup = await db.findEvaluationByDecision(empId, decisionNo, year); // 50
+    if (dup)                                                                // 51
+      throw new Error(`Số quyết định "${decisionNo}" đã tồn tại trong năm ${year}. Vui lòng sử dụng số quyết định khác.`); // 52
+  } else {
+    const disciplineType = data.disciplineType.trim();                      // 53
+    if (!disciplineType)                                                    // 54
+      throw new Error("Loại kỷ luật không được để trống");                  // 55
+    if (disciplineType.length > 255)                                        // 56
+      throw new Error("Loại kỷ luật không được vượt quá 255 ký tự");        // 57
+    const reason = data.reason.trim();                                      // 58
+    if (!reason)                                                            // 59
+      throw new Error("Lý do không được để trống");                         // 60
+    const actionForm = data.actionForm.trim();                              // 61
+    if (!actionForm)                                                        // 62
+      throw new Error("Hình thức xử lý không được để trống");               // 63
+    if (actionForm.length > 255)                                            // 64
+      throw new Error("Hình thức xử lý không được vượt quá 255 ký tự");     // 65
+  }
+  const saved = await db.insertEvaluation(empId, data, data.showToEmployee, data.showToFinance); // 66
+  await db.insertAuditLog(actorUserId, "CREATE", saved.id);                 // 67
   return {
     id: saved.id,
     evalType: data.evalType,
     message: data.evalType === "REWARD" ? "Ghi nhận khen thưởng thành công" : "Ghi nhận kỷ luật thành công",
-  };                                                                       // 19
+  };                                                                        // 68
 }
 ```
 
-*Ghi chú:* `db.today()` trả về ngày hiện tại (`2026-10-20`). Tiền đề dữ liệu mẫu: hồ sơ `CB001` (`workStatus = "working"`), `CB005` (`workStatus = "terminated"`), không tồn tại `CB999`; trong năm `2026`, `CB001` đã có khen thưởng số quyết định `QĐ-KT-01/2026`.
+*Ghi chú:* Ngày biểu mẫu nhập dạng `dd/mm/yyyy` được chuẩn hóa sang ISO `yyyy-mm-dd` khi truyền vào hàm (`09/10/2026` → `"2026-10-09"`, `db.today()` = `"2026-10-09"`). Nút "Hủy" (`RB2`) đóng hộp thoại trên UI trước khi gọi hàm. Tiền đề dữ liệu mẫu (đồng bộ Đặc tả): `CB2026001` (`working`, `hiredOn = "2020-09-01"`, trong năm `2026` đã có QĐ `099/QĐ-KT-2026`); `CB2025108` (`terminated`); không tồn tại `CB999999`. Ký hiệu `T×256`, `H×256` là chuỗi 256 ký tự, `X×51` là 51 ký tự.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB7` và `X1–X8`):*
+- `RB1` *(câu 1–8 – kiểm tra `X1(1)–(2)`)*: chuẩn hóa và kiểm tra `employeeId` rỗng (`1–3`), hồ sơ tồn tại `X1(1)` (`4–6`) và chưa thôi việc `X1(2)` (`7–8`).
+- `RB2` *(Nút "Hủy")*: đóng hộp thoại trên giao diện ở bước tra cứu hoặc biểu mẫu chi tiết trước khi gọi `createEvaluation`.
+- `RB3` *(câu 9–27 và 37–65 – rẽ nhánh theo `X2(1)–(2)`)*: nếu `X2 = "REWARD"` (`9, 37`) kiểm tra theo thứ tự `X7(1), X7(3)` (`rewardType` `10–14`, `content` `15–17`) → `X3(1), X3(2)` (`rewardName` `18–22`) → `X4` (`28–36`) → `X5(1), X5(3)` (`decisionNo` `38–42`) → `X6` (`43–48`); nếu `X2 = "DISCIPLINE"` kiểm tra `X3(1), X3(2)` (`disciplineName` `23–27`) → `X4` (`28–36`) → `X7(2), X7(3)` (`disciplineType` `53–57`, `reason` `58–60`, `actionForm` `61–65`).
+- `RB4` *(câu 28–36 – `X4(1)–(2)` ↔ `X1`)*: kiểm tra ngày quyết định không rỗng và hợp lệ trên lịch `X4(1)` (`28–32`), không trước `employee.hiredOn` và không sau `db.today()` theo `X4(2)` (`33–36`).
+- `RB5` *(câu 43–48 – `X6(1)–(3)` ↔ `X7`)*: khi `X6` không rỗng (`44`), kiểm tra số không âm tối đa 2 chữ số thập phân `X6(1), X6(3)` (`45–46`) và cấm `> 0` nếu `Loại khen thưởng = "Khen thưởng tinh thần"` theo `X6(2)` (`47–48`).
+- `RB6` *(câu 49–52 – `X5(2)` ↔ CSDL)*: chỉ sau khi các trường Khen thưởng hợp lệ hết mới tra trùng Số quyết định theo `(empId, decisionNo, year)` (`49–52`).
+- `RB7` *(câu 66–68 – lưu cùng `X8(1)` & lịch sử)*: lưu đánh giá kèm 2 cờ hiển thị `X8(1)` (`showToEmployee`, `showToFinance`) (`66`), ghi lịch sử `CREATE` (`67`) và trả kết quả (`68`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
-```mermaid
----
-config:
-  layout: elk
----
-flowchart TD
-    S((start)) --> n1[1]
-    n1 --> n2{2}
-    n2 -->|"Đ: không có nhân sự"| n3[3]
-    n2 -->|"S: có nhân sự"| n4{4}
-    n4 -->|"Đ: đã thôi việc"| n5[5]
-    n4 -->|"S: còn công tác"| n6{6}
-    n6 -->|"Đ: REWARD thiếu"| n7[7]
-    n6 -->|"S: đủ hoặc KL"| n8{8}
-    n8 -->|"Đ: KL thiếu"| n9[9]
-    n8 -->|"S: đủ hoặc KT"| n10{10}
-    n10 -->|"Đ: ngày QĐ > hôm nay"| n11[11]
-    n10 -->|"S: ngày QĐ <= hôm nay"| n12{12}
-    n12 -->|"Đ: REWARD"| n1314["13,14"]
-    n12 -->|"S: DISCIPLINE"| n1719["17,18,19"]
-    n1314 --> n15{15}
-    n15 -->|"Đ: trùng số QĐ"| n16[16]
-    n15 -->|"S: không trùng"| n1719
-    n3 --> E(((end)))
-    n5 --> E
-    n7 --> E
-    n9 --> E
-    n11 --> E
-    n16 --> E
-    n1719 --> E
-```
-
-**c) Độ đo C1 – bao phủ câu lệnh**
-
-*Cách sinh ca kiểm thử:* 6 lệnh `throw` (3, 5, 7, 9, 11, 16) nằm trên 6 nhánh thoát riêng; nhánh Khen thưởng đi qua `13, 14, 15` rồi tới `17, 18, 19`, còn nhánh Kỷ luật đi thẳng từ `12` xuống `17, 18, 19`. Vì vậy cần ít nhất 7 đường đi riêng để phủ hết 19 câu lệnh; khi kết hợp thêm 1 ca hợp lệ cho Kỷ luật để đủ cả 2 nhánh của điểm 12 ta có 8 ca.
-
-| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
-|---|---|---|---|---|
-| WB_UC1.6_01 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → 15 → 17 → 18 → 19 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "Lao động tiên tiến", `decisionNo` = "QĐ-KT-02/2026", `decisionOn` = "2026-10-15" | "Ghi nhận khen thưởng thành công", ghi audit log `CREATE` | Đúng như mong đợi |
-| WB_UC1.6_02 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 17 → 18 → 19 → end | `employeeId` = `CB001`, `evalType` = "DISCIPLINE", `disciplineName` = "Khiển trách", `reason` = "Đi muộn nhiều lần", `decisionOn` = "2026-10-15" | "Ghi nhận kỷ luật thành công", ghi audit log `CREATE` | Đúng như mong đợi |
-| WB_UC1.6_03 | start → 1 → 2 → 3 → end | `employeeId` = `CB999` (không tồn tại) | Lỗi "Không tìm thấy nhân sự" | Đúng như mong đợi |
-| WB_UC1.6_04 | start → 1 → 2 → 4 → 5 → end | `employeeId` = `CB005` (`terminated`), `evalType` = "REWARD" | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đúng như mong đợi |
-| WB_UC1.6_05 | start → 1 → 2 → 4 → 6 → 7 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "Giấy khen", `decisionNo` = "" | Lỗi "Thiếu thông tin khen thưởng bắt buộc" | Đúng như mong đợi |
-| WB_UC1.6_06 | start → 1 → 2 → 4 → 6 → 8 → 9 → end | `employeeId` = `CB001`, `evalType` = "DISCIPLINE", `disciplineName` = "Cảnh cáo", `reason` = "" | Lỗi "Thiếu thông tin kỷ luật bắt buộc" | Đúng như mong đợi |
-| WB_UC1.6_07 | start → 1 → 2 → 4 → 6 → 8 → 10 → 11 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "Giấy khen", `decisionNo` = "QĐ-KT-02/2026", `decisionOn` = "2026-10-21" | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đúng như mong đợi |
-| WB_UC1.6_08 | start → 1 → 2 → 4 → 6 → 8 → 10 → 12 → 13 → 14 → 15 → 16 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "Giấy khen", `decisionNo` = "QĐ-KT-01/2026", `decisionOn` = "2026-10-10" | Lỗi `Số quyết định "QĐ-KT-01/2026" đã tồn tại trong năm 2026. Vui lòng sử dụng số quyết định khác.` | Đúng như mong đợi |
-
-**Độ bao phủ C1 = 19/19 câu lệnh = 100%.**
-
-*Kết luận C1:* bộ 7 ca **{WB_UC1.6_01, WB_UC1.6_03, WB_UC1.6_04, WB_UC1.6_05, WB_UC1.6_06, WB_UC1.6_07, WB_UC1.6_08}** đã phủ 19/19 câu lệnh (C1 = 100%); bổ sung WB_UC1.6_02 để phủ đủ cả nhánh Kỷ luật cho C2.
-
-**d) Độ đo C2 – bao phủ nhánh**
-
-*Cách sinh ca kiểm thử:* 7 điểm quyết định (2, 4, 6, 8, 10, 12, 15) tương ứng 14 nhánh. Bộ 8 ca `WB_UC1.6_01 … 08` cho mỗi điểm quyết định đi qua cả nhánh Đúng và Sai.
-
-| Điểm quyết định | Điều kiện | Đúng | Sai |
-|---|---|---|---|
-| 2 | `!employee` | WB_UC1.6_03 | WB_UC1.6_01, 02, 04..08 |
-| 4 | `employee.workStatus === "terminated"` | WB_UC1.6_04 | WB_UC1.6_01, 02, 05..08 |
-| 6 | `evalType === "REWARD" && (!rewardName \|\| !decisionNo)` | WB_UC1.6_05 | WB_UC1.6_01, 02, 06, 07, 08 |
-| 8 | `evalType === "DISCIPLINE" && (!disciplineName \|\| !reason)` | WB_UC1.6_06 | WB_UC1.6_01, 02, 07, 08 |
-| 10 | `data.decisionOn > db.today()` | WB_UC1.6_07 | WB_UC1.6_01, 02, 08 |
-| 12 | `data.evalType === "REWARD"` | WB_UC1.6_01, 08 | WB_UC1.6_02 |
-| 15 | `dup` | WB_UC1.6_08 | WB_UC1.6_01 |
-
-Bảng ca kiểm thử C2 trùng với 8 ca `WB_UC1.6_01 … WB_UC1.6_08` ở mục c.
-
-**Độ bao phủ C2 = 14/14 nhánh = 100%.**
-
-*Độ phức tạp cyclomatic:* đồ thị ở mục b có N = 18 đỉnh (kể cả `start`, `end`), E = 24 cạnh, P = 7 điểm quyết định (2, 4, 6, 8, 10, 12, 15) ⇒ V(G) = E − N + 2 = 24 − 18 + 2 = 8 = P + 1, đúng bằng 8 đường cơ sở WB_UC1.6_01 … WB_UC1.6_08.
-
-*Kết luận C2:* bộ 8 ca **{WB_UC1.6_01 … WB_UC1.6_08}** đạt C2 = 100% và phủ trọn vẹn V(G) = 8 đường cơ sở.
-
-**e) Đồ thị dòng điều khiển ứng với C3**
-
-Điều kiện phức hợp ở câu 6 tách thành **6a** `evalType === "REWARD"`, **6b** `!rewardName`, **6c** `!decisionNo`; câu 8 tách thành **8a** `evalType === "DISCIPLINE"`, **8b** `!disciplineName`, **8c** `!reason` theo quy tắc đánh giá tắt (`&&`, `||`).
+Hàm gồm 68 câu lệnh, gộp các khối tuần tự (`49,50` và `66,67,68`) cùng 27 điểm quyết định (`2, 5, 7, 9, 11, 13, 16, 19, 21, 24, 26, 29, 31, 33, 35, 37, 39, 41, 44, 45, 47, 51, 54, 56, 59, 62, 64`) ứng với 54 nhánh Đúng/Sai; 24 lệnh `throw` và đoạn `return` (`66,67,68`) nối về `end`.
 
 ```mermaid
 ---
@@ -1894,115 +2073,499 @@ flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
     n2 -->|Đ| n3[3]
-    n2 -->|S| n4{4}
-    n4 -->|Đ| n5[5]
-    n4 -->|S| n6a{"6a: REWARD?"}
-    n6a -->|Đ| n6b{"6b: !rewardName"}
-    n6a -->|S| n8a{"8a: DISCIPLINE?"}
-    n6b -->|Đ| n7[7]
-    n6b -->|S| n6c{"6c: !decisionNo"}
-    n6c -->|Đ| n7
-    n6c -->|S| n8a
-    n8a -->|Đ| n8b{"8b: !disciplineName"}
-    n8a -->|S| n10{10}
-    n8b -->|Đ| n9[9]
-    n8b -->|S| n8c{"8c: !reason"}
-    n8c -->|Đ| n9
-    n8c -->|S| n10
-    n10 -->|Đ| n11[11]
-    n10 -->|S| n12{12}
-    n12 -->|Đ| n1314["13,14"]
-    n12 -->|S| n1719["17,18,19"]
-    n1314 --> n15{15}
-    n15 -->|Đ| n16[16]
-    n15 -->|S| n1719
+    n2 -->|S| n4[4]
+    n4 --> n5{5}
+    n5 -->|Đ| n6[6]
+    n5 -->|S| n7{7}
+    n7 -->|Đ| n8[8]
+    n7 -->|S| n9{9}
+    n9 -->|Đ: REWARD| n10[10]
+    n10 --> n11{11}
+    n11 -->|Đ| n12[12]
+    n11 -->|S| n13{13}
+    n13 -->|Đ| n14[14]
+    n13 -->|S| n15[15]
+    n15 --> n16{16}
+    n16 -->|Đ| n17[17]
+    n16 -->|S| n18[18]
+    n18 --> n19{19}
+    n19 -->|Đ| n20[20]
+    n19 -->|S| n21{21}
+    n21 -->|Đ| n22[22]
+    n21 -->|S| n28[28]
+    n9 -->|S: DISCIPLINE| n23[23]
+    n23 --> n24{24}
+    n24 -->|Đ| n25[25]
+    n24 -->|S| n26{26}
+    n26 -->|Đ| n27[27]
+    n26 -->|S| n28
+    n28 --> n29{29}
+    n29 -->|Đ| n30[30]
+    n29 -->|S| n31{31}
+    n31 -->|Đ| n32[32]
+    n31 -->|S| n33{33}
+    n33 -->|Đ| n34[34]
+    n33 -->|S| n35{35}
+    n35 -->|Đ| n36[36]
+    n35 -->|S| n37{37}
+    n37 -->|Đ: REWARD| n38[38]
+    n38 --> n39{39}
+    n39 -->|Đ| n40[40]
+    n39 -->|S| n41{41}
+    n41 -->|Đ| n42[42]
+    n41 -->|S| n43[43]
+    n43 --> n44{44}
+    n44 -->|Đ: có tiền| n45{45}
+    n44 -->|S: trống| n4950["49,50"]
+    n45 -->|Đ| n46[46]
+    n45 -->|S| n47{47}
+    n47 -->|Đ| n48[48]
+    n47 -->|S| n4950
+    n4950 --> n51{51}
+    n51 -->|Đ| n52[52]
+    n51 -->|S| n6668["66,67,68"]
+    n37 -->|S: DISCIPLINE| n53[53]
+    n53 --> n54{54}
+    n54 -->|Đ| n55[55]
+    n54 -->|S| n56{56}
+    n56 -->|Đ| n57[57]
+    n56 -->|S| n58[58]
+    n58 --> n59{59}
+    n59 -->|Đ| n60[60]
+    n59 -->|S| n61[61]
+    n61 --> n62{62}
+    n62 -->|Đ| n63[63]
+    n62 -->|S| n64{64}
+    n64 -->|Đ| n65[65]
+    n64 -->|S| n6668
     n3 --> E(((end)))
-    n5 --> E
-    n7 --> E
-    n9 --> E
-    n11 --> E
-    n16 --> E
-    n1719 --> E
+    n6 --> E
+    n8 --> E
+    n12 --> E
+    n14 --> E
+    n17 --> E
+    n20 --> E
+    n22 --> E
+    n25 --> E
+    n27 --> E
+    n30 --> E
+    n32 --> E
+    n34 --> E
+    n36 --> E
+    n40 --> E
+    n42 --> E
+    n46 --> E
+    n48 --> E
+    n52 --> E
+    n55 --> E
+    n57 --> E
+    n60 --> E
+    n63 --> E
+    n65 --> E
+    n6668 --> E
 ```
 
-**f) Độ đo C3 – bao phủ điều kiện con**
+**c) Độ đo C1 – bao phủ câu lệnh**
 
-*Cách sinh ca kiểm thử:* WB_UC1.6_05 đã cho 6b = Sai, 6c = Đúng (thiếu số quyết định); cần thêm **WB_UC1.6_09** (thiếu `rewardName`) để phủ 6b = Đúng. Tương tự, WB_UC1.6_06 đã cho 8b = Sai, 8c = Đúng (thiếu lý do); cần thêm **WB_UC1.6_10** (thiếu `disciplineName`) để phủ 8b = Đúng.
+*Cách sinh ca kiểm thử:* hàm có 24 lệnh `throw` nằm trên 24 nhánh thoát riêng (`3, 6, 8, 12, 14, 17, 20, 22, 25, 27, 30, 32, 34, 36, 40, 42, 46, 48, 52, 55, 57, 60, 63, 65`); khi đi qua nhánh Khen thưởng có nhập tiền thưởng (`Tc1`: `44` Đúng → `45` Sai → `47` Sai → `49,50` → `51` Sai → `66,67,68`), khối `66, 67, 68` đã được thực thi. Vì vậy cần **25 đường đi riêng** (`Tc1, Tc3 … Tc26`) để phủ hết 68/68 câu lệnh (các nhánh `64` Sai và `44` Sai không phát sinh câu lệnh mới nên được bổ sung ở độ đo C2).
+
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| Tc1 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 47 → 49,50 → 51 → 66,67,68 → end | `CB2026001`, `REWARD`, Loại `"Khen thưởng vật chất"`, Tên `T×128`, Nội dung `"Hoàn thành xuất sắc"`, Ngày `"2026-05-15"`, QĐ `"1020/QĐ-KT-2026"`, Tiền `"1500000.50"`, Hiển thị `true/true` | "Ghi nhận khen thưởng thành công", ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc3 | start → 1 → 2 → 3 → end | `employeeId` = `""` | Lỗi "Vui lòng nhập mã nhân sự" | Đúng như mong đợi |
+| Tc4 | start → 1 → 2 → 4 → 5 → 6 → end | `employeeId` = `"CB999999"` | Lỗi "Không tìm thấy nhân sự" | Đúng như mong đợi |
+| Tc5 | start → 1 → 2 → 4 → 5 → 7 → 8 → end | `employeeId` = `"CB2025108"` (`terminated`) | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đúng như mong đợi |
+| Tc6 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 12 → end | `CB2026001`, `REWARD`, `rewardType` = `""` | Lỗi "Loại khen thưởng không được để trống" | Đúng như mong đợi |
+| Tc7 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 14 → end | `CB2026001`, `REWARD`, `rewardType` = `T×256` | Lỗi "Loại khen thưởng không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc8 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 17 → end | `CB2026001`, `REWARD`, `rewardType` hợp lệ, `content` = `""` | Lỗi "Nội dung không được để trống" | Đúng như mong đợi |
+| Tc9 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 20 → end | `CB2026001`, `REWARD`, `rewardType`, `content` hợp lệ, `rewardName` = `""` | Lỗi "Tên khen thưởng không được để trống" | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 22 → end | `CB2026001`, `REWARD`, `rewardName` = `T×256` | Lỗi "Tên đánh giá không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 25 → end | `CB2026001`, `DISCIPLINE`, `disciplineName` = `""` | Lỗi "Tên kỷ luật không được để trống" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 27 → end | `CB2026001`, `DISCIPLINE`, `disciplineName` = `T×256` | Lỗi "Tên đánh giá không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 30 → end | `CB2026001`, `REWARD`, `decisionOn` = `"   "` | Lỗi "Ngày quyết định không được để trống" | Đúng như mong đợi |
+| Tc14 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 32 → end | `CB2026001`, `REWARD`, `decisionOn` = `"2026-02-31"` | Lỗi "Ngày quyết định không hợp lệ" | Đúng như mong đợi |
+| Tc15 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 34 → end | `CB2026001`, `REWARD`, `decisionOn` = `"2020-08-31"` (`< hiredOn`) | Lỗi "Ngày quyết định không được trước ngày tuyển dụng của nhân sự" | Đúng như mong đợi |
+| Tc16 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 36 → end | `CB2026001`, `REWARD`, `decisionOn` = `"2026-10-10"` (`> today`) | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đúng như mong đợi |
+| Tc17 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 40 → end | `CB2026001`, `REWARD`, `decisionNo` = `"   "` | Lỗi "Số quyết định không được để trống" | Đúng như mong đợi |
+| Tc18 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 42 → end | `CB2026001`, `REWARD`, `decisionNo` = `X×51` | Lỗi "Số quyết định không được vượt quá 50 ký tự" | Đúng như mong đợi |
+| Tc19 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 46 → end | `CB2026001`, `REWARD`, `rewardAmount` = `"1000.123"` | Lỗi "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân" | Đúng như mong đợi |
+| Tc20 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 47 → 48 → end | `CB2026001`, `REWARD`, Loại `"Khen thưởng tinh thần"`, `rewardAmount` = `"500000"` | Lỗi "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0" | Đúng như mong đợi |
+| Tc21 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 47 → 49,50 → 51 → 52 → end | `CB2026001`, `REWARD`, `decisionNo` = `"099/QĐ-KT-2026"`, `decisionOn` = `"2026-05-15"` | Lỗi `Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026...` | Đúng như mong đợi |
+| Tc22 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 55 → end | `CB2026001`, `DISCIPLINE`, `disciplineName` hợp lệ, `disciplineType` = `""` | Lỗi "Loại kỷ luật không được để trống" | Đúng như mong đợi |
+| Tc23 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 57 → end | `CB2026001`, `DISCIPLINE`, `disciplineType` = `T×256` | Lỗi "Loại kỷ luật không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc24 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 58 → 59 → 60 → end | `CB2026001`, `DISCIPLINE`, `disciplineType` hợp lệ, `reason` = `""` | Lỗi "Lý do không được để trống" | Đúng như mong đợi |
+| Tc25 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 58 → 59 → 61 → 62 → 63 → end | `CB2026001`, `DISCIPLINE`, `disciplineType`, `reason` hợp lệ, `actionForm` = `""` | Lỗi "Hình thức xử lý không được để trống" | Đúng như mong đợi |
+| Tc26 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 58 → 59 → 61 → 62 → 64 → 65 → end | `CB2026001`, `DISCIPLINE`, `actionForm` = `H×256` | Lỗi "Hình thức xử lý không được vượt quá 255 ký tự" | Đúng như mong đợi |
+
+*Kết luận C1:* bộ 25 ca **{Tc1, Tc3 … Tc26}** phủ 68/68 câu lệnh, đạt **C1 = 100%**.
+
+**d) Độ đo C2 – bao phủ nhánh**
+
+*Cách sinh ca kiểm thử:* 27 điểm quyết định tương ứng 54 nhánh. 25 ca ở C1 còn thiếu nhánh Sai của điểm `64` (`64` Sai → `66,67,68`, tức Kỷ luật hợp lệ) và nhánh Sai của điểm `44` (`rawAmount !== ""` là Sai, tức Khen thưởng để trống tiền thưởng). Bổ sung **Tc2** (Kỷ luật hợp lệ, đồng thời kiểm tra tắt hiển thị `false/false` của `X8`) và **Tc27** (Khen thưởng không nhập tiền thưởng) để đạt 100% nhánh.
+
+| Điểm quyết định | Điều kiện | Đúng | Sai |
+|---|---|---|---|
+| 2 | `!empId` | Tc3 | Tc1, Tc2, Tc4..Tc27 |
+| 5 | `!employee` | Tc4 | Tc1, Tc2, Tc5..Tc27 |
+| 7 | `employee.workStatus === "terminated"` | Tc5 | Tc1, Tc2, Tc6..Tc27 |
+| 9 | `data.evalType === "REWARD"` | Tc1, Tc6..Tc10, Tc13..Tc21, Tc27 | Tc2, Tc11, Tc12, Tc22..Tc26 |
+| 11 | `!rewardType` | Tc6 | Tc1, Tc7..Tc10, Tc13..Tc21, Tc27 |
+| 13 | `rewardType.length > 255` | Tc7 | Tc1, Tc8..Tc10, Tc13..Tc21, Tc27 |
+| 16 | `!content` | Tc8 | Tc1, Tc9, Tc10, Tc13..Tc21, Tc27 |
+| 19 | `!rewardName` | Tc9 | Tc1, Tc10, Tc13..Tc21, Tc27 |
+| 21 | `rewardName.length > 255` | Tc10 | Tc1, Tc13..Tc21, Tc27 |
+| 24 | `!disciplineName` | Tc11 | Tc2, Tc12, Tc22..Tc26 |
+| 26 | `disciplineName.length > 255` | Tc12 | Tc2, Tc22..Tc26 |
+| 29 | `!decisionOn` | Tc13 | Tc1, Tc2, Tc14..Tc27 |
+| 31 | `!isValidDate(decisionOn)` | Tc14 | Tc1, Tc2, Tc15..Tc27 |
+| 33 | `decisionOn < employee.hiredOn` | Tc15 | Tc1, Tc2, Tc16..Tc27 |
+| 35 | `decisionOn > db.today()` | Tc16 | Tc1, Tc2, Tc17..Tc27 |
+| 37 | `data.evalType === "REWARD"` | Tc1, Tc17..Tc21, Tc27 | Tc2, Tc22..Tc26 |
+| 39 | `!decisionNo` | Tc17 | Tc1, Tc18..Tc21, Tc27 |
+| 41 | `decisionNo.length > 50` | Tc18 | Tc1, Tc19..Tc21, Tc27 |
+| 44 | `rawAmount !== ""` | Tc1, Tc19, Tc20, Tc21 | Tc27 |
+| 45 | `!isValidAmount(rawAmount)` | Tc19 | Tc1, Tc20, Tc21 |
+| 47 | `data.rewardType.trim() === "Khen thưởng tinh thần" && Number(rawAmount) > 0` | Tc20 | Tc1, Tc21 |
+| 51 | `dup` | Tc21 | Tc1, Tc27 |
+| 54 | `!disciplineType` | Tc22 | Tc2, Tc23..Tc26 |
+| 56 | `disciplineType.length > 255` | Tc23 | Tc2, Tc24..Tc26 |
+| 59 | `!reason` | Tc24 | Tc2, Tc25, Tc26 |
+| 62 | `!actionForm` | Tc25 | Tc2, Tc26 |
+| 64 | `actionForm.length > 255` | Tc26 | Tc2 |
+
+*Bảng ca kiểm thử C2 (tách riêng, gồm toàn bộ 27 ca phủ 54 nhánh):*
+
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| Tc1 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 47 → 49,50 → 51 → 66,67,68 → end | `CB2026001`, `REWARD`, Loại `"Khen thưởng vật chất"`, Tên `T×128`, Nội dung `"Hoàn thành xuất sắc"`, Ngày `"2026-05-15"`, QĐ `"1020/QĐ-KT-2026"`, Tiền `"1500000.50"`, Hiển thị `true/true` | "Ghi nhận khen thưởng thành công", ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc2 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 58 → 59 → 61 → 62 → 64 → 66,67,68 → end | `CB2026001`, `DISCIPLINE`, Loại `"Kỷ luật hành chính"`, Tên `"Vi phạm quy chế"`, Ngày `"2026-05-15"`, Lý do `"Đi muộn nhiều lần"`, Hình thức `"Khiển trách"`, Hiển thị `false/false` | "Ghi nhận kỷ luật thành công", ghi audit log `CREATE` | Đúng như mong đợi |
+| Tc3 | start → 1 → 2 → 3 → end | `employeeId` = `""` | Lỗi "Vui lòng nhập mã nhân sự" | Đúng như mong đợi |
+| Tc4 | start → 1 → 2 → 4 → 5 → 6 → end | `employeeId` = `"CB999999"` | Lỗi "Không tìm thấy nhân sự" | Đúng như mong đợi |
+| Tc5 | start → 1 → 2 → 4 → 5 → 7 → 8 → end | `employeeId` = `"CB2025108"` (`terminated`) | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đúng như mong đợi |
+| Tc6 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 12 → end | `CB2026001`, `REWARD`, `rewardType` = `""` | Lỗi "Loại khen thưởng không được để trống" | Đúng như mong đợi |
+| Tc7 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 14 → end | `CB2026001`, `REWARD`, `rewardType` = `T×256` | Lỗi "Loại khen thưởng không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc8 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 17 → end | `CB2026001`, `REWARD`, `rewardType` hợp lệ, `content` = `""` | Lỗi "Nội dung không được để trống" | Đúng như mong đợi |
+| Tc9 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 20 → end | `CB2026001`, `REWARD`, `rewardType`, `content` hợp lệ, `rewardName` = `""` | Lỗi "Tên khen thưởng không được để trống" | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 22 → end | `CB2026001`, `REWARD`, `rewardName` = `T×256` | Lỗi "Tên đánh giá không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 25 → end | `CB2026001`, `DISCIPLINE`, `disciplineName` = `""` | Lỗi "Tên kỷ luật không được để trống" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 27 → end | `CB2026001`, `DISCIPLINE`, `disciplineName` = `T×256` | Lỗi "Tên đánh giá không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 30 → end | `CB2026001`, `REWARD`, `decisionOn` = `"   "` | Lỗi "Ngày quyết định không được để trống" | Đúng như mong đợi |
+| Tc14 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 32 → end | `CB2026001`, `REWARD`, `decisionOn` = `"2026-02-31"` | Lỗi "Ngày quyết định không hợp lệ" | Đúng như mong đợi |
+| Tc15 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 34 → end | `CB2026001`, `REWARD`, `decisionOn` = `"2020-08-31"` (`< hiredOn`) | Lỗi "Ngày quyết định không được trước ngày tuyển dụng của nhân sự" | Đúng như mong đợi |
+| Tc16 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 36 → end | `CB2026001`, `REWARD`, `decisionOn` = `"2026-10-10"` (`> today`) | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đúng như mong đợi |
+| Tc17 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 40 → end | `CB2026001`, `REWARD`, `decisionNo` = `"   "` | Lỗi "Số quyết định không được để trống" | Đúng như mong đợi |
+| Tc18 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 42 → end | `CB2026001`, `REWARD`, `decisionNo` = `X×51` | Lỗi "Số quyết định không được vượt quá 50 ký tự" | Đúng như mong đợi |
+| Tc19 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 46 → end | `CB2026001`, `REWARD`, `rewardAmount` = `"1000.123"` | Lỗi "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân" | Đúng như mong đợi |
+| Tc20 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 47 → 48 → end | `CB2026001`, `REWARD`, Loại `"Khen thưởng tinh thần"`, `rewardAmount` = `"500000"` | Lỗi "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0" | Đúng như mong đợi |
+| Tc21 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 47 → 49,50 → 51 → 52 → end | `CB2026001`, `REWARD`, `decisionNo` = `"099/QĐ-KT-2026"`, `decisionOn` = `"2026-05-15"` | Lỗi `Số quyết định "099/QĐ-KT-2026" đã tồn tại trong năm 2026...` | Đúng như mong đợi |
+| Tc22 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 55 → end | `CB2026001`, `DISCIPLINE`, `disciplineName` hợp lệ, `disciplineType` = `""` | Lỗi "Loại kỷ luật không được để trống" | Đúng như mong đợi |
+| Tc23 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 57 → end | `CB2026001`, `DISCIPLINE`, `disciplineType` = `T×256` | Lỗi "Loại kỷ luật không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc24 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 58 → 59 → 60 → end | `CB2026001`, `DISCIPLINE`, `disciplineType` hợp lệ, `reason` = `""` | Lỗi "Lý do không được để trống" | Đúng như mong đợi |
+| Tc25 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 58 → 59 → 61 → 62 → 63 → end | `CB2026001`, `DISCIPLINE`, `disciplineType`, `reason` hợp lệ, `actionForm` = `""` | Lỗi "Hình thức xử lý không được để trống" | Đúng như mong đợi |
+| Tc26 | start → 1 → 2 → 4 → 5 → 7 → 9 → 23 → 24 → 26 → 28 → 29 → 31 → 33 → 35 → 37 → 53 → 54 → 56 → 58 → 59 → 61 → 62 → 64 → 65 → end | `CB2026001`, `DISCIPLINE`, `actionForm` = `H×256` | Lỗi "Hình thức xử lý không được vượt quá 255 ký tự" | Đúng như mong đợi |
+| Tc27 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 49,50 → 51 → 66,67,68 → end | `CB2026001`, `REWARD`, như `Tc1` nhưng `rewardAmount` = `""` | "Ghi nhận khen thưởng thành công", tiền thưởng lưu rỗng | Đúng như mong đợi |
+
+*Kết luận C2:* bộ 27 ca **{Tc1 … Tc27}** phủ 54/54 nhánh, đạt **C2 = 100%**.
+
+**e) Độ đo C3 – bao phủ điều kiện con**
+
+*Đồ thị dòng điều khiển ứng với C3:* hàm có 1 điểm quyết định phức hợp tại câu 47 được tách theo quy tắc đánh giá tắt (`&&`):
+- Câu 47: **47a** `data.rewardType.trim() === "Khen thưởng tinh thần"`, **47b** `Number(rawAmount) > 0` (`&&`).
+
+Kết hợp với 26 điều kiện đơn, toàn hàm có **28 điều kiện con** (tương ứng 56 giá trị Đ/S cần phủ).
+
+```mermaid
+---
+config:
+  layout: elk
+---
+flowchart TD
+    S((start)) --> n1[1]
+    n1 --> n2{2}
+    n2 -->|Đ| n3[3]
+    n2 -->|S| n4[4]
+    n4 --> n5{5}
+    n5 -->|Đ| n6[6]
+    n5 -->|S| n7{7}
+    n7 -->|Đ| n8[8]
+    n7 -->|S| n9{9}
+    n9 -->|Đ| n10[10]
+    n10 --> n11{11}
+    n11 -->|Đ| n12[12]
+    n11 -->|S| n13{13}
+    n13 -->|Đ| n14[14]
+    n13 -->|S| n15[15]
+    n15 --> n16{16}
+    n16 -->|Đ| n17[17]
+    n16 -->|S| n18[18]
+    n18 --> n19{19}
+    n19 -->|Đ| n20[20]
+    n19 -->|S| n21{21}
+    n21 -->|Đ| n22[22]
+    n21 -->|S| n28[28]
+    n9 -->|S| n23[23]
+    n23 --> n24{24}
+    n24 -->|Đ| n25[25]
+    n24 -->|S| n26{26}
+    n26 -->|Đ| n27[27]
+    n26 -->|S| n28
+    n28 --> n29{29}
+    n29 -->|Đ| n30[30]
+    n29 -->|S| n31{31}
+    n31 -->|Đ| n32[32]
+    n31 -->|S| n33{33}
+    n33 -->|Đ| n34[34]
+    n33 -->|S| n35{35}
+    n35 -->|Đ| n36[36]
+    n35 -->|S| n37{37}
+    n37 -->|Đ| n38[38]
+    n38 --> n39{39}
+    n39 -->|Đ| n40[40]
+    n39 -->|S| n41{41}
+    n41 -->|Đ| n42[42]
+    n41 -->|S| n43[43]
+    n43 --> n44{44}
+    n44 -->|Đ| n45{45}
+    n44 -->|S| n4950["49,50"]
+    n45 -->|Đ| n46[46]
+    n45 -->|S| n47a{"47a: tinh thần?"}
+    n47a -->|Đ| n47b{"47b: amount>0"}
+    n47a -->|S| n4950
+    n47b -->|Đ| n48[48]
+    n47b -->|S| n4950
+    n4950 --> n51{51}
+    n51 -->|Đ| n52[52]
+    n51 -->|S| n6668["66,67,68"]
+    n37 -->|S| n53[53]
+    n53 --> n54{54}
+    n54 -->|Đ| n55[55]
+    n54 -->|S| n56{56}
+    n56 -->|Đ| n57[57]
+    n56 -->|S| n58[58]
+    n58 --> n59{59}
+    n59 -->|Đ| n60[60]
+    n59 -->|S| n61[61]
+    n61 --> n62{62}
+    n62 -->|Đ| n63[63]
+    n62 -->|S| n64{64}
+    n64 -->|Đ| n65[65]
+    n64 -->|S| n6668
+    n3 --> E(((end)))
+    n6 --> E
+    n8 --> E
+    n12 --> E
+    n14 --> E
+    n17 --> E
+    n20 --> E
+    n22 --> E
+    n25 --> E
+    n27 --> E
+    n30 --> E
+    n32 --> E
+    n34 --> E
+    n36 --> E
+    n40 --> E
+    n42 --> E
+    n46 --> E
+    n48 --> E
+    n52 --> E
+    n55 --> E
+    n57 --> E
+    n60 --> E
+    n63 --> E
+    n65 --> E
+    n6668 --> E
+```
+
+*Cách sinh ca kiểm thử:* bổ sung 1 ca (**Tc28**, loại `"Khen thưởng tinh thần"` với `rewardAmount = "0"`) để phủ trường hợp `47a = Đ` và `47b = S`.
 
 | Điều kiện con | Biểu thức | Đúng | Sai |
 |---|---|---|---|
-| 2 | `!employee` | WB_UC1.6_03 | WB_UC1.6_01, 02, 04..10 |
-| 4 | `employee.workStatus === "terminated"` | WB_UC1.6_04 | WB_UC1.6_01, 02, 05..10 |
-| 6a | `data.evalType === "REWARD"` | WB_UC1.6_01, 05, 07, 08, 09 | WB_UC1.6_02, 06, 10 |
-| 6b | `!data.rewardName` | WB_UC1.6_09 | WB_UC1.6_01, 05, 07, 08 |
-| 6c | `!data.decisionNo` | WB_UC1.6_05 | WB_UC1.6_01, 07, 08 |
-| 8a | `data.evalType === "DISCIPLINE"` | WB_UC1.6_02, 06, 10 | WB_UC1.6_01, 07, 08 |
-| 8b | `!data.disciplineName` | WB_UC1.6_10 | WB_UC1.6_02, 06 |
-| 8c | `!data.reason` | WB_UC1.6_06 | WB_UC1.6_02 |
-| 10 | `data.decisionOn > db.today()` | WB_UC1.6_07 | WB_UC1.6_01, 02, 08 |
-| 12 | `data.evalType === "REWARD"` | WB_UC1.6_01, 08 | WB_UC1.6_02 |
-| 15 | `dup` | WB_UC1.6_08 | WB_UC1.6_01 |
+| 2 | `!empId` | Tc3 | Tc1, Tc2, Tc4..Tc28 |
+| 5 | `!employee` | Tc4 | Tc1, Tc2, Tc5..Tc28 |
+| 7 | `employee.workStatus === "terminated"` | Tc5 | Tc1, Tc2, Tc6..Tc28 |
+| 9 | `data.evalType === "REWARD"` | Tc1, Tc6..Tc10, Tc13..Tc21, Tc27, Tc28 | Tc2, Tc11, Tc12, Tc22..Tc26 |
+| 11 | `!rewardType` | Tc6 | Tc1, Tc7..Tc10, Tc13..Tc21, Tc27, Tc28 |
+| 13 | `rewardType.length > 255` | Tc7 | Tc1, Tc8..Tc10, Tc13..Tc21, Tc27, Tc28 |
+| 16 | `!content` | Tc8 | Tc1, Tc9, Tc10, Tc13..Tc21, Tc27, Tc28 |
+| 19 | `!rewardName` | Tc9 | Tc1, Tc10, Tc13..Tc21, Tc27, Tc28 |
+| 21 | `rewardName.length > 255` | Tc10 | Tc1, Tc13..Tc21, Tc27, Tc28 |
+| 24 | `!disciplineName` | Tc11 | Tc2, Tc12, Tc22..Tc26 |
+| 26 | `disciplineName.length > 255` | Tc12 | Tc2, Tc22..Tc26 |
+| 29 | `!decisionOn` | Tc13 | Tc1, Tc2, Tc14..Tc28 |
+| 31 | `!isValidDate(decisionOn)` | Tc14 | Tc1, Tc2, Tc15..Tc28 |
+| 33 | `decisionOn < employee.hiredOn` | Tc15 | Tc1, Tc2, Tc16..Tc28 |
+| 35 | `decisionOn > db.today()` | Tc16 | Tc1, Tc2, Tc17..Tc28 |
+| 37 | `data.evalType === "REWARD"` | Tc1, Tc17..Tc21, Tc27, Tc28 | Tc2, Tc22..Tc26 |
+| 39 | `!decisionNo` | Tc17 | Tc1, Tc18..Tc21, Tc27, Tc28 |
+| 41 | `decisionNo.length > 50` | Tc18 | Tc1, Tc19..Tc21, Tc27, Tc28 |
+| 44 | `rawAmount !== ""` | Tc1, Tc19, Tc20, Tc21, Tc28 | Tc27 |
+| 45 | `!isValidAmount(rawAmount)` | Tc19 | Tc1, Tc20, Tc21, Tc28 |
+| 47a | `data.rewardType.trim() === "Khen thưởng tinh thần"` | Tc20, Tc28 | Tc1, Tc21 |
+| 47b | `Number(rawAmount) > 0` | Tc20 | Tc28 |
+| 51 | `dup` | Tc21 | Tc1, Tc27, Tc28 |
+| 54 | `!disciplineType` | Tc22 | Tc2, Tc23..Tc26 |
+| 56 | `disciplineType.length > 255` | Tc23 | Tc2, Tc24..Tc26 |
+| 59 | `!reason` | Tc24 | Tc2, Tc25, Tc26 |
+| 62 | `!actionForm` | Tc25 | Tc2, Tc26 |
+| 64 | `actionForm.length > 255` | Tc26 | Tc2 |
 
-| Mã ca (bổ sung cho C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca (bổ sung C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.6_09 | start → 1 → 2 → 4 → 6a → 6b → 7 → end | `employeeId` = `CB001`, `evalType` = "REWARD", `rewardName` = "", `decisionNo` = "QĐ-KT-03/2026" | Lỗi "Thiếu thông tin khen thưởng bắt buộc" | Đúng như mong đợi |
-| WB_UC1.6_10 | start → 1 → 2 → 4 → 6a → 8a → 8b → 9 → end | `employeeId` = `CB001`, `evalType` = "DISCIPLINE", `disciplineName` = "", `reason` = "Vi phạm nội quy" | Lỗi "Thiếu thông tin kỷ luật bắt buộc" | Đúng như mong đợi |
+| Tc28 | start → 1 → 2 → 4 → 5 → 7 → 9 → 10 → 11 → 13 → 15 → 16 → 18 → 19 → 21 → 28 → 29 → 31 → 33 → 35 → 37 → 38 → 39 → 41 → 43 → 44 → 45 → 47a → 47b → 49,50 → 51 → 66,67,68 → end | `CB2026001`, `REWARD`, Loại `"Khen thưởng tinh thần"`, `rewardAmount` = `"0"`, QĐ `"1021/QĐ-KT-2026"` | "Ghi nhận khen thưởng thành công", tiền thưởng `0` | Đúng như mong đợi |
 
-*(Kết hợp với 8 ca `WB_UC1.6_01 … WB_UC1.6_08` ở mục c.)*
+*(Kết hợp với 27 ca `Tc1 … Tc27` ở mục c và d.)*
 
-**Độ bao phủ C3 = 22/22 giá trị điều kiện con = 100%.**
+*Kết luận C3:* bộ 28 ca **{Tc1 … Tc28}** phủ 56/56 giá trị điều kiện con, đạt **C3 = 100%**.
 
-*Kết luận C3:* bộ 10 ca **{WB_UC1.6_01 … WB_UC1.6_10}** đạt C3 = 100%.
+**f) Kiểm thử dòng dữ liệu**
 
-**g) Kiểm thử dòng dữ liệu**
-
-*Đồ thị dòng dữ liệu:* mỗi câu lệnh một đỉnh (không gộp); đỉnh 1 là def của 3 tham số `employeeId`, `data`, `actorUserId`; các đỉnh `if` là đỉnh `Null`. Đỉnh kết thúc là 4, 6, 8, 10, 12, 17 (`throw`) và 20 (`return`).
+*Đồ thị dòng dữ liệu:* tách mỗi câu lệnh thành 1 đỉnh (không gộp) và thêm đỉnh `1` làm `def` của 3 tham số `employeeId`, `data`, `actorUserId`, nên đỉnh `2 … 69` tương ứng với câu `1 … 68` ở mục a. Các đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), biến điều kiện đặt ở `p-use` trên cạnh ra; đỉnh kết thúc là 24 đỉnh `throw` (`4, 7, 9, 13, 15, 18, 21, 23, 26, 28, 31, 33, 35, 37, 41, 43, 47, 49, 53, 56, 58, 61, 64, 66`) và đỉnh `69` (`return`).
 
 | Đỉnh | Câu lệnh (số ở mục a) |
 | :---: | :--- |
-| 1 | `employeeId, data, actorUserId` – def tham số |
-| 2 | `const employee = await db.findEmployeeById(employeeId)` (câu 1) |
-| 3 | `if (!employee)` (câu 2) |
-| 4 | `throw new Error("Không tìm thấy nhân sự")` (câu 3) |
-| 5 | `if (employee.workStatus === "terminated")` (câu 4) |
-| 6 | `throw new Error("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc.")` (câu 5) |
-| 7 | `if (data.evalType === "REWARD" && (!data.rewardName \|\| !data.decisionNo))` (câu 6) |
-| 8 | `throw new Error("Thiếu thông tin khen thưởng bắt buộc")` (câu 7) |
-| 9 | `if (data.evalType === "DISCIPLINE" && (!data.disciplineName \|\| !data.reason))` (câu 8) |
-| 10 | `throw new Error("Thiếu thông tin kỷ luật bắt buộc")` (câu 9) |
-| 11 | `if (data.decisionOn > db.today())` (câu 10) |
-| 12 | `throw new Error("Ngày quyết định không được sau ngày hiện tại")` (câu 11) |
-| 13 | `if (data.evalType === "REWARD")` (câu 12) |
-| 14 | `const year = data.decisionOn.slice(0, 4)` (câu 13) |
-| 15 | `const dup = await db.findEvaluationByDecision(employeeId, data.decisionNo, year)` (câu 14) |
-| 16 | `if (dup)` (câu 15) |
-| 17 | `throw new Error(...)` (câu 16) |
-| 18 | `const saved = await db.insertEvaluation(employeeId, data)` (câu 17) |
-| 19 | `await db.insertAuditLog(actorUserId, "CREATE", saved.id)` (câu 18) |
-| 20 | `return { id: saved.id, evalType: data.evalType, message: ... }` (câu 19) |
+| 1 | `employeeId`, `data`, `actorUserId` – def tham số |
+| 2 | `const empId = employeeId.trim()` (câu 1) |
+| 3 | `if (!empId)` (câu 2) |
+| 4 | `throw new Error("Vui lòng nhập mã nhân sự")` (câu 3) |
+| 5 | `const employee = await db.findEmployeeById(empId)` (câu 4) |
+| 6 | `if (!employee)` (câu 5) |
+| 7 | `throw new Error("Không tìm thấy nhân sự")` (câu 6) |
+| 8 | `if (employee.workStatus === "terminated")` (câu 7) |
+| 9 | `throw new Error("Không thể ghi nhận đánh giá cho nhân sự đã thôi việc.")` (câu 8) |
+| 10 | `if (data.evalType === "REWARD")` (câu 9) |
+| 11 | `const rewardType = data.rewardType.trim()` (câu 10) |
+| 12 | `if (!rewardType)` (câu 11) |
+| 13 | `throw new Error("Loại khen thưởng không được để trống")` (câu 12) |
+| 14 | `if (rewardType.length > 255)` (câu 13) |
+| 15 | `throw new Error("Loại khen thưởng không được vượt quá 255 ký tự")` (câu 14) |
+| 16 | `const content = data.content.trim()` (câu 15) |
+| 17 | `if (!content)` (câu 16) |
+| 18 | `throw new Error("Nội dung không được để trống")` (câu 17) |
+| 19 | `const rewardName = data.rewardName.trim()` (câu 18) |
+| 20 | `if (!rewardName)` (câu 19) |
+| 21 | `throw new Error("Tên khen thưởng không được để trống")` (câu 20) |
+| 22 | `if (rewardName.length > 255)` (câu 21) |
+| 23 | `throw new Error("Tên đánh giá không được vượt quá 255 ký tự")` (câu 22) |
+| 24 | `const disciplineName = data.disciplineName.trim()` (câu 23) |
+| 25 | `if (!disciplineName)` (câu 24) |
+| 26 | `throw new Error("Tên kỷ luật không được để trống")` (câu 25) |
+| 27 | `if (disciplineName.length > 255)` (câu 26) |
+| 28 | `throw new Error("Tên đánh giá không được vượt quá 255 ký tự")` (câu 27) |
+| 29 | `const decisionOn = data.decisionOn.trim()` (câu 28) |
+| 30 | `if (!decisionOn)` (câu 29) |
+| 31 | `throw new Error("Ngày quyết định không được để trống")` (câu 30) |
+| 32 | `if (!isValidDate(decisionOn))` (câu 31) |
+| 33 | `throw new Error("Ngày quyết định không hợp lệ")` (câu 32) |
+| 34 | `if (decisionOn < employee.hiredOn)` (câu 33) |
+| 35 | `throw new Error("Ngày quyết định không được trước ngày tuyển dụng của nhân sự")` (câu 34) |
+| 36 | `if (decisionOn > db.today())` (câu 35) |
+| 37 | `throw new Error("Ngày quyết định không được sau ngày hiện tại")` (câu 36) |
+| 38 | `if (data.evalType === "REWARD")` (câu 37) |
+| 39 | `const decisionNo = data.decisionNo.trim()` (câu 38) |
+| 40 | `if (!decisionNo)` (câu 39) |
+| 41 | `throw new Error("Số quyết định không được để trống")` (câu 40) |
+| 42 | `if (decisionNo.length > 50)` (câu 41) |
+| 43 | `throw new Error("Số quyết định không được vượt quá 50 ký tự")` (câu 42) |
+| 44 | `const rawAmount = data.rewardAmount.trim()` (câu 43) |
+| 45 | `if (rawAmount !== "")` (câu 44) |
+| 46 | `if (!isValidAmount(rawAmount))` (câu 45) |
+| 47 | `throw new Error("Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân")` (câu 46) |
+| 48 | `if (data.rewardType.trim() === "Khen thưởng tinh thần" && Number(rawAmount) > 0)` (câu 47) |
+| 49 | `throw new Error("Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0")` (câu 48) |
+| 50 | `const year = decisionOn.slice(0, 4)` (câu 49) |
+| 51 | `const dup = await db.findEvaluationByDecision(empId, decisionNo, year)` (câu 50) |
+| 52 | `if (dup)` (câu 51) |
+| 53 | `throw new Error(\`Số quyết định "${decisionNo}" đã tồn tại trong năm ${year}...\`)` (câu 52) |
+| 54 | `const disciplineType = data.disciplineType.trim()` (câu 53) |
+| 55 | `if (!disciplineType)` (câu 54) |
+| 56 | `throw new Error("Loại kỷ luật không được để trống")` (câu 55) |
+| 57 | `if (disciplineType.length > 255)` (câu 56) |
+| 58 | `throw new Error("Loại kỷ luật không được vượt quá 255 ký tự")` (câu 57) |
+| 59 | `const reason = data.reason.trim()` (câu 58) |
+| 60 | `if (!reason)` (câu 59) |
+| 61 | `throw new Error("Lý do không được để trống")` (câu 60) |
+| 62 | `const actionForm = data.actionForm.trim()` (câu 61) |
+| 63 | `if (!actionForm)` (câu 62) |
+| 64 | `throw new Error("Hình thức xử lý không được để trống")` (câu 63) |
+| 65 | `if (actionForm.length > 255)` (câu 64) |
+| 66 | `throw new Error("Hình thức xử lý không được vượt quá 255 ký tự")` (câu 65) |
+| 67 | `const saved = await db.insertEvaluation(empId, data, data.showToEmployee, data.showToFinance)` (câu 66) |
+| 68 | `await db.insertAuditLog(actorUserId, "CREATE", saved.id)` (câu 67) |
+| 69 | `return { id: saved.id, evalType: data.evalType, message: ... }` (câu 68) |
 
 ```mermaid
 flowchart TD
-    n1["1: employeeId, data, actorUserId"] --> n2["2: employee = findEmployeeById(employeeId)"]
+    n1["1: employeeId, data, actorUserId"] --> n2["2: empId = employeeId.trim()"]
     n2 --> n3{"3: Null"}
-    n3 -->|"!employee"| n4(["4: throw"])
-    n3 -->|"employee"| n5{"5: Null"}
-    n5 -->|"terminated"| n6(["6: throw"])
-    n5 -->|"~terminated"| n7{"7: Null"}
-    n7 -->|"REWARD thiếu"| n8(["8: throw"])
-    n7 -->|"~REWARD thiếu"| n9{"9: Null"}
-    n9 -->|"DISCIPLINE thiếu"| n10(["10: throw"])
-    n9 -->|"~DISCIPLINE thiếu"| n11{"11: Null"}
-    n11 -->|"decisionOn > today"| n12(["12: throw"])
-    n11 -->|"decisionOn <= today"| n13{"13: Null"}
-    n13 -->|"REWARD"| n14["14: year = slice(0,4)"]
-    n14 --> n15["15: dup = findEvaluationByDecision(employeeId, decisionNo, year)"]
-    n15 --> n16{"16: Null"}
-    n16 -->|"dup"| n17(["17: throw"])
-    n16 -->|"~dup"| n18["18: saved = insertEvaluation(employeeId, data)"]
-    n13 -->|"~REWARD"| n18
-    n18 --> n19["19: insertAuditLog(actorUserId, saved.id)"]
-    n19 --> n20(["20: return"])
+    n3 -->|"!empId"| n4(["4: throw"])
+    n3 -->|"empId"| n5["5: employee = findEmployeeById(empId)"]
+    n5 --> n6{"6: Null"}
+    n6 -->|"!employee"| n7(["7: throw"])
+    n6 -->|"employee"| n8{"8: Null"}
+    n8 -->|"terminated"| n9(["9: throw"])
+    n8 -->|"!terminated"| n10{"10: Null"}
+    n10 -->|"REWARD"| n11["11: rewardType = trim()"]
+    n11 --> n12{"12: Null"}
+    n12 -->|"!rewardType"| n13(["13: throw"])
+    n12 -->|"rewardType"| n14{"14: Null"}
+    n14 -->|"rewardType>255"| n15(["15: throw"])
+    n14 -->|"rewardType<=255"| n16["16: content = trim()"]
+    n16 --> n17{"17: Null"}
+    n17 -->|"!content"| n18(["18: throw"])
+    n17 -->|"content"| n19["19: rewardName = trim()"]
+    n19 --> n20{"20: Null"}
+    n20 -->|"!rewardName"| n21(["21: throw"])
+    n20 -->|"rewardName"| n22{"22: Null"}
+    n22 -->|"rewardName>255"| n23(["23: throw"])
+    n22 -->|"rewardName<=255"| n29["29: decisionOn = trim()"]
+    n10 -->|"!REWARD"| n24["24: disciplineName = trim()"]
+    n24 --> n25{"25: Null"}
+    n25 -->|"!disciplineName"| n26(["26: throw"])
+    n25 -->|"disciplineName"| n27{"27: Null"}
+    n27 -->|"disciplineName>255"| n28(["28: throw"])
+    n27 -->|"disciplineName<=255"| n29
+    n29 --> n30{"30: Null"}
+    n30 -->|"!decisionOn"| n31(["31: throw"])
+    n30 -->|"decisionOn"| n32{"32: Null"}
+    n32 -->|"!isValidDate"| n33(["33: throw"])
+    n32 -->|"isValidDate"| n34{"34: Null"}
+    n34 -->|"decisionOn < hiredOn"| n35(["35: throw"])
+    n34 -->|"decisionOn >= hiredOn"| n36{"36: Null"}
+    n36 -->|"decisionOn > today"| n37(["37: throw"])
+    n36 -->|"decisionOn <= today"| n38{"38: Null"}
+    n38 -->|"REWARD"| n39["39: decisionNo = trim()"]
+    n39 --> n40{"40: Null"}
+    n40 -->|"!decisionNo"| n41(["41: throw"])
+    n40 -->|"decisionNo"| n42{"42: Null"}
+    n42 -->|"decisionNo>50"| n43(["43: throw"])
+    n42 -->|"decisionNo<=50"| n44["44: rawAmount = trim()"]
+    n44 --> n45{"45: Null"}
+    n45 -->|"rawAmount !== ''"| n46{"46: Null"}
+    n45 -->|"rawAmount === ''"| n50["50: year = decisionOn.slice(0,4)"]
+    n46 -->|"!isValidAmount"| n47(["47: throw"])
+    n46 -->|"isValidAmount"| n48{"48: Null"}
+    n48 -->|"tinh thần && > 0"| n49(["49: throw"])
+    n48 -->|"hợp lệ tiền"| n50
+    n50 --> n51["51: dup = findEvaluationByDecision(...)"]
+    n51 --> n52{"52: Null"}
+    n52 -->|"dup"| n53(["53: throw"])
+    n52 -->|"!dup"| n67["67: saved = insertEvaluation(...)"]
+    n38 -->|"!REWARD"| n54["54: disciplineType = trim()"]
+    n54 --> n55{"55: Null"}
+    n55 -->|"!disciplineType"| n56(["56: throw"])
+    n55 -->|"disciplineType"| n57{"57: Null"}
+    n57 -->|"disciplineType>255"| n58(["58: throw"])
+    n57 -->|"disciplineType<=255"| n59["59: reason = trim()"]
+    n59 --> n60{"60: Null"}
+    n60 -->|"!reason"| n61(["61: throw"])
+    n60 -->|"reason"| n62{"62: Null"}
+    n62 -->|"!actionForm"| n63(["63: throw"])
+    n62 -->|"actionForm"| n64{"64: Null"}
+    n64 -->|"actionForm>255"| n65(["65: throw"])
+    n64 -->|"actionForm<=255"| n67
+    n67 --> n68["68: insertAuditLog(actorUserId, saved.id)"]
+    n68 --> n69(["69: return"])
 ```
 
 *Bảng 1 – def và c-use của các đỉnh:*
@@ -2010,72 +2573,237 @@ flowchart TD
 | Đỉnh i | def(i) | c-use(i) |
 | :---: | :--- | :--- |
 | 1 | {employeeId, data, actorUserId} | {} |
-| 2 | {employee} | {employeeId} |
-| 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 | {} | {} |
-| 14 | {year} | {data} |
-| 15 | {dup} | {employeeId, data, year} |
-| 16, 17 | {} | {} |
-| 18 | {saved} | {employeeId, data} |
-| 19 | {} | {actorUserId, saved} |
-| 20 | {} | {saved, data} |
+| 2 | {empId} | {employeeId} |
+| 5 | {employee} | {empId} |
+| 11 / 16 / 19 | {rewardType} / {content} / {rewardName} | {data} |
+| 24 | {disciplineName} | {data} |
+| 29 | {decisionOn} | {data} |
+| 39 / 44 | {decisionNo} / {rawAmount} | {data} |
+| 50 | {year} | {decisionOn} |
+| 51 | {dup} | {empId, decisionNo, year} |
+| 53 | {} | {decisionNo, year} |
+| 54 / 59 / 62 | {disciplineType} / {reason} / {actionForm} | {data} |
+| 67 | {saved} | {empId, data} |
+| 68 | {} | {actorUserId, saved} |
+| 69 | {} | {saved, data} |
+| Các đỉnh còn lại (Null / throw) | {} | {} |
 
-*Bảng 2 – điều kiện và p-use của các cạnh* (các cạnh tuần tự còn lại là `True`, p-use = {}):
+*Bảng 2 – điều kiện và p-use của các cạnh:*
 
 | Cạnh (i, j) | Điều kiện | p-use(i, j) |
 | :---: | :--- | :--- |
-| (3, 4) | `!employee` | {employee} |
-| (3, 5) | `~(!employee)` | {employee} |
-| (5, 6) | `employee.workStatus === "terminated"` | {employee} |
-| (5, 7) | `~(employee.workStatus === "terminated")` | {employee} |
-| (7, 8) | `data.evalType === "REWARD" && (!data.rewardName \|\| !data.decisionNo)` | {data} |
-| (7, 9) | `~(...)` | {data} |
-| (9, 10) | `data.evalType === "DISCIPLINE" && (!data.disciplineName \|\| !data.reason)` | {data} |
-| (9, 11) | `~(...)` | {data} |
-| (11, 12) | `data.decisionOn > db.today()` | {data} |
-| (11, 13) | `~(data.decisionOn > db.today())` | {data} |
-| (13, 14) | `data.evalType === "REWARD"` | {data} |
-| (13, 18) | `~(data.evalType === "REWARD")` | {data} |
-| (16, 17) | `dup` | {dup} |
-| (16, 18) | `~dup` | {dup} |
+| (1, 2), (2, 3), (5, 6), (11, 12), (16, 17), (19, 20), (24, 25), (29, 30), (39, 40), (44, 45), (50, 51), (51, 52), (54, 55), (59, 60), (62, 63), (67, 68), (68, 69) | `True` | {} |
+| (3, 4) / (3, 5) | `!empId` / `~(!empId)` | {empId} |
+| (6, 7) / (6, 8) | `!employee` / `~(!employee)` | {employee} |
+| (8, 9) / (8, 10) | `employee.workStatus === "terminated"` / `~(employee.workStatus === "terminated")` | {employee} |
+| (10, 11) / (10, 24) | `data.evalType === "REWARD"` / `~(data.evalType === "REWARD")` | {data} |
+| (12, 13) / (12, 14) | `!rewardType` / `~(!rewardType)` | {rewardType} |
+| (14, 15) / (14, 16) | `rewardType.length > 255` / `~(rewardType.length > 255)` | {rewardType} |
+| (17, 18) / (17, 19) | `!content` / `~(!content)` | {content} |
+| (20, 21) / (20, 22) | `!rewardName` / `~(!rewardName)` | {rewardName} |
+| (22, 23) / (22, 29) | `rewardName.length > 255` / `~(rewardName.length > 255)` | {rewardName} |
+| (25, 26) / (25, 27) | `!disciplineName` / `~(!disciplineName)` | {disciplineName} |
+| (27, 28) / (27, 29) | `disciplineName.length > 255` / `~(disciplineName.length > 255)` | {disciplineName} |
+| (30, 31) / (30, 32) | `!decisionOn` / `~(!decisionOn)` | {decisionOn} |
+| (32, 33) / (32, 34) | `!isValidDate(decisionOn)` / `~(!isValidDate(decisionOn))` | {decisionOn} |
+| (34, 35) / (34, 36) | `decisionOn < employee.hiredOn` / `~(decisionOn < employee.hiredOn)` | {decisionOn, employee} |
+| (36, 37) / (36, 38) | `decisionOn > db.today()` / `~(decisionOn > db.today())` | {decisionOn} |
+| (38, 39) / (38, 54) | `data.evalType === "REWARD"` / `~(data.evalType === "REWARD")` | {data} |
+| (40, 41) / (40, 42) | `!decisionNo` / `~(!decisionNo)` | {decisionNo} |
+| (42, 43) / (42, 44) | `decisionNo.length > 50` / `~(decisionNo.length > 50)` | {decisionNo} |
+| (45, 46) / (45, 50) | `rawAmount !== ""` / `~(rawAmount !== "")` | {rawAmount} |
+| (46, 47) / (46, 48) | `!isValidAmount(rawAmount)` / `~(!isValidAmount(rawAmount))` | {rawAmount} |
+| (48, 49) / (48, 50) | `data.rewardType.trim() === "Khen thưởng tinh thần" && Number(rawAmount) > 0` / `~(...)` | {data, rawAmount} |
+| (52, 53) / (52, 67) | `dup` / `~dup` | {dup} |
+| (55, 56) / (55, 57) | `!disciplineType` / `~(!disciplineType)` | {disciplineType} |
+| (57, 58) / (57, 59) | `disciplineType.length > 255` / `~(disciplineType.length > 255)` | {disciplineType} |
+| (60, 61) / (60, 62) | `!reason` / `~(!reason)` | {reason} |
+| (63, 64) / (63, 65) | `!actionForm` / `~(!actionForm)` | {actionForm} |
+| (65, 66) / (65, 67) | `actionForm.length > 255` / `~(actionForm.length > 255)` | {actionForm} |
 
-*Các biến:* hàm có **7 biến** – `employeeId`, `data`, `actorUserId` (đỉnh 1), `employee` (đỉnh 2), `year` (đỉnh 14), `dup` (đỉnh 15), `saved` (đỉnh 18).
+*Các biến:* hàm có **18 biến** – `employeeId`, `data`, `actorUserId` (1), `empId` (2), `employee` (5), `rewardType` (11), `content` (16), `rewardName` (19), `disciplineName` (24), `decisionOn` (29), `decisionNo` (39), `rawAmount` (44), `year` (50), `dup` (51), `disciplineType` (54), `reason` (59), `actionForm` (62), `saved` (67).
 
-*Complete-path* (từ đỉnh 1 tới đỉnh kết thúc):
-- **P1** = 1-2-3-5-7-9-11-13-14-15-16-18-19-20 (Khen thưởng hợp lệ)
-- **P2** = 1-2-3-5-7-9-11-13-18-19-20 (Kỷ luật hợp lệ)
-- **P3** = 1-2-3-4 (`!employee`)
-- **P4** = 1-2-3-5-6 (`terminated`)
-- **P5** = 1-2-3-5-7-8 (Khen thưởng thiếu thông tin)
-- **P6** = 1-2-3-5-7-9-10 (Kỷ luật thiếu thông tin)
-- **P7** = 1-2-3-5-7-9-11-12 (Ngày quyết định sau hôm nay)
-- **P8** = 1-2-3-5-7-9-11-13-14-15-16-17 (Trùng số quyết định)
+*Các cặp def – use và du-path khả thi theo từng biến:*
 
-*Các cặp def – use, du-path và bộ đường đạt độ đo theo từng biến:* (mỗi biến chỉ def 1 lần nên mọi đường đều def-clear)
+| # | Biến | Def tại | Use | Du-path |
+| :---: | :--- | :---: | :--- | :--- |
+| 1 | actorUserId | 1 | c-use đỉnh 68 | 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-48-50-51-52-67-68<br>1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-50-51-52-67-68<br>1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-59-60-62-63-65-67-68 |
+| 2 | data | 1 | c-use đỉnh 11 | 1-2-3-5-6-8-10-11 |
+| 3 | data | 1 | c-use đỉnh 16 | 1-2-3-5-6-8-10-11-12-14-16 |
+| 4 | data | 1 | c-use đỉnh 19 | 1-2-3-5-6-8-10-11-12-14-16-17-19 |
+| 5 | data | 1 | c-use đỉnh 24 | 1-2-3-5-6-8-10-24 |
+| 6 | data | 1 | c-use đỉnh 29 | 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29<br>1-2-3-5-6-8-10-24-25-27-29 |
+| 7 | data | 1 | c-use đỉnh 39 | 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39 |
+| 8 | data | 1 | c-use đỉnh 44 | 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44 |
+| 9 | data | 1 | c-use đỉnh 54 | 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54 |
+| 10 | data | 1 | c-use đỉnh 59 | 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-59 |
+| 11 | data | 1 | c-use đỉnh 62 | 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-59-60-62 |
+| 12 | data | 1 | c-use đỉnh 67 | 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-48-50-51-52-67<br>1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-50-51-52-67<br>1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-59-60-62-63-65-67 |
+| 13 | data | 1 | c-use đỉnh 69 | 1-..-45-46-48-50-51-52-67-68-69<br>1-..-45-50-51-52-67-68-69<br>1-..-54-55-57-59-60-62-63-65-67-68-69 |
+| 14 | data | 1 | p-use (10,11) / (10,24) | 1-2-3-5-6-8-10-11<br>1-2-3-5-6-8-10-24 |
+| 15 | data | 1 | p-use (38,39) / (38,54) | 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39<br>1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54 |
+| 16 | data | 1 | p-use (48,49) / (48,50) | 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-48-49<br>1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-48-50 |
+| 17 | employeeId | 1 | c-use đỉnh 2 | 1-2 |
+| 18 | empId | 2 | c-use đỉnh 5 | 2-3-5 |
+| 19 | empId | 2 | c-use đỉnh 51 | 2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-48-50-51<br>2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-50-51 |
+| 20 | empId | 2 | c-use đỉnh 67 | 2-..-45-46-48-50-51-52-67<br>2-..-45-50-51-52-67<br>2-..-54-55-57-59-60-62-63-65-67 |
+| 21 | empId | 2 | p-use (3,4) / (3,5) | 2-3-4<br>2-3-5 |
+| 22 | employee | 5 | p-use (6,7) / (6,8) | 5-6-7<br>5-6-8 |
+| 23 | employee | 5 | p-use (8,9) / (8,10) | 5-6-8-9<br>5-6-8-10 |
+| 24 | employee | 5 | p-use (34,35) / (34,36) | 5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-35<br>5-6-8-10-24-25-27-29-30-32-34-35<br>5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36<br>5-6-8-10-24-25-27-29-30-32-34-36 |
+| 25 | rewardType | 11 | p-use (12,13) / (12,14) | 11-12-13<br>11-12-14 |
+| 26 | rewardType | 11 | p-use (14,15) / (14,16) | 11-12-14-15<br>11-12-14-16 |
+| 27 | content | 16 | p-use (17,18) / (17,19) | 16-17-18<br>16-17-19 |
+| 28 | rewardName | 19 | p-use (20,21) / (20,22) | 19-20-21<br>19-20-22 |
+| 29 | rewardName | 19 | p-use (22,23) / (22,29) | 19-20-22-23<br>19-20-22-29 |
+| 30 | disciplineName | 24 | p-use (25,26) / (25,27) | 24-25-26<br>24-25-27 |
+| 31 | disciplineName | 24 | p-use (27,28) / (27,29) | 24-25-27-28<br>24-25-27-29 |
+| 32 | decisionOn | 29 | p-use (30,31) / (30,32) | 29-30-31<br>29-30-32 |
+| 33 | decisionOn | 29 | p-use (32,33) / (32,34) | 29-30-32-33<br>29-30-32-34 |
+| 34 | decisionOn | 29 | p-use (34,35) / (34,36) | 29-30-32-34-35<br>29-30-32-34-36 |
+| 35 | decisionOn | 29 | p-use (36,37) / (36,38) | 29-30-32-34-36-37<br>29-30-32-34-36-38 |
+| 36 | decisionOn | 29 | c-use đỉnh 50 | 29-30-32-34-36-38-39-40-42-44-45-46-48-50<br>29-30-32-34-36-38-39-40-42-44-45-50 |
+| 37 | decisionNo | 39 | c-use đỉnh 51 | 39-40-42-44-45-46-48-50-51<br>39-40-42-44-45-50-51 |
+| 38 | decisionNo | 39 | c-use đỉnh 53 | 39-40-42-44-45-46-48-50-51-52-53<br>39-40-42-44-45-50-51-52-53 |
+| 39 | decisionNo | 39 | p-use (40,41) / (40,42) | 39-40-41<br>39-40-42 |
+| 40 | decisionNo | 39 | p-use (42,43) / (42,44) | 39-40-42-43<br>39-40-42-44 |
+| 41 | rawAmount | 44 | p-use (45,46) / (45,50) | 44-45-46<br>44-45-50 |
+| 42 | rawAmount | 44 | p-use (46,47) / (46,48) | 44-45-46-47<br>44-45-46-48 |
+| 43 | rawAmount | 44 | p-use (48,49) / (48,50) | 44-45-46-48-49<br>44-45-46-48-50 |
+| 44 | year | 50 | c-use đỉnh 51 | 50-51 |
+| 45 | year | 50 | c-use đỉnh 53 | 50-51-52-53 |
+| 46 | dup | 51 | p-use (52,53) / (52,67) | 51-52-53<br>51-52-67 |
+| 47 | disciplineType | 54 | p-use (55,56) / (55,57) | 54-55-56<br>54-55-57 |
+| 48 | disciplineType | 54 | p-use (57,58) / (57,59) | 54-55-57-58<br>54-55-57-59 |
+| 49 | reason | 59 | p-use (60,61) / (60,62) | 59-60-61<br>59-60-62 |
+| 50 | actionForm | 62 | p-use (63,64) / (63,65) | 62-63-64<br>62-63-65 |
+| 51 | actionForm | 62 | p-use (65,66) / (65,67) | 62-63-65-66<br>62-63-65-67 |
+| 52 | saved | 67 | c-use đỉnh 68 | 67-68 |
+| 53 | saved | 67 | c-use đỉnh 69 | 67-68-69 |
 
-| Biến | Def tại | Các Use và Du-path | All-defs | All-c-uses | All-p-uses | All-du-paths |
-| :--- | :---: | :--- | :--- | :--- | :--- | :--- |
-| `employeeId` | 1 | c-use 2 (`1-2`), c-use 15 (`1-..-13-14-15`), c-use 18 (qua nhánh 13→14→15→16→18 và 13→18) | {P1} | {P1, P2} | không có p-use | {P1, P2} |
-| `data` | 1 | p-use (7,8), (7,9), (9,10), (9,11), (11,12), (11,13), (13,14), (13,18); c-use 14, 15, 18 (qua P1 & P2), 20 (qua P1 & P2) | {P1} | {P1, P2} | {P1, P2, P5, P6, P7} | {P1, P2, P5, P6, P7} |
-| `actorUserId` | 1 | c-use 19 (qua nhánh 13→14→15→16→18→19 và nhánh 13→18→19) | {P1} | {P1, P2} | không có p-use | {P1, P2} |
-| `employee` | 2 | p-use (3,4), (3,5), (5,6), (5,7) | {P1} | không có c-use | {P1, P3, P4} | {P1, P3, P4} |
-| `year` | 14 | c-use 15 (`14-15`) | {P1} | {P1} | không có p-use | {P1} |
-| `dup` | 15 | p-use (16,17), (16,18) | {P1} | không có c-use | {P1, P8} | {P1, P8} |
-| `saved` | 18 | c-use 19 (`18-19`), c-use 20 (`18-19-20`) | {P1} | {P1} | không có p-use | {P1} |
+*Complete-path thực thi được* (29 đường từ đỉnh `1` tới các đỉnh kết thúc: `P1 … P27` ứng với `Tc1 … Tc27`, cộng thêm `P28` cho nhánh trùng QĐ khi bỏ trống tiền thưởng và `P29` cho nhánh Kỷ luật lỗi trước ngày tuyển dụng):
+- **P1** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-48-50-51-52-67-68-69 (Khen thưởng hợp lệ có tiền)
+- **P2** = 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-59-60-62-63-65-67-68-69 (Kỷ luật hợp lệ)
+- **P3** = 1-2-3-4 (Trống mã nhân sự)
+- **P4** = 1-2-3-5-6-7 (Không tìm thấy nhân sự)
+- **P5** = 1-2-3-5-6-8-9 (Nhân sự đã thôi việc)
+- **P6** = 1-2-3-5-6-8-10-11-12-13 (Trống loại khen thưởng)
+- **P7** = 1-2-3-5-6-8-10-11-12-14-15 (Loại khen thưởng > 255 ký tự)
+- **P8** = 1-2-3-5-6-8-10-11-12-14-16-17-18 (Trống nội dung khen thưởng)
+- **P9** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-21 (Trống tên khen thưởng)
+- **P10** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-23 (Tên khen thưởng > 255 ký tự)
+- **P11** = 1-2-3-5-6-8-10-24-25-26 (Trống tên kỷ luật)
+- **P12** = 1-2-3-5-6-8-10-24-25-27-28 (Tên kỷ luật > 255 ký tự)
+- **P13** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-31 (Trống ngày quyết định)
+- **P14** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-33 (Ngày quyết định sai định dạng)
+- **P15** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-35 (Khen thưởng: ngày quyết định trước ngày tuyển dụng)
+- **P16** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-37 (Ngày quyết định sau ngày hiện tại)
+- **P17** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-41 (Trống số quyết định)
+- **P18** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-43 (Số quyết định > 50 ký tự)
+- **P19** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-47 (Số tiền thưởng sai định dạng)
+- **P20** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-48-49 (Khen thưởng tinh thần nhập tiền > 0)
+- **P21** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-46-48-50-51-52-53 (Trùng số quyết định khi có tiền thưởng)
+- **P22** = 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-56 (Trống loại kỷ luật)
+- **P23** = 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-58 (Loại kỷ luật > 255 ký tự)
+- **P24** = 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-59-60-61 (Trống lý do kỷ luật)
+- **P25** = 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-59-60-62-63-64 (Trống hình thức xử lý)
+- **P26** = 1-2-3-5-6-8-10-24-25-27-29-30-32-34-36-38-54-55-57-59-60-62-63-65-66 (Hình thức xử lý > 255 ký tự)
+- **P27** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-50-51-52-67-68-69 (Khen thưởng hợp lệ trống tiền thưởng)
+- **P28** = 1-2-3-5-6-8-10-11-12-14-16-17-19-20-22-29-30-32-34-36-38-39-40-42-44-45-50-51-52-53 (Trùng số quyết định khi trống tiền thưởng)
+- **P29** = 1-2-3-5-6-8-10-24-25-27-29-30-32-34-35 (Kỷ luật: ngày quyết định trước ngày tuyển dụng)
 
-*Bảng ca kiểm thử dòng dữ liệu:* (mỗi đường P1 … P8 ứng với hệ điều kiện nhánh tương ứng như ở mục c)
+*(Mọi biến đều chỉ `def` một lần nên tất cả `du-path` đều `def-clear`; không có bất thường dòng dữ liệu.)*
+
+*Xét từng biến – đạt độ đo nào, vì sao:* theo lý thuyết, **All-c-uses** chỉ cần 1 `def-clear path` tới mỗi đỉnh `c-use`, còn **All-du-paths** yêu cầu đủ mọi `du-path` khả thi phân biệt qua các nhánh song song (`REWARD` có tiền `P1/P21`, `REWARD` trống tiền `P27/P28`, `DISCIPLINE` `P2/P29`).
+
+| Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
+| :--- | :--- | :--- | :--- | :--- |
+| `employeeId` | {P1}: đi qua `1-2` tới `c-use` tại đỉnh 2. | {P1}: chỉ có 1 đỉnh `c-use` duy nhất tại 2. | không áp dụng – không xuất hiện trong `p-use`. | {P1}: chỉ có 1 `du-path` đơn `1-2`. |
+| `empId` | {P1}: qua `2-3-5` tới `c-use` tại đỉnh 5. | {P1}: `P1` đi qua đủ cả 3 đỉnh `c-use` (5, 51, 67). | {P1, P3}: `P3` phủ `(3,4)`, `P1` phủ `(3,5)`. | {P1, P2, P3, P27}: từ `2` tới 51 phân nhánh có/trống tiền (`P1`, `P27`); tới 67 còn đi thêm qua nhánh `DISCIPLINE` (`P2`); `P3` phủ `(3,4)`. |
+| `data` | {P1}: đi qua `1-..-11` tới sử dụng đầu tiên tại 11. | {P1, P2}: `P1` đi hết nhóm `c-use` của `REWARD` (`11, 16, 19, 29, 39, 44, 67, 69`); `P2` đi hết nhóm `DISCIPLINE` (`24, 54, 59, 62`). | {P1, P2, P20}: `P1` phủ `(10,11)`, `(38,39)`, `(48,50)`; `P2` phủ `(10,24)`, `(38,54)`; `P20` phủ `(48,49)`. | {P1, P2, P20, P27}: cần thêm `P27` để phủ `du-path` từ 1 tới `67, 69` đi qua cạnh trống tiền `(45,50)`. |
+| `actorUserId` | {P1}: đi thẳng tới đỉnh `c-use` duy nhất là 68. | {P1}: chỉ có 1 đỉnh `c-use` tại 68 nên 1 đường tới 68 là đủ. | không áp dụng – không xuất hiện trong `p-use`. | {P1, P2, P27}: có 3 `du-path` khả thi tới đỉnh 68 qua `REWARD` có tiền (`P1`), `REWARD` trống tiền (`P27`) và `DISCIPLINE` (`P2`). |
+| `employee` | {P1}: đi qua cạnh `(6,8)` tới nhánh đi tiếp. | không áp dụng – chỉ dùng trong điều kiện `p-use` tại 6, 8, 34. | {P1, P4, P5, P15}: `P4` phủ `(6,7)`, `P5` phủ `(8,9)`, `P15` phủ `(34,35)`, `P1` phủ `(6,8)`, `(8,10)`, `(34,36)`. | {P1, P2, P4, P5, P15, P29}: cặp từ 5 tới `(34,35)/(34,36)` rẽ qua cả `REWARD` (`P15/P1`) và `DISCIPLINE` nên cần thêm `P2` cho `(34,36)` và `P29` cho `(34,35)` nhánh `DISCIPLINE`. |
+| `rewardType` | {P1}: qua `11-12-14-16`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 12, 14. | {P1, P6, P7}: `P6` phủ `(12,13)`, `P7` phủ `(14,15)`, `P1` phủ `(12,14)` và `(14,16)`. | {P1, P6, P7}: mỗi cặp chỉ có 1 `du-path` đơn trong nhánh `REWARD`. |
+| `content` | {P1}: qua `16-17-19`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 17. | {P1, P8}: `P8` phủ `(17,18)`, `P1` phủ `(17,19)`. | {P1, P8}: có đúng 2 `du-path` đơn `16-17-18` và `16-17-19`. |
+| `rewardName` | {P1}: qua `19-20-22-29`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 20, 22. | {P1, P9, P10}: `P9` phủ `(20,21)`, `P10` phủ `(22,23)`, `P1` phủ `(20,22)` và `(22,29)`. | {P1, P9, P10}: mỗi cặp chỉ có 1 `du-path` đơn. |
+| `disciplineName` | {P2}: qua `24-25-27-29`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 25, 27. | {P2, P11, P12}: `P11` phủ `(25,26)`, `P12` phủ `(27,28)`, `P2` phủ `(25,27)` và `(27,29)`. | {P2, P11, P12}: mỗi cặp chỉ có 1 `du-path` đơn trong nhánh `DISCIPLINE`. |
+| `decisionOn` | {P1}: qua chuỗi kiểm tra tới `c-use` 50. | {P1}: `P1` đi tới đỉnh `c-use` duy nhất là 50. | {P1, P13, P14, P15, P16}: `P13..P16` lần lượt phủ cạnh thoát tại 30, 32, 34, 36; `P1` phủ các cạnh đi tiếp. | {P1, P13, P14, P15, P16, P27}: từ 29 tới 50 có 2 `du-path` qua `(45,46)` (`P1`) và qua `(45,50)` trống tiền (`P27`). |
+| `decisionNo` | {P1}: qua `39-..-51`. | {P21}: `P21` đi qua cả 2 đỉnh `c-use` tại 51 và 53. | {P1, P17, P18}: `P17` phủ `(40,41)`, `P18` phủ `(42,43)`, `P1` phủ `(40,42)` và `(42,44)`. | {P1, P17, P18, P21, P27, P28}: thêm `P27` và `P28` để phủ cặp `du-path` đi qua nhánh trống tiền `(45,50)` tới 51 và 53. |
+| `rawAmount` | {P1}: qua `44-45-46-48-50`. | không áp dụng – chỉ dùng trong `p-use` tại 45, 46, 48. | {P1, P19, P20, P27}: `P27` phủ `(45,50)`, `P19` phủ `(46,47)`, `P20` phủ `(48,49)`, `P1` phủ `(45,46)`, `(46,48)`, `(48,50)`. | {P1, P19, P20, P27}: mỗi cặp chỉ có 1 `du-path` đơn. |
+| `year` | {P1}: qua `50-51`. | {P21}: `P21` đi qua đủ cả 2 đỉnh `c-use` là 51 và 53. | không áp dụng – không xuất hiện trong `p-use`. | {P21}: cả `50-51` và `50-51-52-53` đều nằm trọn trên `P21`. |
+| `dup` | {P1}: qua `51-52-67`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 52. | {P1, P21}: `P21` phủ `(52,53)` (`dup`), `P1` phủ `(52,67)` (`~dup`). | {P1, P21}: có đúng 2 `du-path` đơn `51-52-53` và `51-52-67`. |
+| `disciplineType` | {P2}: qua `54-55-57-59`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 55, 57. | {P2, P22, P23}: `P22` phủ `(55,56)`, `P23` phủ `(57,58)`, `P2` phủ `(55,57)` và `(57,59)`. | {P2, P22, P23}: mỗi cặp chỉ có 1 `du-path` đơn. |
+| `reason` | {P2}: qua `59-60-62`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 60. | {P2, P24}: `P24` phủ `(60,61)`, `P2` phủ `(60,62)`. | {P2, P24}: có đúng 2 `du-path` đơn `59-60-61` và `59-60-62`. |
+| `actionForm` | {P2}: qua `62-63-65-67`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 63, 65. | {P2, P25, P26}: `P25` phủ `(63,64)`, `P26` phủ `(65,66)`, `P2` phủ `(63,65)` và `(65,67)`. | {P2, P25, P26}: mỗi cặp chỉ có 1 `du-path` đơn. |
+| `saved` | {P1}: qua `67-68`. | {P1}: `P1` đi qua đủ cả 2 đỉnh `c-use` là 68 và 69. | không áp dụng – không xuất hiện trong `p-use`. | {P1}: cả 2 `du-path` `67-68` và `67-68-69` đều nằm trên `P1`. |
+
+*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:* lấy hội điều kiện các cạnh dọc theo `P1 … P29`, rút gọn theo quy tắc De Morgan sang dạng khẳng định và giải chọn đầu vào mẫu tương ứng.
+
+| Đường | Hệ điều kiện | Nghiệm (đầu vào) |
+| :--- | :--- | :--- |
+| P1 | `empId && employee && workStatus !== "terminated" && evalType === "REWARD" && rewardType && rewardType.length <= 255 && content && rewardName && rewardName.length <= 255 && decisionOn && isValidDate(decisionOn) && decisionOn >= hiredOn && decisionOn <= today && decisionNo && decisionNo.length <= 50 && rawAmount !== "" && isValidAmount(rawAmount) && (rewardType !== "Khen thưởng tinh thần" \|\| Number(rawAmount) <= 0) && !dup` | `CB2026001`, `REWARD`, `"Khen thưởng vật chất"`, `T×128`, `"Hoàn thành xuất sắc"`, `"2026-05-15"`, `"1020/QĐ-KT-2026"`, `"1500000.50"`, `true/true` |
+| P2 | `empId && employee && workStatus !== "terminated" && evalType !== "REWARD" && disciplineName && disciplineName.length <= 255 && decisionOn && isValidDate(decisionOn) && decisionOn >= hiredOn && decisionOn <= today && disciplineType && disciplineType.length <= 255 && reason && actionForm && actionForm.length <= 255` | `CB2026001`, `DISCIPLINE`, `"Kỷ luật hành chính"`, `"Vi phạm quy chế"`, `"2026-05-15"`, `"Đi muộn nhiều lần"`, `"Khiển trách"`, `false/false` |
+| P3 | `!empId` | `employeeId = ""` |
+| P4 | `empId && !employee` | `employeeId = "CB999999"` |
+| P5 | `empId && employee && workStatus === "terminated"` | `employeeId = "CB2025108"` |
+| P6 | `empId && employee && workStatus !== "terminated" && evalType === "REWARD" && !rewardType` | `CB2026001`, `REWARD`, `rewardType = ""` |
+| P7 | `... && rewardType && rewardType.length > 255` | `CB2026001`, `REWARD`, `rewardType = T×256` |
+| P8 | `... && rewardType.length <= 255 && !content` | `CB2026001`, `REWARD`, `content = ""` |
+| P9 | `... && content && !rewardName` | `CB2026001`, `REWARD`, `rewardName = ""` |
+| P10 | `... && rewardName && rewardName.length > 255` | `CB2026001`, `REWARD`, `rewardName = T×256` |
+| P11 | `empId && employee && workStatus !== "terminated" && evalType !== "REWARD" && !disciplineName` | `CB2026001`, `DISCIPLINE`, `disciplineName = ""` |
+| P12 | `... && evalType !== "REWARD" && disciplineName && disciplineName.length > 255` | `CB2026001`, `DISCIPLINE`, `disciplineName = T×256` |
+| P13 | `... (qua nhánh REWARD hợp lệ tên) && !decisionOn` | `CB2026001`, `REWARD`, `decisionOn = "   "` |
+| P14 | `... && decisionOn && !isValidDate(decisionOn)` | `CB2026001`, `REWARD`, `decisionOn = "2026-02-31"` |
+| P15 | `... && isValidDate(decisionOn) && decisionOn < hiredOn` | `CB2026001`, `REWARD`, `decisionOn = "2020-08-31"` |
+| P16 | `... && decisionOn >= hiredOn && decisionOn > today` | `CB2026001`, `REWARD`, `decisionOn = "2026-10-10"` |
+| P17 | `... && decisionOn <= today && evalType === "REWARD" && !decisionNo` | `CB2026001`, `REWARD`, `decisionNo = "   "` |
+| P18 | `... && decisionNo && decisionNo.length > 50` | `CB2026001`, `REWARD`, `decisionNo = X×51` |
+| P19 | `... && decisionNo.length <= 50 && rawAmount !== "" && !isValidAmount(rawAmount)` | `CB2026001`, `REWARD`, `rewardAmount = "1000.123"` |
+| P20 | `... && isValidAmount(rawAmount) && rewardType === "Khen thưởng tinh thần" && Number(rawAmount) > 0` | `CB2026001`, `REWARD`, `"Khen thưởng tinh thần"`, `rewardAmount = "500000"` |
+| P21 | `... && rawAmount !== "" && (tiền hợp lệ) && dup` | `CB2026001`, `REWARD`, `decisionNo = "099/QĐ-KT-2026"`, `"2026-05-15"`, `"1500000.50"` |
+| P22 | `... && decisionOn <= today && evalType !== "REWARD" && !disciplineType` | `CB2026001`, `DISCIPLINE`, `disciplineType = ""` |
+| P23 | `... && disciplineType && disciplineType.length > 255` | `CB2026001`, `DISCIPLINE`, `disciplineType = T×256` |
+| P24 | `... && disciplineType.length <= 255 && !reason` | `CB2026001`, `DISCIPLINE`, `reason = ""` |
+| P25 | `... && reason && !actionForm` | `CB2026001`, `DISCIPLINE`, `actionForm = ""` |
+| P26 | `... && actionForm && actionForm.length > 255` | `CB2026001`, `DISCIPLINE`, `actionForm = H×256` |
+| P27 | `... && decisionNo.length <= 50 && rawAmount === "" && !dup` | `CB2026001`, `REWARD`, như `P1` nhưng `rewardAmount = ""` |
+| P28 | `... && decisionNo.length <= 50 && rawAmount === "" && dup` | `CB2026001`, `REWARD`, `decisionNo = "099/QĐ-KT-2026"`, `"2026-05-15"`, `rewardAmount = ""` |
+| P29 | `... (nhánh DISCIPLINE hợp lệ tên) && isValidDate(decisionOn) && decisionOn < hiredOn` | `CB2026001`, `DISCIPLINE`, `decisionOn = "2020-08-31"` |
 
 | Mã ca | Đường đi | Đầu vào chính | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| DF_UC1.6_01 | P1 | `CB001`, `REWARD`, `QĐ-KT-02/2026`, `2026-10-15` | "Ghi nhận khen thưởng thành công" | Đúng như mong đợi | All-defs cả 7 biến; c-use `year`, `saved`; p-use (16,18) |
-| DF_UC1.6_02 | P2 | `CB001`, `DISCIPLINE`, "Khiển trách", `2026-10-15` | "Ghi nhận kỷ luật thành công" | Đúng như mong đợi | Du-path nhánh 13→18 của `employeeId`, `data`, `actorUserId`; p-use (13,18) |
-| DF_UC1.6_03 | P3 | `CB999` (không tồn tại) | Lỗi "Không tìm thấy nhân sự" | Đúng như mong đợi | p-use (3,4) của `employee` |
-| DF_UC1.6_04 | P4 | `CB005` (`terminated`) | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đúng như mong đợi | All-p-uses còn lại của `employee` (5,6) |
-| DF_UC1.6_05 | P5 | `CB001`, `REWARD`, thiếu `decisionNo` | Lỗi "Thiếu thông tin khen thưởng bắt buộc" | Đúng như mong đợi | p-use (7,8) của `data` |
-| DF_UC1.6_06 | P6 | `CB001`, `DISCIPLINE`, thiếu `reason` | Lỗi "Thiếu thông tin kỷ luật bắt buộc" | Đúng như mong đợi | p-use (9,10) của `data` |
-| DF_UC1.6_07 | P7 | `CB001`, `REWARD`, `decisionOn = 2026-10-21` | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đúng như mong đợi | p-use (11,12) của `data` |
-| DF_UC1.6_08 | P8 | `CB001`, `REWARD`, `QĐ-KT-01/2026` (trùng năm 2026) | Lỗi trùng số quyết định | Đúng như mong đợi | All-p-uses của `dup` (16,17) |
+|---|---|---|---|---|---|
+| DF1 | P1 | `CB2026001`, `REWARD`, vật chất, QĐ `"1020/QĐ-KT-2026"`, tiền `"1500000.50"` | "Ghi nhận khen thưởng thành công" | Đúng như mong đợi | All-defs & All-c-uses nhóm REWARD; du-path nhánh có tiền; p-use (52,67) |
+| DF2 | P2 | `CB2026001`, `DISCIPLINE`, `"Kỷ luật hành chính"`, `false/false` | "Ghi nhận kỷ luật thành công" | Đúng như mong đợi | All-defs & All-c-uses nhóm DISCIPLINE; du-path nhánh Kỷ luật của `data, empId, employee, actorUserId` |
+| DF3 | P3 | `employeeId = ""` | Lỗi "Vui lòng nhập mã nhân sự" | Đúng như mong đợi | All-p-uses còn lại của `empId` (3,4) |
+| DF4 | P4 | `employeeId = "CB999999"` | Lỗi "Không tìm thấy nhân sự" | Đúng như mong đợi | p-use (6,7) của `employee` |
+| DF5 | P5 | `employeeId = "CB2025108"` | Lỗi "Không thể ghi nhận đánh giá cho nhân sự đã thôi việc." | Đúng như mong đợi | p-use (8,9) của `employee` |
+| DF6 | P6 | `CB2026001`, `REWARD`, `rewardType = ""` | Lỗi "Loại khen thưởng không được để trống" | Đúng như mong đợi | p-use (12,13) của `rewardType` |
+| DF7 | P7 | `CB2026001`, `REWARD`, `rewardType = T×256` | Lỗi "Loại khen thưởng không được vượt quá 255 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `rewardType` (14,15) |
+| DF8 | P8 | `CB2026001`, `REWARD`, `content = ""` | Lỗi "Nội dung không được để trống" | Đúng như mong đợi | All-p-uses còn lại của `content` (17,18) |
+| DF9 | P9 | `CB2026001`, `REWARD`, `rewardName = ""` | Lỗi "Tên khen thưởng không được để trống" | Đúng như mong đợi | p-use (20,21) của `rewardName` |
+| DF10 | P10 | `CB2026001`, `REWARD`, `rewardName = T×256` | Lỗi "Tên đánh giá không được vượt quá 255 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `rewardName` (22,23) |
+| DF11 | P11 | `CB2026001`, `DISCIPLINE`, `disciplineName = ""` | Lỗi "Tên kỷ luật không được để trống" | Đúng như mong đợi | p-use (25,26) của `disciplineName` |
+| DF12 | P12 | `CB2026001`, `DISCIPLINE`, `disciplineName = T×256` | Lỗi "Tên đánh giá không được vượt quá 255 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `disciplineName` (27,28) |
+| DF13 | P13 | `CB2026001`, `REWARD`, `decisionOn = "   "` | Lỗi "Ngày quyết định không được để trống" | Đúng như mong đợi | p-use (30,31) của `decisionOn` |
+| DF14 | P14 | `CB2026001`, `REWARD`, `decisionOn = "2026-02-31"` | Lỗi "Ngày quyết định không hợp lệ" | Đúng như mong đợi | p-use (32,33) của `decisionOn` |
+| DF15 | P15 | `CB2026001`, `REWARD`, `decisionOn = "2020-08-31"` | Lỗi "Ngày quyết định không được trước ngày tuyển dụng của nhân sự" | Đúng như mong đợi | p-use (34,35) của `decisionOn` và nhánh REWARD của `employee` |
+| DF16 | P16 | `CB2026001`, `REWARD`, `decisionOn = "2026-10-10"` | Lỗi "Ngày quyết định không được sau ngày hiện tại" | Đúng như mong đợi | All-p-uses còn lại của `decisionOn` (36,37) |
+| DF17 | P17 | `CB2026001`, `REWARD`, `decisionNo = "   "` | Lỗi "Số quyết định không được để trống" | Đúng như mong đợi | p-use (40,41) của `decisionNo` |
+| DF18 | P18 | `CB2026001`, `REWARD`, `decisionNo = X×51` | Lỗi "Số quyết định không được vượt quá 50 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `decisionNo` (42,43) |
+| DF19 | P19 | `CB2026001`, `REWARD`, `rewardAmount = "1000.123"` | Lỗi "Số tiền thưởng phải là số không âm, tối đa 2 chữ số thập phân" | Đúng như mong đợi | p-use (46,47) của `rawAmount` |
+| DF20 | P20 | `CB2026001`, `REWARD`, tinh thần, `rewardAmount = "500000"` | Lỗi "Khen thưởng tinh thần không được nhập số tiền thưởng lớn hơn 0" | Đúng như mong đợi | p-use (48,49) của `rawAmount, data` |
+| DF21 | P21 | `CB2026001`, `REWARD`, `decisionNo = "099/QĐ-KT-2026"`, tiền `"1500000.50"` | Lỗi trùng số quyết định năm `2026` | Đúng như mong đợi | c-use `decisionNo, year` (đỉnh 53 qua `(45,46)`); All-p-uses `dup` (52,53) |
+| DF22 | P22 | `CB2026001`, `DISCIPLINE`, `disciplineType = ""` | Lỗi "Loại kỷ luật không được để trống" | Đúng như mong đợi | p-use (55,56) của `disciplineType` |
+| DF23 | P23 | `CB2026001`, `DISCIPLINE`, `disciplineType = T×256` | Lỗi "Loại kỷ luật không được vượt quá 255 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `disciplineType` (57,58) |
+| DF24 | P24 | `CB2026001`, `DISCIPLINE`, `reason = ""` | Lỗi "Lý do không được để trống" | Đúng như mong đợi | All-p-uses còn lại của `reason` (60,61) |
+| DF25 | P25 | `CB2026001`, `DISCIPLINE`, `actionForm = ""` | Lỗi "Hình thức xử lý không được để trống" | Đúng như mong đợi | p-use (63,64) của `actionForm` |
+| DF26 | P26 | `CB2026001`, `DISCIPLINE`, `actionForm = H×256` | Lỗi "Hình thức xử lý không được vượt quá 255 ký tự" | Đúng như mong đợi | All-p-uses còn lại của `actionForm` (65,66) |
+| DF27 | P27 | `CB2026001`, `REWARD`, như `P1` nhưng `rewardAmount = ""` | "Ghi nhận khen thưởng thành công", tiền rỗng | Đúng như mong đợi | All-p-uses còn lại của `rawAmount` (45,50); du-path trống tiền của `empId, data, actorUserId, decisionOn, decisionNo` |
+| DF28 | P28 | `CB2026001`, `REWARD`, `decisionNo = "099/QĐ-KT-2026"`, `rewardAmount = ""` | Lỗi trùng số quyết định năm `2026` | Đúng như mong đợi | du-path qua `(45,50)` tới c-use đỉnh 53 của `decisionNo` |
+| DF29 | P29 | `CB2026001`, `DISCIPLINE`, `decisionOn = "2020-08-31"` | Lỗi "Ngày quyết định không được trước ngày tuyển dụng của nhân sự" | Đúng như mong đợi | du-path nhánh DISCIPLINE của `employee` tại p-use (34,35) |
 
-*Kết luận dòng dữ liệu:* bộ 8 ca **{DF_UC1.6_01 … DF_UC1.6_08}** (trùng WB_UC1.6_01 … 08) đạt **All-du-paths** cho cả 7 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
+*Kết luận dòng dữ liệu:* bộ 29 ca **{DF1 … DF29}** (`DF1 … DF27` trùng `Tc1 … Tc27`, cộng `DF28`, `DF29`) đạt **All-du-paths** cho cả 18 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
 ---
 
@@ -3245,7 +3973,7 @@ Xét trạng thái công tác của nhân sự đối với đơn vị đích `X
 
 #### 3.3. Kiểm thử hộp trắng
 
-*Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `appointEmployee(orgUnitId, data, userId)` – bổ nhiệm hoặc điều chuyển một nhân sự vào đơn vị `orgUnitId`. Điểm cuối API tham chiếu: `POST /api/org-units/:orgUnitId/assignments`
+*Hàm được phân tích (mã đầy đủ theo đặc tả UC 1.7):* `appointEmployee(orgUnitId, data, userId)` – kiểm tra đơn vị đích (`RB1`), chế độ và đơn vị nguồn (`RB3`), ngày bắt đầu (`RB3`, `RB5`), nhân sự, hợp đồng, trạng thái/đơn vị công tác (`RB4`), chức vụ trưởng duy nhất (`RB5`), và giao dịch đóng bổ nhiệm cũ / cập nhật trạng thái `"working"` (`RB6`). Điểm cuối API tham chiếu: `POST /api/org-units/:orgUnitId/assignments`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -3254,32 +3982,67 @@ async function appointEmployee(orgUnitId, data, userId) {
   const unit = await db.findOrgUnit(orgUnitId);                                // 1
   if (!unit || unit.status !== "active")                                       // 2
     throw new Error("Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm"); // 3
-  if (data.startedOn < db.today())                                             // 4
-    throw new Error("Ngày bắt đầu không được ở trong quá khứ");                // 5
-  const employee = await db.findEmployeeById(data.employeeId);                 // 6
-  if (!employee || employee.workStatus === "terminated")                       // 7
-    throw new Error("Nhân sự đã thôi việc, không thể bổ nhiệm");               // 8
-  if (employee.contractStatus !== "valid" && employee.contractStatus !== "renewal_wait") // 9
-    throw new Error("Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"); // 10
-  const active = await db.findActiveAssignments(data.employeeId);              // 11
-  if (active.some((a) => a.orgUnitId === orgUnitId))                           // 12
-    throw new Error("Nhân sự đã được bổ nhiệm tại đơn vị này");                // 13
-  if (data.sourceOrgUnitId) {                                                  // 14
-    if (data.sourceOrgUnitId === orgUnitId || !active.some((a) => a.orgUnitId === data.sourceOrgUnitId)) // 15
-      throw new Error("Nhân sự không đang công tác tại đơn vị nguồn đã chọn"); // 16
-    await db.endAssignment(data.employeeId, data.sourceOrgUnitId, data.startedOn); // 17
-  } else if (employee.workStatus !== "pending" || active.length > 0) {         // 18
-    throw new Error("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"); // 19
+  if (data.mode === "TRANSFER") {                                              // 4
+    if (!data.sourceOrgUnitId)                                                 // 5
+      throw new Error("Vui lòng chọn đơn vị nguồn để điều chuyển");            // 6
+    const srcUnit = await db.findOrgUnit(data.sourceOrgUnitId);                // 7
+    if (!srcUnit || srcUnit.status !== "active")                               // 8
+      throw new Error("Vui lòng chọn đơn vị nguồn để điều chuyển");            // 9
+    if (data.sourceOrgUnitId === orgUnitId)                                    // 10
+      throw new Error("Đơn vị nguồn không được trùng đơn vị đích");            // 11
   }
-  const created = await db.insertAssignment(orgUnitId, data, userId);          // 20
-  await db.updateEmployeeUnit(data.employeeId, orgUnitId, data.positionTitle); // 21
-  return { id: created.id, message: "Bổ nhiệm thành công" };                   // 22
+  if (!data.employeeId || !data.startedOn)                                     // 12
+    throw new Error("Vui lòng nhập đầy đủ thông tin");                         // 13
+  if (!isValidDate(data.startedOn))                                            // 14
+    throw new Error("Ngày bắt đầu không hợp lệ");                              // 15
+  if (data.startedOn < db.today())                                             // 16
+    throw new Error("Ngày bắt đầu không được ở trong quá khứ");                // 17
+  const employee = await db.findEmployeeById(data.employeeId);                 // 18
+  if (!employee || employee.workStatus === "terminated")                       // 19
+    throw new Error("Nhân sự đã thôi việc, không thể bổ nhiệm");               // 20
+  if (employee.contractStatus !== "valid" && employee.contractStatus !== "renewal_wait") // 21
+    throw new Error("Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm"); // 22
+  const active = await db.findActiveAssignments(data.employeeId);              // 23
+  if (active.some((a) => a.orgUnitId === orgUnitId))                           // 24
+    throw new Error("Nhân sự đã được bổ nhiệm tại đơn vị này");                // 25
+  if (data.mode === "TRANSFER") {                                              // 26
+    if (!active.some((a) => a.orgUnitId === data.sourceOrgUnitId))             // 27
+      throw new Error("Nhân sự không đang công tác tại đơn vị nguồn đã chọn"); // 28
+  } else if (employee.workStatus !== "pending" || active.length > 0) {         // 29
+    throw new Error("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển"); // 30
+  }
+  if (data.startedOn < unit.establishedOn)                                     // 31
+    throw new Error("Ngày bắt đầu không được trước ngày thành lập đơn vị");    // 32
+  if (data.startedOn > employee.contractExpiredOn)                             // 33
+    throw new Error("Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự"); // 34
+  if (isLeaderPosition(data.positionTitle)) {                                  // 35
+    const hasLeader = await db.hasActiveLeader(orgUnitId, data.positionTitle); // 36
+    if (hasLeader)                                                             // 37
+      throw new Error("Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới"); // 38
+  }
+  if (data.mode === "TRANSFER")                                                // 39
+    await db.endAssignment(data.employeeId, data.sourceOrgUnitId, data.startedOn); // 40
+  const created = await db.insertAssignment(orgUnitId, data, userId);          // 41
+  await db.updateEmployeeUnit(data.employeeId, orgUnitId, data.positionTitle, "working"); // 42
+  return { id: created.id, message: "Bổ nhiệm thành công" };                   // 43
 }
 ```
 
-*Ghi chú:* `db.today()` trả về `2026-10-20`. Nếu `data.sourceOrgUnitId` rỗng nghĩa là bổ nhiệm nhân sự ở chế độ "Nhân sự chờ xét"; nếu có `sourceOrgUnitId` nghĩa là "Điều chuyển từ đơn vị khác". Tiền đề dữ liệu mẫu: `KHOA_CNTT` (`active`), `KHOA_CO_KHI` (`active`), `P_THIET_BI` (`dissolved`); `CB010` (`pending`, HĐ `valid`, chưa phân công); `CB001` (`working`, HĐ `valid`, đang phân công ở `KHOA_CNTT`); `CB011` (`pending`, HĐ `renewal_wait`); `CB005` (`terminated`); `CB004` (`working`, HĐ `no_contract`).
+*Ghi chú:* `db.today()` trả về `"2026-10-09"` (khớp `09/10/2026` ở Đặc tả). `data.mode` là `"PENDING"` (Nhân sự chờ xét) hoặc `"TRANSFER"` (Điều chuyển từ đơn vị khác); `RB2` (nút Hủy) đóng hộp thoại trên UI trước khi gọi hàm. Tiền đề dữ liệu mẫu (đồng bộ Đặc tả):
+- Đơn vị: `Khoa CNTT` (`active`, thành lập `"2000-09-01"`, chưa có Trưởng khoa), `Khoa Cơ khí` (`active`, thành lập `"2005-09-01"`, đã có `Trưởng khoa`), `Phòng Thiết bị` (`active`, thành lập `"2010-01-01"`), `Đơn vị mới` (`active`, thành lập `"2026-10-15"`), `Trung tâm Tin học` (`dissolved`), không có `u-404`.
+- Nhân sự: `CB2026010` (`pending`, HĐ `valid` hết hạn `"2027-12-31"`, chưa phân công), `CB2026012` (`pending`, HĐ `renewal_wait` hết hạn `"2026-10-31"`, chưa phân công), `CB2026011` (`working` tại `Phòng Thiết bị`, HĐ `valid` hết hạn `"2027-12-31"`), `CB2026013` (`pending`, HĐ `valid` nhưng còn bổ nhiệm mở ở `Phòng Thiết bị`), `CB2026001` (`working` tại `Khoa CNTT`, HĐ `valid`), `CB2026015` (`no_contract`), `CB2025108` (`terminated`), không có `CB999999`.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB6` và `X1–X6`):*
+- `RB1` *(câu 1–3 – đơn vị đích `X1(1)–(2)`)*: truy vấn `orgUnitId` và chặn ngay nếu đơn vị không tồn tại `X1(1)` hoặc không `"active"` `X1(2)` (`1–3`).
+- `RB2` *(Nút "Hủy")*: đóng hộp thoại trên giao diện trước khi gọi `appointEmployee`.
+- `RB3` *(câu 4–17 – kiểm tra biểu mẫu `X2(1), X3(1)–(2), X4, X6(1)–(2)`)*: nếu `X2 = "TRANSFER"` (`4`), kiểm tra đã chọn `X3` đang hoạt động `X3(1)` (`5–9`) và `X3 ≠ X1` theo `X3(2)` (`10–11`); tiếp theo kiểm tra bắt buộc `X4, X6` (`12–13`), ngày có thật `X6(1)` (`14–15`) và `X6 >= today` theo `X6(2)` (`16–17`).
+- `RB4` *(câu 18–30 – kiểm tra nhân sự `X4(1)–(5)` ↔ `X1, X2, X3`)*: kiểm tra `X4` tồn tại `X4(1)` và chưa `"terminated"` `X4(2)` (`18–20`), hợp đồng `"valid"` hoặc `"renewal_wait"` theo `X4(3)` (`21–22`), chưa bổ nhiệm tại `X1` theo `X4(4)` (`23–25`); rồi kiểm tra chéo theo `X4(5)`: điều chuyển phải đang mở bổ nhiệm ở `X3` (`26–28`), chờ xét phải đang `"pending"` và chưa có bổ nhiệm mở (`29–30`).
+- `RB5` *(câu 31–38 – ràng buộc nghiệp vụ `X6(3)–(4), X5(2)`)*: kiểm tra `X6 >= unit.establishedOn` theo `X6(3)` (`31–32`), `X6 <= employee.contractExpiredOn` theo `X6(4)` (`33–34`), và nếu `X5` là chức vụ trưởng (`isLeaderPosition`) thì `X1` chưa có trưởng đương nhiệm theo `X5(2)` (`35–38`).
+- `RB6` *(câu 39–43 – giao dịch cập nhật kèm `X5(1)`)*: khi mọi điều kiện đều đạt, nếu `X2 = "TRANSFER"` thì đóng phân công cũ tại `X3` với ngày kết thúc `= X6` (`39–40`); sau đó tạo phân công mới ở `X1` (`41`), cập nhật đơn vị, chức vụ `X5(1)` và trạng thái `"working"` (`42`), rồi trả kết quả (`43`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
+
+Hàm gồm 43 câu lệnh, gộp đoạn cuối (`41,42,43`) cùng 19 điểm quyết định (`2, 4, 5, 8, 10, 12, 14, 16, 19, 21, 24, 26, 27, 29, 31, 33, 35, 37, 39`) ứng với 38 nhánh Đúng/Sai; 15 lệnh `throw` và đoạn `return` (`41,42,43`) nối về `end`.
 
 ```mermaid
 ---
@@ -3289,86 +4052,155 @@ config:
 flowchart TD
     S((start)) --> n1[1]
     n1 --> n2{2}
-    n2 -->|"Đ: đơn vị không hoạt động"| n3[3]
-    n2 -->|"S: đang hoạt động"| n4{4}
-    n4 -->|"Đ: ngày bắt đầu < hôm nay"| n5[5]
-    n4 -->|"S: >= hôm nay"| n6[6]
-    n6 --> n7{7}
-    n7 -->|"Đ: thôi việc / không có"| n8[8]
-    n7 -->|"S: hợp lệ"| n9{9}
-    n9 -->|"Đ: thiếu HĐ hiệu lực"| n10[10]
-    n9 -->|"S: có HĐ hợp lệ"| n11[11]
-    n11 --> n12{12}
-    n12 -->|"Đ: đã ở đơn vị đích"| n13[13]
-    n12 -->|"S: chưa ở đơn vị đích"| n14{14}
-    n14 -->|"Đ: có đơn vị nguồn"| n15{15}
-    n14 -->|"S: chờ xét"| n18{18}
-    n15 -->|"Đ: sai đơn vị nguồn"| n16[16]
-    n15 -->|"S: đúng nguồn"| n17[17]
-    n18 -->|"Đ: không phải chờ xét"| n19[19]
-    n18 -->|"S: đúng chờ xét"| n2022["20,21,22"]
-    n17 --> n2022
+    n2 -->|Đ| n3[3]
+    n2 -->|S| n4{4}
+    n4 -->|Đ: TRANSFER| n5{5}
+    n5 -->|Đ| n6[6]
+    n5 -->|S| n7[7]
+    n7 --> n8{8}
+    n8 -->|Đ| n9[9]
+    n8 -->|S| n10{10}
+    n10 -->|Đ| n11[11]
+    n10 -->|S| n12{12}
+    n4 -->|S: PENDING| n12
+    n12 -->|Đ| n13[13]
+    n12 -->|S| n14{14}
+    n14 -->|Đ| n15[15]
+    n14 -->|S| n16{16}
+    n16 -->|Đ| n17[17]
+    n16 -->|S| n18[18]
+    n18 --> n19{19}
+    n19 -->|Đ| n20[20]
+    n19 -->|S| n21{21}
+    n21 -->|Đ| n22[22]
+    n21 -->|S| n23[23]
+    n23 --> n24{24}
+    n24 -->|Đ| n25[25]
+    n24 -->|S| n26{26}
+    n26 -->|Đ: TRANSFER| n27{27}
+    n27 -->|Đ| n28[28]
+    n27 -->|S| n31{31}
+    n26 -->|S: PENDING| n29{29}
+    n29 -->|Đ| n30[30]
+    n29 -->|S| n31
+    n31 -->|Đ| n32[32]
+    n31 -->|S| n33{33}
+    n33 -->|Đ| n34[34]
+    n33 -->|S| n35{35}
+    n35 -->|Đ: trưởng| n36[36]
+    n36 --> n37{37}
+    n37 -->|Đ| n38[38]
+    n37 -->|S| n39{39}
+    n35 -->|S| n39
+    n39 -->|Đ: TRANSFER| n40[40]
+    n40 --> n4143["41,42,43"]
+    n39 -->|S: PENDING| n4143
     n3 --> E(((end)))
-    n5 --> E
-    n8 --> E
-    n10 --> E
+    n6 --> E
+    n9 --> E
+    n11 --> E
     n13 --> E
-    n16 --> E
-    n19 --> E
-    n2022 --> E
+    n15 --> E
+    n17 --> E
+    n20 --> E
+    n22 --> E
+    n25 --> E
+    n28 --> E
+    n30 --> E
+    n32 --> E
+    n34 --> E
+    n38 --> E
+    n4143 --> E
 ```
 
 **c) Độ đo C1 – bao phủ câu lệnh**
 
-*Cách sinh ca kiểm thử:* hàm có 7 lệnh `throw` (3, 5, 8, 10, 13, 16, 19) và 2 nhánh thực thi ghi dữ liệu (nhánh Điều chuyển qua câu `17` và nhánh Chờ xét đi thẳng qua `18` Sai xuống `20, 21, 22`). Với 9 đường đi tương ứng V(G) = 9, mọi câu lệnh `1 … 22` đều được thực thi.
+*Cách sinh ca kiểm thử:* hàm có 15 lệnh `throw` (`3, 6, 9, 11, 13, 15, 17, 20, 22, 25, 28, 30, 32, 34, 38`) cùng 2 luồng ghi dữ liệu (`Tc1` Chờ xét và `Tc2` Điều chuyển qua câu `40`). Tổng cộng **17 đường đi** (`Tc1 … Tc17`) đã thực thi đủ 43/43 câu lệnh (`Tc17` đã chạy qua câu `36, 37` trước khi vào `38`; nhánh `37` Sai sẽ được bổ sung ở độ đo C2).
 
 | Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.7_01 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 14 → 18 → 20 → 21 → 22 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB010` (chờ xét, HĐ `valid`), `positionTitle` = "Giảng viên", `startedOn` = "2026-10-20" | "Bổ nhiệm thành công", lưu phân công và cập nhật đơn vị cho `CB010` | Đúng như mong đợi |
-| WB_UC1.7_02 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 14 → 15 → 17 → 20 → 21 → 22 → end | `orgUnitId` = `KHOA_CO_KHI`, `employeeId` = `CB001` (đang ở `KHOA_CNTT`), `sourceOrgUnitId` = `KHOA_CNTT`, `startedOn` = "2026-10-25" | "Bổ nhiệm thành công", đóng phân công cũ ở `KHOA_CNTT` và tạo phân công mới ở `KHOA_CO_KHI` | Đúng như mong đợi |
-| WB_UC1.7_03 | start → 1 → 2 → 3 → end | `orgUnitId` = `P_THIET_BI` (đã giải thể), `employeeId` = `CB010`, `startedOn` = "2026-10-20" | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đúng như mong đợi |
-| WB_UC1.7_04 | start → 1 → 2 → 4 → 5 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB010`, `startedOn` = "2026-10-19" | Lỗi "Ngày bắt đầu không được ở trong quá khứ" | Đúng như mong đợi |
-| WB_UC1.7_05 | start → 1 → 2 → 4 → 6 → 7 → 8 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB005` (`terminated`), `startedOn` = "2026-10-20" | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đúng như mong đợi |
-| WB_UC1.7_06 | start → 1 → 2 → 4 → 6 → 7 → 9 → 10 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB004` (`no_contract`), `startedOn` = "2026-10-20" | Lỗi "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm" | Đúng như mong đợi |
-| WB_UC1.7_07 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 13 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB001` (đang ở `KHOA_CNTT`), `startedOn` = "2026-10-20" | Lỗi "Nhân sự đã được bổ nhiệm tại đơn vị này" | Đúng như mong đợi |
-| WB_UC1.7_08 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 14 → 15 → 16 → end | `orgUnitId` = `KHOA_CO_KHI`, `employeeId` = `CB001` (đang ở `KHOA_CNTT`), `sourceOrgUnitId` = `P_HANH_CHINH`, `startedOn` = "2026-10-20" | Lỗi "Nhân sự không đang công tác tại đơn vị nguồn đã chọn" | Đúng như mong đợi |
-| WB_UC1.7_09 | start → 1 → 2 → 4 → 6 → 7 → 9 → 11 → 12 → 14 → 18 → 19 → end | `orgUnitId` = `KHOA_CO_KHI`, `employeeId` = `CB001` (đang công tác tại `KHOA_CNTT`), không truyền `sourceOrgUnitId`, `startedOn` = "2026-10-20" | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đúng như mong đợi |
+| Tc1 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 33 → 35 → 39 → 41,42,43 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010`, `"Không chức vụ"`, `"2027-05-20"` | "Bổ nhiệm thành công", cập nhật đơn vị & `working` | Đúng như mong đợi |
+| Tc2 | start → 1 → 2 → 4 → 5 → 7 → 8 → 10 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 27 → 31 → 33 → 35 → 39 → 40 → 41,42,43 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="Phòng Thiết bị"`, `CB2026011`, `"Giảng viên"`, `"2026-10-15"` | "Bổ nhiệm thành công", đóng phân công ở `Phòng Thiết bị`, mở ở `Khoa CNTT` | Đúng như mong đợi |
+| Tc3 | start → 1 → 2 → 3 → end | `Trung tâm Tin học` (`dissolved`), `mode="PENDING"`, `CB2026010`, `"2027-05-20"` | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đúng như mong đợi |
+| Tc4 | start → 1 → 2 → 4 → 5 → 6 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source=""` | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đúng như mong đợi |
+| Tc5 | start → 1 → 2 → 4 → 5 → 7 → 8 → 9 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="Trung tâm Tin học"` (`dissolved`) | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đúng như mong đợi |
+| Tc6 | start → 1 → 2 → 4 → 5 → 7 → 8 → 10 → 11 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="Khoa CNTT"` | Lỗi "Đơn vị nguồn không được trùng đơn vị đích" | Đúng như mong đợi |
+| Tc7 | start → 1 → 2 → 4 → 12 → 13 → end | `Khoa CNTT`, `mode="PENDING"`, `employeeId=""`, `"2027-05-20"` | Lỗi "Vui lòng nhập đầy đủ thông tin" | Đúng như mong đợi |
+| Tc8 | start → 1 → 2 → 4 → 12 → 14 → 15 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010`, `startedOn="2026-11-31"` | Lỗi "Ngày bắt đầu không hợp lệ" | Đúng như mong đợi |
+| Tc9 | start → 1 → 2 → 4 → 12 → 14 → 16 → 17 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010`, `startedOn="2026-10-08"` | Lỗi "Ngày bắt đầu không được ở trong quá khứ" | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 20 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2025108` (`terminated`), `"2027-05-20"` | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 22 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026015` (`no_contract`), `"2027-05-20"` | Lỗi "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 25 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026001` (đang ở `Khoa CNTT`), `"2027-05-20"` | Lỗi "Nhân sự đã được bổ nhiệm tại đơn vị này" | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 5 → 7 → 8 → 10 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 27 → 28 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="Khoa Cơ khí"`, `CB2026011` (ở `Phòng Thiết bị`), `"2026-10-15"` | Lỗi "Nhân sự không đang công tác tại đơn vị nguồn đã chọn" | Đúng như mong đợi |
+| Tc14 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 30 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026011` (đang ở `Phòng Thiết bị`), `"2027-05-20"` | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đúng như mong đợi |
+| Tc15 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 32 → end | `Đơn vị mới` (lập `"2026-10-15"`), `mode="PENDING"`, `CB2026010`, `"2026-10-14"` | Lỗi "Ngày bắt đầu không được trước ngày thành lập đơn vị" | Đúng như mong đợi |
+| Tc16 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 33 → 34 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010` (HĐ hết `"2027-12-31"`), `"2028-01-01"` | Lỗi "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự" | Đúng như mong đợi |
+| Tc17 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 33 → 35 → 36 → 37 → 38 → end | `Khoa Cơ khí` (đã có Trưởng khoa), `mode="PENDING"`, `CB2026010`, `"Trưởng khoa"`, `"2027-05-20"` | Lỗi "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới" | Đúng như mong đợi |
 
-**Độ bao phủ C1 = 22/22 câu lệnh = 100%.**
-
-*Kết luận C1:* bộ 9 ca **{WB_UC1.7_01 … WB_UC1.7_09}** đạt C1 = 100%.
+*Kết luận C1:* bộ 17 ca **{Tc1 … Tc17}** phủ 43/43 câu lệnh, đạt **C1 = 100%**.
 
 **d) Độ đo C2 – bao phủ nhánh**
 
-*Cách sinh ca kiểm thử:* hàm có 8 điểm quyết định (2, 4, 7, 9, 12, 14, 15, 18) tương ứng 16 nhánh. Bộ 9 ca `WB_UC1.7_01 … 09` ở mục c đã đi qua đủ cả hai nhánh Đúng và Sai của mọi điểm quyết định.
+*Cách sinh ca kiểm thử:* 19 điểm quyết định tương ứng 38 nhánh. 17 ca ở C1 còn thiếu đúng 1 nhánh: nhánh Sai của điểm `37` (`!hasLeader`, tức bổ nhiệm chức vụ trưởng tại đơn vị chưa có trưởng). Bổ sung **Tc18** (`Khoa CNTT` chưa có `Trưởng khoa`) để phủ trọn vẹn 38/38 nhánh.
 
 | Điểm quyết định | Điều kiện | Đúng | Sai |
 |---|---|---|---|
-| 2 | `!unit \|\| unit.status !== "active"` | WB_UC1.7_03 | WB_UC1.7_01, 02, 04..09 |
-| 4 | `data.startedOn < db.today()` | WB_UC1.7_04 | WB_UC1.7_01, 02, 05..09 |
-| 7 | `!employee \|\| employee.workStatus === "terminated"` | WB_UC1.7_05 | WB_UC1.7_01, 02, 06..09 |
-| 9 | `contractStatus !== "valid" && contractStatus !== "renewal_wait"` | WB_UC1.7_06 | WB_UC1.7_01, 02, 07..09 |
-| 12 | `active.some(a => a.orgUnitId === orgUnitId)` | WB_UC1.7_07 | WB_UC1.7_01, 02, 08, 09 |
-| 14 | `data.sourceOrgUnitId` | WB_UC1.7_02, 08 | WB_UC1.7_01, 09 |
-| 15 | `source === orgUnitId \|\| !active.some(source)` | WB_UC1.7_08 | WB_UC1.7_02 |
-| 18 | `workStatus !== "pending" \|\| active.length > 0` | WB_UC1.7_09 | WB_UC1.7_01 |
+| 2 | `!unit \|\| unit.status !== "active"` | Tc3 | Tc1, Tc2, Tc4..Tc18 |
+| 4 | `data.mode === "TRANSFER"` | Tc2, Tc4..Tc6, Tc13 | Tc1, Tc7..Tc12, Tc14..Tc18 |
+| 5 | `!data.sourceOrgUnitId` | Tc4 | Tc2, Tc5, Tc6, Tc13 |
+| 8 | `!srcUnit \|\| srcUnit.status !== "active"` | Tc5 | Tc2, Tc6, Tc13 |
+| 10 | `data.sourceOrgUnitId === orgUnitId` | Tc6 | Tc2, Tc13 |
+| 12 | `!data.employeeId \|\| !data.startedOn` | Tc7 | Tc1, Tc2, Tc8..Tc18 |
+| 14 | `!isValidDate(data.startedOn)` | Tc8 | Tc1, Tc2, Tc9..Tc18 |
+| 16 | `data.startedOn < db.today()` | Tc9 | Tc1, Tc2, Tc10..Tc18 |
+| 19 | `!employee \|\| employee.workStatus === "terminated"` | Tc10 | Tc1, Tc2, Tc11..Tc18 |
+| 21 | `contractStatus !== "valid" && contractStatus !== "renewal_wait"` | Tc11 | Tc1, Tc2, Tc12..Tc18 |
+| 24 | `active.some(a => a.orgUnitId === orgUnitId)` | Tc12 | Tc1, Tc2, Tc13..Tc18 |
+| 26 | `data.mode === "TRANSFER"` | Tc2, Tc13 | Tc1, Tc14..Tc18 |
+| 27 | `!active.some(a => a.orgUnitId === data.sourceOrgUnitId)` | Tc13 | Tc2 |
+| 29 | `employee.workStatus !== "pending" \|\| active.length > 0` | Tc14 | Tc1, Tc15..Tc18 |
+| 31 | `data.startedOn < unit.establishedOn` | Tc15 | Tc1, Tc2, Tc16..Tc18 |
+| 33 | `data.startedOn > employee.contractExpiredOn` | Tc16 | Tc1, Tc2, Tc17, Tc18 |
+| 35 | `isLeaderPosition(data.positionTitle)` | Tc17, Tc18 | Tc1, Tc2 |
+| 37 | `hasLeader` | Tc17 | Tc18 |
+| 39 | `data.mode === "TRANSFER"` | Tc2 | Tc1, Tc18 |
 
-Bảng ca kiểm thử C2 trùng với 9 ca `WB_UC1.7_01 … WB_UC1.7_09` ở mục c.
+*Bảng ca kiểm thử C2 (tách riêng, gồm toàn bộ 18 ca phủ 38 nhánh):*
 
-**Độ bao phủ C2 = 16/16 nhánh = 100%.**
+| Mã ca | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+|---|---|---|---|---|
+| Tc1 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 33 → 35 → 39 → 41,42,43 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010`, `"Không chức vụ"`, `"2027-05-20"` | "Bổ nhiệm thành công", cập nhật đơn vị & `working` | Đúng như mong đợi |
+| Tc2 | start → 1 → 2 → 4 → 5 → 7 → 8 → 10 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 27 → 31 → 33 → 35 → 39 → 40 → 41,42,43 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="Phòng Thiết bị"`, `CB2026011`, `"Giảng viên"`, `"2026-10-15"` | "Bổ nhiệm thành công", đóng phân công ở `Phòng Thiết bị`, mở ở `Khoa CNTT` | Đúng như mong đợi |
+| Tc3 | start → 1 → 2 → 3 → end | `Trung tâm Tin học` (`dissolved`), `mode="PENDING"`, `CB2026010`, `"2027-05-20"` | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đúng như mong đợi |
+| Tc4 | start → 1 → 2 → 4 → 5 → 6 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source=""` | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đúng như mong đợi |
+| Tc5 | start → 1 → 2 → 4 → 5 → 7 → 8 → 9 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="Trung tâm Tin học"` (`dissolved`) | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đúng như mong đợi |
+| Tc6 | start → 1 → 2 → 4 → 5 → 7 → 8 → 10 → 11 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="Khoa CNTT"` | Lỗi "Đơn vị nguồn không được trùng đơn vị đích" | Đúng như mong đợi |
+| Tc7 | start → 1 → 2 → 4 → 12 → 13 → end | `Khoa CNTT`, `mode="PENDING"`, `employeeId=""`, `"2027-05-20"` | Lỗi "Vui lòng nhập đầy đủ thông tin" | Đúng như mong đợi |
+| Tc8 | start → 1 → 2 → 4 → 12 → 14 → 15 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010`, `startedOn="2026-11-31"` | Lỗi "Ngày bắt đầu không hợp lệ" | Đúng như mong đợi |
+| Tc9 | start → 1 → 2 → 4 → 12 → 14 → 16 → 17 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010`, `startedOn="2026-10-08"` | Lỗi "Ngày bắt đầu không được ở trong quá khứ" | Đúng như mong đợi |
+| Tc10 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 20 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2025108` (`terminated`), `"2027-05-20"` | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đúng như mong đợi |
+| Tc11 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 22 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026015` (`no_contract`), `"2027-05-20"` | Lỗi "Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm" | Đúng như mong đợi |
+| Tc12 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 25 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026001` (đang ở `Khoa CNTT`), `"2027-05-20"` | Lỗi "Nhân sự đã được bổ nhiệm tại đơn vị này" | Đúng như mong đợi |
+| Tc13 | start → 1 → 2 → 4 → 5 → 7 → 8 → 10 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 27 → 28 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="Khoa Cơ khí"`, `CB2026011` (ở `Phòng Thiết bị`), `"2026-10-15"` | Lỗi "Nhân sự không đang công tác tại đơn vị nguồn đã chọn" | Đúng như mong đợi |
+| Tc14 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 30 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026011` (đang ở `Phòng Thiết bị`), `"2027-05-20"` | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đúng như mong đợi |
+| Tc15 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 32 → end | `Đơn vị mới` (lập `"2026-10-15"`), `mode="PENDING"`, `CB2026010`, `"2026-10-14"` | Lỗi "Ngày bắt đầu không được trước ngày thành lập đơn vị" | Đúng như mong đợi |
+| Tc16 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 33 → 34 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010` (HĐ hết `"2027-12-31"`), `"2028-01-01"` | Lỗi "Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự" | Đúng như mong đợi |
+| Tc17 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 33 → 35 → 36 → 37 → 38 → end | `Khoa Cơ khí` (đã có Trưởng khoa), `mode="PENDING"`, `CB2026010`, `"Trưởng khoa"`, `"2027-05-20"` | Lỗi "Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới" | Đúng như mong đợi |
+| Tc18 | start → 1 → 2 → 4 → 12 → 14 → 16 → 18 → 19 → 21 → 23 → 24 → 26 → 29 → 31 → 33 → 35 → 36 → 37 → 39 → 41,42,43 → end | `Khoa CNTT` (chưa có Trưởng khoa), `mode="PENDING"`, `CB2026010`, `"Trưởng khoa"`, `"2027-05-20"` | "Bổ nhiệm thành công", bổ nhiệm `Trưởng khoa` tại `Khoa CNTT` | Đúng như mong đợi |
 
-*Độ phức tạp cyclomatic:* đồ thị ở mục b có N = 22 đỉnh (kể cả `start`, `end`), E = 29 cạnh, P = 8 điểm quyết định ⇒ V(G) = E − N + 2 = 29 − 22 + 2 = 9 = P + 1, khớp đúng 9 đường cơ sở `WB_UC1.7_01 … WB_UC1.7_09`.
+*Kết luận C2:* bộ 18 ca **{Tc1 … Tc18}** phủ 38/38 nhánh, đạt **C2 = 100%**.
 
-*Kết luận C2:* bộ 9 ca **{WB_UC1.7_01 … WB_UC1.7_09}** đạt C2 = 100%.
+**e) Độ đo C3 – bao phủ điều kiện con**
 
-**e) Đồ thị dòng điều khiển ứng với C3**
-
-5 điểm quyết định phức hợp được tách theo đánh giá tắt:
+*Đồ thị dòng điều khiển ứng với C3:* 6 điểm quyết định phức hợp được tách theo đánh giá tắt:
 - Câu 2: **2a** `!unit`, **2b** `unit.status !== "active"` (`||`).
-- Câu 7: **7a** `!employee`, **7b** `employee.workStatus === "terminated"` (`||`).
-- Câu 9: **9a** `contractStatus !== "valid"`, **9b** `contractStatus !== "renewal_wait"` (`&&`).
-- Câu 15: **15a** `sourceOrgUnitId === orgUnitId`, **15b** `!active.some(sourceOrgUnitId)` (`||`).
-- Câu 18: **18a** `workStatus !== "pending"`, **18b** `active.length > 0` (`||`).
+- Câu 8: **8a** `!srcUnit`, **8b** `srcUnit.status !== "active"` (`||`).
+- Câu 12: **12a** `!data.employeeId`, **12b** `!data.startedOn` (`||`).
+- Câu 19: **19a** `!employee`, **19b** `employee.workStatus === "terminated"` (`||`).
+- Câu 21: **21a** `contractStatus !== "valid"`, **21b** `contractStatus !== "renewal_wait"` (`&&`).
+- Câu 29: **29a** `employee.workStatus !== "pending"`, **29b** `active.length > 0` (`||`).
+
+Kết hợp với 13 điều kiện đơn, toàn hàm có **25 điều kiện con** (tương ứng 50 giá trị Đ/S cần phủ).
 
 ```mermaid
 ---
@@ -3382,130 +4214,218 @@ flowchart TD
     n2a -->|S| n2b{"2b: !active"}
     n2b -->|Đ| n3
     n2b -->|S| n4{4}
-    n4 -->|Đ| n5[5]
-    n4 -->|S| n6[6]
-    n6 --> n7a{"7a: !employee"}
-    n7a -->|Đ| n8[8]
-    n7a -->|S| n7b{"7b: terminated"}
-    n7b -->|Đ| n8
-    n7b -->|S| n9a{"9a: != valid"}
-    n9a -->|Đ| n9b{"9b: != renewal_wait"}
-    n9a -->|S| n11[11]
-    n9b -->|Đ| n10[10]
-    n9b -->|S| n11
-    n11 --> n12{12}
-    n12 -->|Đ| n13[13]
-    n12 -->|S| n14{14}
-    n14 -->|Đ| n15a{"15a: source==target"}
-    n15a -->|Đ| n16[16]
-    n15a -->|S| n15b{"15b: !active source"}
-    n15b -->|Đ| n16
-    n15b -->|S| n17[17]
-    n14 -->|S| n18a{"18a: != pending"}
-    n18a -->|Đ| n19[19]
-    n18a -->|S| n18b{"18b: active>0"}
-    n18b -->|Đ| n19
-    n18b -->|S| n2022["20,21,22"]
-    n17 --> n2022
+    n4 -->|Đ| n5{5}
+    n5 -->|Đ| n6[6]
+    n5 -->|S| n7[7]
+    n7 --> n8a{"8a: !srcUnit"}
+    n8a -->|Đ| n9[9]
+    n8a -->|S| n8b{"8b: !srcActive"}
+    n8b -->|Đ| n9
+    n8b -->|S| n10{10}
+    n10 -->|Đ| n11[11]
+    n10 -->|S| n12a{"12a: !employeeId"}
+    n4 -->|S| n12a
+    n12a -->|Đ| n13[13]
+    n12a -->|S| n12b{"12b: !startedOn"}
+    n12b -->|Đ| n13
+    n12b -->|S| n14{14}
+    n14 -->|Đ| n15[15]
+    n14 -->|S| n16{16}
+    n16 -->|Đ| n17[17]
+    n16 -->|S| n18[18]
+    n18 --> n19a{"19a: !employee"}
+    n19a -->|Đ| n20[20]
+    n19a -->|S| n19b{"19b: terminated"}
+    n19b -->|Đ| n20
+    n19b -->|S| n21a{"21a: != valid"}
+    n21a -->|Đ| n21b{"21b: != renewal_wait"}
+    n21a -->|S| n23[23]
+    n21b -->|Đ| n22[22]
+    n21b -->|S| n23
+    n23 --> n24{24}
+    n24 -->|Đ| n25[25]
+    n24 -->|S| n26{26}
+    n26 -->|Đ| n27{27}
+    n27 -->|Đ| n28[28]
+    n27 -->|S| n31{31}
+    n26 -->|S| n29a{"29a: != pending"}
+    n29a -->|Đ| n30[30]
+    n29a -->|S| n29b{"29b: active>0"}
+    n29b -->|Đ| n30
+    n29b -->|S| n31
+    n31 -->|Đ| n32[32]
+    n31 -->|S| n33{33}
+    n33 -->|Đ| n34[34]
+    n33 -->|S| n35{35}
+    n35 -->|Đ| n36[36]
+    n36 --> n37{37}
+    n37 -->|Đ| n38[38]
+    n37 -->|S| n39{39}
+    n35 -->|S| n39
+    n39 -->|Đ| n40[40]
+    n40 --> n4143["41,42,43"]
+    n39 -->|S| n4143
     n3 --> E(((end)))
-    n5 --> E
-    n8 --> E
-    n10 --> E
+    n6 --> E
+    n9 --> E
+    n11 --> E
     n13 --> E
-    n16 --> E
-    n19 --> E
-    n2022 --> E
+    n15 --> E
+    n17 --> E
+    n20 --> E
+    n22 --> E
+    n25 --> E
+    n28 --> E
+    n30 --> E
+    n32 --> E
+    n34 --> E
+    n38 --> E
+    n4143 --> E
 ```
 
-**f) Độ đo C3 – bao phủ điều kiện con**
-
-*Cách sinh ca kiểm thử:* bổ sung 5 ca để mỗi điều kiện con bên trái/phải của các biểu thức ngắn mạch đều nhận đủ Đúng và Sai: **WB_UC1.7_10** (`2a = Đ`: đơn vị không tồn tại), **WB_UC1.7_11** (`7a = Đ`: nhân sự không tồn tại), **WB_UC1.7_12** (`9a = Đ, 9b = S`: nhân sự có hợp đồng `"Chờ gia hạn"` vẫn hợp lệ), **WB_UC1.7_13** (`15a = Đ`: đơn vị nguồn trùng đơn vị đích dù chưa ở đơn vị đích), **WB_UC1.7_14** (`18a = S, 18b = Đ`: dữ liệu lệch trạng thái `pending` nhưng đã có phân công hoạt động).
+*Cách sinh ca kiểm thử:* bổ sung 6 ca (`Tc19 … Tc24`) để phủ vế trái/phải còn thiếu của 6 biểu thức phức hợp.
 
 | Điều kiện con | Biểu thức | Đúng | Sai |
 |---|---|---|---|
-| 2a | `!unit` | WB_UC1.7_10 | WB_UC1.7_01..09, 11..14 |
-| 2b | `unit.status !== "active"` | WB_UC1.7_03 | WB_UC1.7_01, 02, 04..09, 11..14 |
-| 4 | `data.startedOn < db.today()` | WB_UC1.7_04 | WB_UC1.7_01, 02, 05..09, 11..14 |
-| 7a | `!employee` | WB_UC1.7_11 | WB_UC1.7_01, 02, 05..09, 12..14 |
-| 7b | `employee.workStatus === "terminated"` | WB_UC1.7_05 | WB_UC1.7_01, 02, 06..09, 12..14 |
-| 9a | `contractStatus !== "valid"` | WB_UC1.7_06, 12 | WB_UC1.7_01 |
-| 9b | `contractStatus !== "renewal_wait"` | WB_UC1.7_06 | WB_UC1.7_12 |
-| 12 | `active.some(a => a.orgUnitId === orgUnitId)` | WB_UC1.7_07 | WB_UC1.7_01, 02, 08, 09, 12, 13, 14 |
-| 14 | `data.sourceOrgUnitId` | WB_UC1.7_02, 08, 13 | WB_UC1.7_01, 09, 14 |
-| 15a | `data.sourceOrgUnitId === orgUnitId` | WB_UC1.7_13 | WB_UC1.7_02, 08 |
-| 15b | `!active.some(a => a.orgUnitId === source)` | WB_UC1.7_08 | WB_UC1.7_02 |
-| 18a | `employee.workStatus !== "pending"` | WB_UC1.7_09 | WB_UC1.7_01, 14 |
-| 18b | `active.length > 0` | WB_UC1.7_14 | WB_UC1.7_01 |
+| 2a | `!unit` | Tc19 | Tc1..Tc18, Tc20..Tc24 |
+| 2b | `unit.status !== "active"` | Tc3 | Tc1, Tc2, Tc4..Tc18, Tc20..Tc24 |
+| 4 | `data.mode === "TRANSFER"` | Tc2, Tc4..Tc6, Tc13, Tc20 | Tc1, Tc7..Tc12, Tc14..Tc18, Tc21..Tc24 |
+| 5 | `!data.sourceOrgUnitId` | Tc4 | Tc2, Tc5, Tc6, Tc13, Tc20 |
+| 8a | `!srcUnit` | Tc20 | Tc2, Tc5, Tc6, Tc13 |
+| 8b | `srcUnit.status !== "active"` | Tc5 | Tc2, Tc6, Tc13 |
+| 10 | `data.sourceOrgUnitId === orgUnitId` | Tc6 | Tc2, Tc13 |
+| 12a | `!data.employeeId` | Tc7 | Tc1, Tc2, Tc8..Tc18, Tc21..Tc24 |
+| 12b | `!data.startedOn` | Tc21 | Tc1, Tc2, Tc8..Tc18, Tc22..Tc24 |
+| 14 | `!isValidDate(data.startedOn)` | Tc8 | Tc1, Tc2, Tc9..Tc18, Tc22..Tc24 |
+| 16 | `data.startedOn < db.today()` | Tc9 | Tc1, Tc2, Tc10..Tc18, Tc22..Tc24 |
+| 19a | `!employee` | Tc22 | Tc1, Tc2, Tc10..Tc18, Tc23, Tc24 |
+| 19b | `employee.workStatus === "terminated"` | Tc10 | Tc1, Tc2, Tc11..Tc18, Tc23, Tc24 |
+| 21a | `contractStatus !== "valid"` | Tc11, Tc23 | Tc1, Tc2, Tc12..Tc18, Tc24 |
+| 21b | `contractStatus !== "renewal_wait"` | Tc11 | Tc23 |
+| 24 | `active.some(a => a.orgUnitId === orgUnitId)` | Tc12 | Tc1, Tc2, Tc13..Tc18, Tc23, Tc24 |
+| 26 | `data.mode === "TRANSFER"` | Tc2, Tc13 | Tc1, Tc14..Tc18, Tc23, Tc24 |
+| 27 | `!active.some(a => a.orgUnitId === data.sourceOrgUnitId)` | Tc13 | Tc2 |
+| 29a | `employee.workStatus !== "pending"` | Tc14 | Tc1, Tc15..Tc18, Tc23, Tc24 |
+| 29b | `active.length > 0` | Tc24 | Tc1, Tc15..Tc18, Tc23 |
+| 31 | `data.startedOn < unit.establishedOn` | Tc15 | Tc1, Tc2, Tc16..Tc18, Tc23 |
+| 33 | `data.startedOn > employee.contractExpiredOn` | Tc16 | Tc1, Tc2, Tc17, Tc18, Tc23 |
+| 35 | `isLeaderPosition(data.positionTitle)` | Tc17, Tc18 | Tc1, Tc2, Tc23 |
+| 37 | `hasLeader` | Tc17 | Tc18 |
+| 39 | `data.mode === "TRANSFER"` | Tc2 | Tc1, Tc18, Tc23 |
 
-| Mã ca (bổ sung cho C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
+| Mã ca (bổ sung C3) | Đường đi (start → end) | Đầu vào | Đầu ra mong đợi | Đầu ra thực tế |
 |---|---|---|---|---|
-| WB_UC1.7_10 | start → 1 → 2a → 3 → end | `orgUnitId` = `u-404` (không tồn tại) | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đúng như mong đợi |
-| WB_UC1.7_11 | start → 1 → 2a → 2b → 4 → 6 → 7a → 8 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB999` (không tồn tại) | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đúng như mong đợi |
-| WB_UC1.7_12 | start → 1 → 2a → 2b → 4 → 6 → 7a → 7b → 9a → 9b → 11 → 12 → 14 → 18a → 18b → 20 → 21 → 22 → end | `orgUnitId` = `KHOA_CNTT`, `employeeId` = `CB011` (`pending`, HĐ `renewal_wait`), `startedOn` = "2026-10-20" | "Bổ nhiệm thành công" | Đúng như mong đợi |
-| WB_UC1.7_13 | start → 1 → 2a → 2b → 4 → 6 → 7a → 7b → 9a → 11 → 12 → 14 → 15a → 16 → end | `orgUnitId` = `KHOA_CO_KHI`, `employeeId` = `CB001` (đang ở `KHOA_CNTT`), `sourceOrgUnitId` = `KHOA_CO_KHI` | Lỗi "Nhân sự không đang công tác tại đơn vị nguồn đã chọn" | Đúng như mong đợi |
-| WB_UC1.7_14 | start → 1 → 2a → 2b → 4 → 6 → 7a → 7b → 9a → 11 → 12 → 14 → 18a → 18b → 19 → end | `orgUnitId` = `KHOA_CO_KHI`, `employee` có `workStatus = "pending"` nhưng `active` có phân công ở `KHOA_CNTT`, không truyền `sourceOrgUnitId` | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đúng như mong đợi |
+| Tc19 | start → 1 → 2a → 3 → end | `orgUnitId = "u-404"` (không tồn tại) | Lỗi "Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm" | Đúng như mong đợi |
+| Tc20 | start → 1 → 2a → 2b → 4 → 5 → 7 → 8a → 9 → end | `Khoa CNTT`, `mode="TRANSFER"`, `source="u-404"` (không tồn tại) | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đúng như mong đợi |
+| Tc21 | start → 1 → 2a → 2b → 4 → 12a → 12b → 13 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026010`, `startedOn=""` | Lỗi "Vui lòng nhập đầy đủ thông tin" | Đúng như mong đợi |
+| Tc22 | start → 1 → 2a → 2b → 4 → 12a → 12b → 14 → 16 → 18 → 19a → 20 → end | `Khoa CNTT`, `mode="PENDING"`, `CB999999` (không tồn tại), `"2027-05-20"` | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đúng như mong đợi |
+| Tc23 | start → 1 → 2a → 2b → 4 → 12a → 12b → 14 → 16 → 18 → 19a → 19b → 21a → 21b → 23 → 24 → 26 → 29a → 29b → 31 → 33 → 35 → 39 → 41,42,43 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026012` (HĐ `renewal_wait`), `"2026-10-20"` | "Bổ nhiệm thành công" | Đúng như mong đợi |
+| Tc24 | start → 1 → 2a → 2b → 4 → 12a → 12b → 14 → 16 → 18 → 19a → 19b → 21a → 23 → 24 → 26 → 29a → 29b → 30 → end | `Khoa CNTT`, `mode="PENDING"`, `CB2026013` (`pending` nhưng còn phân công mở ở `Phòng Thiết bị`), `"2027-05-20"` | Lỗi "Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển" | Đúng như mong đợi |
 
-*(Kết hợp với 9 ca `WB_UC1.7_01 … WB_UC1.7_09` ở mục c.)*
+*(Kết hợp với 18 ca `Tc1 … Tc18` ở mục c và d.)*
 
-**Độ bao phủ C3 = 26/26 giá trị điều kiện con = 100%.**
+*Kết luận C3:* bộ 24 ca **{Tc1 … Tc24}** phủ 50/50 giá trị điều kiện con, đạt **C3 = 100%**.
 
-*Kết luận C3:* bộ 14 ca **{WB_UC1.7_01 … WB_UC1.7_14}** đạt C3 = 100%.
+**f) Kiểm thử dòng dữ liệu**
 
-**g) Kiểm thử dòng dữ liệu**
-
-*Đồ thị dòng dữ liệu:* mỗi câu lệnh là một đỉnh (23 đỉnh); đỉnh 1 là def 3 tham số `orgUnitId, data, userId`; các đỉnh `if` là đỉnh `Null`.
+*Đồ thị dòng dữ liệu:* tách mỗi câu lệnh thành 1 đỉnh (44 đỉnh) và thêm đỉnh `1` làm `def` của 3 tham số `orgUnitId`, `data`, `userId`, nên đỉnh `2 … 44` tương ứng câu `1 … 43` ở mục a. Các đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), biến điều kiện đặt ở `p-use` trên cạnh ra; đỉnh kết thúc là 15 đỉnh `throw` (`4, 7, 10, 12, 14, 16, 18, 21, 23, 26, 29, 31, 33, 35, 39`) và đỉnh `44` (`return`).
 
 | Đỉnh | Câu lệnh (số ở mục a) |
 | :---: | :--- |
-| 1 | `orgUnitId, data, userId` – def tham số |
+| 1 | `orgUnitId`, `data`, `userId` – def tham số |
 | 2 | `const unit = await db.findOrgUnit(orgUnitId)` (câu 1) |
 | 3 | `if (!unit \|\| unit.status !== "active")` (câu 2) |
-| 4 | `throw ...` (câu 3) |
-| 5 | `if (data.startedOn < db.today())` (câu 4) |
-| 6 | `throw ...` (câu 5) |
-| 7 | `const employee = await db.findEmployeeById(data.employeeId)` (câu 6) |
-| 8 | `if (!employee \|\| employee.workStatus === "terminated")` (câu 7) |
-| 9 | `throw ...` (câu 8) |
-| 10 | `if (employee.contractStatus !== "valid" && employee.contractStatus !== "renewal_wait")` (câu 9) |
-| 11 | `throw ...` (câu 10) |
-| 12 | `const active = await db.findActiveAssignments(data.employeeId)` (câu 11) |
-| 13 | `if (active.some((a) => a.orgUnitId === orgUnitId))` (câu 12) |
-| 14 | `throw ...` (câu 13) |
-| 15 | `if (data.sourceOrgUnitId)` (câu 14) |
-| 16 | `if (data.sourceOrgUnitId === orgUnitId \|\| !active.some(...))` (câu 15) |
-| 17 | `throw ...` (câu 16) |
-| 18 | `await db.endAssignment(data.employeeId, data.sourceOrgUnitId, data.startedOn)` (câu 17) |
-| 19 | `else if (employee.workStatus !== "pending" \|\| active.length > 0)` (câu 18) |
-| 20 | `throw ...` (câu 19) |
-| 21 | `const created = await db.insertAssignment(orgUnitId, data, userId)` (câu 20) |
-| 22 | `await db.updateEmployeeUnit(data.employeeId, orgUnitId, data.positionTitle)` (câu 21) |
-| 23 | `return { id: created.id, message: "Bổ nhiệm thành công" }` (câu 22) |
+| 4 | `throw new Error("Đơn vị này không còn hoạt động, không thể tiếp tục bổ nhiệm")` (câu 3) |
+| 5 | `if (data.mode === "TRANSFER")` (câu 4) |
+| 6 | `if (!data.sourceOrgUnitId)` (câu 5) |
+| 7 | `throw new Error("Vui lòng chọn đơn vị nguồn để điều chuyển")` (câu 6) |
+| 8 | `const srcUnit = await db.findOrgUnit(data.sourceOrgUnitId)` (câu 7) |
+| 9 | `if (!srcUnit \|\| srcUnit.status !== "active")` (câu 8) |
+| 10 | `throw new Error("Vui lòng chọn đơn vị nguồn để điều chuyển")` (câu 9) |
+| 11 | `if (data.sourceOrgUnitId === orgUnitId)` (câu 10) |
+| 12 | `throw new Error("Đơn vị nguồn không được trùng đơn vị đích")` (câu 11) |
+| 13 | `if (!data.employeeId \|\| !data.startedOn)` (câu 12) |
+| 14 | `throw new Error("Vui lòng nhập đầy đủ thông tin")` (câu 13) |
+| 15 | `if (!isValidDate(data.startedOn))` (câu 14) |
+| 16 | `throw new Error("Ngày bắt đầu không hợp lệ")` (câu 15) |
+| 17 | `if (data.startedOn < db.today())` (câu 16) |
+| 18 | `throw new Error("Ngày bắt đầu không được ở trong quá khứ")` (câu 17) |
+| 19 | `const employee = await db.findEmployeeById(data.employeeId)` (câu 18) |
+| 20 | `if (!employee \|\| employee.workStatus === "terminated")` (câu 19) |
+| 21 | `throw new Error("Nhân sự đã thôi việc, không thể bổ nhiệm")` (câu 20) |
+| 22 | `if (employee.contractStatus !== "valid" && employee.contractStatus !== "renewal_wait")` (câu 21) |
+| 23 | `throw new Error("Nhân sự phải có hợp đồng ở trạng thái Còn hiệu lực hoặc Chờ gia hạn mới được bổ nhiệm")` (câu 22) |
+| 24 | `const active = await db.findActiveAssignments(data.employeeId)` (câu 23) |
+| 25 | `if (active.some((a) => a.orgUnitId === orgUnitId))` (câu 24) |
+| 26 | `throw new Error("Nhân sự đã được bổ nhiệm tại đơn vị này")` (câu 25) |
+| 27 | `if (data.mode === "TRANSFER")` (câu 26) |
+| 28 | `if (!active.some((a) => a.orgUnitId === data.sourceOrgUnitId))` (câu 27) |
+| 29 | `throw new Error("Nhân sự không đang công tác tại đơn vị nguồn đã chọn")` (câu 28) |
+| 30 | `else if (employee.workStatus !== "pending" \|\| active.length > 0)` (câu 29) |
+| 31 | `throw new Error("Nhân sự đang công tác tại đơn vị khác, vui lòng chọn hình thức điều chuyển")` (câu 30) |
+| 32 | `if (data.startedOn < unit.establishedOn)` (câu 31) |
+| 33 | `throw new Error("Ngày bắt đầu không được trước ngày thành lập đơn vị")` (câu 32) |
+| 34 | `if (data.startedOn > employee.contractExpiredOn)` (câu 33) |
+| 35 | `throw new Error("Ngày bắt đầu không được sau ngày hết hạn hợp đồng hiện tại của nhân sự")` (câu 34) |
+| 36 | `if (isLeaderPosition(data.positionTitle))` (câu 35) |
+| 37 | `const hasLeader = await db.hasActiveLeader(orgUnitId, data.positionTitle)` (câu 36) |
+| 38 | `if (hasLeader)` (câu 37) |
+| 39 | `throw new Error("Đơn vị đã có người giữ chức vụ trưởng, vui lòng bãi nhiệm chức vụ cũ trước khi bổ nhiệm mới")` (câu 38) |
+| 40 | `if (data.mode === "TRANSFER")` (câu 39) |
+| 41 | `await db.endAssignment(data.employeeId, data.sourceOrgUnitId, data.startedOn)` (câu 40) |
+| 42 | `const created = await db.insertAssignment(orgUnitId, data, userId)` (câu 41) |
+| 43 | `await db.updateEmployeeUnit(data.employeeId, orgUnitId, data.positionTitle, "working")` (câu 42) |
+| 44 | `return { id: created.id, message: "Bổ nhiệm thành công" }` (câu 43) |
 
 ```mermaid
 flowchart TD
     n1["1: orgUnitId, data, userId"] --> n2["2: unit = findOrgUnit(orgUnitId)"]
     n2 --> n3{"3: Null"}
-    n3 -->|"không hoạt động"| n4(["4: throw"])
-    n3 -->|"active"| n5{"5: Null"}
-    n5 -->|"startedOn < today"| n6(["6: throw"])
-    n5 -->|"startedOn >= today"| n7["7: employee = findEmployeeById(data.employeeId)"]
-    n7 --> n8{"8: Null"}
-    n8 -->|"thôi việc/null"| n9(["9: throw"])
-    n8 -->|"hợp lệ"| n10{"10: Null"}
-    n10 -->|"thiếu HĐ"| n11(["11: throw"])
-    n10 -->|"có HĐ"| n12["12: active = findActiveAssignments(data.employeeId)"]
-    n12 --> n13{"13: Null"}
-    n13 -->|"đã ở đơn vị đích"| n14(["14: throw"])
-    n13 -->|"chưa ở đích"| n15{"15: Null"}
-    n15 -->|"có nguồn"| n16{"16: Null"}
-    n16 -->|"sai nguồn"| n17(["17: throw"])
-    n16 -->|"đúng nguồn"| n18["18: endAssignment(employeeId, sourceOrgUnitId, startedOn)"]
-    n18 --> n21["21: created = insertAssignment(orgUnitId, data, userId)"]
-    n15 -->|"chờ xét"| n19{"19: Null"}
-    n19 -->|"không chờ xét"| n20(["20: throw"])
-    n19 -->|"đúng chờ xét"| n21
-    n21 --> n22["22: updateEmployeeUnit(employeeId, orgUnitId, positionTitle)"]
-    n22 --> n23(["23: return"])
+    n3 -->|"!unit || !active"| n4(["4: throw"])
+    n3 -->|"unit && active"| n5{"5: Null"}
+    n5 -->|"TRANSFER"| n6{"6: Null"}
+    n6 -->|"!sourceOrgUnitId"| n7(["7: throw"])
+    n6 -->|"sourceOrgUnitId"| n8["8: srcUnit = findOrgUnit(source)"]
+    n8 --> n9{"9: Null"}
+    n9 -->|"!srcUnit || !active"| n10(["10: throw"])
+    n9 -->|"srcUnit && active"| n11{"11: Null"}
+    n11 -->|"source === orgUnitId"| n12(["12: throw"])
+    n11 -->|"source !== orgUnitId"| n13{"13: Null"}
+    n5 -->|"PENDING"| n13
+    n13 -->|"!employeeId || !startedOn"| n14(["14: throw"])
+    n13 -->|"employeeId && startedOn"| n15{"15: Null"}
+    n15 -->|"!isValidDate"| n16(["16: throw"])
+    n15 -->|"isValidDate"| n17{"17: Null"}
+    n17 -->|"startedOn < today"| n18(["18: throw"])
+    n17 -->|"startedOn >= today"| n19["19: employee = findEmployeeById(employeeId)"]
+    n19 --> n20{"20: Null"}
+    n20 -->|"!employee || terminated"| n21(["21: throw"])
+    n20 -->|"employee && !terminated"| n22{"22: Null"}
+    n22 -->|"!= valid && != renewal_wait"| n23(["23: throw"])
+    n22 -->|"valid || renewal_wait"| n24["24: active = findActiveAssignments(employeeId)"]
+    n24 --> n25{"25: Null"}
+    n25 -->|"active.some(orgUnitId)"| n26(["26: throw"])
+    n25 -->|"!active.some(orgUnitId)"| n27{"27: Null"}
+    n27 -->|"TRANSFER"| n28{"28: Null"}
+    n28 -->|"!active.some(source)"| n29(["29: throw"])
+    n28 -->|"active.some(source)"| n32{"32: Null"}
+    n27 -->|"PENDING"| n30{"30: Null"}
+    n30 -->|"!pending || active>0"| n31(["31: throw"])
+    n30 -->|"pending && active==0"| n32
+    n32 -->|"startedOn < establishedOn"| n33(["33: throw"])
+    n32 -->|"startedOn >= establishedOn"| n34{"34: Null"}
+    n34 -->|"startedOn > contractExpiredOn"| n35(["35: throw"])
+    n34 -->|"startedOn <= contractExpiredOn"| n36{"36: Null"}
+    n36 -->|"isLeaderPosition"| n37["37: hasLeader = hasActiveLeader(...)"]
+    n37 --> n38{"38: Null"}
+    n38 -->|"hasLeader"| n39(["39: throw"])
+    n38 -->|"!hasLeader"| n40{"40: Null"}
+    n36 -->|"!isLeaderPosition"| n40
+    n40 -->|"TRANSFER"| n41["41: endAssignment(...)"]
+    n41 --> n42["42: created = insertAssignment(...)"]
+    n40 -->|"PENDING"| n42
+    n42 --> n43["43: updateEmployeeUnit(...)"]
+    n43 --> n44(["44: return"])
 ```
 
 *Bảng 1 – def và c-use của các đỉnh:*
@@ -3514,75 +4434,187 @@ flowchart TD
 | :---: | :--- | :--- |
 | 1 | {orgUnitId, data, userId} | {} |
 | 2 | {unit} | {orgUnitId} |
-| 3..6, 8..11, 13..17, 19..20 | {} | {} |
-| 7 | {employee} | {data} |
-| 12 | {active} | {data} |
-| 18 | {} | {data} |
-| 21 | {created} | {orgUnitId, data, userId} |
-| 22 | {} | {data, orgUnitId} |
-| 23 | {} | {created} |
+| 8 | {srcUnit} | {data} |
+| 19 / 24 | {employee} / {active} | {data} |
+| 37 | {hasLeader} | {orgUnitId, data} |
+| 41 | {} | {data} |
+| 42 | {created} | {orgUnitId, data, userId} |
+| 43 | {} | {data, orgUnitId} |
+| 44 | {} | {created} |
+| Các đỉnh còn lại (Null / throw) | {} | {} |
 
-*Bảng 2 – điều kiện và p-use của các cạnh* (các cạnh tuần tự còn lại là `True`, p-use = {}):
+*Bảng 2 – điều kiện và p-use của các cạnh:*
 
 | Cạnh (i, j) | Điều kiện | p-use(i, j) |
 | :---: | :--- | :--- |
-| (3, 4) | `!unit \|\| unit.status !== "active"` | {unit} |
-| (3, 5) | `~(...)` | {unit} |
-| (5, 6) | `data.startedOn < db.today()` | {data} |
-| (5, 7) | `~(data.startedOn < db.today())` | {data} |
-| (8, 9) | `!employee \|\| employee.workStatus === "terminated"` | {employee} |
-| (8, 10) | `~(...)` | {employee} |
-| (10, 11) | `contractStatus !== "valid" && contractStatus !== "renewal_wait"` | {employee} |
-| (10, 12) | `~(...)` | {employee} |
-| (13, 14) | `active.some(a => a.orgUnitId === orgUnitId)` | {active, orgUnitId} |
-| (13, 15) | `~(...)` | {active, orgUnitId} |
-| (15, 16) | `data.sourceOrgUnitId` | {data} |
-| (15, 19) | `!data.sourceOrgUnitId` | {data} |
-| (16, 17) | `source === orgUnitId \|\| !active.some(...)` | {data, orgUnitId, active} |
-| (16, 18) | `~(...)` | {data, orgUnitId, active} |
-| (19, 20) | `employee.workStatus !== "pending" \|\| active.length > 0` | {employee, active} |
-| (19, 21) | `~(...)` | {employee, active} |
+| (1, 2), (2, 3), (8, 9), (19, 20), (24, 25), (37, 38), (41, 42), (42, 43), (43, 44) | `True` | {} |
+| (3, 4) / (3, 5) | `!unit \|\| unit.status !== "active"` / `~(!unit \|\| unit.status !== "active")` | {unit} |
+| (5, 6) / (5, 13) | `data.mode === "TRANSFER"` / `~(data.mode === "TRANSFER")` | {data} |
+| (6, 7) / (6, 8) | `!data.sourceOrgUnitId` / `~(!data.sourceOrgUnitId)` | {data} |
+| (9, 10) / (9, 11) | `!srcUnit \|\| srcUnit.status !== "active"` / `~(!srcUnit \|\| srcUnit.status !== "active")` | {srcUnit} |
+| (11, 12) / (11, 13) | `data.sourceOrgUnitId === orgUnitId` / `~(data.sourceOrgUnitId === orgUnitId)` | {data, orgUnitId} |
+| (13, 14) / (13, 15) | `!data.employeeId \|\| !data.startedOn` / `~(!data.employeeId \|\| !data.startedOn)` | {data} |
+| (15, 16) / (15, 17) | `!isValidDate(data.startedOn)` / `~(!isValidDate(data.startedOn))` | {data} |
+| (17, 18) / (17, 19) | `data.startedOn < db.today()` / `~(data.startedOn < db.today())` | {data} |
+| (20, 21) / (20, 22) | `!employee \|\| employee.workStatus === "terminated"` / `~(!employee \|\| employee.workStatus === "terminated")` | {employee} |
+| (22, 23) / (22, 24) | `contractStatus !== "valid" && contractStatus !== "renewal_wait"` / `~(...)` | {employee} |
+| (25, 26) / (25, 27) | `active.some(a => a.orgUnitId === orgUnitId)` / `~(active.some(a => a.orgUnitId === orgUnitId))` | {active, orgUnitId} |
+| (27, 28) / (27, 30) | `data.mode === "TRANSFER"` / `~(data.mode === "TRANSFER")` | {data} |
+| (28, 29) / (28, 32) | `!active.some(a => a.orgUnitId === data.sourceOrgUnitId)` / `~(...)` | {active, data} |
+| (30, 31) / (30, 32) | `employee.workStatus !== "pending" \|\| active.length > 0` / `~(...)` | {employee, active} |
+| (32, 33) / (32, 34) | `data.startedOn < unit.establishedOn` / `~(data.startedOn < unit.establishedOn)` | {data, unit} |
+| (34, 35) / (34, 36) | `data.startedOn > employee.contractExpiredOn` / `~(data.startedOn > employee.contractExpiredOn)` | {data, employee} |
+| (36, 37) / (36, 40) | `isLeaderPosition(data.positionTitle)` / `~(isLeaderPosition(data.positionTitle))` | {data} |
+| (38, 39) / (38, 40) | `hasLeader` / `~hasLeader` | {hasLeader} |
+| (40, 41) / (40, 42) | `data.mode === "TRANSFER"` / `~(data.mode === "TRANSFER")` | {data} |
 
-*Các biến:* hàm có **7 biến** – `orgUnitId`, `data`, `userId` (đỉnh 1), `unit` (đỉnh 2), `employee` (đỉnh 7), `active` (đỉnh 12), `created` (đỉnh 21).
+*Các biến:* hàm có **9 biến** – `orgUnitId`, `data`, `userId` (1), `unit` (2), `srcUnit` (8), `employee` (19), `active` (24), `hasLeader` (37), `created` (42).
 
-*Complete-path* (từ đỉnh 1 tới đỉnh kết thúc):
-- **P1** = 1-2-3-5-7-8-10-12-13-15-19-21-22-23 (Bổ nhiệm chờ xét hợp lệ)
-- **P2** = 1-2-3-5-7-8-10-12-13-15-16-18-21-22-23 (Điều chuyển hợp lệ)
-- **P3** = 1-2-3-4 (`!unit || !active`)
-- **P4** = 1-2-3-5-6 (`startedOn < today`)
-- **P5** = 1-2-3-5-7-8-9 (`!employee || terminated`)
-- **P6** = 1-2-3-5-7-8-10-11 (thiếu HĐ)
-- **P7** = 1-2-3-5-7-8-10-12-13-14 (đã ở đơn vị đích)
-- **P8** = 1-2-3-5-7-8-10-12-13-15-16-17 (sai đơn vị nguồn)
-- **P9** = 1-2-3-5-7-8-10-12-13-15-19-20 (không phải chờ xét)
+*Các cặp def – use và du-path khả thi theo từng biến:*
 
-*Các cặp def – use, du-path và bộ đường đạt độ đo theo từng biến:* (mỗi biến chỉ def 1 lần nên mọi đường đều def-clear)
+| # | Biến | Def tại | Use | Du-path |
+| :---: | :--- | :---: | :--- | :--- |
+| 1 | data | 1 | c-use đỉnh 8 | 1-2-3-5-6-8 |
+| 2 | data | 1 | c-use đỉnh 19 | 1-2-3-5-6-8-9-11-13-15-17-19<br>1-2-3-5-13-15-17-19 |
+| 3 | data | 1 | c-use đỉnh 24 | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24<br>1-2-3-5-13-15-17-19-20-22-24 |
+| 4 | data | 1 | c-use đỉnh 37 | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36-37<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-36-37 |
+| 5 | data | 1 | c-use đỉnh 41 | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36-37-38-40-41<br>1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36-40-41 |
+| 6 | data | 1 | c-use đỉnh 42 | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36-37-38-40-41-42<br>1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36-40-41-42<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-36-37-38-40-42<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-36-40-42 |
+| 7 | data | 1 | c-use đỉnh 43 | 1-..-28-32-34-36-37-38-40-41-42-43<br>1-..-28-32-34-36-40-41-42-43<br>1-..-30-32-34-36-37-38-40-42-43<br>1-..-30-32-34-36-40-42-43 |
+| 8 | data | 1 | p-use (5,6) / (5,13) | 1-2-3-5-6<br>1-2-3-5-13 |
+| 9 | data | 1 | p-use (6,7) / (6,8) | 1-2-3-5-6-7<br>1-2-3-5-6-8 |
+| 10 | data | 1 | p-use (11,12) / (11,13) | 1-2-3-5-6-8-9-11-12<br>1-2-3-5-6-8-9-11-13 |
+| 11 | data | 1 | p-use (13,14) / (13,15) | 1-2-3-5-6-8-9-11-13-14<br>1-2-3-5-13-14<br>1-2-3-5-6-8-9-11-13-15<br>1-2-3-5-13-15 |
+| 12 | data | 1 | p-use (15,16) / (15,17) | 1-2-3-5-6-8-9-11-13-15-16<br>1-2-3-5-13-15-16<br>1-2-3-5-6-8-9-11-13-15-17<br>1-2-3-5-13-15-17 |
+| 13 | data | 1 | p-use (17,18) / (17,19) | 1-2-3-5-6-8-9-11-13-15-17-18<br>1-2-3-5-13-15-17-18<br>1-2-3-5-6-8-9-11-13-15-17-19<br>1-2-3-5-13-15-17-19 |
+| 14 | data | 1 | p-use (27,28) / (27,30) | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30 |
+| 15 | data | 1 | p-use (28,29) / (28,32) | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-29<br>1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32 |
+| 16 | data | 1 | p-use (32,33) / (32,34) | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-33<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-33<br>1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34 |
+| 17 | data | 1 | p-use (34,35) / (34,36) | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-35<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-35<br>1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-36 |
+| 18 | data | 1 | p-use (36,37) / (36,40) | 1-..-28-32-34-36-37<br>1-..-30-32-34-36-37<br>1-..-28-32-34-36-40<br>1-..-30-32-34-36-40 |
+| 19 | data | 1 | p-use (40,41) / (40,42) | 1-..-28-32-34-36-37-38-40-41<br>1-..-28-32-34-36-40-41<br>1-..-30-32-34-36-37-38-40-42<br>1-..-30-32-34-36-40-42 |
+| 20 | orgUnitId | 1 | c-use đỉnh 2 | 1-2 |
+| 21 | orgUnitId | 1 | c-use đỉnh 37 | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36-37<br>1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-36-37 |
+| 22 | orgUnitId | 1 | c-use đỉnh 42 | 1-..-28-32-34-36-37-38-40-41-42<br>1-..-28-32-34-36-40-41-42<br>1-..-30-32-34-36-37-38-40-42<br>1-..-30-32-34-36-40-42 |
+| 23 | orgUnitId | 1 | c-use đỉnh 43 | 1-..-28-32-34-36-37-38-40-41-42-43<br>1-..-28-32-34-36-40-41-42-43<br>1-..-30-32-34-36-37-38-40-42-43<br>1-..-30-32-34-36-40-42-43 |
+| 24 | orgUnitId | 1 | p-use (11,12) / (11,13) | 1-2-3-5-6-8-9-11-12<br>1-2-3-5-6-8-9-11-13 |
+| 25 | orgUnitId | 1 | p-use (25,26) / (25,27) | 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-26<br>1-2-3-5-13-15-17-19-20-22-24-25-26<br>1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27<br>1-2-3-5-13-15-17-19-20-22-24-25-27 |
+| 26 | userId | 1 | c-use đỉnh 42 | 1-..-28-32-34-36-37-38-40-41-42<br>1-..-28-32-34-36-40-41-42<br>1-..-30-32-34-36-37-38-40-42<br>1-..-30-32-34-36-40-42 |
+| 27 | unit | 2 | p-use (3,4) / (3,5) | 2-3-4<br>2-3-5 |
+| 28 | unit | 2 | p-use (32,33) / (32,34) | 2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-33<br>2-3-5-13-15-17-19-20-22-24-25-27-30-32-33<br>2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34<br>2-3-5-13-15-17-19-20-22-24-25-27-30-32-34 |
+| 29 | srcUnit | 8 | p-use (9,10) / (9,11) | 8-9-10<br>8-9-11 |
+| 30 | employee | 19 | p-use (20,21) / (20,22) | 19-20-21<br>19-20-22 |
+| 31 | employee | 19 | p-use (22,23) / (22,24) | 19-20-22-23<br>19-20-22-24 |
+| 32 | employee | 19 | p-use (30,31) / (30,32) | 19-20-22-24-25-27-30-31<br>19-20-22-24-25-27-30-32 |
+| 33 | employee | 19 | p-use (34,35) / (34,36) | 19-20-22-24-25-27-28-32-34-35<br>19-20-22-24-25-27-30-32-34-35<br>19-20-22-24-25-27-28-32-34-36<br>19-20-22-24-25-27-30-32-34-36 |
+| 34 | active | 24 | p-use (25,26) / (25,27) | 24-25-26<br>24-25-27 |
+| 35 | active | 24 | p-use (28,29) / (28,32) | 24-25-27-28-29<br>24-25-27-28-32 |
+| 36 | active | 24 | p-use (30,31) / (30,32) | 24-25-27-30-31<br>24-25-27-30-32 |
+| 37 | hasLeader | 37 | p-use (38,39) / (38,40) | 37-38-39<br>37-38-40 |
+| 38 | created | 42 | c-use đỉnh 44 | 42-43-44 |
 
-| Biến | Def tại | Use chính | All-defs | All-c-uses | All-p-uses | All-du-paths |
-| :--- | :---: | :--- | :--- | :--- | :--- | :--- |
-| `orgUnitId` | 1 | c-use 2, 21, 22 (qua P1 & P2); p-use (13,14), (13,15), (16,17), (16,18) | {P1} | {P1, P2} | {P1, P2, P7, P8} | {P1, P2, P7, P8} |
-| `data` | 1 | c-use 7, 12, 18, 21, 22 (qua P1 & P2); p-use (5,6), (5,7), (15,16), (15,19), (16,17), (16,18) | {P1} | {P1, P2} | {P1, P2, P4, P8} | {P1, P2, P4, P8} |
-| `userId` | 1 | c-use 21 (qua 15→19→21 ở P1 và 15→16→18→21 ở P2) | {P1} | {P1, P2} | không có p-use | {P1, P2} |
-| `unit` | 2 | p-use (3,4), (3,5) | {P1} | không có c-use | {P1, P3} | {P1, P3} |
-| `employee` | 7 | p-use (8,9), (8,10), (10,11), (10,12), (19,20), (19,21) | {P1} | không có c-use | {P1, P5, P6, P9} | {P1, P5, P6, P9} |
-| `active` | 12 | p-use (13,14), (13,15), (16,17), (16,18), (19,20), (19,21) | {P1} | không có c-use | {P1, P2, P7, P8, P9} | {P1, P2, P7, P8, P9} |
-| `created` | 21 | c-use 23 (`21-22-23`) | {P1} | {P1} | không có p-use | {P1} |
+*Complete-path thực thi được* (25 đường từ đỉnh `1` tới các đỉnh kết thúc: `P1 … P18` ứng với `Tc1 … Tc18`, cộng thêm `P19 … P25` phủ các `du-path` nhánh `TRANSFER`):
+- **P1** = 1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-36-40-42-43-44 (Bổ nhiệm chờ xét không chức vụ trưởng)
+- **P2** = 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36-40-41-42-43-44 (Điều chuyển hợp lệ không chức vụ trưởng)
+- **P3** = 1-2-3-4 (Đơn vị đích ngừng hoạt động / không tồn tại)
+- **P4** = 1-2-3-5-6-7 (Chưa chọn đơn vị nguồn)
+- **P5** = 1-2-3-5-6-8-9-10 (Đơn vị nguồn ngừng hoạt động / không tồn tại)
+- **P6** = 1-2-3-5-6-8-9-11-12 (Đơn vị nguồn trùng đơn vị đích)
+- **P7** = 1-2-3-5-13-14 (Chờ xét: thiếu mã nhân sự hoặc ngày bắt đầu)
+- **P8** = 1-2-3-5-13-15-16 (Chờ xét: ngày bắt đầu sai định dạng)
+- **P9** = 1-2-3-5-13-15-17-18 (Chờ xét: ngày bắt đầu ở quá khứ)
+- **P10** = 1-2-3-5-13-15-17-19-20-21 (Nhân sự không tồn tại / đã thôi việc)
+- **P11** = 1-2-3-5-13-15-17-19-20-22-23 (Hợp đồng không hợp lệ)
+- **P12** = 1-2-3-5-13-15-17-19-20-22-24-25-26 (Chờ xét: đã bổ nhiệm tại đơn vị này)
+- **P13** = 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-29 (Không công tác tại đơn vị nguồn)
+- **P14** = 1-2-3-5-13-15-17-19-20-22-24-25-27-30-31 (Đang công tác đơn vị khác khi chọn chế độ chờ xét)
+- **P15** = 1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-33 (Chờ xét: ngày bắt đầu trước ngày thành lập đơn vị)
+- **P16** = 1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-35 (Chờ xét: ngày bắt đầu sau ngày hết hạn hợp đồng)
+- **P17** = 1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-36-37-38-39 (Đơn vị đã có người giữ chức vụ trưởng)
+- **P18** = 1-2-3-5-13-15-17-19-20-22-24-25-27-30-32-34-36-37-38-40-42-43-44 (Bổ nhiệm chờ xét chức vụ trưởng hợp lệ)
+- **P19** = 1-2-3-5-6-8-9-11-13-14 (Điều chuyển: thiếu mã nhân sự hoặc ngày bắt đầu)
+- **P20** = 1-2-3-5-6-8-9-11-13-15-16 (Điều chuyển: ngày bắt đầu sai định dạng)
+- **P21** = 1-2-3-5-6-8-9-11-13-15-17-18 (Điều chuyển: ngày bắt đầu ở quá khứ)
+- **P22** = 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-26 (Điều chuyển: nhân sự đã bổ nhiệm tại đơn vị đích)
+- **P23** = 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-33 (Điều chuyển: ngày bắt đầu trước ngày thành lập đơn vị)
+- **P24** = 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-35 (Điều chuyển: ngày bắt đầu sau ngày hết hạn hợp đồng)
+- **P25** = 1-2-3-5-6-8-9-11-13-15-17-19-20-22-24-25-27-28-32-34-36-37-38-40-41-42-43-44 (Điều chuyển chức vụ trưởng hợp lệ)
 
-*Bảng ca kiểm thử dòng dữ liệu:*
+*(Mọi biến đều chỉ `def` một lần nên tất cả `du-path` đều `def-clear`; không có bất thường dòng dữ liệu.)*
+
+*Xét từng biến – đạt độ đo nào, vì sao:* các đường nhánh `TRANSFER` (`P19 … P25`) là phần bắt buộc bổ sung cho **All-du-paths** vì `PENDING` và `TRANSFER` tạo hai nhánh song song đi từ đầu hàm tới các `use` ở cuối hàm.
+
+| Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
+| :--- | :--- | :--- | :--- | :--- |
+| `orgUnitId` | {P1}: đi qua `1-2` tới `c-use` đầu tiên tại 2. | {P18}: `P18` đi qua đủ cả 4 đỉnh `c-use` (2, 37, 42, 43). | {P2, P6, P12}: `P6` phủ `(11,12)`, `P2` phủ `(11,13)` và `(25,27)`, `P12` phủ `(25,26)`. | {P1, P2, P6, P12, P18, P22, P25}: cần thêm `P1`, `P22`, `P25` để phủ đủ cặp `du-path` đi qua hai nhánh `PENDING`/`TRANSFER` và có/không chức vụ trưởng tới `25, 37, 42, 43`. |
+| `data` | {P1}: đi qua `1-..-19` tới `c-use` của `data`. | {P2, P17}: `P2` qua 8, 19, 24, 41, 42, 43 (nhánh `TRANSFER`); `P17` qua đỉnh `c-use` còn lại là 37. | {P2, P4, P6, P7, P8, P9, P13, P15, P16, P18}: `P4..P16` phủ các cạnh thoát tại 6, 11, 13, 15, 17, 28, 32, 34; `P2` và `P18` phủ các cạnh đi tiếp (`(5,6)`, `(27,28)`, `(36,37)`, `(40,41)` và `(36,40)`, `(40,42)`). | {P1, P2, P4, P6, P7, P8, P9, P13, P15, P16, P18..P21, P23..P25}: `P1` phủ nhánh `PENDING` thường tới 42/43; `P19..P21, P23..P25` bổ sung các `du-path` nhánh `TRANSFER` qua 13, 15, 17, 32, 34 và `TRANSFER + trưởng` tới 37, 41, 42, 43. |
+| `userId` | {P1}: đi thẳng tới đỉnh `c-use` duy nhất là 42. | {P1}: chỉ có 1 đỉnh `c-use` tại 42 nên 1 đường tới 42 là đủ. | không áp dụng – không xuất hiện trong `p-use`. | {P1, P2, P18, P25}: từ 1 tới đỉnh 42 có 4 `du-path` khả thi phân biệt theo 2×2 tổ hợp (`PENDING`/`TRANSFER` × không/có trưởng). |
+| `unit` | {P1}: qua `2-3-5` tới nhánh đi tiếp. | không áp dụng – chỉ dùng trong điều kiện `p-use` tại 3, 32. | {P1, P3, P15}: `P3` phủ `(3,4)`, `P15` phủ `(32,33)`, `P1` phủ `(3,5)` và `(32,34)`. | {P1, P2, P3, P15, P23}: từ 2 tới `(32,33)/(32,34)` tách qua nhánh `PENDING` (`P15/P1`) và nhánh `TRANSFER` (`P23/P2`). |
+| `srcUnit` | {P2}: qua `8-9-11` trong nhánh `TRANSFER`. | không áp dụng – chỉ kiểm tra ở `p-use` tại 9. | {P2, P5}: `P5` phủ `(9,10)` (`!srcUnit`), `P2` phủ `(9,11)` (`srcUnit && active`). | {P2, P5}: có đúng 2 `du-path` đơn `8-9-10` và `8-9-11`. |
+| `employee` | {P1}: qua `19-20-22` tới nhánh hợp đồng. | không áp dụng – chỉ dùng trong `p-use` tại 20, 22, 30, 34. | {P1, P10, P11, P14, P16}: `P10, P11, P14, P16` lần lượt phủ cạnh thoát tại 20, 22, 30, 34; `P1` phủ các cạnh đi tiếp. | {P1, P2, P10, P11, P14, P16, P24}: thêm `P2` và `P24` để phủ `du-path` từ 19 tới `(34,36)` và `(34,35)` đi qua nhánh `TRANSFER`. |
+| `active` | {P1}: qua `24-25-27` tới rẽ nhánh chế độ. | không áp dụng – chỉ kiểm tra ở `p-use` tại 25, 28, 30. | {P1, P2, P12, P13, P14}: `P12` phủ `(25,26)`, `P13` phủ `(28,29)`, `P14` phủ `(30,31)`, `P1` phủ `(25,27)` và `(30,32)`, `P2` phủ `(28,32)`. | {P1, P2, P12, P13, P14}: mỗi cặp `def–use` của `active` chỉ có 1 `du-path` đơn. |
+| `hasLeader` | {P18}: qua `37-38-40` khi bổ nhiệm chức vụ trưởng. | không áp dụng – chỉ kiểm tra ở `p-use` tại 38. | {P17, P18}: `P17` phủ `(38,39)` (`hasLeader`), `P18` phủ `(38,40)` (`!hasLeader`). | {P17, P18}: có đúng 2 `du-path` đơn `37-38-39` và `37-38-40`. |
+| `created` | {P1}: qua `42-43-44`. | {P1}: `P1` đi tới đỉnh `c-use` duy nhất là 44. | không áp dụng – không xuất hiện trong `p-use`. | {P1}: chỉ có 1 `du-path` đơn `42-43-44`. |
+
+*Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:* lấy hội điều kiện các cạnh dọc theo `P1 … P25`, rút gọn theo quy tắc De Morgan sang dạng khẳng định và giải chọn đầu vào mẫu tương ứng.
+
+| Đường | Hệ điều kiện | Nghiệm (đầu vào) |
+| :--- | :--- | :--- |
+| P1 | `unit && unit.status === "active" && data.mode !== "TRANSFER" && data.employeeId && data.startedOn && isValidDate(data.startedOn) && data.startedOn >= today && employee && workStatus !== "terminated" && (contractStatus === "valid" \|\| contractStatus === "renewal_wait") && !active.some(orgUnitId) && workStatus === "pending" && active.length === 0 && startedOn >= establishedOn && startedOn <= contractExpiredOn && !isLeaderPosition(positionTitle)` | `Khoa CNTT`, `PENDING`, `CB2026010`, `"Không chức vụ"`, `"2027-05-20"` |
+| P2 | `unit && unit.status === "active" && data.mode === "TRANSFER" && sourceOrgUnitId && srcUnit && srcUnit.status === "active" && sourceOrgUnitId !== orgUnitId && employeeId && startedOn && isValidDate(startedOn) && startedOn >= today && employee && workStatus !== "terminated" && (valid \|\| renewal_wait) && !active.some(orgUnitId) && active.some(sourceOrgUnitId) && startedOn >= establishedOn && startedOn <= contractExpiredOn && !isLeaderPosition(positionTitle)` | `Khoa CNTT`, `TRANSFER`, `source="Phòng Thiết bị"`, `CB2026011`, `"Giảng viên"`, `"2026-10-15"` |
+| P3 | `!unit \|\| unit.status !== "active"` | `Trung tâm Tin học` (`dissolved`) |
+| P4 | `unit && unit.status === "active" && data.mode === "TRANSFER" && !sourceOrgUnitId` | `Khoa CNTT`, `TRANSFER`, `source=""` |
+| P5 | `... && data.mode === "TRANSFER" && sourceOrgUnitId && (!srcUnit \|\| srcUnit.status !== "active")` | `Khoa CNTT`, `TRANSFER`, `source="Trung tâm Tin học"` |
+| P6 | `... && srcUnit && srcUnit.status === "active" && sourceOrgUnitId === orgUnitId` | `Khoa CNTT`, `TRANSFER`, `source="Khoa CNTT"` |
+| P7 | `unit && active && mode !== "TRANSFER" && (!data.employeeId \|\| !data.startedOn)` | `Khoa CNTT`, `PENDING`, `employeeId=""` |
+| P8 | `... && employeeId && startedOn && !isValidDate(startedOn)` | `Khoa CNTT`, `PENDING`, `CB2026010`, `"2026-11-31"` |
+| P9 | `... && isValidDate(startedOn) && startedOn < today` | `Khoa CNTT`, `PENDING`, `CB2026010`, `"2026-10-08"` |
+| P10 | `... && startedOn >= today && (!employee \|\| workStatus === "terminated")` | `Khoa CNTT`, `PENDING`, `CB2025108` (`terminated`) |
+| P11 | `... && employee && workStatus !== "terminated" && contractStatus !== "valid" && contractStatus !== "renewal_wait"` | `Khoa CNTT`, `PENDING`, `CB2026015` (`no_contract`) |
+| P12 | `... && (valid \|\| renewal_wait) && active.some(orgUnitId)` | `Khoa CNTT`, `PENDING`, `CB2026001` |
+| P13 | `... (nhánh TRANSFER) && !active.some(orgUnitId) && !active.some(sourceOrgUnitId)` | `Khoa CNTT`, `TRANSFER`, `source="Khoa Cơ khí"`, `CB2026011` |
+| P14 | `... (nhánh PENDING) && !active.some(orgUnitId) && (workStatus !== "pending" \|\| active.length > 0)` | `Khoa CNTT`, `PENDING`, `CB2026011` |
+| P15 | `... && workStatus === "pending" && active.length === 0 && startedOn < establishedOn` | `Đơn vị mới`, `PENDING`, `CB2026010`, `"2026-10-14"` |
+| P16 | `... && startedOn >= establishedOn && startedOn > contractExpiredOn` | `Khoa CNTT`, `PENDING`, `CB2026010`, `"2028-01-01"` |
+| P17 | `... && startedOn <= contractExpiredOn && isLeaderPosition(positionTitle) && hasLeader` | `Khoa Cơ khí`, `PENDING`, `CB2026010`, `"Trưởng khoa"` |
+| P18 | `... && startedOn <= contractExpiredOn && isLeaderPosition(positionTitle) && !hasLeader` | `Khoa CNTT`, `PENDING`, `CB2026010`, `"Trưởng khoa"` |
+| P19 | `unit && active && mode === "TRANSFER" && srcActive && sourceOrgUnitId !== orgUnitId && (!data.employeeId \|\| !data.startedOn)` | `Khoa CNTT`, `TRANSFER`, `source="Phòng Thiết bị"`, `employeeId=""` |
+| P20 | `... (nhánh TRANSFER hợp lệ nguồn) && employeeId && startedOn && !isValidDate(startedOn)` | `Khoa CNTT`, `TRANSFER`, `source="Phòng Thiết bị"`, `CB2026011`, `"2026-11-31"` |
+| P21 | `... (nhánh TRANSFER hợp lệ nguồn) && isValidDate(startedOn) && startedOn < today` | `Khoa CNTT`, `TRANSFER`, `source="Phòng Thiết bị"`, `CB2026011`, `"2026-10-08"` |
+| P22 | `... (nhánh TRANSFER) && (valid \|\| renewal_wait) && active.some(orgUnitId)` | `Khoa CNTT`, `TRANSFER`, `source="Phòng Thiết bị"`, `CB2026001`, `"2026-10-15"` |
+| P23 | `... (nhánh TRANSFER) && active.some(sourceOrgUnitId) && startedOn < establishedOn` | `Đơn vị mới`, `TRANSFER`, `source="Phòng Thiết bị"`, `CB2026011`, `"2026-10-14"` |
+| P24 | `... (nhánh TRANSFER) && startedOn >= establishedOn && startedOn > contractExpiredOn` | `Khoa CNTT`, `TRANSFER`, `source="Phòng Thiết bị"`, `CB2026011`, `"2028-01-01"` |
+| P25 | `... (nhánh TRANSFER) && startedOn <= contractExpiredOn && isLeaderPosition(positionTitle) && !hasLeader` | `Khoa CNTT`, `TRANSFER`, `source="Phòng Thiết bị"`, `CB2026011`, `"Trưởng khoa"`, `"2026-10-15"` |
 
 | Mã ca | Đường đi | Đầu vào chính | Đầu ra mong đợi | Đầu ra thực tế | Độ đo được phủ |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| DF_UC1.7_01 | P1 | `KHOA_CNTT`, `CB010` (chờ xét, `valid`), `2026-10-20` | "Bổ nhiệm thành công" | Đúng như mong đợi | All-defs cả 7 biến; c-use `created`; p-use (19,21) |
-| DF_UC1.7_02 | P2 | `KHOA_CO_KHI`, `CB001`, nguồn `KHOA_CNTT`, `2026-10-25` | "Bổ nhiệm thành công" | Đúng như mong đợi | Du-path nhánh 15→16→18→21 của `orgUnitId`, `data`, `userId`; p-use (16,18) |
-| DF_UC1.7_03 | P3 | `P_THIET_BI` (`dissolved`), `CB010` | Lỗi đơn vị không hoạt động | Đúng như mong đợi | All-p-uses của `unit` (3,4) |
-| DF_UC1.7_04 | P4 | `KHOA_CNTT`, `CB010`, `startedOn = 2026-10-19` | Lỗi ngày bắt đầu quá khứ | Đúng như mong đợi | p-use (5,6) của `data` |
-| DF_UC1.7_05 | P5 | `KHOA_CNTT`, `CB005` (`terminated`) | Lỗi nhân sự đã thôi việc | Đúng như mong đợi | p-use (8,9) của `employee` |
-| DF_UC1.7_06 | P6 | `KHOA_CNTT`, `CB004` (`no_contract`) | Lỗi thiếu hợp đồng hiệu lực | Đúng như mong đợi | p-use (10,11) của `employee` |
-| DF_UC1.7_07 | P7 | `KHOA_CNTT`, `CB001` (đang ở `KHOA_CNTT`) | Lỗi đã bổ nhiệm tại đơn vị này | Đúng như mong đợi | p-use (13,14) của `active`, `orgUnitId` |
-| DF_UC1.7_08 | P8 | `KHOA_CO_KHI`, `CB001`, nguồn `P_HANH_CHINH` | Lỗi sai đơn vị nguồn | Đúng như mong đợi | p-use (16,17) của `data`, `orgUnitId`, `active` |
-| DF_UC1.7_09 | P9 | `KHOA_CO_KHI`, `CB001`, không có nguồn | Lỗi phải chọn điều chuyển | Đúng như mong đợi | All-p-uses còn lại của `employee`, `active` (19,20) |
+|---|---|---|---|---|---|
+| DF1 | P1 | `Khoa CNTT`, `PENDING`, `CB2026010`, `"Không chức vụ"`, `"2027-05-20"` | "Bổ nhiệm thành công" | Đúng như mong đợi | All-defs `orgUnitId, data, userId, unit, employee, active, created`; All-c-uses `userId, created`; p-use (30,32), (36,40), (40,42) |
+| DF2 | P2 | `Khoa CNTT`, `TRANSFER`, `Phòng Thiết bị`, `CB2026011`, `"Giảng viên"` | "Bổ nhiệm thành công", đóng phân công cũ | Đúng như mong đợi | All-defs `srcUnit`; c-use 41; p-use (5,6), (6,8), (9,11), (11,13), (27,28), (28,32), (40,41); du-path TRANSFER |
+| DF3 | P3 | `Trung tâm Tin học` (`dissolved`) | Lỗi đơn vị ngừng hoạt động | Đúng như mong đợi | All-p-uses còn lại của `unit` (3,4) |
+| DF4 | P4 | `Khoa CNTT`, `TRANSFER`, `source=""` | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đúng như mong đợi | p-use (6,7) của `data` |
+| DF5 | P5 | `Khoa CNTT`, `TRANSFER`, `source="Trung tâm Tin học"` | Lỗi "Vui lòng chọn đơn vị nguồn để điều chuyển" | Đúng như mong đợi | All-p-uses còn lại của `srcUnit` (9,10) |
+| DF6 | P6 | `Khoa CNTT`, `TRANSFER`, `source="Khoa CNTT"` | Lỗi "Đơn vị nguồn không được trùng đơn vị đích" | Đúng như mong đợi | p-use (11,12) của `data, orgUnitId` |
+| DF7 | P7 | `Khoa CNTT`, `PENDING`, `employeeId=""` | Lỗi "Vui lòng nhập đầy đủ thông tin" | Đúng như mong đợi | p-use (13,14) nhánh PENDING của `data` |
+| DF8 | P8 | `Khoa CNTT`, `PENDING`, `CB2026010`, `"2026-11-31"` | Lỗi "Ngày bắt đầu không hợp lệ" | Đúng như mong đợi | p-use (15,16) nhánh PENDING của `data` |
+| DF9 | P9 | `Khoa CNTT`, `PENDING`, `CB2026010`, `"2026-10-08"` | Lỗi "Ngày bắt đầu không được ở trong quá khứ" | Đúng như mong đợi | p-use (17,18) nhánh PENDING của `data` |
+| DF10 | P10 | `Khoa CNTT`, `PENDING`, `CB2025108` (`terminated`) | Lỗi "Nhân sự đã thôi việc, không thể bổ nhiệm" | Đúng như mong đợi | p-use (20,21) của `employee` |
+| DF11 | P11 | `Khoa CNTT`, `PENDING`, `CB2026015` (`no_contract`) | Lỗi trạng thái hợp đồng không hợp lệ | Đúng như mong đợi | p-use (22,23) của `employee` |
+| DF12 | P12 | `Khoa CNTT`, `PENDING`, `CB2026001` | Lỗi "Nhân sự đã được bổ nhiệm tại đơn vị này" | Đúng như mong đợi | p-use (25,26) nhánh PENDING của `orgUnitId, active` |
+| DF13 | P13 | `Khoa CNTT`, `TRANSFER`, `Khoa Cơ khí`, `CB2026011` | Lỗi không đang công tác tại đơn vị nguồn | Đúng như mong đợi | p-use (28,29) của `active, data` |
+| DF14 | P14 | `Khoa CNTT`, `PENDING`, `CB2026011` | Lỗi phải chọn hình thức điều chuyển | Đúng như mong đợi | p-use (30,31) của `employee, active` |
+| DF15 | P15 | `Đơn vị mới`, `PENDING`, `CB2026010`, `"2026-10-14"` | Lỗi trước ngày thành lập đơn vị | Đúng như mong đợi | p-use (32,33) nhánh PENDING của `unit, data` |
+| DF16 | P16 | `Khoa CNTT`, `PENDING`, `CB2026010`, `"2028-01-01"` | Lỗi sau ngày hết hạn hợp đồng | Đúng như mong đợi | p-use (34,35) nhánh PENDING của `employee, data` |
+| DF17 | P17 | `Khoa Cơ khí`, `PENDING`, `CB2026010`, `"Trưởng khoa"` | Lỗi đơn vị đã có người giữ chức vụ trưởng | Đúng như mong đợi | c-use 37 (`orgUnitId, data`); p-use (36,37), (38,39) của `hasLeader` |
+| DF18 | P18 | `Khoa CNTT`, `PENDING`, `CB2026010`, `"Trưởng khoa"` | "Bổ nhiệm thành công", bổ nhiệm `Trưởng khoa` | Đúng như mong đợi | All-c-uses `orgUnitId` (đủ 2, 37, 42, 43); All-p-uses `hasLeader` (38,40); du-path PENDING+leader của `userId, data` |
+| DF19 | P19 | `Khoa CNTT`, `TRANSFER`, `Phòng Thiết bị`, `employeeId=""` | Lỗi "Vui lòng nhập đầy đủ thông tin" | Đúng như mong đợi | du-path TRANSFER tại p-use (13,14) của `data` |
+| DF20 | P20 | `Khoa CNTT`, `TRANSFER`, `Phòng Thiết bị`, `CB2026011`, `"2026-11-31"` | Lỗi "Ngày bắt đầu không hợp lệ" | Đúng như mong đợi | du-path TRANSFER tại p-use (15,16) của `data` |
+| DF21 | P21 | `Khoa CNTT`, `TRANSFER`, `Phòng Thiết bị`, `CB2026011`, `"2026-10-08"` | Lỗi "Ngày bắt đầu không được ở trong quá khứ" | Đúng như mong đợi | du-path TRANSFER tại p-use (17,18) của `data` |
+| DF22 | P22 | `Khoa CNTT`, `TRANSFER`, `Phòng Thiết bị`, `CB2026001` | Lỗi "Nhân sự đã được bổ nhiệm tại đơn vị này" | Đúng như mong đợi | du-path TRANSFER tại p-use (25,26) của `orgUnitId` |
+| DF23 | P23 | `Đơn vị mới`, `TRANSFER`, `Phòng Thiết bị`, `CB2026011`, `"2026-10-14"` | Lỗi trước ngày thành lập đơn vị | Đúng như mong đợi | du-path TRANSFER tại p-use (32,33) của `unit, data` |
+| DF24 | P24 | `Khoa CNTT`, `TRANSFER`, `Phòng Thiết bị`, `CB2026011`, `"2028-01-01"` | Lỗi sau ngày hết hạn hợp đồng | Đúng như mong đợi | du-path TRANSFER tại p-use (34,35) của `employee, data` |
+| DF25 | P25 | `Khoa CNTT`, `TRANSFER`, `Phòng Thiết bị`, `CB2026011`, `"Trưởng khoa"`, `"2026-10-15"` | "Bổ nhiệm thành công", bổ nhiệm `Trưởng khoa` | Đúng như mong đợi | du-path TRANSFER+leader tới c-use 37, 41, 42, 43 của `data, orgUnitId, userId` |
 
-*Kết luận dòng dữ liệu:* bộ 9 ca **{DF_UC1.7_01 … DF_UC1.7_09}** (trùng WB_UC1.7_01 … 09) đạt **All-du-paths** cho cả 7 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
+*Kết luận dòng dữ liệu:* bộ 25 ca **{DF1 … DF25}** (`DF1 … DF18` trùng `Tc1 … Tc18`, cộng `DF19 … DF25`) đạt **All-du-paths** cho cả 9 biến, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs.
 
 #### 3.4. Kiểm thử đơn vị
 
@@ -12852,7 +13884,7 @@ Không áp dụng cho chức năng này: UC 1.29 chỉ **đọc** dữ liệu, k
 
 #### 10.3. Kiểm thử hộp trắng
 
-*Quy ước:* `db.xxx()` là hàm truy vấn CSDL, mỗi lời gọi là 1 câu lệnh; các câu lệnh tuần tự liền nhau được gộp thành một đỉnh; mọi `throw` / `return` nối về đỉnh `end`. Số đỉnh N tính cả `start` và `end`.
+*Quy ước:* `db.xxx()` là hàm truy vấn CSDL, mỗi lời gọi là 1 câu lệnh (không ghép thân hàm được gọi vào đồ thị); trong CFG, các câu lệnh tuần tự liền nhau được gộp thành một đỉnh và mọi `throw` / `return` nối về đỉnh `end`, số đỉnh N tính cả `start` và `end`. Trong DFG, mỗi câu lệnh là một đỉnh riêng (không gộp), đỉnh `1` là `def` của các tham số đầu vào, đỉnh `if` là đỉnh `Null` (`def = {}`, `c-use = {}`), các đỉnh `throw` / `return` là đỉnh kết thúc, và các biến đối tượng (`data`, `emp`, `unit`) được xem như một biến đơn (tương tự tham số mảng trong lý thuyết).
 
 *Hàm được phân tích (mã rút gọn dùng trong báo cáo):* `searchEmployees(keyword, orgUnitId)` – tìm hồ sơ theo họ tên hoặc mã cán bộ trong một đơn vị. Điểm cuối API tham chiếu: `GET /api/employees`
 
@@ -12873,6 +13905,11 @@ async function searchEmployees(keyword, orgUnitId) {
 ```
 
 *Tiền đề của hàm `searchEmployees`:* thiết lập dữ liệu trả về của `db.findEmployees` như sau: Khoa CNTT có CB2025101 "Nguyễn Văn An", CB2025102 "Trần Minh Đức" (`db.findEmployees` trả về theo thứ tự này); Khoa Kinh tế có CB2025103 "Lê Văn Cường", CB2025104 "Phạm Thị Dung", CB2025105 "Nguyễn Thị Hoa"; Khoa Môi trường chưa có hồ sơ nào.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB4` và `X1–X3`):*
+- `RB1` *(câu 1–2 – kiểm tra rỗng `X1(1)`)*: kiểm tra `!keyword` trước khi truy vấn CSDL; nếu rỗng thì `throw` `"Vui lòng nhập từ khóa tìm kiếm"` và dừng *(lưu ý: hàm rút gọn chưa `trim()` chuỗi chỉ gồm khoảng trắng)*.
+- `RB2` *(câu 3–7 – lọc theo đơn vị `X2` và so khớp `X1(2)`)*: gọi `db.findEmployees(orgUnitId)` để lấy danh sách hồ sơ thuộc đơn vị được chọn (`3`), rồi lặp từng hồ sơ (`5–7`) giữ lại hồ sơ có `fullName.includes(keyword)` hoặc `staffCode === keyword` *(mã rút gọn đang dùng `includes` phân biệt hoa/thường thay vì không phân biệt hoa/thường như đặc tả)*.
+- `RB3`, `RB4` & `X3` *(hiển thị kết quả, phân trang và phân quyền)*: câu `8` trả về `{ total, items }`; thông báo `"Không tìm thấy hồ sơ phù hợp."` khi `total = 0`, phân trang từ trang 1 (`RB4`) và phân quyền vai trò Phòng TCCB/TCKT (`X3`) được xử lý ở tầng giao diện / định tuyến trước khi gọi hàm.
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -13096,10 +14133,10 @@ Du-path tới c-use là simple path (dòng 11: đỉnh đầu và đỉnh cuối
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
 | `keyword` | {P1}: P1 chứa 1-2-3 (def tại 1 → p-use cạnh (2, 3)) | không áp dụng – `keyword` chỉ có p-use | {P1, P3}: (2, 3) chỉ ở P1; P3 có đường def-clear từ đỉnh 1 tới cả (2, 4), (8, 9) và (8, 6) | {P1, P3, P4}: du-path 1-2-4-5-6-7-8-6 (hồ sơ **đầu tiên** không khớp) chỉ có ở P4 |
-| `orgUnitId` | {P2}: P2 chứa 1-2-4 | {P2} | không áp dụng – không có p-use | {P2} |
-| `employees` | {P3}: P3 chứa 4-5-6-7 | {P3}: c-use duy nhất ở đỉnh 7 | {P2, P3}: (6, 10) ngay lần đầu chỉ ở P2; (6, 7) ở P3 | {P2, P3} |
-| `result` | {P3}: P3 chứa 5-6-7-8-9 (def 5) và đường def-clear 9-6-7-8-6-10 (def 9) | {P2, P4}: 5-6-10 chỉ ở P2; P4 có đường def-clear 5-…-9, 9-6-7-8-9 và 9-6-10 | không áp dụng – không có p-use | {P2, P3, P4}: 5-6-7-8-9 ở P3; 5-6-10 ở P2; 9-6-7-8-9 và 9-6-10 ở P4 |
-| `emp` | {P3}: P3 chứa 7-8-9 | {P3} | {P3}: (8, 9) với hồ sơ thứ nhất, (8, 6) với hồ sơ thứ hai, mỗi lần `emp` vừa được gán ở đỉnh 7 | {P3}: P3 chứa cả 7-8-9 và 7-8-6 |
+| `orgUnitId` | {P2}: `P2` đi qua `1-2-4` (`def` tại `1` → `c-use` tại đỉnh `4`). | {P2}: `P2` (cũng như `P3`, `P4`) phủ `c-use` duy nhất của `orgUnitId` tại đỉnh `4`. | không áp dụng – không có `p-use` | {P2}: chỉ có 1 `du-path` duy nhất `1-2-4`. |
+| `employees` | {P3}: `P3` chứa `4-5-6-7` (`def` tại `4` → `c-use` tại `7`). | {P3}: `c-use` duy nhất ở đỉnh `7` nằm trên `P3`. | {P2, P3}: `(6, 10)` ngay lần đầu chỉ ở `P2`; `(6, 7)` ở `P3`. | {P2, P3}: phủ đủ `4-5-6-7` và `4-5-6-10`. |
+| `result` | {P3}: `P3` chứa `5-6-7-8-9` (`def` `5`) và đường def-clear `9-6-7-8-6-10` (`def` `9`). | {P2, P4}: `5-6-10` chỉ ở `P2`; `P4` chứa `5-6-7-8-9`, `9-6-7-8-9` và `9-6-10`. | không áp dụng – không có `p-use` | {P2, P3, P4}: `5-6-7-8-9` ở `P3`; `5-6-10` ở `P2`; `9-6-7-8-9` và `9-6-10` ở `P4`. |
+| `emp` | {P3}: `P3` chứa `7-8-9` (`def` tại `7` → `c-use` tại `9`). | {P3}: `c-use` duy nhất tại đỉnh `9` nằm trên `P3`. | {P3}: `(8, 9)` với hồ sơ thứ nhất, `(8, 6)` với hồ sơ thứ hai, mỗi lần `emp` vừa được gán ở đỉnh `7`. | {P3}: `P3` chứa cả `7-8-9` và `7-8-6`. |
 
 *Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường* (`khớp(e)` viết tắt cho `e.fullName.includes(keyword) || e.staffCode === keyword`):
 
@@ -14042,7 +15079,7 @@ Không áp dụng sơ đồ chuyển trạng thái riêng cho UC 1.31: chức n�
 | **C9:** Quá trình công tác hợp lệ (`X8`) | – | – | – | – | – | – | – | – | F | T | T | T | T |
 | **C10:** Chứng chỉ hợp lệ (`X9`) | – | – | – | – | – | – | – | – | – | F | T | T | T |
 | **C11:** Người nước ngoài hợp lệ (`X10`) | – | – | – | – | – | – | – | – | – | – | F | T | T |
-| **C12:** CCCD chưa có trong CSDL (`X4-N3`) | – | – | – | – | – | – | – | – | – | – | – | F | T |
+| **C12:** CCCD chưa có trong CSDL (khác `X4-N3`) | – | – | – | – | – | – | – | – | – | – | – | F | T |
 | **A1:** Quay lại danh sách, không lưu | X | | | | | | | | | | | | |
 | **A2:** Báo lỗi Họ tên | | X | | | | | | | | | | | |
 | **A3:** Báo lỗi Ngày sinh | | | X | | | | | | | | | | |
@@ -14199,6 +15236,13 @@ async function createEmployee(data) {
 ```
 
 *Dữ liệu gốc `B`:* `fullName: "Lê Hoàng Long"`, `dob: "1985-05-15"`, `gender: "NAM"`, `email: "long.lh@tlu.edu.vn"`, `phone: "0987650001"`. Tiền đề của hàm `createEmployee`: CCCD `034088034567` đã thuộc hồ sơ CB2025103 Lê Văn Cường; Khoa CNTT tồn tại; năm 2026 đã có 14 hồ sơ, CSDL được khôi phục trước mỗi ca nên mã sinh cho hồ sơ mới là `CB2026015`.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB6` và `X1–X12`):*
+- `RB1`, `RB3`, `RB6` *(nút "Hủy", ẩn/hiện trường Người nước ngoài, luồng nhập Excel `X12`)*: xử lý trên giao diện / luồng nhập tệp riêng trước hoặc tách khỏi hàm `createEmployee(data)`.
+- `RB2` *(câu 1–2 – kiểm tra CCCD `X4(2)`)*: hàm rút gọn chỉ kiểm tra `!data.nationalId || data.nationalId.length !== 12` (`1–2`); việc kiểm tra `X4(1)` (chỉ gồm chữ số) và các trường biểu mẫu còn lại (`X1–X3`, `X5–X10`) chưa nằm trong thân hàm rút gọn (được kiểm tra ở Kiểm thử đơn vị, Hộp đen và Tự động).
+- `RB4` *(câu 3–5 – `X4(3)` ↔ CSDL)*: chỉ sau bước kiểm tra định dạng CCCD mới gọi `db.findByNationalId` để kiểm tra trùng CCCD (`3–5`).
+- `X11` *(câu 6–9 – Đơn vị công tác)*: nếu có `data.orgUnitId` (`6`), gọi `db.findOrgUnit` (`7`) và báo lỗi nếu đơn vị không tồn tại (`8–9`).
+- `RB5` *(câu 10–12 – sinh mã và gán trạng thái mặc định)*: sinh `staffCode` (`10`), lưu hồ sơ với `workStatus: "pending"` (`11`) và trả về `emp` (`12`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -14432,10 +15476,10 @@ Không biến nào bị gán lại sau khi gán lần đầu và hàm không có
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
 | `data` | {P1}: P1 chứa 1-2-4 (def tại 1 → c-use tại 4) | {P1}: P1 chứa 1-2-4, 1-2-4-5-7-8, 1-2-4-5-7-8-9-11-12 → tới cả 3 c-use | {P1, P2, P4}: (2, 3) chỉ ở P2; (2, 4), (7, 8) ở P1; (7, 11) chỉ ở P4 | {P1, P2, P4}: P4 phủ thêm 1-2-4-5-7-11-12 và 1-2-4-5-7-11 |
-| `dup` | {P1} (4-5-7) | không áp dụng – `dup` không có c-use | {P1, P3}: 4-5-7 ở P1, 4-5-6 ở P3 | {P1, P3} |
-| `unit` | {P1} (8-9-11) | không áp dụng – không có c-use | {P1, P5}: 8-9-11 ở P1, 8-9-10 ở P5 | {P1, P5} |
-| `staffCode` | {P1} (11-12) | {P1} | không áp dụng – không có p-use | {P1} |
-| `emp` | {P1} (12-13) | {P1} | không áp dụng – không có p-use | {P1} |
+| `dup` | {P1}: `P1` đi qua `4-5-7`. | không áp dụng – `dup` chỉ kiểm tra ở `if` (không có `c-use`) | {P1, P3}: `4-5-7` (`~dup`) ở `P1`, `4-5-6` (`dup`) ở `P3`. | {P1, P3}: có đúng 2 `du-path` đơn `4-5-6` và `4-5-7`. |
+| `unit` | {P1}: `P1` đi qua `8-9-11`. | không áp dụng – `unit` chỉ kiểm tra ở `if` (không có `c-use`) | {P1, P5}: `8-9-11` (`unit`) ở `P1`, `8-9-10` (`!unit`) ở `P5`. | {P1, P5}: có đúng 2 `du-path` đơn `8-9-10` và `8-9-11`. |
+| `staffCode` | {P1}: `P1` đi qua `11-12`. | {P1}: `P1` tới `c-use` duy nhất ở đỉnh `12`. | không áp dụng – không có `p-use` | {P1}: chỉ có 1 `du-path` đơn `11-12`. |
+| `emp` | {P1}: `P1` đi qua `12-13`. | {P1}: `P1` tới `c-use` duy nhất ở đỉnh `13`. | không áp dụng – không có `p-use` | {P1}: chỉ có 1 `du-path` đơn `12-13`. |
 
 *Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:*
 
@@ -15377,6 +16421,7 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 
 **Nhận xét – lỗi phát hiện**
 
+- *Phân nhóm 43 ca không đạt:* (1) lỗi hệ thống thiếu kiểm tra đầu vào hoặc thiếu trường trên biểu mẫu (`TC_03, 16–18, 21–23, 26, 28–32, 44, 45, 51–55`); (2) khác câu chữ thông báo hoặc bị trình duyệt chặn trước bằng HTML5 validation (`TC_05, 07–10, 12, 13, 19, 24, 25, 35, 42, 46–50, 56, 57`, cùng `TC_40` kiểm tra đủ/thừa thông báo); (3) lệch đánh số dòng Excel +1 do hệ thống tính từ dòng tiêu đề (`TC_36, 58, 59`).
 - **X8 – ngày công tác (TC_UC1.31_20, Đạt):** khi hai ngày bằng nhau, kịch bản xác nhận thông báo lỗi, biểu mẫu vẫn mở và số hồ sơ trong CSDL không tăng. Kết quả này chỉ xác nhận trường hợp ngày bằng nhau.
 - **X9 – ngày chứng chỉ (TC_UC1.31_22, _23, _31, _32, Không đạt):** kịch bản dừng trước khi nhập ngày vì tìm thấy 0 trong 2 ô ngày cần có. Lần chạy xác nhận thiếu hai ô trên biểu mẫu, chưa kiểm được định dạng hay quan hệ giữa Ngày cấp và Ngày hết hạn.
 - **X10 – người nước ngoài (TC_UC1.31_33, Đạt):** kịch bản xác nhận hồ sơ được tạo, sinh mã cán bộ, lưu đúng trạng thái, không gắn đơn vị và lưu đủ 7 trường mở rộng. Ca này không kiểm việc gán Đơn vị công tác, nhập ngày chứng chỉ, Lương hay Phụ cấp. Lần chạy cũng ghi nhận biểu mẫu thiếu trường Đơn vị công tác (TC_UC1.31_28–_30: hồ sơ không thuộc Khoa CNTT) và mục Lương & Phụ cấp.
@@ -15771,6 +16816,11 @@ async function terminateEmployee(id, data) {
 
 *Tiền đề của hàm `terminateEmployee`:* dữ liệu nhân sự dùng để tạo các trạng thái cần kiểm tra – CB2025107 "Lê Hoàng Long" (đang công tác, HĐ "Còn hiệu lực", không chức vụ), CB2025104 "Phạm Thị Dung" (đang chờ xét, chưa có HĐ), CB2025105 "Nguyễn Thị Hoa" (đã thôi việc), CB2025101 "Nguyễn Văn An" (Trưởng khoa).
 
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB5` và `X1–X5`):*
+- `RB1` *(câu 1–5 – kiểm tra hồ sơ tồn tại và trạng thái `X1(1)`)*: truy vấn `db.findEmployee(id)` (`1`), chặn nếu không tồn tại (`2–3`) hoặc đã `"terminated"` (`4–5`).
+- `RB2`, `RB4` *(câu 6–9 – thứ tự kiểm tra chức vụ `X1(2)` và lý do thanh lý `X5` khi `X2 = "valid"`)*: kiểm tra `emp.isManager` (`6–7`) rồi kiểm tra `emp.contractStatus === "valid" && !data.contractLiquidationReason` (`8–9`). Các bước kiểm tra Ngày thôi việc `X3`, Lý do thôi việc `X4`, độ dài `X5` và nút "Hủy" (`RB3`) thực hiện ở biểu mẫu trước khi gọi hàm.
+- `RB5` *(câu 10–12 – cập nhật trạng thái và hợp đồng)*: cập nhật `{ workStatus: "terminated", terminatedOn }` (`10`), gọi `db.expireContracts(id)` (`11`) và trả thông báo thành công (`12`) *(mã rút gọn chưa lưu `reason`, `contractLiquidationReason` và gọi `expireContracts` không kiểm tra trạng thái HĐ)*.
+
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
 ```mermaid
@@ -16003,9 +17053,9 @@ Không biến nào bị gán lại và hàm không có vòng lặp, nên mọi �
 
 | Biến | All-defs | All-c-uses | All-p-uses | All-du-paths |
 | :--- | :--- | :--- | :--- | :--- |
-| `id` | {P1}: P1 chứa 1-2 (def tại 1 → c-use tại 2) | {P1}: P1 chứa 1-2, 1-2-3-5-7-9-11, 1-2-3-5-7-9-11-12 → tới cả 3 c-use | không áp dụng – `id` không có p-use | {P1} |
-| `data` | {P1}: P1 chứa 1-2-3-5-7-9-11 | {P1}: c-use duy nhất ở đỉnh 11 | {P1, P5}: (9, 11) ở P1, (9, 10) chỉ ở P5 | {P1, P5} |
-| `emp` | {P1}: P1 chứa 2-3-5 | không áp dụng – `emp` không có c-use | {P1, P2, P3, P4, P5}: (3, 4) chỉ ở P2, (5, 6) chỉ ở P3, (7, 8) chỉ ở P4, (9, 10) chỉ ở P5, các cạnh Sai ở P1 | {P1, P2, P3, P4, P5} |
+| `id` | {P1}: `P1` đi qua `1-2` (`def` tại `1` → `c-use` tại đỉnh `2`). | {P1}: `P1` đi thẳng tới cuối hàm nên chứa `1-2`, `1-2-3-5-7-9-11` và `1-2-3-5-7-9-11-12` tới cả 3 `c-use`. | không áp dụng – `id` không có `p-use` | {P1}: mỗi cặp `def–use` của `id` chỉ có 1 `du-path` duy nhất nằm trên `P1`. |
+| `data` | {P1}: `P1` chứa `1-2-3-5-7-9-11`. | {P1}: `c-use` duy nhất ở đỉnh `11` nằm trên `P1`. | {P1, P5}: `(9, 11)` ở `P1`, `(9, 10)` chỉ ở `P5`. | {P1, P5}: phủ đủ `c-use` tại `11` và cả 2 nhánh `p-use` tại `9`. |
+| `emp` | {P1}: `P1` chứa `2-3-5`. | không áp dụng – `emp` chỉ kiểm tra ở `if` (không có `c-use`) | {P1, P2, P3, P4, P5}: `(3, 4)` ở `P2`, `(5, 6)` ở `P3`, `(7, 8)` ở `P4`, `(9, 10)` ở `P5`, các cạnh Sai ở `P1`. | {P1, P2, P3, P4, P5}: mỗi cặp `def–use` của `emp` có 1 `du-path` duy nhất, trùng tập All-p-uses. |
 
 *Sinh ca kiểm thử – hệ điều kiện trên các cạnh của từng đường:*
 
