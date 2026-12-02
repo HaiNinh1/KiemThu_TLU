@@ -10,7 +10,7 @@
 
 ### KIỂM THỬ HỘP TRẮNG - USE CASE 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG
 
-*Hàm được phân tích (mã đầy đủ theo đặc tả UC 1.5):* `createAccount(data)` – kiểm tra dữ liệu đầu vào, đối chiếu CSDL, tạo tài khoản, ghi lịch sử và gửi mật khẩu tạm thời qua email. Điểm cuối API tham chiếu: `POST /api/accounts`
+*Hàm được phân tích (mã đầy đủ theo đặc tả UC 1.5):* `createAccount(data)` – kiểm tra dữ liệu đầu vào theo thứ tự `RB2`, đối chiếu CSDL email (`RB3`), hồ sơ nhân sự và tên đăng nhập (`RB4`), vai trò (`RB5`), sau đó lưu tài khoản/lịch sử và gửi mật khẩu tạm thời qua email (`RB6`). Điểm cuối API tham chiếu: `POST /api/accounts`
 
 **a) Mã nguồn và đánh số câu lệnh**
 
@@ -54,6 +54,14 @@ async function createAccount(data) {
 ```
 
 *Ghi chú:* Các trường văn bản bỏ trống từ biểu mẫu được truyền vào dưới dạng chuỗi `""` (thao tác nhấn "Hủy" ở `RB1` đóng biểu mẫu trên giao diện trước khi gọi hàm). Tiền đề dữ liệu mẫu (đồng bộ với Đặc tả): đăng nhập Quản trị viên; tài khoản `cb002` đã dùng email `binh.tt@tlu.edu.vn`; `CB010` chưa có tài khoản; `CB004` đã có tài khoản `cb004`; `CB2025108` ở trạng thái `"terminated"` (chưa có tài khoản); `CB016` chưa liên kết tài khoản nhưng đã tồn tại tài khoản `cb016`; không có `CB998`; hệ thống có 4 vai trò (`ADMIN`, `TCCB`, `TCKT`, `EMPLOYEE`), không có `KHACH`. Chuỗi `E(60)` là email hợp lệ dài `256` ký tự.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB6` và `X1–X3`):*
+- `RB1` *(Nút "Hủy")*: xử lý trên giao diện trước khi gọi `createAccount(data)`.
+- `RB2` *(câu 1–11 – bắt buộc `X1, X2, X3` và định dạng, độ dài `X1`)*: chuẩn hóa `email` và kiểm tra rỗng `X1` (câu `1–3`), bắt buộc `X2` (`4–5`), bắt buộc `X3` (`6–7`), định dạng `X1(1), X1(3)` qua `isValidEmail` (`8–9`) và tổng độ dài `X1(4)` `<= 255` (`10–11`); gặp lỗi đầu tiên thì `throw` và dừng.
+- `RB3` *(câu 12–14 – `X1(2)` ↔ CSDL)*: chỉ khi `RB2` đạt mới truy vấn trùng `email` đã chuẩn hóa chữ thường (`12–14`).
+- `RB4` *(câu 15–23 – `X2(1)–(4)` ↔ CSDL)*: kiểm tra hồ sơ tồn tại `X2(1)` và chưa liên kết tài khoản `X2(3)` (`15–17`), chưa thôi việc `X2(2)` (`18–19`), và `staffCode.toLowerCase()` chưa trùng `username` tài khoản khác `X2(4)` (`20–23`).
+- `RB5` *(câu 24–26 – `X3(1)` ↔ CSDL)*: kiểm tra mã vai trò tồn tại trong 4 vai trò hệ thống (`24–26`).
+- `RB6` *(câu 27–34 – lưu tài khoản, lịch sử và gửi email)*: sinh mật khẩu tạm, chèn tài khoản, liên kết hồ sơ và ghi lịch sử `CREATE` trước (`27–30`), sau đó mới gửi email (`31`); gửi email thất bại vẫn giữ tài khoản đã tạo và trả cảnh báo (`32–33`), thành công trả thông báo hoàn tất (`34`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -554,6 +562,15 @@ async function createEvaluation(employeeId, data, actorUserId) {
 ```
 
 *Ghi chú:* Ngày biểu mẫu nhập dạng `dd/mm/yyyy` được chuẩn hóa sang ISO `yyyy-mm-dd` khi truyền vào hàm (`09/10/2026` → `"2026-10-09"`, `db.today()` = `"2026-10-09"`). Nút "Hủy" (`RB2`) đóng hộp thoại trên UI trước khi gọi hàm. Tiền đề dữ liệu mẫu (đồng bộ Đặc tả): `CB2026001` (`working`, `hiredOn = "2020-09-01"`, trong năm `2026` đã có QĐ `099/QĐ-KT-2026`); `CB2025108` (`terminated`); không tồn tại `CB999999`. Ký hiệu `T×256`, `H×256` là chuỗi 256 ký tự, `X×51` là 51 ký tự.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB7` và `X1–X8`):*
+- `RB1` *(câu 1–8 – kiểm tra `X1(1)–(2)`)*: chuẩn hóa và kiểm tra `employeeId` rỗng (`1–3`), hồ sơ tồn tại `X1(1)` (`4–6`) và chưa thôi việc `X1(2)` (`7–8`).
+- `RB2` *(Nút "Hủy")*: đóng hộp thoại trên giao diện ở bước tra cứu hoặc biểu mẫu chi tiết trước khi gọi `createEvaluation`.
+- `RB3` *(câu 9–27 và 37–65 – rẽ nhánh theo `X2(1)–(2)`)*: nếu `X2 = "REWARD"` (`9, 37`) kiểm tra theo thứ tự `X7(1), X7(3)` (`rewardType` `10–14`, `content` `15–17`) → `X3(1), X3(2)` (`rewardName` `18–22`) → `X4` (`28–36`) → `X5(1), X5(3)` (`decisionNo` `38–42`) → `X6` (`43–48`); nếu `X2 = "DISCIPLINE"` kiểm tra `X3(1), X3(2)` (`disciplineName` `23–27`) → `X4` (`28–36`) → `X7(2), X7(3)` (`disciplineType` `53–57`, `reason` `58–60`, `actionForm` `61–65`).
+- `RB4` *(câu 28–36 – `X4(1)–(2)` ↔ `X1`)*: kiểm tra ngày quyết định không rỗng và hợp lệ trên lịch `X4(1)` (`28–32`), không trước `employee.hiredOn` và không sau `db.today()` theo `X4(2)` (`33–36`).
+- `RB5` *(câu 43–48 – `X6(1)–(3)` ↔ `X7`)*: khi `X6` không rỗng (`44`), kiểm tra số không âm tối đa 2 chữ số thập phân `X6(1), X6(3)` (`45–46`) và cấm `> 0` nếu `Loại khen thưởng = "Khen thưởng tinh thần"` theo `X6(2)` (`47–48`).
+- `RB6` *(câu 49–52 – `X5(2)` ↔ CSDL)*: chỉ sau khi các trường Khen thưởng hợp lệ hết mới tra trùng Số quyết định theo `(empId, decisionNo, year)` (`49–52`).
+- `RB7` *(câu 66–68 – lưu cùng `X8(1)` & lịch sử)*: lưu đánh giá kèm 2 cờ hiển thị `X8(1)` (`showToEmployee`, `showToFinance`) (`66`), ghi lịch sử `CREATE` (`67`) và trả kết quả (`68`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
@@ -1362,6 +1379,14 @@ async function appointEmployee(orgUnitId, data, userId) {
 *Ghi chú:* `db.today()` trả về `"2026-10-09"` (khớp `09/10/2026` ở Đặc tả). `data.mode` là `"PENDING"` (Nhân sự chờ xét) hoặc `"TRANSFER"` (Điều chuyển từ đơn vị khác); `RB2` (nút Hủy) đóng hộp thoại trên UI trước khi gọi hàm. Tiền đề dữ liệu mẫu (đồng bộ Đặc tả):
 - Đơn vị: `Khoa CNTT` (`active`, thành lập `"2000-09-01"`, chưa có Trưởng khoa), `Khoa Cơ khí` (`active`, thành lập `"2005-09-01"`, đã có `Trưởng khoa`), `Phòng Thiết bị` (`active`, thành lập `"2010-01-01"`), `Đơn vị mới` (`active`, thành lập `"2026-10-15"`), `Trung tâm Tin học` (`dissolved`), không có `u-404`.
 - Nhân sự: `CB2026010` (`pending`, HĐ `valid` hết hạn `"2027-12-31"`, chưa phân công), `CB2026012` (`pending`, HĐ `renewal_wait` hết hạn `"2026-10-31"`, chưa phân công), `CB2026011` (`working` tại `Phòng Thiết bị`, HĐ `valid` hết hạn `"2027-12-31"`), `CB2026013` (`pending`, HĐ `valid` nhưng còn bổ nhiệm mở ở `Phòng Thiết bị`), `CB2026001` (`working` tại `Khoa CNTT`, HĐ `valid`), `CB2026015` (`no_contract`), `CB2025108` (`terminated`), không có `CB999999`.
+
+*Đối chiếu mã nguồn với đặc tả (`RB1–RB6` và `X1–X6`):*
+- `RB1` *(câu 1–3 – đơn vị đích `X1(1)–(2)`)*: truy vấn `orgUnitId` và chặn ngay nếu đơn vị không tồn tại `X1(1)` hoặc không `"active"` `X1(2)` (`1–3`).
+- `RB2` *(Nút "Hủy")*: đóng hộp thoại trên giao diện trước khi gọi `appointEmployee`.
+- `RB3` *(câu 4–17 – kiểm tra biểu mẫu `X2(1), X3(1)–(2), X4, X6(1)–(2)`)*: nếu `X2 = "TRANSFER"` (`4`), kiểm tra đã chọn `X3` đang hoạt động `X3(1)` (`5–9`) và `X3 ≠ X1` theo `X3(2)` (`10–11`); tiếp theo kiểm tra bắt buộc `X4, X6` (`12–13`), ngày có thật `X6(1)` (`14–15`) và `X6 >= today` theo `X6(2)` (`16–17`).
+- `RB4` *(câu 18–30 – kiểm tra nhân sự `X4(1)–(5)` ↔ `X1, X2, X3`)*: kiểm tra `X4` tồn tại `X4(1)` và chưa `"terminated"` `X4(2)` (`18–20`), hợp đồng `"valid"` hoặc `"renewal_wait"` theo `X4(3)` (`21–22`), chưa bổ nhiệm tại `X1` theo `X4(4)` (`23–25`); rồi kiểm tra chéo theo `X4(5)`: điều chuyển phải đang mở bổ nhiệm ở `X3` (`26–28`), chờ xét phải đang `"pending"` và chưa có bổ nhiệm mở (`29–30`).
+- `RB5` *(câu 31–38 – ràng buộc nghiệp vụ `X6(3)–(4), X5(2)`)*: kiểm tra `X6 >= unit.establishedOn` theo `X6(3)` (`31–32`), `X6 <= employee.contractExpiredOn` theo `X6(4)` (`33–34`), và nếu `X5` là chức vụ trưởng (`isLeaderPosition`) thì `X1` chưa có trưởng đương nhiệm theo `X5(2)` (`35–38`).
+- `RB6` *(câu 39–43 – giao dịch cập nhật kèm `X5(1)`)*: khi mọi điều kiện đều đạt, nếu `X2 = "TRANSFER"` thì đóng phân công cũ tại `X3` với ngày kết thúc `= X6` (`39–40`); sau đó tạo phân công mới ở `X1` (`41`), cập nhật đơn vị, chức vụ `X5(1)` và trạng thái `"working"` (`42`), rồi trả kết quả (`43`).
 
 **b) Đồ thị dòng điều khiển ứng với C1 và C2**
 
