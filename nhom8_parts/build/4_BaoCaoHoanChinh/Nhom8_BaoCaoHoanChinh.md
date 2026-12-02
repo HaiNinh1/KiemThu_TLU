@@ -12729,15 +12729,15 @@ Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. B
 
 *Phân vùng tương đương* (theo nội dung, so với CSDL mẫu):
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
-| :--- | :--- | :---: | :--- | :--- |
-| X1-V1 | Một phần hoặc toàn bộ Họ tên của ít nhất một hồ sơ, viết đúng chữ hoa / chữ thường | Có | `Nguyễn Văn An`; `Nguyễn` | Các hồ sơ có Họ tên chứa từ khóa |
-| X1-V2 | Một phần Họ tên nhưng viết khác chữ hoa / chữ thường | Có | `nguyễn` | Như X1-V1 (không phân biệt hoa thường) |
-| X1-V3 | Trùng toàn bộ Mã cán bộ của một hồ sơ (Họ tên không chứa chuỗi này) | Có | `CB2025103` | Đúng hồ sơ có mã đó |
-| X1-V4 | Có dữ liệu nhưng không nằm trong Họ tên nào (không phân biệt hoa thường), không liên quan đến Mã nào | Có (không có kết quả) | `Trịnh Xuân Quang` | "Không tìm thấy hồ sơ phù hợp." |
-| X1-V5 | Một phần (không phải toàn bộ) Mã cán bộ | Có (không có kết quả) | `CB20251` | "Không tìm thấy hồ sơ phù hợp." |
-| X1-V6 | Đúng toàn bộ Mã cán bộ nhưng viết khác chữ hoa / chữ thường | Có (không có kết quả) | `cb2025103` | "Không tìm thấy hồ sơ phù hợp." *(giả định)* |
-| X1-N1 | Để trống hoặc chỉ gồm khoảng trắng | Không | *(rỗng)*; `"   "` (3 dấu cách) | "Vui lòng nhập từ khóa tìm kiếm" |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (2) Khớp Họ tên | X1-V1 | Một phần hoặc toàn bộ Họ tên của ít nhất một hồ sơ, viết đúng chữ hoa / chữ thường | Có | `Nguyễn Văn An`; `Nguyễn` | Các hồ sơ có Họ tên chứa từ khóa |
+| (2) Họ tên không phân biệt hoa/thường | X1-V2 | Một phần Họ tên nhưng viết khác chữ hoa / chữ thường | Có | `nguyễn` | Như X1-V1 (không phân biệt hoa thường) |
+| (2) Trùng toàn bộ Mã cán bộ | X1-V3 | Trùng toàn bộ Mã cán bộ của một hồ sơ (Họ tên không chứa chuỗi này) | Có | `CB2025103` | Đúng hồ sơ có mã đó |
+| (2) Khớp Họ tên / Mã | X1-V4 | Có dữ liệu nhưng không nằm trong Họ tên nào (không phân biệt hoa thường), không liên quan đến Mã nào | Có (không có kết quả) | `Trịnh Xuân Quang` | "Không tìm thấy hồ sơ phù hợp." |
+| (2) Trùng toàn bộ Mã | X1-V5 | Một phần (không phải toàn bộ) Mã cán bộ | Có (không có kết quả) | `CB20251` | "Không tìm thấy hồ sơ phù hợp." |
+| (2) Mã phân biệt hoa/thường | X1-V6 | Đúng toàn bộ Mã cán bộ nhưng viết khác chữ hoa / chữ thường | Có (không có kết quả) | `cb2025103` | "Không tìm thấy hồ sơ phù hợp." *(giả định)* |
+| Bắt buộc, (1) khác rỗng | X1-N1 | Để trống hoặc chỉ gồm khoảng trắng | Không | *(rỗng)*; `"   "` (3 dấu cách) | "Vui lòng nhập từ khóa tìm kiếm" |
 
 *Giải thích:* X1-V5, X1-V6 tách khỏi X1-V4 vì đặc tả xử lý Mã cán bộ khác Họ tên: Mã phải **trùng toàn bộ** (nên một phần Mã không khớp) và quy tắc "không phân biệt hoa thường" chỉ nêu cho Họ tên (nên `cb2025103` không khớp – giả định ở bảng đặc tả). Đây là hai chỗ dễ cài đặt sai (dùng `includes` / `toLowerCase` cho cả Mã) nên cần giá trị riêng. Giá trị `"   "` thuộc X1-N1 theo giả định "chỉ khoảng trắng coi như để trống".
 
@@ -12769,12 +12769,12 @@ Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. B
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
-| :--- | :--- | :---: | :--- | :--- |
-| X2-V1 | "Tất cả đơn vị" (mặc định) | Có | *(Tất cả đơn vị)* | So khớp trên cả 7 hồ sơ |
-| X2-V2 | Một đơn vị đang có hồ sơ | Có | `Khoa CNTT` | Chỉ so khớp trên hồ sơ của Khoa CNTT (CB2025101, CB2025102) |
-| X2-V3 | Một đơn vị chưa có hồ sơ nào | Có (không có kết quả) | `Khoa Môi trường` | "Không tìm thấy hồ sơ phù hợp." với mọi từ khóa có dữ liệu |
-| X2-V4 | Đơn vị cha, hồ sơ khớp từ khóa chỉ nằm ở đơn vị con | Có (không có kết quả) | `Khoa CNTT` với từ khóa `Lê Hoàng Long` (thuộc Bộ môn Tin học) | "Không tìm thấy hồ sơ phù hợp." *(giả định: không gồm đơn vị con)* |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Mặc định | X2-V1 | "Tất cả đơn vị" (mặc định) | Có | *(Tất cả đơn vị)* | So khớp trên cả 7 hồ sơ |
+| (1)–(2) Đơn vị có hồ sơ | X2-V2 | Một đơn vị đang có hồ sơ | Có | `Khoa CNTT` | Chỉ so khớp trên hồ sơ của Khoa CNTT (CB2025101, CB2025102) |
+| (1)–(2) Đơn vị rỗng | X2-V3 | Một đơn vị chưa có hồ sơ nào | Có (không có kết quả) | `Khoa Môi trường` | "Không tìm thấy hồ sơ phù hợp." với mọi từ khóa có dữ liệu |
+| (2) Chỉ gắn trực tiếp | X2-V4 | Đơn vị cha, hồ sơ khớp từ khóa chỉ nằm ở đơn vị con | Có (không có kết quả) | `Khoa CNTT` với từ khóa `Lê Hoàng Long` (thuộc Bộ môn Tin học) | "Không tìm thấy hồ sơ phù hợp." *(giả định: không gồm đơn vị con)* |
 
 *Giải thích:* X2-V4 tách riêng vì đặc tả không nói rõ chọn đơn vị cha có gồm đơn vị con hay không; nhóm giả định "không gồm" (bảng đặc tả) và dùng một ca để kiểm chứng giả định này.
 
@@ -12790,7 +12790,14 @@ Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. B
 | :--- | :--- | :--- |
 | (1)–(2) Phòng TCCB hoặc Phòng TCKT; nhận cùng kết quả | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Hai vai trò rời rạc, không có thứ tự. |
 
-*Phân vùng tương đương:* X3-V1 Phòng TCCB; X3-V2 Phòng TCKT (đều hợp lệ). *Giá trị biên:* không có (tập không có thứ tự).
+*Phân vùng tương đương:*
+
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1)–(2) Vai trò hợp lệ | X3-V1 | Đăng nhập với vai trò Phòng TCCB | Có | `tccb_user` (Phòng TCCB) | Nhận kết quả tìm kiếm theo từ khóa |
+| (1)–(2) Vai trò hợp lệ | X3-V2 | Đăng nhập với vai trò Phòng TCKT | Có | `tckt_user` (Phòng TCKT) | Nhận cùng kết quả tìm kiếm như Phòng TCCB |
+
+*Giá trị biên:* không có (tập không có thứ tự).
 
 *Kết luận biến X3:* Chốt: **2 vùng** (2 hợp lệ, 0 không hợp lệ); **0 giá trị biên** → **2 giá trị kiểm thử**.
 
@@ -13600,11 +13607,11 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X1-V1 | Chỉ chữ cái và khoảng trắng | Có | `Lê Hoàng Long` (ca khác dùng `Anna Müller`) |
-| X1-N1 | Có chữ số hoặc ký tự đặc biệt | Không | `Lê Hoàng Long 2` |
-| X1-N2 | Để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `"   "` (3 dấu cách) |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Chỉ chữ cái và khoảng trắng | X1-V1 | Chỉ chữ cái (kể cả có dấu) và khoảng trắng | Có | `Lê Hoàng Long` (ca khác dùng `Anna Müller`) | Hợp lệ, đi tiếp |
+| (1) Chỉ chữ cái và khoảng trắng | X1-N1 | Có chữ số hoặc ký tự đặc biệt | Không | `Lê Hoàng Long 2` | "Họ tên chỉ được chứa chữ cái và khoảng trắng" |
+| Bắt buộc, (2) chỉ khoảng trắng coi như trống | X1-N2 | Để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `"   "` (3 dấu cách) | "Họ tên không được để trống" |
 
 *Giải thích:* `"   "` gồm toàn ký tự được phép (khoảng trắng) nên nếu không bỏ khoảng trắng hai đầu sẽ lọt qua kiểm tra loại ký tự; theo giả định ở bảng đặc tả nó thuộc X1-N2, cần một giá trị riêng để phát hiện lỗi này.
 
@@ -13634,11 +13641,11 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X2-V1 | Ngày có thật trên lịch, đúng định dạng `dd/mm/yyyy` | Có | `15/05/1985` (ca người nước ngoài dùng `20/08/1990`) |
-| X2-N1 | Ngày không có thật trên lịch hoặc sai định dạng | Không | `31/02/1985`; `1985-05-15` |
-| X2-N2 | Để trống | Không | *(trống)* |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Ngày có thật, đúng định dạng | X2-V1 | Ngày có thật trên lịch, đúng định dạng `dd/mm/yyyy` | Có | `15/05/1985` (ca khác dùng `20/08/1990`) | Hợp lệ, đi tiếp |
+| (1) Ngày có thật, đúng định dạng | X2-N1 | Ngày không có thật trên lịch hoặc sai định dạng | Không | `31/02/1985`; `1985-05-15` | "Ngày không hợp lệ" |
+| Bắt buộc (`Có`) | X2-N2 | Để trống | Không | *(trống)* | "Ngày sinh không được để trống" |
 
 *Giá trị biên:* không có – đặc tả không so sánh Ngày sinh với ngày nào.
 
@@ -13670,11 +13677,11 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X3-V1 | Chọn `Nam` | Có | `Nam` |
-| X3-V2 | Chọn `Nữ` | Có | `Nữ` |
-| X3-N1 | Chưa chọn | Không | *(chưa chọn)* |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Nam / Nữ | X3-V1 | Chọn `Nam` | Có | `Nam` | Hợp lệ, đi tiếp |
+| (1) Nam / Nữ | X3-V2 | Chọn `Nữ` | Có | `Nữ` | Hợp lệ, đi tiếp |
+| Bắt buộc (`Có`) | X3-N1 | Chưa chọn | Không | *(chưa chọn)* | "Giới tính không được để trống" |
 
 *Giá trị biên:* không có (danh sách không có thứ tự).
 
@@ -13689,14 +13696,14 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Bắt buộc (`Có`), (1) chỉ gồm chữ số `0–9`, (3) chưa có trong CSDL | **Phân vùng tương đương** | Tách rời từng lớp trống (`X4-N2`), sai ký tự (`X4-N1`), đã có trong CSDL (`X4-N3`) và hợp lệ (`X4-V1`). |
 | (2) Độ dài đúng 12 chữ số (`12 ≤ độ dài ≤ 12`) | **Phân tích giá trị biên** | Miền độ dài có thứ tự với bước 1 chữ số (`min- = 11`, `min = nom = max = 12`, `max+ = 13`). |
 
-*Phân vùng tương đương:* gộp ràng buộc về loại ký tự với ràng buộc "đã có / chưa có trong CSDL" để các vùng **không chồng nhau** (mỗi CCCD rơi vào đúng một vùng):
+*Phân vùng tương đương:* gộp ràng buộc về loại ký tự `(1)` với ràng buộc chưa có trong CSDL `(3)` để các vùng **không chồng nhau** (mỗi CCCD rơi vào đúng một vùng):
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X4-V1 | Chỉ chữ số, **chưa có** trong CSDL | Có | `001085012399` (ca người nước ngoài dùng `276090012301`) |
-| X4-N1 | Có chữ cái, khoảng trắng hoặc ký tự đặc biệt | Không | `00108501239A` (đủ 12 ký tự) |
-| X4-N2 | Để trống | Không | *(trống)* |
-| X4-N3 | Chỉ chữ số nhưng **đã có** trong CSDL | Không | `034088034567` (của CB2025103 Lê Văn Cường) |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| Bắt buộc, (1), (3) | X4-V1 | Chỉ chữ số, **chưa có** trong CSDL | Có | `001085012399` (ca khác dùng `276090012301`) | Hợp lệ, đi tiếp |
+| (1) Chỉ gồm chữ số | X4-N1 | Có chữ cái, khoảng trắng hoặc ký tự đặc biệt | Không | `00108501239A` (đủ 12 ký tự) | "Số CCCD/CMND không hợp lệ" |
+| Bắt buộc (`Có`) | X4-N2 | Để trống | Không | *(trống)* | "Số CCCD/CMND không hợp lệ" |
+| (3) Chưa có trong CSDL | X4-N3 | Chỉ chữ số nhưng **đã có** trong CSDL | Không | `034088034567` (của CB2025103 Lê Văn Cường) | "Số CCCD/CMND đã tồn tại" |
 
 *Giá trị biên* của độ dài (khoảng đóng `12 ≤ độ dài ≤ 12`, bước 1 chữ số, chỉ có nghĩa với dữ liệu chỉ gồm chữ số – vùng X4-V1, X4-N3): `min` = `max` = `nom` = 12; `min-` = 11; `max+` = 13. Vì miền chỉ có một phần tử nên `min+` (13) trùng `max+` và `max-` (11) trùng `min-`, không tính thêm.
 
@@ -13730,11 +13737,11 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X5-V1 | Đúng định dạng `tên@tên-miền` | Có | `long.lh@tlu.edu.vn` (ca người nước ngoài dùng `anna.m@tlu.edu.vn`) |
-| X5-N1 | Sai định dạng (thiếu tên miền, nhiều `@`, hoặc thiếu dấu `.` sau `@`) | Không | `long.lh@`; `long@lh@tlu.edu.vn`; `long.lh@tlu` |
-| X5-N2 | Để trống | Không | *(trống)* |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Đúng dạng `tên@tên-miền` | X5-V1 | Đúng định dạng `tên@tên-miền` | Có | `long.lh@tlu.edu.vn` (ca khác dùng `anna.m@tlu.edu.vn`) | Hợp lệ, đi tiếp |
+| (1) Đúng dạng `tên@tên-miền` | X5-N1 | Sai định dạng (thiếu tên miền, nhiều `@`, hoặc thiếu dấu `.` sau `@`) | Không | `long.lh@`; `long@lh@tlu.edu.vn`; `long.lh@tlu` | "Email không hợp lệ" |
+| Bắt buộc (`Có`) | X5-N2 | Để trống | Không | *(trống)* | "Email không được để trống" |
 
 *Giá trị biên:* không có (không có ràng buộc độ dài).
 
@@ -13764,11 +13771,11 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X6-V1 | Chỉ gồm chữ số, `+ - ( )` và khoảng trắng | Có | `0987650001`; `+84 912 345 678` |
-| X6-N1 | Có chữ cái hoặc ký tự khác | Không | `09876abc01` |
-| X6-N2 | Để trống | Không | *(trống)* |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Ký tự cho phép | X6-V1 | Chỉ gồm chữ số, `+ - ( )` và khoảng trắng | Có | `0987650001`; `+84 912 345 678` | Hợp lệ, đi tiếp |
+| (1) Ký tự cho phép | X6-N1 | Có chữ cái hoặc ký tự khác | Không | `09876abc01` | "Số điện thoại không hợp lệ (chỉ được nhập số)" |
+| Bắt buộc (`Có`) | X6-N2 | Để trống | Không | *(trống)* | "SĐT liên hệ không được để trống" |
 
 *Giá trị biên:* không có.
 
@@ -13795,14 +13802,14 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Bắt buộc (`Có`) và (1) đủ thông tin ở cả 9 tab | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Gộp 9 tab cùng quy tắc bắt buộc; tách 3 đại diện thiếu khác kiểu trong `X7-N1` (tệp ảnh, tệp bằng cấp, bảng gia đình). |
 | (2)–(3) Định dạng tệp ảnh (`.jpg`/`.png`) và bằng cấp (`.pdf`) | **Phân vùng tương đương** | Tách các lớp sai loại tệp (`X7-N2`, `X7-N3`) và chấp nhận cả hai đuôi ảnh hợp lệ trong `X7-V1`. |
 
-*Phân vùng tương đương:* các tab Quê quán, Địa chỉ, Gia đình, Ngân hàng, Đảng/Đoàn, Ảnh chân dung, Trình độ, Bằng cấp, Lương & Phụ cấp đều phải có dữ liệu; ảnh chân dung là `.jpg` / `.png`; bản bằng cấp là `.pdf`. Các trường này cùng một loại ràng buộc ("có dữ liệu") nên gộp thành một biến, mỗi vùng chọn một trường đại diện.
+*Phân vùng tương đương:* các tab Quê quán, Địa chỉ, Gia đình, Ngân hàng, Đảng/Đoàn, Ảnh chân dung, Trình độ, Bằng cấp, Lương & Phụ cấp đều phải có dữ liệu; ảnh chân dung là `.jpg` / `.png`; bản bằng cấp là `.pdf`. Các trường này cùng một loại ràng buộc ("có dữ liệu") nên gộp thành một biến, mỗi vùng chọn một trường đại diện:
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X7-V1 | Đủ mọi trường, ảnh `.jpg` / `.png`, bằng cấp `.pdf` | Có | Quê quán `Nam Định`; Địa chỉ `175 Tây Sơn, Đống Đa, Hà Nội`; Gia đình `Cha: Lê Văn Hùng, sinh 1955`; Ngân hàng `Vietcombank`, `0011004455667`; Đảng/Đoàn: vào Đoàn `26/03/2001`; Ảnh `chan_dung.jpg` (ca khác dùng `chan_dung.png`); Trình độ `12/12`, `Thạc sĩ`, `Giảng viên`, `Không`; Bằng `Thạc sĩ Khoa học máy tính`, `bang_ths.pdf`; Lương `2,34`, `Phụ cấp ưu đãi nghề` |
-| X7-N1 | Thiếu ít nhất một trường bắt buộc | Không | Không tải ảnh chân dung; không tải bản PDF bằng cấp; Thông tin gia đình 0 dòng |
-| X7-N2 | Đủ mọi trường nhưng ảnh chân dung không phải `.jpg` / `.png` | Không | `chan_dung.pdf` |
-| X7-N3 | Đủ mọi trường, ảnh đúng loại nhưng bản bằng cấp không phải `.pdf` | Không | `bang_ths.docx` |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| Bắt buộc, (1)–(3) | X7-V1 | Đủ mọi trường, ảnh `.jpg` / `.png`, bằng cấp `.pdf` | Có | Quê quán `Nam Định`; Địa chỉ `175 Tây Sơn`; Gia đình `Cha: Lê Văn Hùng`; Ngân hàng `Vietcombank`; Đảng/Đoàn `26/03/2001`; Ảnh `chan_dung.jpg` / `.png`; Bằng `bang_ths.pdf`; Lương `2,34` | Hợp lệ, đi tiếp |
+| Bắt buộc, (1) | X7-N1 | Thiếu ít nhất một trường bắt buộc | Không | Thiếu ảnh chân dung; thiếu PDF bằng cấp; Gia đình 0 dòng | "<Tên trường> không được để trống" |
+| (2) Ảnh `.jpg`/`.png` | X7-N2 | Đủ mọi trường nhưng ảnh chân dung không phải `.jpg` / `.png` | Không | `chan_dung.pdf` | "Ảnh chân dung phải là tệp .jpg hoặc .png" |
+| (3) Bằng cấp `.pdf` | X7-N3 | Đủ mọi trường, ảnh đúng loại nhưng bản bằng cấp không phải `.pdf` | Không | `bang_ths.docx` | "Bằng cấp phải là tệp PDF" |
 
 *Giải thích:* X7 gộp 9 tab nên vùng X7-N1 lấy 3 đại diện thuộc 3 kiểu thiếu khác nhau – tệp ảnh, tệp đính kèm của bằng cấp, bảng nhiều dòng rỗng (Gia đình, giả định ít nhất 1 dòng) – thay vì chỉ một trường; các trường văn bản đơn (Quê quán, Địa chỉ…) cùng kiểu với Họ tên trống đã có ở X1. X7-V1 lấy cả `.jpg` và `.png` vì đặc tả cho phép hai đuôi, mỗi đuôi phải được chấp nhận.
 
@@ -13835,12 +13842,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X8-V1 | Có Nơi công tác, hai ngày có thật | Có | `Trường ĐH Bách khoa Hà Nội`, từ `01/09/2008` |
-| X8-N1 | Có Nơi công tác nhưng có ngày không có thật hoặc sai định dạng | Không | Đến ngày không có thật: từ `01/09/2008` đến `31/09/2008`; Từ ngày không có thật: `30/02/2008`; Từ ngày sai định dạng: `2008-09-01` |
-| X8-N2 | Để trống (không có dòng quá trình công tác) | Không | *(trống)* |
-| X8-N3 | Có dòng, có hai ngày nhưng thiếu Nơi công tác | Không | Nơi công tác *(trống)*, từ `01/09/2008` đến `01/09/2012` |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1)–(2) Đủ dòng, hai ngày có thật | X8-V1 | Có Nơi công tác, hai ngày có thật | Có | `Trường ĐH Bách khoa Hà Nội`, từ `01/09/2008` | Hợp lệ (xét tiếp biên `Đến ngày > Từ ngày`) |
+| (2) Ngày có thật, đúng định dạng | X8-N1 | Có Nơi công tác nhưng có ngày không có thật hoặc sai định dạng | Không | Đến ngày `31/09/2008`; Từ ngày `30/02/2008`; sai định dạng `2008-09-01` | "Ngày không hợp lệ" |
+| Bắt buộc, (1) | X8-N2 | Để trống (không có dòng quá trình công tác) | Không | *(trống)* | "Quá trình công tác không được để trống" |
+| (1) Đủ Nơi công tác | X8-N3 | Có dòng, có hai ngày nhưng thiếu Nơi công tác | Không | Nơi công tác *(trống)*, `01/09/2008` – `01/09/2012` | "Quá trình công tác không được để trống" |
 
 *Giải thích:* X8-N1 lấy ba giá trị vì lỗi ngày có thể nằm ở **Từ ngày** hoặc **Đến ngày**, và hỏng theo hai kiểu (không có trên lịch / sai định dạng); X8-N3 tách khỏi X8-N2 vì "có dòng nhưng thiếu một ô" là trường hợp khác với "không có dòng nào", dễ bị bỏ sót khi chỉ kiểm tra số dòng.
 
@@ -13879,13 +13886,13 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X9-V1 | Đủ thông tin, hai ngày có thật, tệp `.pdf` | Có | `Chứng chỉ tiếng Anh B2`, `British Council`, cấp `10/05/2024`, `cc_b2.pdf` |
-| X9-N1 | Đủ thông tin nhưng có ngày không có thật hoặc sai định dạng | Không | Hết hạn `31/04/2026`; Ngày cấp `31/04/2024`; Ngày cấp sai định dạng `2024-05-10` |
-| X9-N2 | Để trống (không có dòng chứng chỉ) | Không | *(trống)* |
-| X9-N3 | Có dòng nhưng thiếu Tên hoặc Nơi cấp | Không | Tên *(trống)*; Nơi cấp *(trống)* |
-| X9-N4 | Đủ thông tin, ngày hợp lệ nhưng bản chứng chỉ không phải `.pdf` | Không | `cc_b2.docx` |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1)–(2), (4) Đủ thông tin, ngày, PDF | X9-V1 | Đủ thông tin, hai ngày có thật, tệp `.pdf` | Có | `Chứng chỉ tiếng Anh B2`, `British Council`, cấp `10/05/2024`, `cc_b2.pdf` | Hợp lệ (xét tiếp biên `Hết hạn ≥ Cấp`) |
+| (2) Hai ngày có thật, đúng định dạng | X9-N1 | Đủ thông tin nhưng có ngày không có thật hoặc sai định dạng | Không | Hết hạn `31/04/2026`; Ngày cấp `31/04/2024`; sai định dạng `2024-05-10` | "Ngày không hợp lệ" |
+| Bắt buộc, (1) | X9-N2 | Để trống (không có dòng chứng chỉ) | Không | *(trống)* | "Thông tin chứng chỉ không được để trống" |
+| (1) Đủ Tên, Nơi cấp | X9-N3 | Có dòng nhưng thiếu Tên hoặc Nơi cấp | Không | Tên *(trống)*; Nơi cấp *(trống)* | "Thông tin chứng chỉ không được để trống" |
+| (4) Bản chứng chỉ `.pdf` | X9-N4 | Đủ thông tin, ngày hợp lệ nhưng bản chứng chỉ không phải `.pdf` | Không | `cc_b2.docx` | "Chứng chỉ phải là tệp PDF" |
 
 *Giải thích:* như X8, X9-N1 lấy giá trị lỗi ở **cả hai** ngày và cả kiểu sai định dạng; X9-N3 lấy riêng Tên và Nơi cấp vì là hai ô bắt buộc độc lập; X9-N4 bổ sung vì đặc tả yêu cầu "Bản PDF" nhưng bản cũ chưa có vùng tệp sai loại.
 
@@ -13923,13 +13930,13 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X10-V1 | Không tích "Người nước ngoài" | Có | *(không tích)* |
-| X10-V2 | Tích Có, đủ 7 trường, ngày có thật, tệp `.pdf` | Có | Visa `VN2026777`, Hộ chiếu `C7654321`, GPLĐ `LD-2026-101`, ba ngày hết hạn `30/06/2028`, `gpld_anna.pdf` |
-| X10-N1 | Tích Có, thiếu ít nhất một trường mở rộng | Không | Số Visa *(trống)* |
-| X10-N2 | Tích Có, đủ 7 trường nhưng có ngày hết hạn không có thật hoặc sai định dạng | Không | Ngày hết hạn Visa `31/06/2028`; Ngày hết hạn Visa sai định dạng `2028/06/30` |
-| X10-N3 | Tích Có, đủ 7 trường, ngày có thật nhưng PDF GPLĐ không phải `.pdf` | Không | `gpld_anna.docx` |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Không tích bỏ qua | X10-V1 | Không tích "Người nước ngoài" | Có | *(không tích)* | Hợp lệ, không kiểm tra 7 trường |
+| (2)–(3) Đủ 7 trường, ngày, PDF | X10-V2 | Tích Có, đủ 7 trường, ngày có thật, tệp `.pdf` | Có | Visa `VN2026777`, Hộ chiếu `C7654321`, GPLĐ `LD-2026-101`, `30/06/2028`, `gpld_anna.pdf` | Hợp lệ, lưu đủ 7 trường mở rộng |
+| (2) Đủ 7 trường mở rộng | X10-N1 | Tích Có, thiếu ít nhất một trường mở rộng | Không | Số Visa *(trống)* | "Số Visa không được để trống" |
+| (2) Ba ngày hết hạn có thật | X10-N2 | Tích Có, đủ 7 trường nhưng có ngày hết hạn không có thật hoặc sai định dạng | Không | Hết hạn Visa `31/06/2028`; sai định dạng `2028/06/30` | "Ngày không hợp lệ" |
+| (3) PDF GPLĐ là `.pdf` | X10-N3 | Tích Có, đủ 7 trường, ngày có thật nhưng PDF GPLĐ không phải `.pdf` | Không | `gpld_anna.docx` | "Giấy phép lao động phải là tệp PDF" |
 
 *Giá trị biên:* không có – đặc tả không so sánh các ngày hết hạn với ngày nào.
 
@@ -13963,10 +13970,10 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X11-V1 | Không chọn đơn vị (hồ sơ chưa gắn đơn vị) | Có | *(trống)* |
-| X11-V2 | Chọn một đơn vị hoạt động từ danh sách | Có | `Khoa CNTT` |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Không bắt buộc | X11-V1 | Không chọn đơn vị (hồ sơ chưa gắn đơn vị) | Có | *(trống)* | Hợp lệ, hồ sơ chưa gắn đơn vị |
+| (1) Đơn vị đang hoạt động | X11-V2 | Chọn một đơn vị hoạt động từ danh sách | Có | `Khoa CNTT` | Hợp lệ, gắn hồ sơ vào Khoa CNTT |
 
 *Giá trị biên:* không có. Trường hợp "đơn vị không tồn tại" không tạo được từ giao diện vì danh sách chỉ chứa đơn vị có thật.
 
@@ -13982,15 +13989,15 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X12-V1 | `.xlsx` đúng cấu trúc, mọi dòng hợp lệ | Có | `ds_3_nhansu.xlsx` (3 dòng, CCCD `001086012301` → `001086012303`) |
-| X12-N1 | Không phải tệp `.xlsx` | Không | `ds_nhansu.csv` |
-| X12-N2 | `.xlsx` nhưng thiếu / sai tên cột | Không | `ds_sai_cot.xlsx` (thiếu cột "Số CCCD") |
-| X12-N3 | `.xlsx` đúng cấu trúc, có dòng dữ liệu lỗi | Không | `ds_5_thieu.xlsx` (dòng 3 trống Email, dòng 5 Ngày sinh `31/02/1990`) |
-| X12-N4 | `.xlsx` đúng cấu trúc nhưng 0 dòng dữ liệu (chỉ có dòng tiêu đề) | Không | `ds_rong.xlsx` |
-| X12-N5 | `.xlsx` đúng cấu trúc, có dòng dùng CCCD **đã có trong CSDL** | Không | `ds_trung_csdl.xlsx` (3 dòng; dòng 2 CCCD `034088034567` của CB2025103) |
-| X12-N6 | `.xlsx` đúng cấu trúc, **hai dòng trùng CCCD** trong cùng tệp (mỗi CCCD chưa có trong CSDL) | Không | `ds_trung_tep.xlsx` (3 dòng; dòng 2 và dòng 3 cùng CCCD `001086012310`) |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1)–(3) Hợp lệ toàn bộ tệp | X12-V1 | `.xlsx` đúng cấu trúc, mọi dòng hợp lệ | Có | `ds_3_nhansu.xlsx` (3 dòng, CCCD `001086012301` → `03`) | Tạo 3 hồ sơ mới, báo thành công |
+| (1) Tệp `.xlsx` | X12-N1 | Không phải tệp `.xlsx` | Không | `ds_nhansu.csv` | "Định dạng file không hợp lệ" |
+| (1) Đúng cấu trúc cột | X12-N2 | `.xlsx` nhưng thiếu / sai tên cột | Không | `ds_sai_cot.xlsx` (thiếu cột "Số CCCD") | "File không đúng cấu trúc cột của file mẫu" |
+| (3) Dòng thỏa X1–X10 | X12-N3 | `.xlsx` đúng cấu trúc, có dòng dữ liệu lỗi | Không | `ds_5_thieu.xlsx` (dòng 3 trống Email, dòng 5 `31/02/1990`) | Liệt kê từng dòng/cột lỗi, không tạo hồ sơ nào |
+| (2) ≥ 1 dòng dữ liệu | X12-N4 | `.xlsx` đúng cấu trúc nhưng 0 dòng dữ liệu | Không | `ds_rong.xlsx` (chỉ có dòng tiêu đề) | "File không có dữ liệu" |
+| (3) CCCD chưa có CSDL | X12-N5 | `.xlsx` đúng cấu trúc, có dòng dùng CCCD đã có trong CSDL | Không | `ds_trung_csdl.xlsx` (dòng 2 CCCD `034088034567`) | "Dòng 2: Số CCCD/CMND đã tồn tại", không tạo hồ sơ nào |
+| (3) Không trùng CCCD trong tệp | X12-N6 | `.xlsx` đúng cấu trúc, hai dòng trùng CCCD trong cùng tệp | Không | `ds_trung_tep.xlsx` (dòng 2 và 3 cùng `001086012310`) | "Dòng 3: Số CCCD/CMND bị trùng với dòng 2", không tạo hồ sơ nào |
 
 *Giải thích:* X12-N5, X12-N6 tách khỏi X12-N3 vì lỗi CCCD trùng không nhìn thấy được khi xét riêng từng dòng (mỗi dòng đều đúng định dạng) mà phải đối chiếu với CSDL hoặc với các dòng khác – đúng ràng buộc RB4 của biểu mẫu áp dụng cho nhiều hồ sơ cùng lúc. X12-N4 là biên "0 dòng" của số dòng dữ liệu (tệp 1 dòng hợp lệ đã nằm trong X12-V1 với k = 3 ≥ 1), dễ bị cài đặt thành "thành công, tạo 0 hồ sơ".
 
@@ -15453,12 +15460,12 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
-| :--- | :--- | :---: | :--- | :--- |
-| X1-V1 | "Đang công tác", không giữ chức vụ | Có | `CB2025108` Vũ Thị Mai | Mở hộp thoại thôi việc |
-| X1-V2 | "Đang chờ xét", không giữ chức vụ | Có | `CB2025104` Phạm Thị Dung | Mở hộp thoại thôi việc |
-| X1-N1 | "Đã thôi việc" | Không | `CB2025105` Nguyễn Thị Hoa | E1: "Nhân sự này đã được đánh dấu thôi việc trước đó.", không mở hộp thoại |
-| X1-N2 | Chưa thôi việc, đang giữ chức vụ quản lý | Không | `CB2025101` Nguyễn Văn An (Trưởng khoa) | E2: "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1)–(2) Chưa thôi việc, không chức vụ | X1-V1 | "Đang công tác", không giữ chức vụ | Có | `CB2025108` Vũ Thị Mai | Mở hộp thoại thôi việc |
+| (1)–(2) Chưa thôi việc, không chức vụ | X1-V2 | "Đang chờ xét", không giữ chức vụ | Có | `CB2025104` Phạm Thị Dung | Mở hộp thoại thôi việc |
+| (1) Khác `"Đã thôi việc"` | X1-N1 | "Đã thôi việc" | Không | `CB2025105` Nguyễn Thị Hoa | E1: "Nhân sự này đã được đánh dấu thôi việc trước đó.", không mở hộp thoại |
+| (2) Không giữ chức vụ quản lý | X1-N2 | Chưa thôi việc, đang giữ chức vụ quản lý | Không | `CB2025101` Nguyễn Văn An (Trưởng khoa) | E2: "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." |
 
 *Giá trị biên:* không có – trạng thái làm việc, chức vụ là tập không có thứ tự.
 
@@ -15486,11 +15493,11 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Giá trị đại diện | Đầu ra mong đợi |
-| :--- | :--- | :--- | :--- |
-| X2-V1 | "Còn hiệu lực" | `CB2025107` Lê Hoàng Long | Cảnh báo thanh lý, yêu cầu X5; HĐ → "Hết hiệu lực" |
-| X2-V2 | "Chờ gia hạn" | `CB2025102` Trần Minh Đức | Không yêu cầu X5; HĐ → "Hết hiệu lực" |
-| X2-V3 | Trạng thái khác | `CB2025108` (Hết hiệu lực); `CB2025104` (Chưa hợp đồng) | Không yêu cầu X5; HĐ giữ nguyên |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Còn hiệu lực | X2-V1 | "Còn hiệu lực" | Có | `CB2025107` Lê Hoàng Long | Cảnh báo thanh lý, yêu cầu X5; HĐ → "Hết hiệu lực" |
+| (2) Chờ gia hạn | X2-V2 | "Chờ gia hạn" | Có | `CB2025102` Trần Minh Đức | Không yêu cầu X5; HĐ → "Hết hiệu lực" |
+| (3) Trạng thái khác | X2-V3 | "Hết hiệu lực" / "Chưa hợp đồng" | Có | `CB2025108` (Hết hiệu lực); `CB2025104` (Chưa hợp đồng) | Không yêu cầu X5; HĐ giữ nguyên |
 
 *Giá trị biên:* không có (tập không có thứ tự).
 
@@ -15506,11 +15513,11 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X3-V1 | Ngày có thật trên lịch, đúng định dạng `dd/mm/yyyy` | Có | `30/09/2026` |
-| X3-N1 | Ngày không có thật trên lịch hoặc sai định dạng | Không | `31/09/2026`; `2026-09-30` |
-| X3-N2 | Để trống | Không | *(trống)* |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| (1) Ngày có thật, đúng định dạng | X3-V1 | Ngày có thật trên lịch, đúng định dạng `dd/mm/yyyy` | Có | `30/09/2026` | Hợp lệ, đi tiếp |
+| (1) Ngày có thật, đúng định dạng | X3-N1 | Ngày không có thật trên lịch hoặc sai định dạng | Không | `31/09/2026`; `2026-09-30` | "Ngày thôi việc không hợp lệ" |
+| Bắt buộc (`Có`) | X3-N2 | Để trống | Không | *(trống)* | "Ngày thôi việc không được để trống" |
 
 *Giá trị biên:* không có – không có ràng buộc so sánh nên không có miền có thứ tự để lấy biên.
 
@@ -15543,10 +15550,10 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X4-V1 | Có ít nhất một ký tự khác khoảng trắng | Có | `Chuyển công tác theo nguyện vọng` |
-| X4-N1 | Để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `"   "` (3 dấu cách) |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| Bắt buộc, (1) khác rỗng | X4-V1 | Có ít nhất một ký tự khác khoảng trắng | Có | `Chuyển công tác theo nguyện vọng` | Hợp lệ (xét tiếp biên độ dài) |
+| Bắt buộc, (1) chỉ khoảng trắng coi như trống | X4-N1 | Để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `"   "` (3 dấu cách) | "Lý do thôi việc không được để trống" |
 
 *Giá trị biên* của độ dài (khoảng đóng `1..1000`, bước 1 ký tự), chỉ có nghĩa với dữ liệu thuộc X4-V1: `nom` = ⌊(1 + 1000) / 2⌋ = 500.
 
@@ -15581,11 +15588,11 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 *Phân vùng tương đương:*
 
-| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
-| :--- | :--- | :---: | :--- |
-| X5-V0 | Trường ẩn (`X2` khác `"Còn hiệu lực"`, không kiểm tra) | Có | *(ẩn)* |
-| X5-V1 | Có ít nhất một ký tự khác khoảng trắng (khi `X2 = "Còn hiệu lực"`) | Có | `Thỏa thuận chấm dứt HĐ trước hạn` |
-| X5-N1 | Để trống hoặc chỉ gồm khoảng trắng (khi `X2 = "Còn hiệu lực"`) | Không | *(trống)*; `"   "` (3 dấu cách) |
+| Ràng buộc | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện | Đầu ra mong đợi |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| `X2` khác `"Còn hiệu lực"` | X5-V0 | Trường ẩn (`X2` khác `"Còn hiệu lực"`, không kiểm tra) | Có | *(ẩn)* | Không kiểm tra X5 |
+| Bắt buộc khi `X2 = "Còn hiệu lực"`, (1) | X5-V1 | Có ít nhất một ký tự khác khoảng trắng | Có | `Thỏa thuận chấm dứt HĐ trước hạn` | Hợp lệ (xét tiếp biên độ dài) |
+| Bắt buộc khi `X2 = "Còn hiệu lực"`, (1) | X5-N1 | Để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `"   "` (3 dấu cách) | Hiện lại cảnh báo thanh lý & đánh dấu trường X5 |
 
 *Giá trị biên* (khoảng đóng `1..1000`, như X4): `min-` = 0 (trùng X5-N1), `min` = 1: `T`, `min+` = 2: `TT`, `nom` = 500: `T×500`, `max-` = 999: `T×999`, `max` = 1000: `T×1000`, `max+` = 1001: `T×1001`. Như X4, thêm hai giá trị đo độ dài sau khi bỏ khoảng trắng: `" T "` (→ 1 ký tự, `min`) và `" " + T×1000 + " "` (→ 1000 ký tự, `max`), đều hợp lệ.
 
@@ -15612,6 +15619,22 @@ Trạng thái làm việc của nhân sự là một máy trạng thái hữu h�
 *Trạng thái:* **S1** Đang chờ xét (trạng thái ban đầu khi tạo hồ sơ ở UC 1.31); **S2** Đang công tác, không giữ chức vụ quản lý; **S3** Đang công tác, giữ chức vụ quản lý; **S4** Đã thôi việc (trạng thái kết thúc).
 
 *Sự kiện:* **e1** Đánh dấu thôi việc, nhấn "Xác nhận" với X3, X4, X5 hợp lệ; **e2** nhấn "Xác nhận" với X3 / X4 / X5 lỗi; **e3** nhấn "Hủy" trong hộp thoại; **e4** Ký HĐ lần đầu / tiếp nhận (UC 1.25, ngoài phạm vi); **e5** Bổ nhiệm chức vụ quản lý (ngoài phạm vi); **e6** Bãi nhiệm chức vụ (ngoài phạm vi). Sự kiện e4–e6 thuộc chức năng khác, ghi vào bảng để thấy đủ đường đi vào S2, S3 nhưng không kiểm thử ở UC này.
+
+*Sơ đồ chuyển trạng thái (các chuyển hợp lệ):*
+
+```text
+(Khởi đầu) ─▶ [ S1: Đang chờ xét ] ── e1 (HĐ giữ nguyên) ────────┐
+                 │                                                ▼
+          e4: Ký HĐ (UC 1.25)                            [ S4: Đã thôi việc ]
+                 ▼                                                ▲
+              [ S2: Đang công tác (không CV) ] ── e1 ─────────────┘
+                 │       ▲                        (HĐ hết hiệu lực / giữ nguyên)
+          e5: Bổ nhiệm   │ e6: Bãi nhiệm
+                 ▼       │
+              [ S3: Đang công tác (giữ chức vụ) ] (chặn e1 → báo E2)
+
+(Tự lặp ở S1, S2, S3 khi e2: Xác nhận lỗi hoặc e3: Hủy; S4 là trạng thái kết thúc)
+```
 
 *Bảng trạng thái* (ô là trạng thái kế tiếp; `–` là chuyển không hợp lệ: hệ thống phải chặn và giữ nguyên trạng thái):
 
