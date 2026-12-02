@@ -10,12 +10,6 @@
 - Giá trị biên: `min` (cận dưới), `nom` (giá trị danh nghĩa ở giữa khoảng), `max` (cận trên); dấu `-/+` là lệch 1 bước ra ngoài hoặc vào trong biên (`min-`, `min+`, `max-`, `max+`).
 - Sơ đồ chuyển trạng thái: `S*` (trạng thái), `E*` (sự kiện tác động), `T*` (chuyển tiếp hợp lệ).
 
-*Nguyên tắc xác định số lượng ca kiểm thử hộp đen (bao phủ tối đa với số ca tối thiểu):*
-- **Khung xương từ Bảng quyết định toàn chức năng:** mỗi cột/luật (`R*`) sau khi rút gọn bằng dấu `–` tương ứng tối thiểu **1 ca kiểm thử**, bảo đảm phủ 100% luật nghiệp vụ và mọi đầu ra mà không bị bùng nổ tổ hợp `2^k`.
-- **Mở rộng theo Phân vùng tương đương:** mỗi vùng **không hợp lệ** (`X*-N*`) được tách thành **1 ca riêng lẻ** (*mỗi ca lỗi chỉ thay 1 giá trị so với bộ chuẩn*) để tránh **che lỗi** (lỗi trước làm ẩn lỗi sau); các vùng **hợp lệ** độc lập gộp theo **lớp tương đương yếu** (không nhân tích Đề-các).
-- **Mở rộng theo Giá trị biên:** áp dụng nguyên tắc *mỗi lần thay đổi 1 biến* (`4n + 1`: giữ các biến khác ở `nom`, cho từng biến chạy qua `min, min+, max-, max`) để tránh tổ hợp `5^n`; các mốc ngoài biên (`min-`, `max+`) kiểm tra ngoại lệ được tách riêng theo từng ca lỗi.
-- **Kết hợp Sơ đồ chuyển trạng thái (UC 1.7):** ánh xạ các chuyển đổi hợp lệ và bị chặn vào các luật tương ứng của bảng quyết định để phủ 100% trạng thái/chuyển đổi mà không sinh ca trùng lặp.
-
 ---
 
 **1.5. Use Case: Thêm mới tài khoản người dùng**
