@@ -102,7 +102,7 @@ async function searchEmployees(keyword, orgUnitId) {
 | | S | `keyword = "Trịnh Xuân Quang"` | Câu 7 không chạy; câu 8: `{ total: 0, items: [] }` | UT_04 |
 | Vòng lặp câu 5 – số lần lặp | 0, 1, 2, 3, 4, 5, 6 lần | Stub `findEmployees` → `nguyenEmployees(n)` (n hồ sơ họ Nguyễn), `keyword = "Nguyễn"` | `total = n` | UT_tcl0 … tcl(n+1) |
 
-Năm ca UT_01–05 cho các điểm quyết định 1, 5, 6a, 6b nhận đúng các giá trị Đ/S như 5 ca hộp trắng WB_UC1.29_01–05 nên bộ test đạt C1, C2, C3 = 100% như đã tính (cả hộp trắng và kiểm thử đơn vị đều dùng CSDL mẫu của hộp đen; UT_04, UT_05 lấy bộ lọc "Tất cả đơn vị" theo ca hộp đen nên vòng lặp chạy nhiều lần hơn WB_UC1.29_04, 05, nhưng các điểm quyết định nhận đúng giá trị Đ/S như WB); 7 ca `tcl` ứng với 7 trường hợp kiểm thử vòng lặp ở mục g phần hộp trắng. Ngoài ra thêm ca UT_06 thiết kế theo đặc tả UC 1.29 (X1 – so khớp Họ tên không phân biệt hoa thường), không xuất phát từ mã nguồn.
+Năm ca UT_01–05 cho các điểm quyết định 1, 5, 6a, 6b nhận đúng các giá trị Đ/S như 5 ca hộp trắng WB_UC1.29_01–05 nên bộ test đạt C1, C2, C3 = 100% như đã tính (cả hộp trắng và kiểm thử đơn vị đều dùng CSDL mẫu của hộp đen; UT_04, UT_05 lấy bộ lọc "Tất cả đơn vị" theo ca hộp đen nên vòng lặp chạy nhiều lần hơn WB_UC1.29_04, 05, nhưng các điểm quyết định nhận đúng giá trị Đ/S như WB); 7 ca `tcl` ứng với 7 trường hợp kiểm thử vòng lặp ở mục g phần hộp trắng. Ngoài ra thêm các ca **UT_06, UT_07** thiết kế theo đặc tả UC 1.29 (X1 – so khớp Họ tên không phân biệt hoa thường và từ khóa chỉ gồm khoảng trắng coi như để trống), không xuất phát từ mã nguồn.
 
 *Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.29 (cột *Dữ liệu kiểm thử*); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.29_01–05 và 7 ca vòng lặp). Mỗi ca hộp đen được chuyển thành tham số và giá trị stub: Từ khóa (X1) → `keyword`; bộ lọc Đơn vị (X2) → `orgUnitId` ("Tất cả đơn vị" → không truyền); CSDL mẫu 7 hồ sơ → giá trị `findEmployees` trả về. Người thực hiện (X3) không phải tham số của hàm (được kiểm soát ở tầng phân quyền) nên TC_UC1.29_07 chỉ lấy từ khóa `CB2025103`. TC_UC1.29_04 (họ tên đầy đủ) đi cùng nhánh 6a Đ với TC_UC1.29_05 nên không cài thêm test. Các ca vòng lặp cần đơn vị có đúng 0…6 hồ sơ họ Nguyễn – CSDL mẫu không có – nên dữ liệu **bổ sung từ hộp trắng**.
 
@@ -116,6 +116,7 @@ Năm ca UT_01–05 cho các điểm quyết định 1, 5, 6a, 6b nhận đúng c
 | UT_UC1.29_04 | WB_UC1.29_04 (6a S, 6b S) | TC_UC1.29_02 | `keyword = "Trịnh Xuân Quang"`, không truyền `orgUnitId` | `findEmployees()` → 7 hồ sơ | `{ total: 0, items: [] }` | Đạt |
 | UT_UC1.29_05 | WB_UC1.29_05 (6b Đ) | TC_UC1.29_07 | `keyword = "CB2025103"`, không truyền `orgUnitId` | `findEmployees()` → 7 hồ sơ | `{ total: 1, items: [CUONG] }` (khớp mã cán bộ) | Đạt |
 | UT_UC1.29_06 | Đặc tả UC 1.29, X1 | TC_UC1.29_06 | `keyword = "nguyễn"` (chữ thường), không truyền `orgUnitId` | `findEmployees()` → 7 hồ sơ | `{ total: 2, items: [AN, HOA] }` (không phân biệt hoa thường) | **Không đạt** – `expected { total: +0, items: [] } to deeply equal { total: 2, items: [ { …(7) }, …(1) ] }` |
+| UT_UC1.29_07 | Đặc tả UC 1.29, X1/RB1 | TC_UC1.29_10 | `keyword = "   "` (chỉ gồm khoảng trắng), không truyền `orgUnitId` | `findEmployees` → 7 hồ sơ (không được gọi tới) | Lỗi "Vui lòng nhập từ khóa tìm kiếm"; `findEmployees` không được gọi | **Không đạt** – `promise resolved "{ total: +0, items: [] }" instead of rejecting` |
 | UT_UC1.29_tcl0 | tcl0 | – (bổ sung từ hộp trắng) | `keyword = "Nguyễn"`, `orgUnitId = "u-bm"` | `findEmployees` → `nguyenEmployees(0)` | `total = 0` | Đạt |
 | UT_UC1.29_tcl1 | tcl1 | – (bổ sung từ hộp trắng) | như trên | `findEmployees` → `nguyenEmployees(1)` | `total = 1` | Đạt |
 | UT_UC1.29_tcl2 | tcl2 | – (bổ sung từ hộp trắng) | như trên | `findEmployees` → `nguyenEmployees(2)` | `total = 2` | Đạt |
@@ -164,13 +165,22 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
     expect(await searchEmployees("CB2025103", undefined)).toEqual({ total: 1, items: [CUONG] });
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.29 (không có trong bộ ca hộp trắng).
+  // Các ca dưới thiết kế theo đặc tả UC 1.29 (không có trong bộ ca hộp trắng).
   test("UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_VanTimThay", async () => {
     // Dữ liệu: TC_UC1.29_06
     givenUnitEmployees();
 
     expect(await searchEmployees("nguyễn", undefined), "đặc tả X1: không phân biệt hoa thường")
       .toEqual({ total: 2, items: [AN, HOA] });
+  });
+
+  test("UT_UC1.29_07 Test_SearchEmployees_TuKhoaChiKhoangTrang_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.29_10
+    givenUnitEmployees();
+
+    await expect(searchEmployees("   ", undefined), "đặc tả X1: chỉ khoảng trắng coi như để trống")
+      .rejects.toThrow("Vui lòng nhập từ khóa tìm kiếm");
+    expect(db.findEmployees).not.toHaveBeenCalled();
   });
 
   // Kiểm thử vòng lặp for ở câu 5: số lần lặp = số hồ sơ của đơn vị, n = 5 (dữ liệu bổ sung từ hộp trắng).
@@ -186,7 +196,7 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
 });
 ```
 
-Ca UT_UC1.29_06 được thiết kế theo đặc tả UC 1.29 (X1), không có trong bộ ca hộp trắng. Ca kiểm thử vòng lặp dùng `test.each`: một khai báo sinh ra **7 test riêng biệt**, mỗi số lần lặp là một test có tên riêng, chạy và báo kết quả độc lập.
+Các ca UT_UC1.29_06, UT_UC1.29_07 được thiết kế theo đặc tả UC 1.29 (X1, RB1), không có trong bộ ca hộp trắng. Ca kiểm thử vòng lặp dùng `test.each`: một khai báo sinh ra **7 test riêng biệt**, mỗi số lần lặp là một test có tên riêng, chạy và báo kết quả độc lập.
 
 **e) Giải thích mã kiểm thử**
 
@@ -204,6 +214,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | UT_UC1.29_04 | `givenUnitEmployees()` → 7 hồ sơ; "Trịnh Xuân Quang" không khớp tên, không khớp mã → 6a S, 6b S ở mọi vòng | `searchEmployees("Trịnh Xuân Quang", undefined)` | `toEqual({ total: 0, items: [] })` (câu 7 không chạy) |
 | UT_UC1.29_05 | `givenUnitEmployees()` → 7 hồ sơ; "CB2025103" không nằm trong tên nào → 6a S, bằng mã CUONG → 6b Đ | `searchEmployees("CB2025103", undefined)` | `toEqual({ total: 1, items: [CUONG] })` |
 | UT_UC1.29_06 | `givenUnitEmployees()` → 7 hồ sơ | `searchEmployees("nguyễn", undefined)` | `toEqual({ total: 2, items: [AN, HOA] })` theo đặc tả X1; thông điệp `"đặc tả X1: …"` giải thích khi test không đạt |
+| UT_UC1.29_07 | `givenUnitEmployees()` | `searchEmployees("   ", undefined)` | `rejects.toThrow("Vui lòng nhập từ khóa tìm kiếm")` theo đặc tả X1/RB1; `findEmployees` không được gọi |
 | UT_UC1.29_tcl… | `findEmployees` → `nguyenEmployees(n)` với n = 0…6 (lấy từ cột thứ hai của mảng `test.each`) | `searchEmployees("Nguyễn", "u-bm")` | `res.total` bằng `n` |
 
 ---
@@ -249,9 +260,9 @@ async function createEmployee(data) {
 | Câu 8 `if (!unit)` | Đ | Stub `findOrgUnit` → `undefined` (đơn vị không tồn tại) | Câu 9: lỗi "Đơn vị không tồn tại"; `insertEmployee` không được gọi | UT_06 |
 | | S | Stub `findOrgUnit("u-cntt")` → Khoa CNTT | Câu 10–12: hồ sơ có `staffCode` = giá trị stub `nextStaffCode`, `workStatus = "pending"` | UT_01 |
 
-Sáu ca UT_01–06 trùng đường đi với 6 ca hộp trắng WB_UC1.31_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ngoài ra thêm ca UT_07 thiết kế theo đặc tả UC 1.31 (X4 – CCCD chỉ gồm chữ số), không xuất phát từ mã nguồn.
+Sáu ca UT_01–06 trùng đường đi với 6 ca hộp trắng WB_UC1.31_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ngoài ra thêm các ca **UT_07, UT_08, UT_09** thiết kế theo đặc tả UC 1.31 (X4 – CCCD chỉ gồm chữ số, X1 – Họ tên chỉ gồm chữ cái và khoảng trắng, X5 – Email đúng dạng `tên@tên-miền`), không xuất phát từ mã nguồn.
 
-*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.31 (cột *Dữ liệu kiểm thử* và "dữ liệu chuẩn"); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.31_01–06). Mỗi ca hộp đen được chuyển thành tham số `data` (ngày `dd/mm/yyyy` đổi sang `yyyy-mm-dd`, giới tính `Nam` / `Nữ` thành `NAM` / `NU`) và giá trị stub: "CCCD đã có trong CSDL" → `cccdDaCo`; "mã sinh `CB2026015`" → `maTiepTheo`. Hàm `createEmployee` chỉ kiểm tra X4 (CCCD) và X11 (đơn vị); các ràng buộc X1–X3, X5–X10 và file Excel X12 được kiểm tra ở biểu mẫu, nên các ca hộp đen TC_UC1.31_01–06, 11–26, 29–32, 34–37 không có ca đơn vị tương ứng ở đây. TC_UC1.31_10 (CCCD 13 chữ số) đi cùng nhánh 1b Đ với TC_UC1.31_09 nên không cài thêm. Nhánh "đơn vị không tồn tại" không xảy ra được từ giao diện (danh sách chỉ chứa đơn vị có thật) nên không có ca hộp đen; dữ liệu của UT_06 **bổ sung từ hộp trắng**.
+*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.31 (cột *Dữ liệu kiểm thử* và "dữ liệu chuẩn"); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.31_01–06). Mỗi ca hộp đen được chuyển thành tham số `data` (ngày `dd/mm/yyyy` đổi sang `yyyy-mm-dd`, giới tính `Nam` / `Nữ` thành `NAM` / `NU`) và giá trị stub: "CCCD đã có trong CSDL" → `cccdDaCo`; "mã sinh `CB2026015`" → `maTiepTheo`. Điểm cuối `POST /api/employees` có thể được gọi trực tiếp bỏ qua biểu mẫu nên hàm `createEmployee` phải kiểm tra cả định dạng Họ tên (X1), CCCD (X4), Email (X5) và đơn vị (X11); các ca hộp đen TC_UC1.31_01, 02, 04–06, 13–26, 29–32, 34–37 không có ca đơn vị tương ứng ở đây. TC_UC1.31_10 (CCCD 13 chữ số) đi cùng nhánh 1b Đ với TC_UC1.31_09 nên không cài thêm. Nhánh "đơn vị không tồn tại" không xảy ra được từ giao diện (danh sách chỉ chứa đơn vị có thật) nên không có ca hộp đen; dữ liệu của UT_06 **bổ sung từ hộp trắng**.
 
 **c) Bảng ca kiểm thử**
 
@@ -266,6 +277,8 @@ Dữ liệu gốc `HS_GOC` (dữ liệu chuẩn của hộp đen): Lê Hoàng Lo
 | UT_UC1.31_05 | WB_UC1.31_05 (P4) | TC_UC1.31_33 | `Anna Müller`, `1990-08-20`, `NU`, `nationalId = "276090012301"`, `anna.m@tlu.edu.vn`, `+84 912 345 678`, `isForeigner = true`, Visa `VN2026777`, Hộ chiếu `C7654321`, GPLĐ `LD-2026-101`; không có `orgUnitId` | `findByNationalId` → `undefined`; `nextStaffCode` → `CB2026015`; `insertEmployee` → `{ id: "e-new", ...data }` | Hồ sơ có `staffCode = "CB2026015"`, `workStatus = "pending"`, lưu `visaNo`; `orgUnitId` không có; `findOrgUnit` không được gọi | Đạt |
 | UT_UC1.31_06 | WB_UC1.31_06 (P5) | – (bổ sung từ hộp trắng) | `HS_GOC`, `nationalId = "001085012401"`, `orgUnitId = "00000000-0000-4000-8000-000000000000"` | `findByNationalId` → `undefined`; `findOrgUnit` → `undefined` | Lỗi "Đơn vị không tồn tại"; `insertEmployee` không được gọi | Đạt |
 | UT_UC1.31_07 | Đặc tả UC 1.31, X4 | TC_UC1.31_08 | `HS_GOC`, `nationalId = "00108501239A"` (đủ 12 ký tự nhưng có chữ cái), `orgUnitId = "u-cntt"` | `findByNationalId` → `undefined`; `nextStaffCode` → `CB2026015` | Lỗi "Số CCCD/CMND không hợp lệ" | **Không đạt** – `promise resolved "{ id: 'e-new', …(9) }" instead of rejecting` |
+| UT_UC1.31_08 | Đặc tả UC 1.31, X1 | TC_UC1.31_03 | `HS_GOC`, `fullName = "Lê Hoàng Long 2"`, `nationalId = "001085012399"`, `orgUnitId = "u-cntt"` | Như trên | Lỗi "Họ tên chỉ được chứa chữ cái và khoảng trắng"; `insertEmployee` không được gọi | **Không đạt** – `promise resolved "{ id: 'e-new', …(9) }" instead of rejecting` |
+| UT_UC1.31_09 | Đặc tả UC 1.31, X5 | TC_UC1.31_12 | `HS_GOC`, `email = "long.lh@"`, `nationalId = "001085012399"`, `orgUnitId = "u-cntt"` | Như trên | Lỗi "Email không hợp lệ"; `insertEmployee` không được gọi | **Không đạt** – `promise resolved "{ id: 'e-new', …(9) }" instead of rejecting` |
 
 **d) Mã kiểm thử**
 
@@ -327,7 +340,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     expect(db.insertEmployee).not.toHaveBeenCalled();
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.31 (không có trong bộ ca hộp trắng).
+  // Các ca dưới thiết kế theo đặc tả UC 1.31 (không có trong bộ ca hộp trắng).
   test("UT_UC1.31_07 Test_CreateEmployee_CCCDCoChuCai_BaoLoi", async () => {
     // Dữ liệu: TC_UC1.31_08
     givenEmployeeData();
@@ -335,10 +348,30 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     await expect(createEmployee({ ...HS_GOC, nationalId: "00108501239A", orgUnitId: "u-cntt" }),
       "đặc tả X4: CCCD chỉ gồm chữ số").rejects.toThrow("Số CCCD/CMND không hợp lệ");
   });
+
+  test("UT_UC1.31_08 Test_CreateEmployee_HoTenCoChuSo_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.31_03
+    givenEmployeeData();
+
+    await expect(createEmployee({ ...HS_GOC, fullName: "Lê Hoàng Long 2", nationalId: CCCD_CHUAN, orgUnitId: "u-cntt" }),
+      "đặc tả X1: họ tên chỉ được chứa chữ cái và khoảng trắng")
+      .rejects.toThrow("Họ tên chỉ được chứa chữ cái và khoảng trắng");
+    expect(db.insertEmployee).not.toHaveBeenCalled();
+  });
+
+  test("UT_UC1.31_09 Test_CreateEmployee_EmailSaiDinhDang_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.31_12
+    givenEmployeeData();
+
+    await expect(createEmployee({ ...HS_GOC, email: "long.lh@", nationalId: CCCD_CHUAN, orgUnitId: "u-cntt" }),
+      "đặc tả X5: email phải đúng dạng tên@tên-miền")
+      .rejects.toThrow("Email không hợp lệ");
+    expect(db.insertEmployee).not.toHaveBeenCalled();
+  });
 });
 ```
 
-Ca UT_UC1.31_07 được thiết kế theo đặc tả UC 1.31 (X4), không có trong bộ ca hộp trắng.
+Các ca UT_UC1.31_07, UT_UC1.31_08, UT_UC1.31_09 được thiết kế theo đặc tả UC 1.31 (X4, X1, X5), không có trong bộ ca hộp trắng.
 
 **e) Giải thích mã kiểm thử**
 
@@ -357,6 +390,8 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | UT_UC1.31_05 | `givenEmployeeData({ cccdDaCo: [CCCD_DA_CO] })`; CCCD `276090012301` mới → câu 4 S | Dữ liệu Anna Müller, không có `orgUnitId` → câu 6 S | `staffCode = "CB2026015"`, `workStatus = "pending"`, `visaNo` được lưu; `emp.orgUnitId` là `undefined`; `findOrgUnit` không được gọi (chứng minh đã bỏ qua câu 7) |
 | UT_UC1.31_06 | `givenEmployeeData()` → `findOrgUnit` không tìm thấy id lạ → câu 8 Đ | `orgUnitId: "00000000-0000-4000-8000-000000000000"` | `rejects.toThrow` đúng thông báo câu 9; `insertEmployee` không được gọi |
 | UT_UC1.31_07 | `givenEmployeeData()` | `nationalId: "00108501239A"` | `rejects.toThrow("Số CCCD/CMND không hợp lệ")` theo đặc tả X4; thông điệp `"đặc tả X4: …"` giải thích khi test không đạt |
+| UT_UC1.31_08 | `givenEmployeeData()` | `fullName: "Lê Hoàng Long 2"` | `rejects.toThrow("Họ tên chỉ được chứa chữ cái và khoảng trắng")` theo đặc tả X1; `insertEmployee` không được gọi |
+| UT_UC1.31_09 | `givenEmployeeData()` | `email: "long.lh@"` | `rejects.toThrow("Email không hợp lệ")` theo đặc tả X5; `insertEmployee` không được gọi |
 
 ---
 
@@ -507,42 +542,48 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 **a) Kết quả chạy** – lệnh `npx vitest run tests/employees.test.ts --reporter=verbose`
 
 ```text
- ✓ UT_UC1.29_01 Test_SearchEmployees_KhopHoTen_TraVe1HoSo 2ms
- ✓ UT_UC1.29_02 Test_SearchEmployees_TuKhoaRong_BaoLoi 2ms
- ✓ UT_UC1.29_03 Test_SearchEmployees_DonViKhongCoHoSo_TraVeRong 0ms
+ ✓ UT_UC1.29_01 Test_SearchEmployees_KhopHoTen_TraVe1HoSo 5ms
+ ✓ UT_UC1.29_02 Test_SearchEmployees_TuKhoaRong_BaoLoi 4ms
+ ✓ UT_UC1.29_03 Test_SearchEmployees_DonViKhongCoHoSo_TraVeRong 1ms
  ✓ UT_UC1.29_04 Test_SearchEmployees_KhongKhopTenVaMa_TraVeRong 0ms
  ✓ UT_UC1.29_05 Test_SearchEmployees_KhopMaCanBo_TraVe1HoSo 0ms
- × UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_VanTimThay 10ms
+ × UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_VanTimThay 30ms
    → đặc tả X1: không phân biệt hoa thường:
      expected { total: +0, items: [] } to deeply equal { total: 2, items: [ { …(7) }, …(1) ] }
+ × UT_UC1.29_07 Test_SearchEmployees_TuKhoaChiKhoangTrang_BaoLoi 7ms
+   → promise resolved "{ total: +0, items: [] }" instead of rejecting
  ✓ UT_UC1.29_tcl0 Test_SearchEmployees_VongLap_0_HoSo 1ms
- ✓ UT_UC1.29_tcl1 Test_SearchEmployees_VongLap_1_HoSo 0ms
+ ✓ UT_UC1.29_tcl1 Test_SearchEmployees_VongLap_1_HoSo 1ms
  ✓ UT_UC1.29_tcl2 Test_SearchEmployees_VongLap_2_HoSo 0ms
- ✓ UT_UC1.29_tclk Test_SearchEmployees_VongLap_3_HoSo 1ms
+ ✓ UT_UC1.29_tclk Test_SearchEmployees_VongLap_3_HoSo 0ms
  ✓ UT_UC1.29_tcl(n-1) Test_SearchEmployees_VongLap_4_HoSo 0ms
  ✓ UT_UC1.29_tcln Test_SearchEmployees_VongLap_5_HoSo 0ms
  ✓ UT_UC1.29_tcl(n+1) Test_SearchEmployees_VongLap_6_HoSo 0ms
- ✓ UT_UC1.31_01 Test_CreateEmployee_DuLieuHopLeCoDonVi_TaoThanhCong 1ms
+ ✓ UT_UC1.31_01 Test_CreateEmployee_DuLieuHopLeCoDonVi_TaoThanhCong 3ms
  ✓ UT_UC1.31_02 Test_CreateEmployee_ThieuCCCD_BaoLoi 1ms
  ✓ UT_UC1.31_03 Test_CreateEmployee_CCCD11ChuSo_BaoLoi 1ms
- ✓ UT_UC1.31_04 Test_CreateEmployee_CCCDDaTonTai_BaoLoi 0ms
- ✓ UT_UC1.31_05 Test_CreateEmployee_KhongChonDonVi_TaoThanhCong 0ms
- ✓ UT_UC1.31_06 Test_CreateEmployee_DonViKhongTonTai_BaoLoi 0ms
- × UT_UC1.31_07 Test_CreateEmployee_CCCDCoChuCai_BaoLoi 2ms
+ ✓ UT_UC1.31_04 Test_CreateEmployee_CCCDDaTonTai_BaoLoi 1ms
+ ✓ UT_UC1.31_05 Test_CreateEmployee_KhongChonDonVi_TaoThanhCong 1ms
+ ✓ UT_UC1.31_06 Test_CreateEmployee_DonViKhongTonTai_BaoLoi 1ms
+ × UT_UC1.31_07 Test_CreateEmployee_CCCDCoChuCai_BaoLoi 3ms
    → promise resolved "{ id: 'e-new', …(9) }" instead of rejecting
- × UT_UC1.33_01 Test_TerminateEmployee_ConHopDongCoLyDoThanhLy_ThanhCong 1ms
+ × UT_UC1.31_08 Test_CreateEmployee_HoTenCoChuSo_BaoLoi 2ms
+   → promise resolved "{ id: 'e-new', …(9) }" instead of rejecting
+ × UT_UC1.31_09 Test_CreateEmployee_EmailSaiDinhDang_BaoLoi 2ms
+   → promise resolved "{ id: 'e-new', …(9) }" instead of rejecting
+ × UT_UC1.33_01 Test_TerminateEmployee_ConHopDongCoLyDoThanhLy_ThanhCong 6ms
    → đặc tả: lưu Lý do thôi việc và Lý do thanh lý:
      expected "updateEmployee" to be called with arguments: [ 'e-107', ObjectContaining{…} ]
- × UT_UC1.33_02 Test_TerminateEmployee_ChuaCoHopDong_ThanhCongKhongCanLyDoThanhLy 1ms
+ × UT_UC1.33_02 Test_TerminateEmployee_ChuaCoHopDong_ThanhCongKhongCanLyDoThanhLy 2ms
    → đặc tả: HĐ trạng thái khác giữ nguyên:
      expected "expireContracts" to not be called at all, but actually been called 1 times
- ✓ UT_UC1.33_03 Test_TerminateEmployee_KhongTimThayHoSo_BaoLoi 0ms
- ✓ UT_UC1.33_04 Test_TerminateEmployee_DaThoiViec_BaoLoi 0ms
- ✓ UT_UC1.33_05 Test_TerminateEmployee_DangGiuChucVu_BaoLoi 0ms
- ✓ UT_UC1.33_06 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi 0ms
+ ✓ UT_UC1.33_03 Test_TerminateEmployee_KhongTimThayHoSo_BaoLoi 2ms
+ ✓ UT_UC1.33_04 Test_TerminateEmployee_DaThoiViec_BaoLoi 1ms
+ ✓ UT_UC1.33_05 Test_TerminateEmployee_DangGiuChucVu_BaoLoi 1ms
+ ✓ UT_UC1.33_06 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi 2ms
  Test Files  1 failed (1)
-      Tests  4 failed | 22 passed (26)
-   Duration  505ms
+      Tests  7 failed | 22 passed (29)
+   Duration  2.51s
 ```
 
 **b) Độ bao phủ** – lệnh `npm run coverage`, đo trên `employees.service.ts`
@@ -564,17 +605,28 @@ Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạ
 | Mã lỗi (ca phát hiện) | Mô tả và nguyên nhân | Đề xuất sửa |
 | :--- | :--- | :--- |
 | BUG_UC1.29_01<br>(UT_UC1.29_06, dữ liệu TC_UC1.29_06) | Tìm `"nguyễn"` (chữ thường) **không ra** hồ sơ nào, trong khi "Nguyễn Văn An" và "Nguyễn Thị Hoa" phải được tìm thấy. Đặc tả X1 của UC 1.29 yêu cầu so khớp Họ tên không phân biệt hoa thường. *Nguyên nhân:* Câu 6 dùng `includes` phân biệt hoa thường. | Câu 6 chuyển cả họ tên và từ khóa về chữ thường (`toLowerCase()`) trước khi so khớp |
+| BUG_UC1.29_02<br>(UT_UC1.29_07, dữ liệu TC_UC1.29_10) | Tìm `"   "` (chỉ gồm khoảng trắng) **không báo lỗi**, trả về `{ total: 0, items: [] }` thay vì `"Vui lòng nhập từ khóa tìm kiếm"`. Đặc tả X1/RB1 giả định chuỗi chỉ khoảng trắng coi như để trống. *Nguyên nhân:* Câu 1 chỉ kiểm tra `!keyword`, không `trim()`. | Chuẩn hóa `const kw = (keyword ?? "").trim()` trước câu 1 và kiểm tra `!kw` |
 | BUG_UC1.31_01<br>(UT_UC1.31_07, dữ liệu TC_UC1.31_08) | Tạo được hồ sơ với CCCD **có chữ cái** (`00108501239A`). Đặc tả X4 của UC 1.31 yêu cầu CCCD chỉ gồm đúng 12 chữ số. *Nguyên nhân:* Câu 1 chỉ kiểm tra độ dài `nationalId.length !== 12`. | Câu 1 kiểm tra bằng biểu thức `/^\d{12}$/` thay cho kiểm tra độ dài |
+| BUG_UC1.31_02<br>(UT_UC1.31_08, dữ liệu TC_UC1.31_03) | Tạo được hồ sơ với Họ tên **có chữ số** (`"Lê Hoàng Long 2"`). Đặc tả X1 yêu cầu Họ tên chỉ gồm chữ cái và khoảng trắng. *Nguyên nhân:* `createEmployee` chưa kiểm tra định dạng `data.fullName`. | Trước câu 1 kiểm tra `data.fullName` chỉ gồm chữ cái (Unicode) và khoảng trắng |
+| BUG_UC1.31_03<br>(UT_UC1.31_09, dữ liệu TC_UC1.31_12) | Tạo được hồ sơ với Email **sai định dạng** (`"long.lh@"`). Đặc tả X5 yêu cầu Email đúng dạng `tên@tên-miền`. *Nguyên nhân:* `createEmployee` chưa kiểm tra định dạng `data.email`. | Kiểm tra `!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email ?? "")` trước khi truy vấn CSDL |
 | BUG_UC1.33_01<br>(UT_UC1.33_01, dữ liệu TC_UC1.33_12) | Thôi việc thành công nhưng **không lưu Lý do thôi việc và Lý do thanh lý hợp đồng**. Đặc tả UC 1.33 (bảng đầu vào → đầu ra) yêu cầu lưu Ngày, Lý do thôi việc và Lý do thanh lý. *Nguyên nhân:* Câu 10 chỉ ghi `{ workStatus, terminatedOn }`. | Câu 10 ghi thêm `reason`, `contractLiquidationReason` |
 | BUG_UC1.33_02<br>(UT_UC1.33_02, dữ liệu TC_UC1.33_23) | Nhân sự "Chưa hợp đồng" (cũng như HĐ "Hết hiệu lực") vẫn bị gọi kết thúc hợp đồng. Đặc tả RB / bảng đầu ra: chỉ HĐ "Còn hiệu lực" hoặc "Chờ gia hạn" chuyển "Hết hiệu lực", trạng thái khác giữ nguyên. *Nguyên nhân:* Câu 11 `expireContracts(id)` chạy với mọi nhân sự, không xét `contractStatus`. | Chỉ gọi `expireContracts` khi `contractStatus` là `valid` hoặc `renewal` |
 
-*Đề xuất sửa mã* (chưa áp dụng vào `src/`; nhóm không sửa mã nguồn đơn vị được kiểm thử, các test trên giữ trạng thái "Không đạt" để làm bằng chứng lỗi). Sau khi sửa như dưới đây, cả 4 test đang không đạt được kỳ vọng sẽ đạt; cần chạy lại `npx vitest run tests/employees.test.ts` để xác nhận:
+*Đề xuất sửa mã* (chưa áp dụng vào `src/`; nhóm không sửa mã nguồn đơn vị được kiểm thử, các test trên giữ trạng thái "Không đạt" để làm bằng chứng lỗi). Sau khi sửa như dưới đây, cả 7 test đang không đạt được kỳ vọng sẽ đạt; cần chạy lại `npx vitest run tests/employees.test.ts` để xác nhận:
 
 ```ts
-// searchEmployees – câu 6 (BUG_UC1.29_01)
-if (emp.fullName.toLowerCase().includes(keyword.toLowerCase()) || emp.staffCode === keyword) // 6
+// searchEmployees – câu 1, 6 (BUG_UC1.29_02, BUG_UC1.29_01)
+const kw = (keyword ?? "").trim();                                 // 1
+if (!kw)
+  throw new Error("Vui lòng nhập từ khóa tìm kiếm");               // 2
+// ...
+if (emp.fullName.toLowerCase().includes(kw.toLowerCase()) || emp.staffCode === kw) // 6
 
-// createEmployee – câu 1 (BUG_UC1.31_01)
+// createEmployee – kiểm tra đầu vào & câu 1 (BUG_UC1.31_02, BUG_UC1.31_03, BUG_UC1.31_01)
+if (!/^[\p{L}\s]+$/u.test((data.fullName ?? "").trim()))
+  throw new Error("Họ tên chỉ được chứa chữ cái và khoảng trắng");
+if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email ?? ""))
+  throw new Error("Email không hợp lệ");
 if (!/^\d{12}$/.test(data.nationalId ?? ""))                       // 1
   throw new Error("Số CCCD/CMND không hợp lệ");                    // 2
 
@@ -589,7 +641,7 @@ if (emp.contractStatus === "valid" || emp.contractStatus === "renewal")
 
 | Use Case | Đơn vị (hàm) | Số test | Đạt | Không đạt | Bao phủ câu lệnh / nhánh |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| 1.29 Tìm kiếm hồ sơ nhân sự | `searchEmployees()` | 6 + 7 vòng lặp = 13 | 12 | 1 | 100% / 100% |
-| 1.31 Thêm mới hồ sơ nhân sự | `createEmployee()` | 7 | 6 | 1 | 100% / 100% |
+| 1.29 Tìm kiếm hồ sơ nhân sự | `searchEmployees()` | 7 + 7 vòng lặp = 14 | 12 | 2 | 100% / 100% |
+| 1.31 Thêm mới hồ sơ nhân sự | `createEmployee()` | 9 | 6 | 3 | 100% / 100% |
 | 1.33 Đánh dấu thôi việc nhân sự | `terminateEmployee()` | 6 | 4 | 2 | 100% / 100% |
-| **Tổng** | | **26** | **22** | **4** | |
+| **Tổng** | | **29** | **22** | **7** | |

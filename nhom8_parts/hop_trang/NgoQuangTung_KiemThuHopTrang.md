@@ -275,6 +275,8 @@ Du-path tới c-use là simple path (dòng 11: đỉnh đầu và đỉnh cuối
 
 *Kết luận dòng dữ liệu:* bộ 4 ca **{DF_UC1.29_01 … DF_UC1.29_04}** (DF_01, 02, 03 trùng WB_UC1.29_02, 03, 01; DF_04 là ca mới) đạt **All-du-paths** cho cả 5 biến `keyword`, `orgUnitId`, `employees`, `result`, `emp`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs. Bộ ca C2 {WB_UC1.29_01 … 04} chưa đạt All-du-paths: thiếu du-path 9-6-7-8-9, 9-6-10 (hai hồ sơ khớp liên tiếp, hồ sơ cuối khớp) và 1-2-4-5-6-7-8-6 – đây là chỗ kiểm thử dòng dữ liệu đòi hỏi mạnh hơn bao phủ nhánh.
 
+*Ghi chú đối chiếu đặc tả:* hàm `searchEmployees` rút gọn chưa chuẩn hóa khoảng trắng ở câu 1 (`trim()` trước khi kiểm tra rỗng) và so khớp Họ tên đang phân biệt chữ hoa/thường ở câu 6; các điều kiện này được kiểm tra từ đặc tả trong phần kiểm thử đơn vị (`UT_UC1.29_06`, `UT_UC1.29_07`, phát hiện `BUG_UC1.29_01`, `BUG_UC1.29_02`).
+
 ---
 
 ### KIỂM THỬ HỘP TRẮNG - USE CASE 1.31: THÊM MỚI HỒ SƠ NHÂN SỰ
@@ -560,6 +562,8 @@ Không biến nào bị gán lại sau khi gán lần đầu và hàm không có
 
 *Kết luận dòng dữ liệu:* bộ 5 ca **{DF_UC1.31_01 … DF_UC1.31_05}** (trùng WB_UC1.31_01, 02, 04, 05, 06) đạt **All-du-paths** cho cả 5 biến `data`, `dup`, `unit`, `staffCode`, `emp`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs. Ca WB_UC1.31_03 (CCCD 11 chữ số) đi cùng đường P2 nên không cần cho dòng dữ liệu; nó chỉ cần cho C3.
 
+*Ghi chú đối chiếu đặc tả:* hàm `createEmployee` rút gọn mới kiểm tra độ dài CCCD (`nationalId.length !== 12`), chưa kiểm tra CCCD chỉ gồm chữ số (`X4`), định dạng Họ tên (`X1`) và định dạng Email (`X5`); các điều kiện này được bổ sung từ đặc tả trong phần kiểm thử đơn vị (`UT_UC1.31_07…09`, phát hiện `BUG_UC1.31_01…03`).
+
 ---
 
 ### KIỂM THỬ HỘP TRẮNG - USE CASE 1.33: ĐÁNH DẤU THÔI VIỆC NHÂN SỰ
@@ -842,6 +846,8 @@ Không biến nào bị gán lại và hàm không có vòng lặp, nên mọi �
 | DF_UC1.33_05 | P5 | `id` = Lê Hoàng Long; data không có `contractLiquidationReason` | Lỗi "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." | Đúng như mong đợi | All-p-uses của `data`, `emp` (cạnh (9, 10)) |
 
 *Kết luận dòng dữ liệu:* bộ 5 ca **{DF_UC1.33_01 … DF_UC1.33_05}** (trùng WB_UC1.33_01, 03, 04, 05, 06) đạt **All-du-paths** cho cả 3 biến `id`, `data`, `emp`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs. Ca WB_UC1.33_02 đi cùng đường P1 nên không cần cho dòng dữ liệu; nó chỉ cần cho C3 (8a Sai).
+
+*Ghi chú đối chiếu đặc tả:* hàm `terminateEmployee` rút gọn ở câu 10 chỉ ghi `{ workStatus, terminatedOn }` (chưa lưu `reason`, `contractLiquidationReason`) và ở câu 11 luôn gọi `expireContracts(id)` bất kể `contractStatus`; các sai khác này được ghi nhận từ đặc tả trong phần kiểm thử đơn vị (`UT_UC1.33_01`, `UT_UC1.33_02`, phát hiện `BUG_UC1.33_01`, `BUG_UC1.33_02`).
 
 ---
 

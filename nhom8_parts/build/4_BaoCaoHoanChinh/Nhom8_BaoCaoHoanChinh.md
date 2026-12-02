@@ -12272,11 +12272,11 @@ test.describe("UC 1.28 – Chấm dứt hợp đồng lao động trước hạn
 
 Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả đủ chặt cho kiểm thử và khớp với hàm xử lý `searchEmployees(keyword, orgUnitId)`; đặc tả gốc của Use Case không nêu.
 
-| Biến | Trường | Kiểu / cách nhập | Bắt buộc | Ràng buộc về loại dữ liệu (nội dung) | Ràng buộc về độ dài / khoảng giá trị | Ràng buộc khác | Thông báo khi vi phạm |
-| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| X1 | Từ khóa tìm kiếm | Chuỗi ký tự, gõ vào ô tìm kiếm | Có (để tìm kiếm) | Chuỗi bất kỳ. Hồ sơ khớp khi **Họ tên chứa từ khóa** (một phần hoặc toàn bộ, **không phân biệt chữ hoa / chữ thường**) hoặc **từ khóa trùng toàn bộ Mã cán bộ** *(giả định: phiên bản hiện tại chỉ so khớp Họ tên và Mã cán bộ, đúng như hàm `searchEmployees`)*. Mã cán bộ so khớp **chính xác, phân biệt chữ hoa / chữ thường** (đặc tả chỉ nói "không phân biệt hoa thường" với Họ tên) *(giả định)*; không bỏ dấu tiếng Việt khi so khớp *(giả định)* | – (không giới hạn độ dài) | Từ khóa chỉ gồm khoảng trắng coi như để trống *(giả định)* | Để trống: "Vui lòng nhập từ khóa tìm kiếm" *(giả định)*; không có hồ sơ khớp: "Không tìm thấy hồ sơ phù hợp." |
-| X2 | Đơn vị công tác (bộ lọc) | Danh sách chọn | Không | "Tất cả đơn vị" (mặc định) hoặc một đơn vị có trên cây tổ chức *(giả định, ứng với tham số `orgUnitId`)* | – | Chỉ hồ sơ gắn **trực tiếp** với đơn vị đã chọn mới được so khớp; chọn đơn vị cha không gồm hồ sơ của đơn vị con *(giả định, ứng với `db.findEmployees(orgUnitId)`)* | – |
-| X3 | Người thực hiện | Lấy từ phiên đăng nhập, không nhập | – | Phòng TCCB hoặc Phòng TCKT | – | Hai vai trò nhận cùng kết quả với cùng từ khóa *(giả định: đặc tả không phân quyền theo dữ liệu)* | – |
+| Biến | Trường | Kiểu / cách nhập | Bắt buộc | Ràng buộc | Thông báo khi vi phạm |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| X1 | Từ khóa tìm kiếm | Chuỗi ký tự, gõ vào ô tìm kiếm (không giới hạn độ dài) | Có (để tìm kiếm) | (1) Khác rỗng; chuỗi chỉ gồm khoảng trắng coi như để trống *(giả định)*.<br>(2) Hồ sơ khớp khi **Họ tên chứa từ khóa** (một phần hoặc toàn bộ, **không phân biệt chữ hoa / chữ thường**, không bỏ dấu tiếng Việt *(giả định)*) hoặc **từ khóa trùng toàn bộ Mã cán bộ** (phân biệt chữ hoa / chữ thường *(giả định)*). | Để trống: "Vui lòng nhập từ khóa tìm kiếm" *(giả định)*; không có hồ sơ khớp: "Không tìm thấy hồ sơ phù hợp." |
+| X2 | Đơn vị công tác (bộ lọc) | Danh sách chọn | Không | (1) `"Tất cả đơn vị"` (mặc định) hoặc một đơn vị có trên cây tổ chức *(giả định, ứng với tham số `orgUnitId`)*.<br>(2) Chỉ hồ sơ gắn **trực tiếp** với đơn vị đã chọn mới được so khớp; chọn đơn vị cha không gồm hồ sơ của đơn vị con *(giả định, ứng với `db.findEmployees(orgUnitId)`)*. | – |
+| X3 | Người thực hiện | Lấy từ phiên đăng nhập, không nhập | – | (1) Thuộc vai trò Phòng TCCB hoặc Phòng TCKT.<br>(2) Hai vai trò nhận cùng kết quả với cùng từ khóa *(giả định: đặc tả không phân quyền theo dữ liệu)*. | – |
 
 **c) Ràng buộc giữa các trường và thứ tự kiểm tra**
 
@@ -12319,7 +12319,13 @@ Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. B
 
 **a) Xét biến X1 – Từ khóa tìm kiếm**
 
-*Ràng buộc:* bắt buộc để tìm kiếm; khớp khi Họ tên chứa từ khóa (không phân biệt chữ hoa / chữ thường) hoặc từ khóa trùng toàn bộ Mã cán bộ; không giới hạn độ dài.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`), (1) khác rỗng / chỉ khoảng trắng coi như trống | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** | Tách vùng trống (`X1-N1`), bổ sung `"   "` để phát hiện lỗi quên `trim()` trước khi kiểm tra rỗng. |
+| (2) Khớp Họ tên (không phân biệt hoa/thường, có dấu) hoặc trùng toàn bộ Mã cán bộ (phân biệt hoa/thường) | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** | Tách các lớp khớp/không khớp rời nhau (`X1-V1..V6`); bổ sung gõ không dấu `nguyen` theo thói quen nhập liệu. |
+| Không giới hạn độ dài | *(không áp dụng giá trị biên)* | Không có cận trên/cận dưới độc lập; ranh giới độ dài 0 trùng với vùng `X1-N1`. |
 
 *Phân vùng tương đương* (theo nội dung, so với CSDL mẫu):
 
@@ -12358,7 +12364,11 @@ Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. B
 
 **b) Xét biến X2 – Đơn vị công tác (bộ lọc)**
 
-*Ràng buộc:* không bắt buộc; "Tất cả đơn vị" hoặc một đơn vị trên cây tổ chức; chỉ hồ sơ thuộc đơn vị đã chọn được so khớp.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| (1)–(2) Không bắt buộc; chọn "Tất cả đơn vị" hoặc một đơn vị trên cây tổ chức; chỉ so khớp hồ sơ gắn trực tiếp đơn vị | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Tập đơn vị rời rạc, không có thứ tự; tách đơn vị có hồ sơ (`X2-V2`), chưa có hồ sơ (`X2-V3`) và đơn vị cha chỉ có hồ sơ ở đơn vị con (`X2-V4`). |
 
 *Phân vùng tương đương:*
 
@@ -12377,7 +12387,13 @@ Khoa Môi trường có trên cây tổ chức nhưng chưa có hồ sơ nào. B
 
 **c) Xét biến X3 – Người thực hiện**
 
-*Ràng buộc:* Phòng TCCB hoặc Phòng TCKT; hai vai trò nhận cùng kết quả. *Phân vùng:* X3-V1 Phòng TCCB; X3-V2 Phòng TCKT (đều hợp lệ). *Giá trị biên:* không có (tập không có thứ tự).
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| (1)–(2) Phòng TCCB hoặc Phòng TCKT; nhận cùng kết quả | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Hai vai trò rời rạc, không có thứ tự. |
+
+*Phân vùng tương đương:* X3-V1 Phòng TCCB; X3-V2 Phòng TCKT (đều hợp lệ). *Giá trị biên:* không có (tập không có thứ tự).
 
 *Kết luận biến X3:* Chốt: **2 vùng** (2 hợp lệ, 0 không hợp lệ); **0 giá trị biên** → **2 giá trị kiểm thử**.
 
@@ -12413,6 +12429,8 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ / cho kết q
 *Kết luận:* bảng quyết định có 3 luật, suy ra **2 + 6 + 4 = 12 ca kiểm thử** (2 ca báo lỗi, 6 ca không tìm thấy – trong đó 1 ca dựa trên kinh nghiệm –, 4 ca có kết quả). Các ca mới được nối tiếp mã `TC_UC1.29_08`–`TC_UC1.29_12`, không đánh lại mã các ca cũ.
 
 **e) Bảng ca kiểm thử của chức năng**
+
+*Nguồn xây dựng ca kiểm thử:* **12 ca kiểm thử** dưới đây được suy ra từ **3 luật (`R1–R3`) của Bảng quyết định toàn chức năng (mục d)**, tách riêng từng nguyên nhân khiến từ khóa rỗng (`R1`: 2 ca), không có kết quả (`R2`: 6 ca, gồm 1 ca đoán lỗi không dấu) và các kết hợp hợp lệ phủ `X1, X2, X3` (`R3`: 4 ca).
 
 *Dữ liệu chung:* CSDL mẫu ở đầu mục; mặc định đăng nhập Phòng TCCB, bộ lọc "Tất cả đơn vị". Mỗi ca chỉ đổi những giá trị ghi ở cột Dữ liệu.
 
@@ -12700,6 +12718,8 @@ Du-path tới c-use là simple path (dòng 11: đỉnh đầu và đỉnh cuối
 
 *Kết luận dòng dữ liệu:* bộ 4 ca **{DF_UC1.29_01 … DF_UC1.29_04}** (DF_01, 02, 03 trùng WB_UC1.29_02, 03, 01; DF_04 là ca mới) đạt **All-du-paths** cho cả 5 biến `keyword`, `orgUnitId`, `employees`, `result`, `emp`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs. Bộ ca C2 {WB_UC1.29_01 … 04} chưa đạt All-du-paths: thiếu du-path 9-6-7-8-9, 9-6-10 (hai hồ sơ khớp liên tiếp, hồ sơ cuối khớp) và 1-2-4-5-6-7-8-6 – đây là chỗ kiểm thử dòng dữ liệu đòi hỏi mạnh hơn bao phủ nhánh.
 
+*Ghi chú đối chiếu đặc tả:* hàm `searchEmployees` rút gọn chưa chuẩn hóa khoảng trắng ở câu 1 (`trim()` trước khi kiểm tra rỗng) và so khớp Họ tên đang phân biệt chữ hoa/thường ở câu 6; các điều kiện này được kiểm tra từ đặc tả trong phần kiểm thử đơn vị (`UT_UC1.29_06`, `UT_UC1.29_07`, phát hiện `BUG_UC1.29_01`, `BUG_UC1.29_02`).
+
 ---
 
 #### 10.4. Kiểm thử đơn vị
@@ -12798,7 +12818,7 @@ async function searchEmployees(keyword, orgUnitId) {
 | | S | `keyword = "Trịnh Xuân Quang"` | Câu 7 không chạy; câu 8: `{ total: 0, items: [] }` | UT_04 |
 | Vòng lặp câu 5 – số lần lặp | 0, 1, 2, 3, 4, 5, 6 lần | Stub `findEmployees` → `nguyenEmployees(n)` (n hồ sơ họ Nguyễn), `keyword = "Nguyễn"` | `total = n` | UT_tcl0 … tcl(n+1) |
 
-Năm ca UT_01–05 cho các điểm quyết định 1, 5, 6a, 6b nhận đúng các giá trị Đ/S như 5 ca hộp trắng WB_UC1.29_01–05 nên bộ test đạt C1, C2, C3 = 100% như đã tính (cả hộp trắng và kiểm thử đơn vị đều dùng CSDL mẫu của hộp đen; UT_04, UT_05 lấy bộ lọc "Tất cả đơn vị" theo ca hộp đen nên vòng lặp chạy nhiều lần hơn WB_UC1.29_04, 05, nhưng các điểm quyết định nhận đúng giá trị Đ/S như WB); 7 ca `tcl` ứng với 7 trường hợp kiểm thử vòng lặp ở mục g phần hộp trắng. Ngoài ra thêm ca UT_06 thiết kế theo đặc tả UC 1.29 (X1 – so khớp Họ tên không phân biệt hoa thường), không xuất phát từ mã nguồn.
+Năm ca UT_01–05 cho các điểm quyết định 1, 5, 6a, 6b nhận đúng các giá trị Đ/S như 5 ca hộp trắng WB_UC1.29_01–05 nên bộ test đạt C1, C2, C3 = 100% như đã tính (cả hộp trắng và kiểm thử đơn vị đều dùng CSDL mẫu của hộp đen; UT_04, UT_05 lấy bộ lọc "Tất cả đơn vị" theo ca hộp đen nên vòng lặp chạy nhiều lần hơn WB_UC1.29_04, 05, nhưng các điểm quyết định nhận đúng giá trị Đ/S như WB); 7 ca `tcl` ứng với 7 trường hợp kiểm thử vòng lặp ở mục g phần hộp trắng. Ngoài ra thêm các ca **UT_06, UT_07** thiết kế theo đặc tả UC 1.29 (X1 – so khớp Họ tên không phân biệt hoa thường và từ khóa chỉ gồm khoảng trắng coi như để trống), không xuất phát từ mã nguồn.
 
 *Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.29 (cột *Dữ liệu kiểm thử*); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.29_01–05 và 7 ca vòng lặp). Mỗi ca hộp đen được chuyển thành tham số và giá trị stub: Từ khóa (X1) → `keyword`; bộ lọc Đơn vị (X2) → `orgUnitId` ("Tất cả đơn vị" → không truyền); CSDL mẫu 7 hồ sơ → giá trị `findEmployees` trả về. Người thực hiện (X3) không phải tham số của hàm (được kiểm soát ở tầng phân quyền) nên TC_UC1.29_07 chỉ lấy từ khóa `CB2025103`. TC_UC1.29_04 (họ tên đầy đủ) đi cùng nhánh 6a Đ với TC_UC1.29_05 nên không cài thêm test. Các ca vòng lặp cần đơn vị có đúng 0…6 hồ sơ họ Nguyễn – CSDL mẫu không có – nên dữ liệu **bổ sung từ hộp trắng**.
 
@@ -12812,6 +12832,7 @@ Năm ca UT_01–05 cho các điểm quyết định 1, 5, 6a, 6b nhận đúng c
 | UT_UC1.29_04 | WB_UC1.29_04 (6a S, 6b S) | TC_UC1.29_02 | `keyword = "Trịnh Xuân Quang"`, không truyền `orgUnitId` | `findEmployees()` → 7 hồ sơ | `{ total: 0, items: [] }` | Đạt |
 | UT_UC1.29_05 | WB_UC1.29_05 (6b Đ) | TC_UC1.29_07 | `keyword = "CB2025103"`, không truyền `orgUnitId` | `findEmployees()` → 7 hồ sơ | `{ total: 1, items: [CUONG] }` (khớp mã cán bộ) | Đạt |
 | UT_UC1.29_06 | Đặc tả UC 1.29, X1 | TC_UC1.29_06 | `keyword = "nguyễn"` (chữ thường), không truyền `orgUnitId` | `findEmployees()` → 7 hồ sơ | `{ total: 2, items: [AN, HOA] }` (không phân biệt hoa thường) | **Không đạt** – `expected { total: +0, items: [] } to deeply equal { total: 2, items: [ { …(7) }, …(1) ] }` |
+| UT_UC1.29_07 | Đặc tả UC 1.29, X1/RB1 | TC_UC1.29_10 | `keyword = "   "` (chỉ gồm khoảng trắng), không truyền `orgUnitId` | `findEmployees` → 7 hồ sơ (không được gọi tới) | Lỗi "Vui lòng nhập từ khóa tìm kiếm"; `findEmployees` không được gọi | **Không đạt** – `promise resolved "{ total: +0, items: [] }" instead of rejecting` |
 | UT_UC1.29_tcl0 | tcl0 | – (bổ sung từ hộp trắng) | `keyword = "Nguyễn"`, `orgUnitId = "u-bm"` | `findEmployees` → `nguyenEmployees(0)` | `total = 0` | Đạt |
 | UT_UC1.29_tcl1 | tcl1 | – (bổ sung từ hộp trắng) | như trên | `findEmployees` → `nguyenEmployees(1)` | `total = 1` | Đạt |
 | UT_UC1.29_tcl2 | tcl2 | – (bổ sung từ hộp trắng) | như trên | `findEmployees` → `nguyenEmployees(2)` | `total = 2` | Đạt |
@@ -12860,13 +12881,22 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
     expect(await searchEmployees("CB2025103", undefined)).toEqual({ total: 1, items: [CUONG] });
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.29 (không có trong bộ ca hộp trắng).
+  // Các ca dưới thiết kế theo đặc tả UC 1.29 (không có trong bộ ca hộp trắng).
   test("UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_VanTimThay", async () => {
     // Dữ liệu: TC_UC1.29_06
     givenUnitEmployees();
 
     expect(await searchEmployees("nguyễn", undefined), "đặc tả X1: không phân biệt hoa thường")
       .toEqual({ total: 2, items: [AN, HOA] });
+  });
+
+  test("UT_UC1.29_07 Test_SearchEmployees_TuKhoaChiKhoangTrang_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.29_10
+    givenUnitEmployees();
+
+    await expect(searchEmployees("   ", undefined), "đặc tả X1: chỉ khoảng trắng coi như để trống")
+      .rejects.toThrow("Vui lòng nhập từ khóa tìm kiếm");
+    expect(db.findEmployees).not.toHaveBeenCalled();
   });
 
   // Kiểm thử vòng lặp for ở câu 5: số lần lặp = số hồ sơ của đơn vị, n = 5 (dữ liệu bổ sung từ hộp trắng).
@@ -12882,7 +12912,7 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
 });
 ```
 
-Ca UT_UC1.29_06 được thiết kế theo đặc tả UC 1.29 (X1), không có trong bộ ca hộp trắng. Ca kiểm thử vòng lặp dùng `test.each`: một khai báo sinh ra **7 test riêng biệt**, mỗi số lần lặp là một test có tên riêng, chạy và báo kết quả độc lập.
+Các ca UT_UC1.29_06, UT_UC1.29_07 được thiết kế theo đặc tả UC 1.29 (X1, RB1), không có trong bộ ca hộp trắng. Ca kiểm thử vòng lặp dùng `test.each`: một khai báo sinh ra **7 test riêng biệt**, mỗi số lần lặp là một test có tên riêng, chạy và báo kết quả độc lập.
 
 **e) Giải thích mã kiểm thử**
 
@@ -12900,6 +12930,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | UT_UC1.29_04 | `givenUnitEmployees()` → 7 hồ sơ; "Trịnh Xuân Quang" không khớp tên, không khớp mã → 6a S, 6b S ở mọi vòng | `searchEmployees("Trịnh Xuân Quang", undefined)` | `toEqual({ total: 0, items: [] })` (câu 7 không chạy) |
 | UT_UC1.29_05 | `givenUnitEmployees()` → 7 hồ sơ; "CB2025103" không nằm trong tên nào → 6a S, bằng mã CUONG → 6b Đ | `searchEmployees("CB2025103", undefined)` | `toEqual({ total: 1, items: [CUONG] })` |
 | UT_UC1.29_06 | `givenUnitEmployees()` → 7 hồ sơ | `searchEmployees("nguyễn", undefined)` | `toEqual({ total: 2, items: [AN, HOA] })` theo đặc tả X1; thông điệp `"đặc tả X1: …"` giải thích khi test không đạt |
+| UT_UC1.29_07 | `givenUnitEmployees()` | `searchEmployees("   ", undefined)` | `rejects.toThrow("Vui lòng nhập từ khóa tìm kiếm")` theo đặc tả X1/RB1; `findEmployees` không được gọi |
 | UT_UC1.29_tcl… | `findEmployees` → `nguyenEmployees(n)` với n = 0…6 (lấy từ cột thứ hai của mảng `test.each`) | `searchEmployees("Nguyễn", "u-bm")` | `res.total` bằng `n` |
 
 #### 10.5. Kiểm thử tự động
@@ -13121,20 +13152,20 @@ test.describe("UC 1.29 – Tìm kiếm hồ sơ nhân sự", () => {
 
 Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả đủ chặt cho kiểm thử hoặc để khớp với hàm xử lý `createEmployee(data)`; đặc tả gốc của Use Case không nêu. Mã số thuế, Số BHXH, Số BHYT không bắt buộc, nhập tự do, không có ràng buộc nên không xét như một biến.
 
-| Biến | Trường | Kiểu / cách nhập | Bắt buộc | Ràng buộc về loại dữ liệu (nội dung) | Ràng buộc về độ dài / khoảng giá trị | Ràng buộc khác | Thông báo khi vi phạm |
-| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| X1 | Họ tên | Chuỗi ký tự | Có | Chỉ gồm chữ cái (kể cả chữ có dấu) và khoảng trắng *(giả định)* | – | Chỉ gồm khoảng trắng coi như để trống *(giả định)* | Trống: "Họ tên không được để trống"; ký tự khác: "Họ tên chỉ được chứa chữ cái và khoảng trắng" *(giả định)* |
-| X2 | Ngày sinh | Ngày `dd/mm/yyyy` | Có | Ngày có thật trên lịch, đúng định dạng | – | – | Trống: "Ngày sinh không được để trống"; không có thật hoặc sai định dạng: "Ngày không hợp lệ" |
-| X3 | Giới tính | Danh sách chọn | Có | Nam / Nữ | – | – | "Giới tính không được để trống" |
-| X4 | Số CCCD | Chuỗi ký tự | Có | Chỉ gồm chữ số `0–9` | Đúng 12 chữ số: `12 ≤ độ dài ≤ 12` | Chưa có hồ sơ nào trong CSDL dùng số CCCD này *(giả định, theo hàm `createEmployee`)* | Trống, có ký tự khác chữ số hoặc sai độ dài: "Số CCCD/CMND không hợp lệ"; đã có: "Số CCCD/CMND đã tồn tại" |
-| X5 | Email | Chuỗi ký tự | Có | Đúng dạng `tên@tên-miền` (có đúng một `@`, sau `@` có ít nhất một dấu `.`) | – | – | Trống: "Email không được để trống"; sai: "Email không hợp lệ" |
-| X6 | SĐT liên hệ | Chuỗi ký tự | Có | Chỉ gồm chữ số, các ký tự `+ - ( )` và khoảng trắng | – | – | Trống: "SĐT liên hệ không được để trống"; ký tự khác: "Số điện thoại không hợp lệ (chỉ được nhập số)" |
-| X7 | Các thông tin bắt buộc khác: Quê quán, Địa chỉ, Thông tin gia đình (ít nhất 1 dòng *(giả định)*), Ngân hàng (Tên ngân hàng, Số tài khoản), Đảng/Đoàn, Ảnh chân dung, Trình độ học vấn, Bằng cấp (kèm bản PDF), Lương & Phụ cấp | Nhập / chọn / tải tệp theo từng tab | Có | Ảnh chân dung là tệp `.jpg` hoặc `.png` *(giả định)*; bản bằng cấp là tệp `.pdf`; hệ số lương, phụ cấp, trình độ chọn từ danh mục đã cấu hình | – | – | Thiếu: "<Tên trường> không được để trống" (ví dụ "Ảnh chân dung không được để trống"); tệp sai loại: "Ảnh chân dung phải là tệp .jpg hoặc .png" *(giả định)*, "Bằng cấp phải là tệp PDF" *(giả định)* |
-| X8 | Quá trình công tác trước khi về trường: Nơi công tác, Từ ngày, Đến ngày | Bảng nhiều dòng; ngày `dd/mm/yyyy` | Có | Hai ngày có thật trên lịch | `Đến ngày > Từ ngày` (bằng nhau không hợp lệ) | – | Trống (không có dòng hoặc dòng thiếu Nơi công tác): "Quá trình công tác không được để trống"; ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; `Đến ngày ≤ Từ ngày`: "Ngày kết thúc phải sau ngày bắt đầu" |
-| X9 | Chứng chỉ: Tên, Nơi cấp, Ngày cấp, Ngày hết hạn, Bản PDF | Bảng nhiều dòng; ngày `dd/mm/yyyy` | Có | Hai ngày có thật trên lịch; bản chứng chỉ là tệp `.pdf` | `Ngày hết hạn ≥ Ngày cấp` (bằng nhau hợp lệ) | – | Trống (không có dòng hoặc thiếu Tên / Nơi cấp): "Thông tin chứng chỉ không được để trống"; ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; `Ngày hết hạn < Ngày cấp`: "Ngày hết hạn không được trước ngày cấp"; tệp sai loại: "Chứng chỉ phải là tệp PDF" *(giả định)* |
-| X10 | Người nước ngoài và 7 trường mở rộng: Số Visa, Ngày hết hạn Visa, Số Hộ chiếu, Ngày hết hạn Hộ chiếu, Số GPLĐ, Ngày hết hạn GPLĐ, PDF GPLĐ | Hộp chọn (mặc định Không); tích Có thì hiện 7 trường | Không (7 trường bắt buộc khi tích Có) | Ba ngày hết hạn là ngày có thật; PDF GPLĐ là tệp `.pdf` | – | Không tích thì 7 trường ẩn, không kiểm tra | Thiếu: "<Tên trường> không được để trống" (ví dụ "Số Visa không được để trống"); ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; tệp sai loại: "Giấy phép lao động phải là tệp PDF" *(giả định)* |
-| X11 | Đơn vị công tác | Danh sách chọn các đơn vị đang hoạt động | Không *(giả định, ứng với `orgUnitId` của hàm)* | Một đơn vị có trên cây tổ chức | – | Để trống thì hồ sơ chưa gắn đơn vị | – (danh sách chỉ chứa đơn vị có thật) |
-| X12 | File Excel (chỉ ở luồng A1) | Tải tệp lên | Có ở A1 | Tệp `.xlsx`, đúng cấu trúc cột của file mẫu; có ít nhất 1 dòng dữ liệu *(giả định)*; mỗi dòng thỏa ràng buộc X1–X10 như biểu mẫu, CCCD chưa có trong CSDL và không trùng CCCD của dòng khác trong cùng tệp *(giả định)* | – | Chỉ cần một dòng lỗi thì không tạo hồ sơ nào trong file | Sai loại tệp: "Định dạng file không hợp lệ"; sai cột: "File không đúng cấu trúc cột của file mẫu" *(giả định)*; không có dòng dữ liệu: "File không có dữ liệu" *(giả định)*; dòng lỗi: liệt kê từng dòng / cột lỗi, ví dụ "Dòng 3: Email không được để trống", "Dòng 2: Số CCCD/CMND đã tồn tại", "Dòng 3: Số CCCD/CMND bị trùng với dòng 2" *(giả định)* |
+| Biến | Trường | Kiểu / cách nhập | Bắt buộc | Ràng buộc | Thông báo khi vi phạm |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| X1 | Họ tên | Chuỗi ký tự (không giới hạn độ dài) | Có | (1) Chỉ gồm chữ cái (kể cả chữ có dấu) và khoảng trắng *(giả định)*.<br>(2) Chuỗi chỉ gồm khoảng trắng coi như để trống *(giả định)*. | Trống: "Họ tên không được để trống"; ký tự khác: "Họ tên chỉ được chứa chữ cái và khoảng trắng" *(giả định)* |
+| X2 | Ngày sinh | Ngày `dd/mm/yyyy` | Có | (1) Ngày có thật trên lịch, đúng định dạng `dd/mm/yyyy`. | Trống: "Ngày sinh không được để trống"; không có thật hoặc sai định dạng: "Ngày không hợp lệ" |
+| X3 | Giới tính | Danh sách chọn | Có | (1) Chọn `Nam` hoặc `Nữ`. | "Giới tính không được để trống" |
+| X4 | Số CCCD | Chuỗi ký tự | Có | (1) Chỉ gồm chữ số `0–9`.<br>(2) Độ dài đúng 12 chữ số (`12 ≤ độ dài ≤ 12`).<br>(3) Chưa có hồ sơ nào trong CSDL dùng số CCCD này *(giả định, theo hàm `createEmployee`)*. | Trống, có ký tự khác chữ số hoặc sai độ dài: "Số CCCD/CMND không hợp lệ"; đã có: "Số CCCD/CMND đã tồn tại" |
+| X5 | Email | Chuỗi ký tự | Có | (1) Đúng dạng `tên@tên-miền` (có đúng một `@`, sau `@` có ít nhất một dấu `.`). | Trống: "Email không được để trống"; sai: "Email không hợp lệ" |
+| X6 | SĐT liên hệ | Chuỗi ký tự | Có | (1) Chỉ gồm chữ số, các ký tự `+ - ( )` và khoảng trắng. | Trống: "SĐT liên hệ không được để trống"; ký tự khác: "Số điện thoại không hợp lệ (chỉ được nhập số)" |
+| X7 | Các thông tin bắt buộc khác: Quê quán, Địa chỉ, Thông tin gia đình (ít nhất 1 dòng *(giả định)*), Ngân hàng (Tên ngân hàng, Số tài khoản), Đảng/Đoàn, Ảnh chân dung, Trình độ học vấn, Bằng cấp (kèm bản PDF), Lương & Phụ cấp | Nhập / chọn / tải tệp theo từng tab | Có | (1) Đủ dữ liệu bắt buộc ở cả 9 tab; hệ số lương, phụ cấp, trình độ chọn từ danh mục đã cấu hình.<br>(2) Ảnh chân dung là tệp `.jpg` hoặc `.png` *(giả định)*.<br>(3) Bản bằng cấp là tệp `.pdf`. | Thiếu: "<Tên trường> không được để trống" (ví dụ "Ảnh chân dung không được để trống"); tệp sai loại: "Ảnh chân dung phải là tệp .jpg hoặc .png" *(giả định)*, "Bằng cấp phải là tệp PDF" *(giả định)* |
+| X8 | Quá trình công tác trước khi về trường: Nơi công tác, Từ ngày, Đến ngày | Bảng nhiều dòng; ngày `dd/mm/yyyy` | Có | (1) Có ít nhất 1 dòng và đủ Nơi công tác.<br>(2) Hai ngày có thật trên lịch, đúng định dạng.<br>(3) `Đến ngày > Từ ngày` (bằng nhau không hợp lệ). | Trống (không có dòng hoặc dòng thiếu Nơi công tác): "Quá trình công tác không được để trống"; ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; `Đến ngày ≤ Từ ngày`: "Ngày kết thúc phải sau ngày bắt đầu" |
+| X9 | Chứng chỉ: Tên, Nơi cấp, Ngày cấp, Ngày hết hạn, Bản PDF | Bảng nhiều dòng; ngày `dd/mm/yyyy` | Có | (1) Có ít nhất 1 dòng và đủ Tên, Nơi cấp.<br>(2) Hai ngày có thật trên lịch, đúng định dạng.<br>(3) `Ngày hết hạn ≥ Ngày cấp` (bằng nhau hợp lệ).<br>(4) Bản chứng chỉ là tệp `.pdf`. | Trống (không có dòng hoặc thiếu Tên / Nơi cấp): "Thông tin chứng chỉ không được để trống"; ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; `Ngày hết hạn < Ngày cấp`: "Ngày hết hạn không được trước ngày cấp"; tệp sai loại: "Chứng chỉ phải là tệp PDF" *(giả định)* |
+| X10 | Người nước ngoài và 7 trường mở rộng: Số Visa, Ngày hết hạn Visa, Số Hộ chiếu, Ngày hết hạn Hộ chiếu, Số GPLĐ, Ngày hết hạn GPLĐ, PDF GPLĐ | Hộp chọn (mặc định Không); tích Có thì hiện 7 trường | Không (7 trường bắt buộc khi tích Có) | (1) Không tích thì 7 trường ẩn, không kiểm tra.<br>(2) Tích Có thì đủ 7 trường, ba ngày hết hạn là ngày có thật đúng định dạng.<br>(3) PDF GPLĐ là tệp `.pdf`. | Thiếu: "<Tên trường> không được để trống" (ví dụ "Số Visa không được để trống"); ngày không có thật hoặc sai định dạng: "Ngày không hợp lệ"; tệp sai loại: "Giấy phép lao động phải là tệp PDF" *(giả định)* |
+| X11 | Đơn vị công tác | Danh sách chọn các đơn vị đang hoạt động | Không *(giả định, ứng với `orgUnitId` của hàm)* | (1) Một đơn vị đang hoạt động trên cây tổ chức; để trống thì hồ sơ chưa gắn đơn vị. | – (danh sách chỉ chứa đơn vị có thật) |
+| X12 | File Excel (chỉ ở luồng A1) | Tải tệp lên | Có ở A1 | (1) Tệp `.xlsx`, đúng cấu trúc cột của file mẫu.<br>(2) Có ít nhất 1 dòng dữ liệu *(giả định)*.<br>(3) Mỗi dòng thỏa ràng buộc X1–X10 như biểu mẫu, CCCD chưa có trong CSDL và không trùng CCCD của dòng khác trong cùng tệp *(giả định)*; chỉ cần 1 dòng lỗi thì không tạo hồ sơ nào. | Sai loại tệp: "Định dạng file không hợp lệ"; sai cột: "File không đúng cấu trúc cột của file mẫu" *(giả định)*; không có dòng dữ liệu: "File không có dữ liệu" *(giả định)*; dòng lỗi: liệt kê từng dòng / cột lỗi, ví dụ "Dòng 3: Email không được để trống", "Dòng 2: Số CCCD/CMND đã tồn tại", "Dòng 3: Số CCCD/CMND bị trùng với dòng 2" *(giả định)* |
 
 **c) Ràng buộc giữa các trường và thứ tự kiểm tra**
 
@@ -13152,11 +13183,11 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Đầu vào | Đầu ra trên giao diện | Thay đổi dữ liệu |
 | :--- | :--- | :--- |
 | Biểu mẫu: mọi trường hợp lệ, CCCD chưa có, nhấn "Lưu" | "Thêm mới hồ sơ nhân sự thành công"; hồ sơ mới hiện trên danh sách với Mã cán bộ vừa sinh | Thêm 1 hồ sơ (Mã tự sinh, "Chưa hợp đồng", "Đang chờ xét") cùng dữ liệu các tab, tệp đính kèm; ghi lịch sử tạo hồ sơ |
-| Một trường X1–X10 sai | Thông báo lỗi của trường sai đầu tiên (bảng b), đánh dấu tab chứa trường đó | Không thay đổi |
+| Một trường X1–X10 sai | Thông báo lỗi của trường sai đầu tiên theo thứ tự RB2 (ví dụ `"Họ tên không được để trống"`, `"Số CCCD/CMND không hợp lệ"`, `"Email không hợp lệ"`…), đánh dấu tab chứa trường đó | Không thay đổi |
 | CCCD đã có trong CSDL | "Số CCCD/CMND đã tồn tại" | Không thay đổi |
 | Nhấn "Hủy" | Quay lại danh sách nhân sự | Không thay đổi |
 | A1: file `.xlsx` đúng mẫu, mọi dòng hợp lệ | "Thêm mới hồ sơ nhân sự thành công" | Thêm k hồ sơ (k = số dòng dữ liệu), mã sinh liên tiếp, cùng trạng thái mặc định |
-| A1: file sai loại / sai cấu trúc / không có dòng dữ liệu / có dòng lỗi | Thông báo của X12 | Không tạo hồ sơ nào |
+| A1: file sai loại / sai cấu trúc / không có dòng dữ liệu / có dòng lỗi | "Định dạng file không hợp lệ" / "File không đúng cấu trúc cột của file mẫu" / "File không có dữ liệu" / liệt kê từng dòng và cột lỗi (ví dụ `"Dòng 3: Email không được để trống"`) | Không tạo hồ sơ nào |
 
 #### 11.2. Kiểm thử hộp đen
 
@@ -13166,7 +13197,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **a) Xét biến X1 – Họ tên**
 
-*Ràng buộc:* bắt buộc; chỉ chữ cái (kể cả có dấu) và khoảng trắng; không giới hạn độ dài.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`) và (2) chỉ khoảng trắng coi như trống | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** | Tách vùng trống (`X1-N2`), bổ sung `"   "` để kiểm tra chuẩn hóa khoảng trắng hai đầu. |
+| (1) Chỉ chữ cái (có dấu) và khoảng trắng; không giới hạn độ dài | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Tách vùng hợp lệ (`X1-V1`) và có chữ số/ký tự đặc biệt (`X1-N1`); không có cận độ dài. |
 
 *Phân vùng tương đương:*
 
@@ -13199,25 +13235,68 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **b) Xét biến X2 – Ngày sinh**
 
-*Ràng buộc:* bắt buộc; ngày có thật, đúng định dạng `dd/mm/yyyy`. *Phân vùng:* X2-V1 ngày có thật (`15/05/1985`; ca người nước ngoài dùng `20/08/1990`); X2-N1 ngày không có thật hoặc sai định dạng (`31/02/1985`; `1985-05-15`); X2-N2 để trống. *Giá trị biên:* không có – đặc tả không so sánh Ngày sinh với ngày nào.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`) và (1) ngày có thật định dạng `dd/mm/yyyy` | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Tách trống (`X2-N2`), sai/không có thật (`X2-N1`) và ngày có thật (`X2-V1`); không có phép so sánh với ngày khác. |
+
+*Phân vùng tương đương:*
+
+| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
+| :--- | :--- | :---: | :--- |
+| X2-V1 | Ngày có thật trên lịch, đúng định dạng `dd/mm/yyyy` | Có | `15/05/1985` (ca người nước ngoài dùng `20/08/1990`) |
+| X2-N1 | Ngày không có thật trên lịch hoặc sai định dạng | Không | `31/02/1985`; `1985-05-15` |
+| X2-N2 | Để trống | Không | *(trống)* |
+
+*Giá trị biên:* không có – đặc tả không so sánh Ngày sinh với ngày nào.
 
 *Giải thích:* hai giá trị của X2-N1 cùng thông báo "Ngày không hợp lệ" nhưng hỏng ở hai chỗ khác nhau (đúng định dạng mà không có trên lịch / sai định dạng `dd/mm/yyyy`), nên mỗi kiểu lấy một giá trị.
 
 *Giới hạn đặc tả:* đặc tả không cấm Ngày sinh ở tương lai và không quy định tuổi tối thiểu (ví dụ ≥ 18). Nhóm **không** thêm ràng buộc này và không lập ca biên cho nó; nếu bổ sung "tuổi ≥ 18 tính đến hôm nay" thì thêm biên `min-`, `min`, `min+` quanh ngày tròn 18 tuổi (giá trị biên ngày tính theo ngày chạy thực tế; ví dụ với hôm nay `30/11/2026`: `01/12/2008`, `30/11/2008`, `29/11/2008`).
 
-*Bảng quyết định của biến X2:* C1 có dữ liệu, C2 ngày có thật, đúng định dạng; R1 (F, –) "Ngày sinh không được để trống" ← X2-N2; R2 (T, F) "Ngày không hợp lệ" ← X2-N1 (2 giá trị); R3 (T, T) hợp lệ ← X2-V1. Kiểm tra đầy đủ: 2 + 1 + 1 = 4 = 2².
+*Bảng quyết định của biến X2:* **C1:** Có dữ liệu; **C2:** Ngày có thật, đúng định dạng. **A1:** "Ngày sinh không được để trống"; **A2:** "Ngày không hợp lệ"; **A3:** Ngày sinh hợp lệ.
+
+| Điều kiện / Hành động | R1 | R2 | R3 |
+| :--- | :---: | :---: | :---: |
+| C1 | F | T | T |
+| C2 | – | F | T |
+| Hành động | A1 | A2 | A3 |
+| Giá trị kiểm thử lấy từ | X2-N2 | X2-N1 (`31/02/1985`, `1985-05-15`) | X2-V1 |
+| Số giá trị | 1 | 2 | 1 |
+
+*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
 
 *Kết luận biến X2:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **4 giá trị kiểm thử** (3 không hợp lệ, 1 hợp lệ).
 
 **c) Xét biến X3 – Giới tính**
 
-*Ràng buộc:* bắt buộc chọn Nam hoặc Nữ. *Phân vùng:* X3-V1 `Nam`; X3-V2 `Nữ`; X3-N1 chưa chọn. *Giá trị biên:* không có (danh sách không có thứ tự).
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`) và (1) chọn `Nam` / `Nữ` | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Tập chọn rời rạc không có thứ tự (`X3-V1`, `X3-V2`, `X3-N1`). |
+
+*Phân vùng tương đương:*
+
+| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
+| :--- | :--- | :---: | :--- |
+| X3-V1 | Chọn `Nam` | Có | `Nam` |
+| X3-V2 | Chọn `Nữ` | Có | `Nữ` |
+| X3-N1 | Chưa chọn | Không | *(chưa chọn)* |
+
+*Giá trị biên:* không có (danh sách không có thứ tự).
 
 *Kết luận biến X3:* Chốt: **3 vùng** (2 hợp lệ, 1 không hợp lệ); **0 giá trị biên**; không cần bảng quyết định riêng (mỗi vùng một đầu ra) → **3 giá trị kiểm thử** (2 hợp lệ, 1 không hợp lệ).
 
 **d) Xét biến X4 – Số CCCD**
 
-*Ràng buộc:* bắt buộc; chỉ chữ số; đúng 12 chữ số; chưa có trong CSDL.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`), (1) chỉ gồm chữ số `0–9`, (3) chưa có trong CSDL | **Phân vùng tương đương** | Tách rời từng lớp trống (`X4-N2`), sai ký tự (`X4-N1`), đã có trong CSDL (`X4-N3`) và hợp lệ (`X4-V1`). |
+| (2) Độ dài đúng 12 chữ số (`12 ≤ độ dài ≤ 12`) | **Phân tích giá trị biên** | Miền độ dài có thứ tự với bước 1 chữ số (`min- = 11`, `min = nom = max = 12`, `max+ = 13`). |
 
 *Phân vùng tương đương:* gộp ràng buộc về loại ký tự với ràng buộc "đã có / chưa có trong CSDL" để các vùng **không chồng nhau** (mỗi CCCD rơi vào đúng một vùng):
 
@@ -13255,25 +13334,80 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **e) Xét biến X5 – Email**
 
-*Ràng buộc:* bắt buộc; đúng dạng `tên@tên-miền`. *Phân vùng:* X5-V1 đúng định dạng (`long.lh@tlu.edu.vn`; ca người nước ngoài dùng `anna.m@tlu.edu.vn`); X5-N1 sai định dạng (ba giá trị: sau `@` không có tên miền `long.lh@`; hai dấu `@` `long@lh@tlu.edu.vn`; sau `@` không có dấu `.` `long.lh@tlu`); X5-N2 để trống. *Giá trị biên:* không có (không có ràng buộc độ dài).
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`) và (1) đúng dạng `tên@tên-miền` (đúng 1 `@`, sau `@` có `.`) | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** *(không áp dụng giá trị biên)* | Tách trống (`X5-N2`), hợp lệ (`X5-V1`) và tách riêng 3 lỗi cú pháp theo từng vế của ràng buộc (`X5-N1`); không giới hạn độ dài. |
+
+*Phân vùng tương đương:*
+
+| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
+| :--- | :--- | :---: | :--- |
+| X5-V1 | Đúng định dạng `tên@tên-miền` | Có | `long.lh@tlu.edu.vn` (ca người nước ngoài dùng `anna.m@tlu.edu.vn`) |
+| X5-N1 | Sai định dạng (thiếu tên miền, nhiều `@`, hoặc thiếu dấu `.` sau `@`) | Không | `long.lh@`; `long@lh@tlu.edu.vn`; `long.lh@tlu` |
+| X5-N2 | Để trống | Không | *(trống)* |
+
+*Giá trị biên:* không có (không có ràng buộc độ dài).
 
 *Giải thích:* đặc tả nêu ba điều kiện định dạng (có tên miền sau `@`, **đúng một** `@`, sau `@` có ít nhất một `.`), nên X5-N1 lấy một giá trị vi phạm riêng từng điều kiện (đoán lỗi theo từng vế của ràng buộc).
 
-*Bảng quyết định của biến X5:* C1 có dữ liệu, C2 đúng định dạng; R1 "Email không được để trống" ← X5-N2; R2 "Email không hợp lệ" ← X5-N1 (3 giá trị); R3 hợp lệ ← X5-V1. Kiểm tra đầy đủ: 4 = 2².
+*Bảng quyết định của biến X5:* **C1:** Có dữ liệu; **C2:** Đúng định dạng. **A1:** "Email không được để trống"; **A2:** "Email không hợp lệ"; **A3:** Email hợp lệ.
+
+| Điều kiện / Hành động | R1 | R2 | R3 |
+| :--- | :---: | :---: | :---: |
+| C1 | F | T | T |
+| C2 | – | F | T |
+| Hành động | A1 | A2 | A3 |
+| Giá trị kiểm thử lấy từ | X5-N2 | X5-N1 (3 giá trị) | X5-V1 |
+| Số giá trị | 1 | 3 | 1 |
+
+*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
 
 *Kết luận biến X5:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **5 giá trị kiểm thử** (4 không hợp lệ, 1 hợp lệ).
 
 **f) Xét biến X6 – SĐT liên hệ**
 
-*Ràng buộc:* bắt buộc; chỉ chữ số, `+ - ( )` và khoảng trắng. *Phân vùng:* X6-V1 chỉ gồm ký tự cho phép (đại diện `0987650001`; ca khác dùng `+84 912 345 678` để phủ dấu `+` và khoảng trắng); X6-N1 có chữ cái (`09876abc01`); X6-N2 để trống. *Giá trị biên:* không có.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
 
-*Bảng quyết định của biến X6:* C1 có dữ liệu, C2 chỉ ký tự cho phép; R1 "SĐT liên hệ không được để trống" ← X6-N2; R2 "Số điện thoại không hợp lệ (chỉ được nhập số)" ← X6-N1; R3 hợp lệ ← `0987650001`, `+84 912 345 678`. Kiểm tra đầy đủ: 4 = 2².
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`) và (1) chỉ gồm chữ số, `+ - ( )` và khoảng trắng | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Tách trống (`X6-N2`), ký tự lạ (`X6-N1`) và ký tự hợp lệ (`X6-V1`, phủ cả định dạng quốc tế có `+` và khoảng trắng). |
+
+*Phân vùng tương đương:*
+
+| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
+| :--- | :--- | :---: | :--- |
+| X6-V1 | Chỉ gồm chữ số, `+ - ( )` và khoảng trắng | Có | `0987650001`; `+84 912 345 678` |
+| X6-N1 | Có chữ cái hoặc ký tự khác | Không | `09876abc01` |
+| X6-N2 | Để trống | Không | *(trống)* |
+
+*Giá trị biên:* không có.
+
+*Bảng quyết định của biến X6:* **C1:** Có dữ liệu; **C2:** Chỉ gồm ký tự cho phép. **A1:** "SĐT liên hệ không được để trống"; **A2:** "Số điện thoại không hợp lệ (chỉ được nhập số)"; **A3:** SĐT hợp lệ.
+
+| Điều kiện / Hành động | R1 | R2 | R3 |
+| :--- | :---: | :---: | :---: |
+| C1 | F | T | T |
+| C2 | – | F | T |
+| Hành động | A1 | A2 | A3 |
+| Giá trị kiểm thử lấy từ | X6-N2 | X6-N1 | X6-V1 (`0987650001`, `+84 912 345 678`) |
+| Số giá trị | 1 | 1 | 2 |
+
+*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
 
 *Kết luận biến X6:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **4 giá trị kiểm thử** (2 không hợp lệ, 2 hợp lệ – vùng X6-V1 lấy 2 giá trị).
 
 **g) Xét biến X7 – Các thông tin bắt buộc khác**
 
-*Ràng buộc:* các tab Quê quán, Địa chỉ, Gia đình, Ngân hàng, Đảng/Đoàn, Ảnh chân dung, Trình độ, Bằng cấp, Lương & Phụ cấp đều phải có dữ liệu; ảnh chân dung là `.jpg` / `.png`; bản bằng cấp là `.pdf`. Các trường này cùng một loại ràng buộc ("có dữ liệu") nên gộp thành một biến, mỗi vùng chọn một trường đại diện.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`) và (1) đủ thông tin ở cả 9 tab | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Gộp 9 tab cùng quy tắc bắt buộc; tách 3 đại diện thiếu khác kiểu trong `X7-N1` (tệp ảnh, tệp bằng cấp, bảng gia đình). |
+| (2)–(3) Định dạng tệp ảnh (`.jpg`/`.png`) và bằng cấp (`.pdf`) | **Phân vùng tương đương** | Tách các lớp sai loại tệp (`X7-N2`, `X7-N3`) và chấp nhận cả hai đuôi ảnh hợp lệ trong `X7-V1`. |
+
+*Phân vùng tương đương:* các tab Quê quán, Địa chỉ, Gia đình, Ngân hàng, Đảng/Đoàn, Ảnh chân dung, Trình độ, Bằng cấp, Lương & Phụ cấp đều phải có dữ liệu; ảnh chân dung là `.jpg` / `.png`; bản bằng cấp là `.pdf`. Các trường này cùng một loại ràng buộc ("có dữ liệu") nên gộp thành một biến, mỗi vùng chọn một trường đại diện.
 
 | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
 | :--- | :--- | :---: | :--- |
@@ -13292,7 +13426,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **h) Xét biến X8 – Quá trình công tác**
 
-*Ràng buộc:* bắt buộc; Từ ngày, Đến ngày là ngày có thật; `Đến ngày > Từ ngày`.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`), (1)–(2) có dòng, đủ Nơi công tác, Từ ngày/Đến ngày có thật | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** | Tách không có dòng (`X8-N2`), có dòng nhưng thiếu Nơi công tác (`X8-N3`) và lỗi ngày ở cả hai ô (`X8-N1`). |
+| (3) `Đến ngày > Từ ngày` | **Phân tích giá trị biên** (một phía dưới, khoảng mở) | Miền ngày có thứ tự, bước 1 ngày (`min-` bằng Từ ngày, `min` sau 1 ngày, `min+` sau 2 ngày, `nom`). |
 
 *Phân vùng tương đương:*
 
@@ -13333,7 +13472,12 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **i) Xét biến X9 – Chứng chỉ**
 
-*Ràng buộc:* bắt buộc; Ngày cấp, Ngày hết hạn là ngày có thật; `Ngày hết hạn ≥ Ngày cấp`; bản chứng chỉ là tệp `.pdf`.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`), (1)–(2), (4) có dòng, đủ Tên, Nơi cấp, 2 ngày có thật, tệp `.pdf` | **Phân vùng tương đương** | Tách `X9-N2` (0 dòng), `X9-N3` (thiếu Tên/Nơi cấp), `X9-N1` (ngày lỗi ở cả hai ô) và `X9-N4` (tệp sai loại). |
+| (3) `Ngày hết hạn ≥ Ngày cấp` | **Phân tích giá trị biên** (một phía dưới, khoảng đóng) | Miền ngày có thứ tự, bước 1 ngày (`min-` trước 1 ngày, `min` bằng Ngày cấp, `min+` sau 1 ngày, `nom`). |
 
 *Phân vùng tương đương:*
 
@@ -13374,7 +13518,13 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **j) Xét biến X10 – Người nước ngoài và 7 trường mở rộng**
 
-*Ràng buộc:* không tích thì không kiểm tra; tích Có thì 7 trường bắt buộc, ba ngày hết hạn có thật, PDF GPLĐ là tệp `.pdf`.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| (1)–(3) Không tích thì bỏ qua 7 trường; tích Có thì bắt buộc 7 trường, 3 ngày hết hạn có thật, GPLĐ `.pdf` | **Phân vùng tương đương** + **Bảng quyết định** *(không áp dụng giá trị biên)* | Cờ chọn làm ẩn/hiện và bật/tắt kiểm tra 7 trường (`X10-V1`, `X10-V2`, `X10-N1..N3`); kiểm tra thêm chuyển đổi tích rồi bỏ tích (`RB3`). |
+
+*Phân vùng tương đương:*
 
 | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
 | :--- | :--- | :---: | :--- |
@@ -13409,13 +13559,32 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **k) Xét biến X11 – Đơn vị công tác**
 
-*Ràng buộc:* không bắt buộc; chọn từ danh sách đơn vị có thật. *Phân vùng:* X11-V1 để trống (hồ sơ chưa gắn đơn vị); X11-V2 chọn `Khoa CNTT`. Cả hai đều hợp lệ. Trường hợp "đơn vị không tồn tại" không tạo được từ giao diện vì danh sách chỉ chứa đơn vị có thật. *Giá trị biên:* không có.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| (1) Không bắt buộc; chọn đơn vị đang hoạt động trên cây | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Danh sách chọn rời rạc chỉ gồm đơn vị có thật: bỏ trống (`X11-V1`) hoặc chọn đơn vị (`X11-V2`). |
+
+*Phân vùng tương đương:*
+
+| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
+| :--- | :--- | :---: | :--- |
+| X11-V1 | Không chọn đơn vị (hồ sơ chưa gắn đơn vị) | Có | *(trống)* |
+| X11-V2 | Chọn một đơn vị hoạt động từ danh sách | Có | `Khoa CNTT` |
+
+*Giá trị biên:* không có. Trường hợp "đơn vị không tồn tại" không tạo được từ giao diện vì danh sách chỉ chứa đơn vị có thật.
 
 *Kết luận biến X11:* Chốt: **2 vùng** (2 hợp lệ, 0 không hợp lệ); **0 giá trị biên** → **2 giá trị kiểm thử** (đều hợp lệ).
 
 **l) Xét biến X12 – File Excel (luồng A1)**
 
-*Ràng buộc:* tệp `.xlsx`, đúng cấu trúc cột file mẫu, có ít nhất 1 dòng dữ liệu, mọi dòng hợp lệ (kể cả CCCD chưa có trong CSDL và không trùng nhau trong tệp).
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| (1)–(3) Tệp `.xlsx`, đúng cấu trúc cột, ≥ 1 dòng dữ liệu, mọi dòng hợp lệ và không trùng CCCD | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** *(không áp dụng giá trị biên)* | Tách các lỗi tệp (`X12-N1`, `N2`), ranh giới 0 dòng (`X12-N4`), dòng lỗi (`X12-N3`), trùng CCCD với CSDL (`X12-N5`) và trùng CCCD giữa các dòng trong tệp (`X12-N6`). |
+
+*Phân vùng tương đương:*
 
 | Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
 | :--- | :--- | :---: | :--- |
@@ -13439,7 +13608,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 *Luồng chính (biểu mẫu).* Các điều kiện được tổng hợp từ kết quả phân tích ở mục a–k, theo thứ tự kiểm tra RB1–RB4. C8–C11 kiểm tra cả các nhóm trường có quan hệ với nhau, không chỉ tính hợp lệ của từng ô nhập riêng lẻ.
 
-- **C1:** Người dùng nhấn "Lưu" (không nhấn "Hủy"). **C2:** Họ tên hợp lệ (X1). **C3:** Ngày sinh hợp lệ (X2). **C4:** Đã chọn giới tính (X3). **C5:** CCCD đúng loại ký tự và độ dài (X4-R1…R3 không xảy ra). **C6:** Email hợp lệ (X5). **C7:** SĐT hợp lệ (X6). **C8:** Thông tin bắt buộc khác hợp lệ (X7). **C9:** Quá trình công tác hợp lệ (X8). **C10:** Chứng chỉ hợp lệ (X9). **C11:** Người nước ngoài hợp lệ (X10). **C12:** CCCD chưa có trong CSDL (X4-C4).
+- **C1:** Người dùng nhấn "Lưu" (không nhấn "Hủy"). **C2:** Họ tên hợp lệ (X1). **C3:** Ngày sinh hợp lệ (X2). **C4:** Đã chọn giới tính (X3). **C5:** CCCD đúng loại ký tự và độ dài (`X4-N2`, `X4-N1`, `min-`, `max+` không xảy ra). **C6:** Email hợp lệ (X5). **C7:** SĐT hợp lệ (X6). **C8:** Thông tin bắt buộc khác hợp lệ (X7). **C9:** Quá trình công tác hợp lệ (X8). **C10:** Chứng chỉ hợp lệ (X9). **C11:** Người nước ngoài hợp lệ (X10). **C12:** CCCD chưa có trong CSDL (`X4-N3` không xảy ra).
 - **A1:** Quay lại danh sách, không lưu. **A2:** Báo lỗi Họ tên. **A3:** Báo lỗi Ngày sinh. **A4:** "Giới tính không được để trống". **A5:** "Số CCCD/CMND không hợp lệ". **A6:** Báo lỗi Email. **A7:** Báo lỗi SĐT. **A8:** Báo lỗi thông tin bắt buộc khác. **A9:** Báo lỗi quá trình công tác. **A10:** Báo lỗi chứng chỉ. **A11:** Báo lỗi trường mở rộng. **A12:** "Số CCCD/CMND đã tồn tại". **A13:** Thêm hồ sơ thành công.
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 | R10 | R11 | R12 | R13 |
@@ -13457,7 +13626,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | C11 | – | – | – | – | – | – | – | – | – | – | F | T | T |
 | C12 | – | – | – | – | – | – | – | – | – | – | – | F | T |
 | Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7 | A8 | A9 | A10 | A11 | A12 | A13 |
-| Giá trị kiểm thử (từ mục a–k) | dữ liệu chuẩn (biểu mẫu); Hủy ở luồng A1 | X1-R1 (2), R2; RB2 hai trường sai | X2-R1, R2 (2) | X3-N1 | X4-R1, R2, R3 (11, 13) | X5-R1, R2 (3) | X6-R1, R2 | X7-R1 (3), R2, R3 | X8-R1 (2), R2 (3), R3 | X9-R1 (3), R2 (3), R3, R4 | X10-R2, R3 (2), R4 | X4-R4 | các giá trị hợp lệ của X1–X11; RB3 bỏ tích |
+| Giá trị kiểm thử (từ mục a–k) | dữ liệu chuẩn (biểu mẫu); Hủy ở luồng A1 | X1-N2 (2), X1-N1; RB2 hai trường sai | X2-N2, X2-N1 (2) | X3-N1 | X4-N2, X4-N1, min- (11), max+ (13) | X5-N2, X5-N1 (3) | X6-N2, X6-N1 | X7-N1 (3), X7-N2, X7-N3 | X8-N2, X8-N3, X8-N1 (3), min- | X9-N2, X9-N3 (2), X9-N1 (3), min-, X9-N4 | X10-N1, X10-N2 (2), X10-N3 | X4-N3 | các giá trị hợp lệ của X1–X11; RB3 bỏ tích |
 | Số ca kiểm thử | 2 | 4 | 3 | 1 | 4 | 4 | 2 | 5 | 6 | 8 | 4 | 1 | 8 |
 
 *Kiểm tra đầy đủ:* 2048 + 1024 + 512 + 256 + 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 + 1 = 4096 = 2¹².
@@ -13507,37 +13676,39 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 
 **n) Bảng ca kiểm thử của chức năng**
 
+*Nguồn xây dựng ca kiểm thử:* **59 ca kiểm thử** dưới đây được suy ra từ **13 luật luồng chính (`R1–R13`: 52 ca)** và **5 luật luồng Excel (`R14–R18`: 7 ca)** của Bảng quyết định toàn chức năng (mục m): tách riêng từng vùng/biên không hợp lệ đơn lẻ của `X1–X12` để tránh che lỗi, kết hợp 1 ca kiểm tra thứ tự `RB2`, 1 ca chuyển đổi `RB3`, các biên thành công của `X8, X9` và các giá trị hợp lệ còn lại của `X1–X11`.
+
 *Dữ liệu chung:* "dữ liệu chuẩn" = X1 `Lê Hoàng Long`, X2 `15/05/1985`, X3 `Nam`, X4 `001085012399`, X5 `long.lh@tlu.edu.vn`, X6 `0987650001`, X7 như X7-V1, X8 `Trường ĐH Bách khoa Hà Nội` từ `01/09/2008` đến `01/09/2012`, X9 `Chứng chỉ tiếng Anh B2` cấp `10/05/2024` hết hạn `10/05/2026`, X10 không tích, X11 `Khoa CNTT`. Mỗi ca không hợp lệ chỉ thay **một** giá trị so với dữ liệu chuẩn; ngoại lệ có chủ đích là `TC_UC1.31_40` (cố ý cho hai trường cùng sai để kiểm tra RB2). Các ca thành công `TC_UC1.31_29`–`32`, `55`, `56` đổi thêm CCCD sang một số khác **cùng vùng X4-V1** (12 chữ số, chưa có trong CSDL): CCCD phải duy nhất, nên nếu các ca thành công chạy liên tiếp mà không khôi phục CSDL thì ca sau không bị chặn bởi "Số CCCD/CMND đã tồn tại"; giá trị này không đổi luật đang kiểm tra (khi có khôi phục CSDL, mã sinh vẫn là `CB2026015`). Bước chung "như TC_UC1.31_02": 1. Tại danh sách nhân sự nhấn "Thêm mới". 2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu. 3. Nhấn "Lưu".
 
 | Mã Test Case | Tên ca kiểm thử | Luật – giá trị | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.31_01** | Hủy khi đang nhập | R1 | 1. Nhấn "Thêm mới".<br>2. Nhập dữ liệu chuẩn.<br>3. Nhấn "Hủy". | Dữ liệu chuẩn | Quay lại danh sách nhân sự; không có hồ sơ CCCD `001085012399`. |
-| **TC_UC1.31_02** | Họ tên để trống | R2 – X1-R1 | 1. Tại danh sách nhân sự nhấn "Thêm mới".<br>2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu.<br>3. Nhấn "Lưu". | Họ tên: *(trống)* | Báo "Họ tên không được để trống"; đánh dấu tab Thông tin chung; không tạo hồ sơ. |
-| **TC_UC1.31_03** | Họ tên có chữ số | R2 – X1-R2 | Như TC_UC1.31_02. | Họ tên: `Lê Hoàng Long 2` | Báo "Họ tên chỉ được chứa chữ cái và khoảng trắng"; không tạo hồ sơ. |
-| **TC_UC1.31_04** | Ngày sinh để trống | R3 – X2-R1 | Như TC_UC1.31_02. | Ngày sinh: *(trống)* | Báo "Ngày sinh không được để trống"; không tạo hồ sơ. |
-| **TC_UC1.31_05** | Ngày sinh không có thật | R3 – X2-R2 | Như TC_UC1.31_02. | Ngày sinh: `31/02/1985` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_02** | Họ tên để trống | R2 – X1-N2 (trống) | 1. Tại danh sách nhân sự nhấn "Thêm mới".<br>2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu.<br>3. Nhấn "Lưu". | Họ tên: *(trống)* | Báo "Họ tên không được để trống"; đánh dấu tab Thông tin chung; không tạo hồ sơ. |
+| **TC_UC1.31_03** | Họ tên có chữ số | R2 – X1-N1 | Như TC_UC1.31_02. | Họ tên: `Lê Hoàng Long 2` | Báo "Họ tên chỉ được chứa chữ cái và khoảng trắng"; không tạo hồ sơ. |
+| **TC_UC1.31_04** | Ngày sinh để trống | R3 – X2-N2 | Như TC_UC1.31_02. | Ngày sinh: *(trống)* | Báo "Ngày sinh không được để trống"; không tạo hồ sơ. |
+| **TC_UC1.31_05** | Ngày sinh không có thật | R3 – X2-N1 (31/02/1985) | Như TC_UC1.31_02. | Ngày sinh: `31/02/1985` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_06** | Chưa chọn giới tính | R4 – X3-N1 | Như TC_UC1.31_02. | Giới tính: *(chưa chọn)* | Báo "Giới tính không được để trống"; không tạo hồ sơ. |
-| **TC_UC1.31_07** | CCCD để trống | R5 – X4-R1 | Như TC_UC1.31_02. | CCCD: *(trống)* | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_08** | CCCD có chữ cái | R5 – X4-R2 | Như TC_UC1.31_02. | CCCD: `00108501239A` (12 ký tự) | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_09** | CCCD 11 chữ số (min-) | R5 – X4-R3 | Như TC_UC1.31_02. | CCCD: `00108501239` | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_10** | CCCD 13 chữ số (max+) | R5 – X4-R3 | Như TC_UC1.31_02. | CCCD: `0010850123990` | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_11** | Email để trống | R6 – X5-R1 | Như TC_UC1.31_02. | Email: *(trống)* | Báo "Email không được để trống"; không tạo hồ sơ. |
-| **TC_UC1.31_12** | Email sai định dạng | R6 – X5-R2 | Như TC_UC1.31_02. | Email: `long.lh@` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_13** | SĐT để trống | R7 – X6-R1 | Như TC_UC1.31_02. | SĐT: *(trống)* | Báo "SĐT liên hệ không được để trống"; không tạo hồ sơ. |
-| **TC_UC1.31_14** | SĐT có chữ cái | R7 – X6-R2 | Như TC_UC1.31_02. | SĐT: `09876abc01` | Báo "Số điện thoại không hợp lệ (chỉ được nhập số)"; không tạo hồ sơ. |
-| **TC_UC1.31_15** | Thiếu ảnh chân dung | R8 – X7-R1 | Như TC_UC1.31_02. | Ảnh chân dung: *(không tải)* | Báo "Ảnh chân dung không được để trống"; đánh dấu tab Ảnh chân dung; không tạo hồ sơ. |
-| **TC_UC1.31_16** | Ảnh chân dung sai loại tệp | R8 – X7-R2 | Như TC_UC1.31_02. | Ảnh chân dung: `chan_dung.pdf` | Báo "Ảnh chân dung phải là tệp .jpg hoặc .png"; không tạo hồ sơ. |
-| **TC_UC1.31_17** | Bằng cấp không phải tệp PDF | R8 – X7-R3 | Như TC_UC1.31_02. | Bản bằng cấp: `bang_ths.docx` | Báo "Bằng cấp phải là tệp PDF"; đánh dấu tab Bằng cấp; không tạo hồ sơ. |
-| **TC_UC1.31_18** | Không có quá trình công tác | R9 – X8-R1 | Như TC_UC1.31_02. | Quá trình công tác: *(trống)* | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. |
-| **TC_UC1.31_19** | Ngày công tác không có thật | R9 – X8-R2 | Như TC_UC1.31_02. | Công tác từ `01/09/2008` đến `31/09/2008` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_20** | Đến ngày bằng Từ ngày (min-) | R9 – X8-R3 | Như TC_UC1.31_02. | Công tác từ `01/09/2008` đến `01/09/2008` | Báo "Ngày kết thúc phải sau ngày bắt đầu"; không tạo hồ sơ. |
-| **TC_UC1.31_21** | Không có chứng chỉ | R10 – X9-R1 | Như TC_UC1.31_02. | Chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. |
-| **TC_UC1.31_22** | Ngày hết hạn chứng chỉ không có thật | R10 – X9-R2 | Như TC_UC1.31_02. | Chứng chỉ cấp `10/05/2024`, hết hạn `31/04/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_23** | Ngày hết hạn trước Ngày cấp 1 ngày (min-) | R10 – X9-R3 | Như TC_UC1.31_02. | Chứng chỉ cấp `10/05/2024`, hết hạn `09/05/2024` | Báo "Ngày hết hạn không được trước ngày cấp"; không tạo hồ sơ. |
-| **TC_UC1.31_24** | Người nước ngoài thiếu Số Visa | R11 – X10-R2 | 1–2. Như TC_UC1.31_02.<br>3. Tích "Người nước ngoài", nhập 7 trường mở rộng như X10-V2, thay trường như cột Dữ liệu.<br>4. Nhấn "Lưu". | Số Visa: *(trống)* | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu tab Người nước ngoài; không tạo hồ sơ. |
-| **TC_UC1.31_25** | Người nước ngoài – ngày hết hạn Visa không có thật | R11 – X10-R3 | Như TC_UC1.31_24. | Ngày hết hạn Visa: `31/06/2028` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_26** | Người nước ngoài – GPLĐ không phải PDF | R11 – X10-R4 | Như TC_UC1.31_24. | PDF GPLĐ: `gpld_anna.docx` | Báo "Giấy phép lao động phải là tệp PDF"; không tạo hồ sơ. |
-| **TC_UC1.31_27** | CCCD đã tồn tại | R12 – X4-R4 | Như TC_UC1.31_02. | CCCD: `034088034567` (của CB2025103) | Báo "Số CCCD/CMND đã tồn tại"; không tạo hồ sơ. |
+| **TC_UC1.31_07** | CCCD để trống | R5 – X4-N2 | Như TC_UC1.31_02. | CCCD: *(trống)* | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_08** | CCCD có chữ cái | R5 – X4-N1 | Như TC_UC1.31_02. | CCCD: `00108501239A` (12 ký tự) | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_09** | CCCD 11 chữ số (min-) | R5 – X4 min- | Như TC_UC1.31_02. | CCCD: `00108501239` | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_10** | CCCD 13 chữ số (max+) | R5 – X4 max+ | Như TC_UC1.31_02. | CCCD: `0010850123990` | Báo "Số CCCD/CMND không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_11** | Email để trống | R6 – X5-N2 | Như TC_UC1.31_02. | Email: *(trống)* | Báo "Email không được để trống"; không tạo hồ sơ. |
+| **TC_UC1.31_12** | Email sai định dạng | R6 – X5-N1 (long.lh@) | Như TC_UC1.31_02. | Email: `long.lh@` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_13** | SĐT để trống | R7 – X6-N2 | Như TC_UC1.31_02. | SĐT: *(trống)* | Báo "SĐT liên hệ không được để trống"; không tạo hồ sơ. |
+| **TC_UC1.31_14** | SĐT có chữ cái | R7 – X6-N1 | Như TC_UC1.31_02. | SĐT: `09876abc01` | Báo "Số điện thoại không hợp lệ (chỉ được nhập số)"; không tạo hồ sơ. |
+| **TC_UC1.31_15** | Thiếu ảnh chân dung | R8 – X7-N1 (ảnh) | Như TC_UC1.31_02. | Ảnh chân dung: *(không tải)* | Báo "Ảnh chân dung không được để trống"; đánh dấu tab Ảnh chân dung; không tạo hồ sơ. |
+| **TC_UC1.31_16** | Ảnh chân dung sai loại tệp | R8 – X7-N2 | Như TC_UC1.31_02. | Ảnh chân dung: `chan_dung.pdf` | Báo "Ảnh chân dung phải là tệp .jpg hoặc .png"; không tạo hồ sơ. |
+| **TC_UC1.31_17** | Bằng cấp không phải tệp PDF | R8 – X7-N3 | Như TC_UC1.31_02. | Bản bằng cấp: `bang_ths.docx` | Báo "Bằng cấp phải là tệp PDF"; đánh dấu tab Bằng cấp; không tạo hồ sơ. |
+| **TC_UC1.31_18** | Không có quá trình công tác | R9 – X8-N2 | Như TC_UC1.31_02. | Quá trình công tác: *(trống)* | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. |
+| **TC_UC1.31_19** | Ngày công tác không có thật | R9 – X8-N1 (Đến ngày) | Như TC_UC1.31_02. | Công tác từ `01/09/2008` đến `31/09/2008` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_20** | Đến ngày bằng Từ ngày (min-) | R9 – X8 min- | Như TC_UC1.31_02. | Công tác từ `01/09/2008` đến `01/09/2008` | Báo "Ngày kết thúc phải sau ngày bắt đầu"; không tạo hồ sơ. |
+| **TC_UC1.31_21** | Không có chứng chỉ | R10 – X9-N2 | Như TC_UC1.31_02. | Chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. |
+| **TC_UC1.31_22** | Ngày hết hạn chứng chỉ không có thật | R10 – X9-N1 (hết hạn) | Như TC_UC1.31_02. | Chứng chỉ cấp `10/05/2024`, hết hạn `31/04/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_23** | Ngày hết hạn trước Ngày cấp 1 ngày (min-) | R10 – X9 min- | Như TC_UC1.31_02. | Chứng chỉ cấp `10/05/2024`, hết hạn `09/05/2024` | Báo "Ngày hết hạn không được trước ngày cấp"; không tạo hồ sơ. |
+| **TC_UC1.31_24** | Người nước ngoài thiếu Số Visa | R11 – X10-N1 | 1–2. Như TC_UC1.31_02.<br>3. Tích "Người nước ngoài", nhập 7 trường mở rộng như X10-V2, thay trường như cột Dữ liệu.<br>4. Nhấn "Lưu". | Số Visa: *(trống)* | Sau khi tích, hiện thêm 7 trường mở rộng; báo "Số Visa không được để trống"; đánh dấu tab Người nước ngoài; không tạo hồ sơ. |
+| **TC_UC1.31_25** | Người nước ngoài – ngày hết hạn Visa không có thật | R11 – X10-N2 (31/06/2028) | Như TC_UC1.31_24. | Ngày hết hạn Visa: `31/06/2028` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_26** | Người nước ngoài – GPLĐ không phải PDF | R11 – X10-N3 | Như TC_UC1.31_24. | PDF GPLĐ: `gpld_anna.docx` | Báo "Giấy phép lao động phải là tệp PDF"; không tạo hồ sơ. |
+| **TC_UC1.31_27** | CCCD đã tồn tại | R12 – X4-N3 | Như TC_UC1.31_02. | CCCD: `034088034567` (của CB2025103) | Báo "Số CCCD/CMND đã tồn tại"; không tạo hồ sơ. |
 | **TC_UC1.31_28** | Thêm thành công – giá trị danh nghĩa | R13 – nom | Như TC_UC1.31_02. | Dữ liệu chuẩn (CCCD `001085012399` – 12 chữ số, công tác đến `01/09/2012`, chứng chỉ hết hạn `10/05/2026`, Đơn vị `Khoa CNTT`) | Báo "Thêm mới hồ sơ nhân sự thành công"; sinh mã `CB2026015`; Trạng thái hợp đồng "Chưa hợp đồng", Trạng thái làm việc "Đang chờ xét"; hồ sơ thuộc Khoa CNTT; lịch sử ghi nhận việc tạo hồ sơ. |
 | **TC_UC1.31_29** | Đến ngày công tác sau Từ ngày 1 ngày (min) | R13 – X8 min | Như TC_UC1.31_02. | Công tác đến `02/09/2008`; CCCD `001085012400` | Như TC_UC1.31_28. |
 | **TC_UC1.31_30** | Đến ngày công tác sau Từ ngày 2 ngày (min+) | R13 – X8 min+ | Như TC_UC1.31_02. | Công tác đến `03/09/2008`; CCCD `001085012401` | Như TC_UC1.31_28. |
@@ -13549,22 +13720,22 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | **TC_UC1.31_36** | Excel – có dòng dữ liệu lỗi | R17 – X12-N3 | Như TC_UC1.31_34. | Tệp: `ds_5_thieu.xlsx` (5 dòng; dòng 3 trống Email, dòng 5 Ngày sinh `31/02/1990`) | Báo "Dòng 3: Email không được để trống", "Dòng 5: Ngày không hợp lệ"; không tạo hồ sơ nào (kể cả 3 dòng đúng); quay lại bước tải tệp. |
 | **TC_UC1.31_37** | Excel – file mẫu hợp lệ | R18 – X12-V1 | 1. Nhấn "Thêm mới từ Excel", tải file mẫu.<br>2. Điền 3 dòng hợp lệ, tải lên, nhấn "Lưu". | Tệp: `ds_3_nhansu.xlsx` (CCCD `001086012301` → `001086012303`) | Màn hình có liên kết tải file mẫu; tạo 3 hồ sơ mã `CB2026015` → `CB2026017`, đều "Chưa hợp đồng", "Đang chờ xét"; báo thành công. |
 | **TC_UC1.31_38** | Hủy ở luồng Excel | R1 – RB1 (A1) | 1. Nhấn "Thêm mới từ Excel".<br>2. Tải tệp lên.<br>3. Nhấn "Hủy". | Tệp: `ds_3_nhansu.xlsx` | Quay lại danh sách nhân sự; không tạo hồ sơ nào (không có CCCD `001086012301` → `001086012303`). |
-| **TC_UC1.31_39** | Họ tên chỉ gồm khoảng trắng | R2 – X1-R1 | Như TC_UC1.31_02. | Họ tên: `"   "` (3 dấu cách) | Báo "Họ tên không được để trống"; không tạo hồ sơ *(giả định: chỉ khoảng trắng coi như trống)*. |
+| **TC_UC1.31_39** | Họ tên chỉ gồm khoảng trắng | R2 – X1-N2 (khoảng trắng) | Như TC_UC1.31_02. | Họ tên: `"   "` (3 dấu cách) | Báo "Họ tên không được để trống"; không tạo hồ sơ *(giả định: chỉ khoảng trắng coi như trống)*. |
 | **TC_UC1.31_40** | Hai trường cùng sai – chỉ báo trường đầu tiên | R2 – RB2 | Như TC_UC1.31_02. | Họ tên: *(trống)*; Email: *(trống)* | Chỉ báo "Họ tên không được để trống", đánh dấu tab Thông tin chung; **không** báo lỗi Email; các trường khác vẫn giữ dữ liệu đã nhập (E1); không tạo hồ sơ. |
-| **TC_UC1.31_41** | Ngày sinh sai định dạng | R3 – X2-R2 | Như TC_UC1.31_02. | Ngày sinh: `1985-05-15` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_42** | Email có hai dấu @ | R6 – X5-R2 | Như TC_UC1.31_02. | Email: `long@lh@tlu.edu.vn` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_43** | Email không có dấu chấm sau @ | R6 – X5-R2 | Như TC_UC1.31_02. | Email: `long.lh@tlu` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_44** | Thiếu bản PDF bằng cấp | R8 – X7-R1 | Như TC_UC1.31_02. | Bản PDF bằng cấp: *(không tải)* | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu tab Bằng cấp; không tạo hồ sơ. |
-| **TC_UC1.31_45** | Thông tin gia đình 0 dòng | R8 – X7-R1 | Như TC_UC1.31_02. | Thông tin gia đình: *(xóa hết, 0 dòng)* | Báo "Thông tin gia đình không được để trống"; đánh dấu tab Gia đình; không tạo hồ sơ. |
-| **TC_UC1.31_46** | Quá trình công tác thiếu Nơi công tác | R9 – X8-R1 | Như TC_UC1.31_02. | Nơi công tác: *(trống)*; từ `01/09/2008` đến `01/09/2012` | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. |
-| **TC_UC1.31_47** | Từ ngày công tác không có thật | R9 – X8-R2 | Như TC_UC1.31_02. | Công tác từ `30/02/2008` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_48** | Từ ngày công tác sai định dạng | R9 – X8-R2 | Như TC_UC1.31_02. | Công tác từ `2008-09-01` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_49** | Chứng chỉ thiếu Tên | R10 – X9-R1 | Như TC_UC1.31_02. | Tên chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. |
-| **TC_UC1.31_50** | Chứng chỉ thiếu Nơi cấp | R10 – X9-R1 | Như TC_UC1.31_02. | Nơi cấp: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; không tạo hồ sơ. |
-| **TC_UC1.31_51** | Ngày cấp chứng chỉ không có thật | R10 – X9-R2 | Như TC_UC1.31_02. | Chứng chỉ cấp `31/04/2024`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_52** | Ngày cấp chứng chỉ sai định dạng | R10 – X9-R2 | Như TC_UC1.31_02. | Chứng chỉ cấp `2024-05-10`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
-| **TC_UC1.31_53** | Bản chứng chỉ không phải PDF | R10 – X9-R4 | Như TC_UC1.31_02. | Bản chứng chỉ: `cc_b2.docx` | Báo "Chứng chỉ phải là tệp PDF" *(giả định)*; không tạo hồ sơ. |
-| **TC_UC1.31_54** | Người nước ngoài – ngày hết hạn Visa sai định dạng | R11 – X10-R3 | Như TC_UC1.31_24. | Ngày hết hạn Visa: `2028/06/30` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_41** | Ngày sinh sai định dạng | R3 – X2-N1 (1985-05-15) | Như TC_UC1.31_02. | Ngày sinh: `1985-05-15` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_42** | Email có hai dấu @ | R6 – X5-N1 (hai @) | Như TC_UC1.31_02. | Email: `long@lh@tlu.edu.vn` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_43** | Email không có dấu chấm sau @ | R6 – X5-N1 (thiếu .) | Như TC_UC1.31_02. | Email: `long.lh@tlu` | Báo "Email không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_44** | Thiếu bản PDF bằng cấp | R8 – X7-N1 (bằng cấp) | Như TC_UC1.31_02. | Bản PDF bằng cấp: *(không tải)* | Báo "Bản PDF bằng cấp không được để trống"; đánh dấu tab Bằng cấp; không tạo hồ sơ. |
+| **TC_UC1.31_45** | Thông tin gia đình 0 dòng | R8 – X7-N1 (gia đình) | Như TC_UC1.31_02. | Thông tin gia đình: *(xóa hết, 0 dòng)* | Báo "Thông tin gia đình không được để trống"; đánh dấu tab Gia đình; không tạo hồ sơ. |
+| **TC_UC1.31_46** | Quá trình công tác thiếu Nơi công tác | R9 – X8-N3 | Như TC_UC1.31_02. | Nơi công tác: *(trống)*; từ `01/09/2008` đến `01/09/2012` | Báo "Quá trình công tác không được để trống"; đánh dấu tab Quá trình công tác; không tạo hồ sơ. |
+| **TC_UC1.31_47** | Từ ngày công tác không có thật | R9 – X8-N1 (Từ ngày) | Như TC_UC1.31_02. | Công tác từ `30/02/2008` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_48** | Từ ngày công tác sai định dạng | R9 – X8-N1 (sai định dạng) | Như TC_UC1.31_02. | Công tác từ `2008-09-01` đến `01/09/2012` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_49** | Chứng chỉ thiếu Tên | R10 – X9-N3 (Tên) | Như TC_UC1.31_02. | Tên chứng chỉ: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; đánh dấu tab Chứng chỉ; không tạo hồ sơ. |
+| **TC_UC1.31_50** | Chứng chỉ thiếu Nơi cấp | R10 – X9-N3 (Nơi cấp) | Như TC_UC1.31_02. | Nơi cấp: *(trống)* | Báo "Thông tin chứng chỉ không được để trống"; không tạo hồ sơ. |
+| **TC_UC1.31_51** | Ngày cấp chứng chỉ không có thật | R10 – X9-N1 (Ngày cấp) | Như TC_UC1.31_02. | Chứng chỉ cấp `31/04/2024`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_52** | Ngày cấp chứng chỉ sai định dạng | R10 – X9-N1 (sai định dạng) | Như TC_UC1.31_02. | Chứng chỉ cấp `2024-05-10`, hết hạn `10/05/2026` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
+| **TC_UC1.31_53** | Bản chứng chỉ không phải PDF | R10 – X9-N4 | Như TC_UC1.31_02. | Bản chứng chỉ: `cc_b2.docx` | Báo "Chứng chỉ phải là tệp PDF" *(giả định)*; không tạo hồ sơ. |
+| **TC_UC1.31_54** | Người nước ngoài – ngày hết hạn Visa sai định dạng | R11 – X10-N2 (2028/06/30) | Như TC_UC1.31_24. | Ngày hết hạn Visa: `2028/06/30` | Báo "Ngày không hợp lệ"; không tạo hồ sơ. |
 | **TC_UC1.31_55** | Thêm thành công với ảnh .png | R13 – X7-V1 (`.png`) | Như TC_UC1.31_02. | Ảnh chân dung: `chan_dung.png`; CCCD `001085012404` | Như TC_UC1.31_28 (ảnh `.png` được chấp nhận và lưu). |
 | **TC_UC1.31_56** | Tích Người nước ngoài, nhập sai rồi bỏ tích | R13 – RB3, X10-V1 | 1–2. Như TC_UC1.31_02.<br>3. Tích "Người nước ngoài", để trống Số Visa.<br>4. Bỏ tích "Người nước ngoài".<br>5. Nhấn "Lưu". | Số Visa: *(trống)* khi đang tích; sau đó bỏ tích; CCCD `001085012405` | Khi bỏ tích, 7 trường mở rộng ẩn đi; không báo "Số Visa không được để trống"; như TC_UC1.31_28 (lưu thành công, không lưu trường mở rộng). |
 | **TC_UC1.31_57** | Excel – tệp không có dòng dữ liệu | R16 – X12-N4 | Như TC_UC1.31_34. | Tệp: `ds_rong.xlsx` (chỉ có dòng tiêu đề) | Báo "File không có dữ liệu" *(giả định)*; không tạo hồ sơ nào. |
@@ -13854,6 +14025,8 @@ Không biến nào bị gán lại sau khi gán lần đầu và hàm không có
 
 *Kết luận dòng dữ liệu:* bộ 5 ca **{DF_UC1.31_01 … DF_UC1.31_05}** (trùng WB_UC1.31_01, 02, 04, 05, 06) đạt **All-du-paths** cho cả 5 biến `data`, `dup`, `unit`, `staffCode`, `emp`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs. Ca WB_UC1.31_03 (CCCD 11 chữ số) đi cùng đường P2 nên không cần cho dòng dữ liệu; nó chỉ cần cho C3.
 
+*Ghi chú đối chiếu đặc tả:* hàm `createEmployee` rút gọn mới kiểm tra độ dài CCCD (`nationalId.length !== 12`), chưa kiểm tra CCCD chỉ gồm chữ số (`X4`), định dạng Họ tên (`X1`) và định dạng Email (`X5`); các điều kiện này được bổ sung từ đặc tả trong phần kiểm thử đơn vị (`UT_UC1.31_07…09`, phát hiện `BUG_UC1.31_01…03`).
+
 ---
 
 #### 11.4. Kiểm thử đơn vị
@@ -13897,9 +14070,9 @@ async function createEmployee(data) {
 | Câu 8 `if (!unit)` | Đ | Stub `findOrgUnit` → `undefined` (đơn vị không tồn tại) | Câu 9: lỗi "Đơn vị không tồn tại"; `insertEmployee` không được gọi | UT_06 |
 | | S | Stub `findOrgUnit("u-cntt")` → Khoa CNTT | Câu 10–12: hồ sơ có `staffCode` = giá trị stub `nextStaffCode`, `workStatus = "pending"` | UT_01 |
 
-Sáu ca UT_01–06 trùng đường đi với 6 ca hộp trắng WB_UC1.31_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ngoài ra thêm ca UT_07 thiết kế theo đặc tả UC 1.31 (X4 – CCCD chỉ gồm chữ số), không xuất phát từ mã nguồn.
+Sáu ca UT_01–06 trùng đường đi với 6 ca hộp trắng WB_UC1.31_01–06 nên bộ test đạt C1, C2, C3 = 100% như đã tính. Ngoài ra thêm các ca **UT_07, UT_08, UT_09** thiết kế theo đặc tả UC 1.31 (X4 – CCCD chỉ gồm chữ số, X1 – Họ tên chỉ gồm chữ cái và khoảng trắng, X5 – Email đúng dạng `tên@tên-miền`), không xuất phát từ mã nguồn.
 
-*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.31 (cột *Dữ liệu kiểm thử* và "dữ liệu chuẩn"); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.31_01–06). Mỗi ca hộp đen được chuyển thành tham số `data` (ngày `dd/mm/yyyy` đổi sang `yyyy-mm-dd`, giới tính `Nam` / `Nữ` thành `NAM` / `NU`) và giá trị stub: "CCCD đã có trong CSDL" → `cccdDaCo`; "mã sinh `CB2026015`" → `maTiepTheo`. Hàm `createEmployee` chỉ kiểm tra X4 (CCCD) và X11 (đơn vị); các ràng buộc X1–X3, X5–X10 và file Excel X12 được kiểm tra ở biểu mẫu, nên các ca hộp đen TC_UC1.31_01–06, 11–26, 29–32, 34–37 không có ca đơn vị tương ứng ở đây. TC_UC1.31_10 (CCCD 13 chữ số) đi cùng nhánh 1b Đ với TC_UC1.31_09 nên không cài thêm. Nhánh "đơn vị không tồn tại" không xảy ra được từ giao diện (danh sách chỉ chứa đơn vị có thật) nên không có ca hộp đen; dữ liệu của UT_06 **bổ sung từ hộp trắng**.
+*Dữ liệu kiểm thử lấy từ đâu:* **dữ liệu đầu vào lấy từ bảng ca kiểm thử hộp đen** của UC 1.31 (cột *Dữ liệu kiểm thử* và "dữ liệu chuẩn"); **đường đi cần phủ lấy từ hộp trắng** (WB_UC1.31_01–06). Mỗi ca hộp đen được chuyển thành tham số `data` (ngày `dd/mm/yyyy` đổi sang `yyyy-mm-dd`, giới tính `Nam` / `Nữ` thành `NAM` / `NU`) và giá trị stub: "CCCD đã có trong CSDL" → `cccdDaCo`; "mã sinh `CB2026015`" → `maTiepTheo`. Điểm cuối `POST /api/employees` có thể được gọi trực tiếp bỏ qua biểu mẫu nên hàm `createEmployee` phải kiểm tra cả định dạng Họ tên (X1), CCCD (X4), Email (X5) và đơn vị (X11); các ca hộp đen TC_UC1.31_01, 02, 04–06, 13–26, 29–32, 34–37 không có ca đơn vị tương ứng ở đây. TC_UC1.31_10 (CCCD 13 chữ số) đi cùng nhánh 1b Đ với TC_UC1.31_09 nên không cài thêm. Nhánh "đơn vị không tồn tại" không xảy ra được từ giao diện (danh sách chỉ chứa đơn vị có thật) nên không có ca hộp đen; dữ liệu của UT_06 **bổ sung từ hộp trắng**.
 
 **c) Bảng ca kiểm thử**
 
@@ -13914,6 +14087,8 @@ Dữ liệu gốc `HS_GOC` (dữ liệu chuẩn của hộp đen): Lê Hoàng Lo
 | UT_UC1.31_05 | WB_UC1.31_05 (P4) | TC_UC1.31_33 | `Anna Müller`, `1990-08-20`, `NU`, `nationalId = "276090012301"`, `anna.m@tlu.edu.vn`, `+84 912 345 678`, `isForeigner = true`, Visa `VN2026777`, Hộ chiếu `C7654321`, GPLĐ `LD-2026-101`; không có `orgUnitId` | `findByNationalId` → `undefined`; `nextStaffCode` → `CB2026015`; `insertEmployee` → `{ id: "e-new", ...data }` | Hồ sơ có `staffCode = "CB2026015"`, `workStatus = "pending"`, lưu `visaNo`; `orgUnitId` không có; `findOrgUnit` không được gọi | Đạt |
 | UT_UC1.31_06 | WB_UC1.31_06 (P5) | – (bổ sung từ hộp trắng) | `HS_GOC`, `nationalId = "001085012401"`, `orgUnitId = "00000000-0000-4000-8000-000000000000"` | `findByNationalId` → `undefined`; `findOrgUnit` → `undefined` | Lỗi "Đơn vị không tồn tại"; `insertEmployee` không được gọi | Đạt |
 | UT_UC1.31_07 | Đặc tả UC 1.31, X4 | TC_UC1.31_08 | `HS_GOC`, `nationalId = "00108501239A"` (đủ 12 ký tự nhưng có chữ cái), `orgUnitId = "u-cntt"` | `findByNationalId` → `undefined`; `nextStaffCode` → `CB2026015` | Lỗi "Số CCCD/CMND không hợp lệ" | **Không đạt** – `promise resolved "{ id: 'e-new', …(9) }" instead of rejecting` |
+| UT_UC1.31_08 | Đặc tả UC 1.31, X1 | TC_UC1.31_03 | `HS_GOC`, `fullName = "Lê Hoàng Long 2"`, `nationalId = "001085012399"`, `orgUnitId = "u-cntt"` | Như trên | Lỗi "Họ tên chỉ được chứa chữ cái và khoảng trắng"; `insertEmployee` không được gọi | **Không đạt** – `promise resolved "{ id: 'e-new', …(9) }" instead of rejecting` |
+| UT_UC1.31_09 | Đặc tả UC 1.31, X5 | TC_UC1.31_12 | `HS_GOC`, `email = "long.lh@"`, `nationalId = "001085012399"`, `orgUnitId = "u-cntt"` | Như trên | Lỗi "Email không hợp lệ"; `insertEmployee` không được gọi | **Không đạt** – `promise resolved "{ id: 'e-new', …(9) }" instead of rejecting` |
 
 **d) Mã kiểm thử**
 
@@ -13975,7 +14150,7 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     expect(db.insertEmployee).not.toHaveBeenCalled();
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.31 (không có trong bộ ca hộp trắng).
+  // Các ca dưới thiết kế theo đặc tả UC 1.31 (không có trong bộ ca hộp trắng).
   test("UT_UC1.31_07 Test_CreateEmployee_CCCDCoChuCai_BaoLoi", async () => {
     // Dữ liệu: TC_UC1.31_08
     givenEmployeeData();
@@ -13983,10 +14158,30 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     await expect(createEmployee({ ...HS_GOC, nationalId: "00108501239A", orgUnitId: "u-cntt" }),
       "đặc tả X4: CCCD chỉ gồm chữ số").rejects.toThrow("Số CCCD/CMND không hợp lệ");
   });
+
+  test("UT_UC1.31_08 Test_CreateEmployee_HoTenCoChuSo_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.31_03
+    givenEmployeeData();
+
+    await expect(createEmployee({ ...HS_GOC, fullName: "Lê Hoàng Long 2", nationalId: CCCD_CHUAN, orgUnitId: "u-cntt" }),
+      "đặc tả X1: họ tên chỉ được chứa chữ cái và khoảng trắng")
+      .rejects.toThrow("Họ tên chỉ được chứa chữ cái và khoảng trắng");
+    expect(db.insertEmployee).not.toHaveBeenCalled();
+  });
+
+  test("UT_UC1.31_09 Test_CreateEmployee_EmailSaiDinhDang_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.31_12
+    givenEmployeeData();
+
+    await expect(createEmployee({ ...HS_GOC, email: "long.lh@", nationalId: CCCD_CHUAN, orgUnitId: "u-cntt" }),
+      "đặc tả X5: email phải đúng dạng tên@tên-miền")
+      .rejects.toThrow("Email không hợp lệ");
+    expect(db.insertEmployee).not.toHaveBeenCalled();
+  });
 });
 ```
 
-Ca UT_UC1.31_07 được thiết kế theo đặc tả UC 1.31 (X4), không có trong bộ ca hộp trắng.
+Các ca UT_UC1.31_07, UT_UC1.31_08, UT_UC1.31_09 được thiết kế theo đặc tả UC 1.31 (X4, X1, X5), không có trong bộ ca hộp trắng.
 
 **e) Giải thích mã kiểm thử**
 
@@ -14005,6 +14200,8 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | UT_UC1.31_05 | `givenEmployeeData({ cccdDaCo: [CCCD_DA_CO] })`; CCCD `276090012301` mới → câu 4 S | Dữ liệu Anna Müller, không có `orgUnitId` → câu 6 S | `staffCode = "CB2026015"`, `workStatus = "pending"`, `visaNo` được lưu; `emp.orgUnitId` là `undefined`; `findOrgUnit` không được gọi (chứng minh đã bỏ qua câu 7) |
 | UT_UC1.31_06 | `givenEmployeeData()` → `findOrgUnit` không tìm thấy id lạ → câu 8 Đ | `orgUnitId: "00000000-0000-4000-8000-000000000000"` | `rejects.toThrow` đúng thông báo câu 9; `insertEmployee` không được gọi |
 | UT_UC1.31_07 | `givenEmployeeData()` | `nationalId: "00108501239A"` | `rejects.toThrow("Số CCCD/CMND không hợp lệ")` theo đặc tả X4; thông điệp `"đặc tả X4: …"` giải thích khi test không đạt |
+| UT_UC1.31_08 | `givenEmployeeData()` | `fullName: "Lê Hoàng Long 2"` | `rejects.toThrow("Họ tên chỉ được chứa chữ cái và khoảng trắng")` theo đặc tả X1; `insertEmployee` không được gọi |
+| UT_UC1.31_09 | `givenEmployeeData()` | `email: "long.lh@"` | `rejects.toThrow("Email không hợp lệ")` theo đặc tả X5; `insertEmployee` không được gọi |
 
 #### 11.5. Kiểm thử tự động
 
@@ -14773,13 +14970,13 @@ test.describe("UC 1.31 – Thêm mới hồ sơ nhân sự", () => {
 
 Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả đủ chặt cho kiểm thử hoặc để khớp với hàm xử lý `terminateEmployee(id, data)`; đặc tả gốc của Use Case không nêu.
 
-| Biến | Trường | Kiểu / cách nhập | Bắt buộc | Ràng buộc về loại dữ liệu (nội dung) | Ràng buộc về độ dài / khoảng giá trị | Ràng buộc khác | Thông báo khi vi phạm |
-| :---: | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| X1 | Nhân sự được chọn | Chọn trên danh sách hồ sơ | Có | Hồ sơ đã có; trạng thái làm việc khác "Đã thôi việc" | – | Không giữ chức vụ quản lý (Trưởng khoa, Trưởng bộ môn…) | Đã thôi việc: "Nhân sự này đã được đánh dấu thôi việc trước đó." (không mở hộp thoại); giữ chức vụ: "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." |
-| X2 | Trạng thái hợp đồng hiện tại của nhân sự | Không nhập, hệ thống đọc từ CSDL | – | Còn hiệu lực / Chờ gia hạn / trạng thái khác (Hết hiệu lực, Chưa hợp đồng) | – | "Còn hiệu lực": hiện cảnh báo thanh lý trước hạn, yêu cầu X5, HĐ → "Hết hiệu lực". "Chờ gia hạn": không yêu cầu X5 nhưng HĐ vẫn → "Hết hiệu lực". Khác: không yêu cầu X5, HĐ giữ nguyên | – (quyết định đầu ra) |
-| X3 | Ngày thôi việc | Ngày `dd/mm/yyyy` | Có | Ngày có thật trên lịch, đúng định dạng | – (đặc tả không so sánh với ngày hiện tại hay ngày của HĐ) | – | Trống: "Ngày thôi việc không được để trống"; không có thật hoặc sai định dạng: "Ngày thôi việc không hợp lệ" |
-| X4 | Lý do thôi việc | Chuỗi ký tự | Có | Chuỗi bất kỳ; khoảng trắng hai đầu bị bỏ, chỉ gồm khoảng trắng coi như để trống *(giả định)* | `1 ≤ độ dài ≤ 1000` ký tự (sau khi bỏ khoảng trắng hai đầu) | – | Trống: "Lý do thôi việc không được để trống"; quá dài: "Lý do thôi việc không được quá 1000 ký tự" |
-| X5 | Lý do thanh lý hợp đồng trước hạn | Chuỗi ký tự; chỉ hiện khi X2 = "Còn hiệu lực" | Có khi X2 = "Còn hiệu lực" | Như X4: khoảng trắng hai đầu bị bỏ, chỉ gồm khoảng trắng coi như để trống *(giả định)* | `1 ≤ độ dài ≤ 1000` ký tự (sau khi bỏ khoảng trắng hai đầu) | – | Trống: hiện lại cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." và đánh dấu trường *(giả định, đúng thông báo của hàm `terminateEmployee`)*; quá dài: "Lý do thanh lý hợp đồng không được quá 1000 ký tự" |
+| Biến | Trường | Kiểu / cách nhập | Bắt buộc | Ràng buộc | Thông báo khi vi phạm |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| X1 | Nhân sự được chọn | Chọn trên danh sách hồ sơ | Có | (1) Hồ sơ đã có trong CSDL; trạng thái làm việc khác `"Đã thôi việc"`.<br>(2) Không giữ chức vụ quản lý (Trưởng khoa, Trưởng bộ môn…). | Đã thôi việc: "Nhân sự này đã được đánh dấu thôi việc trước đó." (không mở hộp thoại); giữ chức vụ: "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." |
+| X2 | Trạng thái hợp đồng hiện tại của nhân sự | Không nhập, hệ thống đọc từ CSDL | – | (1) `"Còn hiệu lực"`: hiện cảnh báo thanh lý trước hạn, yêu cầu X5, HĐ → `"Hết hiệu lực"`.<br>(2) `"Chờ gia hạn"`: không yêu cầu X5 nhưng HĐ vẫn → `"Hết hiệu lực"`.<br>(3) Trạng thái khác (`"Hết hiệu lực"`, `"Chưa hợp đồng"`): không yêu cầu X5, HĐ giữ nguyên. | – (quyết định đầu ra) |
+| X3 | Ngày thôi việc | Ngày `dd/mm/yyyy` | Có | (1) Ngày có thật trên lịch, đúng định dạng `dd/mm/yyyy` (đặc tả không so sánh với ngày hiện tại hay ngày của HĐ). | Trống: "Ngày thôi việc không được để trống"; không có thật hoặc sai định dạng: "Ngày thôi việc không hợp lệ" |
+| X4 | Lý do thôi việc | Chuỗi ký tự (bỏ khoảng trắng hai đầu trước khi kiểm tra và lưu) | Có | (1) Khác rỗng; chuỗi chỉ gồm khoảng trắng coi như để trống *(giả định)*.<br>(2) Độ dài `1 ≤ độ dài ≤ 1000` ký tự (sau khi bỏ khoảng trắng hai đầu). | Trống: "Lý do thôi việc không được để trống"; quá dài: "Lý do thôi việc không được quá 1000 ký tự" |
+| X5 | Lý do thanh lý hợp đồng trước hạn | Chuỗi ký tự; chỉ hiện khi X2 = `"Còn hiệu lực"` (bỏ khoảng trắng hai đầu) | Có khi X2 = `"Còn hiệu lực"` | (1) Như X4: chỉ gồm khoảng trắng coi như để trống *(giả định)*.<br>(2) Độ dài `1 ≤ độ dài ≤ 1000` ký tự (sau khi bỏ khoảng trắng hai đầu). | Trống: hiện lại cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." và đánh dấu trường *(giả định, đúng thông báo của hàm `terminateEmployee`)*; quá dài: "Lý do thanh lý hợp đồng không được quá 1000 ký tự" |
 
 **c) Ràng buộc giữa các trường và thứ tự kiểm tra**
 
@@ -14800,7 +14997,7 @@ Các ràng buộc ghi *(giả định)* là do nhóm bổ sung để đặc tả
 | Hợp lệ, HĐ trạng thái khác | "Đánh dấu thôi việc thành công", không có cảnh báo thanh lý | "Đã thôi việc", lưu Ngày và Lý do; rời đơn vị; tài khoản "Bị khóa"; HĐ giữ nguyên |
 | Nhân sự đã thôi việc | "Nhân sự này đã được đánh dấu thôi việc trước đó.", không mở hộp thoại (E1) | Không thay đổi |
 | Nhân sự đang giữ chức vụ quản lý | "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." (E2) | Không thay đổi |
-| X3, X4 hoặc X5 sai | Thông báo của trường sai (bảng b), không cho xác nhận | Không thay đổi |
+| X3, X4 hoặc X5 sai | "Ngày thôi việc không được để trống" / "Ngày thôi việc không hợp lệ" / "Lý do thôi việc không được để trống" / "Lý do thôi việc không được quá 1000 ký tự" / hiện lại cảnh báo thanh lý & đánh dấu trường X5 / "Lý do thanh lý hợp đồng không được quá 1000 ký tự"; không cho xác nhận | Không thay đổi |
 | Chọn "Hủy" | Quay lại danh sách nhân sự (E3) | Không thay đổi |
 
 #### 12.2. Kiểm thử hộp đen
@@ -14823,7 +15020,11 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 **a) Xét biến X1 – Nhân sự được chọn**
 
-*Ràng buộc:* hồ sơ đã có; chưa "Đã thôi việc"; không giữ chức vụ quản lý.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`), (1)–(2) hồ sơ đã có, chưa "Đã thôi việc", không giữ chức vụ quản lý | **Phân vùng tương đương** + **Chuyển trạng thái** *(không áp dụng giá trị biên)* | Trạng thái làm việc và chức vụ là tập rời rạc; tách 2 vùng hợp lệ (`X1-V1`, `X1-V2`) và 2 vùng lỗi (`X1-N1`, `X1-N2`). |
 
 *Phân vùng tương đương:*
 
@@ -14842,7 +15043,13 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 **b) Xét biến X2 – Trạng thái hợp đồng hiện tại**
 
-*Ràng buộc:* không phải lỗi; quyết định có yêu cầu X5 và kết quả của hợp đồng.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| (1)–(3) Còn hiệu lực / Chờ gia hạn / trạng thái khác quyết định hiển thị X5 và đầu ra HĐ | **Phân vùng tương đương** + **Bảng quyết định** *(không áp dụng giá trị biên)* | 3 nhóm trạng thái hợp đồng rời rạc điều khiển ẩn/hiện X5 (`RB2`) và xử lý HĐ sau thôi việc (`X2-V1..V3`). |
+
+*Phân vùng tương đương:*
 
 | Vùng | Dữ liệu trong vùng | Giá trị đại diện | Đầu ra mong đợi |
 | :--- | :--- | :--- | :--- |
@@ -14856,21 +15063,55 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 **c) Xét biến X3 – Ngày thôi việc**
 
-*Ràng buộc:* bắt buộc; ngày có thật, đúng định dạng; không so sánh với ngày nào khác. *Phân vùng:* X3-V1 ngày có thật (`30/09/2026`); X3-N1 ngày không có thật hoặc sai định dạng (`31/09/2026`; `2026-09-30`); X3-N2 để trống. *Giá trị biên:* không có – không có ràng buộc so sánh nên không có miền có thứ tự để lấy biên.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
+
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`) và (1) ngày có thật, đúng định dạng `dd/mm/yyyy` | **Phân vùng tương đương** *(không áp dụng giá trị biên)* | Tách trống (`X3-N2`), sai/không có thật (`X3-N1`) và ngày có thật (`X3-V1`); đặc tả không so sánh với ngày khác. |
+
+*Phân vùng tương đương:*
+
+| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
+| :--- | :--- | :---: | :--- |
+| X3-V1 | Ngày có thật trên lịch, đúng định dạng `dd/mm/yyyy` | Có | `30/09/2026` |
+| X3-N1 | Ngày không có thật trên lịch hoặc sai định dạng | Không | `31/09/2026`; `2026-09-30` |
+| X3-N2 | Để trống | Không | *(trống)* |
+
+*Giá trị biên:* không có – không có ràng buộc so sánh nên không có miền có thứ tự để lấy biên.
 
 *Giải thích:* X3-N1 lấy hai giá trị vì "ngày không hợp lệ" hỏng theo hai kiểu khác nhau (đúng định dạng nhưng không có trên lịch / sai định dạng `dd/mm/yyyy`), cùng một thông báo.
 
 *Giới hạn đặc tả:* đặc tả không so sánh Ngày thôi việc với ngày hiện tại hay với ngày vào làm / ngày hiệu lực HĐ. Nhóm giả định **không có** ràng buộc này nên không lập ca biên; nếu bổ sung (ví dụ `Ngày thôi việc ≥ Ngày vào làm` hoặc `≤ hôm nay + 30 ngày`) thì thêm `min-`, `min`, `min+` quanh mốc đó (giá trị biên ngày tính theo ngày chạy thực tế; ví dụ hôm nay `30/11/2026`).
 
-*Bảng quyết định của biến X3:* C1 có dữ liệu, C2 ngày có thật, đúng định dạng; R1 "Ngày thôi việc không được để trống" ← X3-N2; R2 "Ngày thôi việc không hợp lệ" ← X3-N1 (2 giá trị); R3 hợp lệ ← X3-V1. Kiểm tra đầy đủ: 4 = 2².
+*Bảng quyết định của biến X3:* **C1:** Có dữ liệu; **C2:** Ngày có thật, đúng định dạng. **A1:** "Ngày thôi việc không được để trống"; **A2:** "Ngày thôi việc không hợp lệ"; **A3:** Ngày thôi việc hợp lệ.
+
+| Điều kiện / Hành động | R1 | R2 | R3 |
+| :--- | :---: | :---: | :---: |
+| C1 | F | T | T |
+| C2 | – | F | T |
+| Hành động | A1 | A2 | A3 |
+| Giá trị kiểm thử lấy từ | X3-N2 | X3-N1 (`31/09/2026`, `2026-09-30`) | X3-V1 |
+| Số giá trị | 1 | 2 | 1 |
+
+*Kiểm tra đầy đủ:* 2 + 1 + 1 = 4 = 2².
 
 *Kết luận biến X3:* Chốt: **3 vùng** (1 hợp lệ, 2 không hợp lệ); **0 giá trị biên**; 3 luật → **4 giá trị kiểm thử** (3 không hợp lệ, 1 hợp lệ).
 
 **d) Xét biến X4 – Lý do thôi việc**
 
-*Ràng buộc:* bắt buộc; `1 ≤ độ dài ≤ 1000` ký tự.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
 
-*Phân vùng tương đương:* X4-V1 có ít nhất một ký tự khác khoảng trắng (đại diện `Chuyển công tác theo nguyện vọng`); X4-N1 không có dữ liệu – để trống hoặc chỉ gồm khoảng trắng (hai giá trị: *(trống)* và `"   "` 3 dấu cách). Lý do là văn bản tự do nên không chia thêm vùng theo loại ký tự.
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc (`Có`) và (1) chỉ khoảng trắng coi như trống | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** | Tách trống và `"   "` (`X4-N1`) để kiểm tra bỏ khoảng trắng hai đầu; văn bản tự do nên không chia vùng theo loại ký tự. |
+| (2) `1 ≤ độ dài ≤ 1000` ký tự (sau khi bỏ khoảng trắng hai đầu) | **Phân tích giá trị biên** (biên hai phía) | Khoảng đóng bước 1 ký tự (`min..max`, `max+`, `min- = 0` trùng `X4-N1`), kèm `" N "` và `" " + L×1000 + " "` để kiểm tra đo độ dài sau `trim()`. |
+
+*Phân vùng tương đương:*
+
+| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
+| :--- | :--- | :---: | :--- |
+| X4-V1 | Có ít nhất một ký tự khác khoảng trắng | Có | `Chuyển công tác theo nguyện vọng` |
+| X4-N1 | Để trống hoặc chỉ gồm khoảng trắng | Không | *(trống)*; `"   "` (3 dấu cách) |
 
 *Giá trị biên* của độ dài (khoảng đóng `1..1000`, bước 1 ký tự), chỉ có nghĩa với dữ liệu thuộc X4-V1: `nom` = ⌊(1 + 1000) / 2⌋ = 500.
 
@@ -14899,9 +15140,20 @@ Ký hiệu `L×n`, `T×n` là chuỗi gồm n chữ `L`, n chữ `T`.
 
 **e) Xét biến X5 – Lý do thanh lý hợp đồng trước hạn**
 
-*Ràng buộc:* chỉ yêu cầu khi X2 = "Còn hiệu lực"; khi đó bắt buộc, `1 ≤ độ dài ≤ 1000` ký tự.
+*Ánh xạ ràng buộc → kỹ thuật kiểm thử:*
 
-*Phân vùng tương đương:* X5-V0 trường ẩn (X2 khác "Còn hiệu lực", không kiểm tra); X5-V1 có ít nhất một ký tự khác khoảng trắng (đại diện `Thỏa thuận chấm dứt HĐ trước hạn`); X5-N1 không có dữ liệu – để trống hoặc chỉ gồm khoảng trắng (*(trống)*, `"   "`).
+| Ràng buộc (Đặc tả b) | Kỹ thuật áp dụng | Lý do lựa chọn |
+| :--- | :--- | :--- |
+| Bắt buộc khi `X2 = "Còn hiệu lực"` và (1) chỉ khoảng trắng coi như trống | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** | Tách trường ẩn (`X5-V0`), hợp lệ (`X5-V1`) và trống/`"   "` (`X5-N1`). |
+| (2) `1 ≤ độ dài ≤ 1000` ký tự (sau khi bỏ khoảng trắng hai đầu) | **Phân tích giá trị biên** (biên hai phía) | Khoảng đóng bước 1 ký tự như X4, kèm `" T "` và `" " + T×1000 + " "` kiểm tra đo độ dài sau `trim()`. |
+
+*Phân vùng tương đương:*
+
+| Vùng | Dữ liệu trong vùng | Hợp lệ | Giá trị đại diện |
+| :--- | :--- | :---: | :--- |
+| X5-V0 | Trường ẩn (`X2` khác `"Còn hiệu lực"`, không kiểm tra) | Có | *(ẩn)* |
+| X5-V1 | Có ít nhất một ký tự khác khoảng trắng (khi `X2 = "Còn hiệu lực"`) | Có | `Thỏa thuận chấm dứt HĐ trước hạn` |
+| X5-N1 | Để trống hoặc chỉ gồm khoảng trắng (khi `X2 = "Còn hiệu lực"`) | Không | *(trống)*; `"   "` (3 dấu cách) |
 
 *Giá trị biên* (khoảng đóng `1..1000`, như X4): `min-` = 0 (trùng X5-N1), `min` = 1: `T`, `min+` = 2: `TT`, `nom` = 500: `T×500`, `max-` = 999: `T×999`, `max` = 1000: `T×1000`, `max+` = 1001: `T×1001`. Như X4, thêm hai giá trị đo độ dài sau khi bỏ khoảng trắng: `" T "` (→ 1 ký tự, `min`) và `" " + T×1000 + " "` (→ 1000 ký tự, `max`), đều hợp lệ.
 
@@ -14940,7 +15192,7 @@ Mỗi điều kiện là "biến đó nhận giá trị hợp lệ" (mục a–e
 | C6 | – | – | – | – | – | CL | CL | CG | K |
 | C7 | – | – | – | – | – | F | T | – | – |
 | Hành động | A1 | A2 | A3 | A4 | A5 | A6 | A7, A8, A9 | A7, A8 | A7 |
-| Giá trị kiểm thử (từ mục a–e) | X1-N1 | dữ liệu chuẩn; CB2025101 (sau cảnh báo thanh lý); CB2025104 | X3-R1, R2 (2); RB4 với CB2025101 | X4-R1 (2), R2; CB2025104 | X1-N2 (X5 có / trống) | X5-R2 (2), R3 | X5-R4 (7) | X2-V2 | X4-R3 (7), X1-V2, X2-V3 |
+| Giá trị kiểm thử (từ mục a–e) | X1-N1 | dữ liệu chuẩn; CB2025101 (sau cảnh báo thanh lý); CB2025104 | X3-N2, X3-N1 (2); RB4 với CB2025101 | X4-N1 (2), X4 max+; CB2025104 | X1-N2 (X5 có / trống) | X5-N1 (2), X5 max+ | X5-V1 (nom, min..max) | X2-V2 | X4-V1 (nom, min..max), X1-V2, X2-V3 |
 | Số ca kiểm thử | 1 | 3 | 4 | 4 | 2 | 3 | 7 | 1 | 8 |
 
 *Kiểm tra đầy đủ* (C6 có 3 giá trị, `–` ở C6 tính ×3, các điều kiện khác ×2; tổng số tổ hợp 2⁶ × 3 = 192): R1 = 96, R2 = 48, R3 = 24, R4 = 12, R5 = 6, R6 = 1, R7 = 1, R8 = 2, R9 = 2 → 96 + 48 + 24 + 12 + 6 + 1 + 1 + 2 + 2 = 192.
@@ -15001,21 +15253,23 @@ Trạng thái làm việc của nhân sự là một máy trạng thái hữu h�
 
 **h) Bảng ca kiểm thử của chức năng**
 
+*Nguồn xây dựng ca kiểm thử:* **33 ca kiểm thử** dưới đây được suy ra từ **9 luật (`R1–R9`) của Bảng quyết định toàn chức năng (mục f)**: tách riêng từng vùng/biên lỗi đơn lẻ của `X1, X3, X4, X5` để tránh che lỗi, bổ sung các ca kiểm tra thứ tự `RB3, RB4`, 2 nhóm biên thành công `4n+1` cho `X4, X5` (kèm biên sau `trim()`) và phủ đủ 4 trạng thái / 8 chuyển đổi ở bảng trạng thái (mục g).
+
 *Dữ liệu chung:* "dữ liệu chuẩn" = Nhân sự `CB2025108` Vũ Thị Mai, Ngày thôi việc `30/09/2026`, Lý do thôi việc `Chuyển công tác theo nguyện vọng`. Mỗi ca không hợp lệ chỉ thay **một** giá trị **đang kiểm tra** so với dữ liệu chuẩn của nhóm ca. Riêng các ca cần HĐ "Còn hiệu lực" (TC_UC1.33_09–16, 32, 33) phải đổi Nhân sự sang `CB2025107` vì trường X5 chỉ tồn tại khi HĐ "Còn hiệu lực" (RB2) – đây là **điều kiện tiền đề**, không phải giá trị đang kiểm tra; trong nhóm này dữ liệu chuẩn là CB2025107 + Lý do `Định cư nước ngoài` và mỗi ca chỉ đổi Lý do thanh lý. Tương tự, các ca CB2025101 (TC_UC1.33_08, 24–26) và CB2025104 (TC_UC1.33_23, 27, 28) đổi Nhân sự để tạo trạng thái đầu S3, S1 (mục g); Lý do `Nghỉ hưu`, `Không nhận việc` chỉ là giá trị khác cùng vùng X4-V1, không ảnh hưởng luật. CSDL mẫu ở đầu mục, khôi phục trước mỗi ca. Bước chung "như TC_UC1.33_03": 1. Tại danh sách nhân sự, chọn "Đánh dấu thôi việc" ở nhân sự. 2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu. 3. Nhấn "Xác nhận".
 
 | Mã Test Case | Tên ca kiểm thử | Luật – giá trị | Các bước thực hiện | Dữ liệu kiểm thử (đầu vào) | Kết quả mong đợi (đầu ra) |
 | :----- | :---------- | :------- | :------------------ | :-------------- | :------------------ |
 | **TC_UC1.33_01** | Nhân sự đã thôi việc | R1 – X1-N1 | 1. Tại danh sách nhân sự, tìm nhân sự.<br>2. Nhấn "Đánh dấu thôi việc". | Nhân sự: `CB2025105` Nguyễn Thị Hoa ("Đã thôi việc") | Báo "Nhân sự này đã được đánh dấu thôi việc trước đó."; không mở hộp thoại; dữ liệu không đổi. |
 | **TC_UC1.33_02** | Hủy trong hộp thoại | R2 | 1. Chọn "Đánh dấu thôi việc" ở nhân sự.<br>2. Nhập dữ liệu chuẩn.<br>3. Nhấn "Hủy".<br>4. Mở lại hồ sơ. | Dữ liệu chuẩn | Quay lại danh sách nhân sự; CB2025108 vẫn "Đang công tác" tại Bộ môn Tin học, tài khoản "Hoạt động". |
-| **TC_UC1.33_03** | Ngày thôi việc để trống | R3 – X3-R1 | 1. Tại danh sách nhân sự, chọn "Đánh dấu thôi việc" ở nhân sự.<br>2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu.<br>3. Nhấn "Xác nhận". | Ngày thôi việc: *(trống)* | Báo "Ngày thôi việc không được để trống"; không cho xác nhận; trạng thái, đơn vị, tài khoản không đổi. |
-| **TC_UC1.33_04** | Ngày thôi việc không có thật | R3 – X3-R2 | Như TC_UC1.33_03. | Ngày thôi việc: `31/09/2026` | Báo "Ngày thôi việc không hợp lệ"; không thay đổi dữ liệu. |
-| **TC_UC1.33_05** | Lý do thôi việc để trống (min-) | R4 – X4-R1 | Như TC_UC1.33_03. | Lý do thôi việc: *(trống)* | Báo "Lý do thôi việc không được để trống"; không thay đổi dữ liệu. |
-| **TC_UC1.33_06** | Lý do thôi việc chỉ gồm khoảng trắng | R4 – X4-R1 | Như TC_UC1.33_03. | Lý do thôi việc: `"   "` (3 dấu cách) | Báo "Lý do thôi việc không được để trống"; không thay đổi dữ liệu. |
-| **TC_UC1.33_07** | Lý do thôi việc 1001 ký tự (max+) | R4 – X4-R2 | Như TC_UC1.33_03. | Lý do thôi việc: `L×1001` | Báo "Lý do thôi việc không được quá 1000 ký tự"; không thay đổi dữ liệu. |
+| **TC_UC1.33_03** | Ngày thôi việc để trống | R3 – X3-N2 | 1. Tại danh sách nhân sự, chọn "Đánh dấu thôi việc" ở nhân sự.<br>2. Nhập dữ liệu chuẩn, thay trường như cột Dữ liệu.<br>3. Nhấn "Xác nhận". | Ngày thôi việc: *(trống)* | Báo "Ngày thôi việc không được để trống"; không cho xác nhận; trạng thái, đơn vị, tài khoản không đổi. |
+| **TC_UC1.33_04** | Ngày thôi việc không có thật | R3 – X3-N1 (31/09/2026) | Như TC_UC1.33_03. | Ngày thôi việc: `31/09/2026` | Báo "Ngày thôi việc không hợp lệ"; không thay đổi dữ liệu. |
+| **TC_UC1.33_05** | Lý do thôi việc để trống (min-) | R4 – X4-N1 (trống) | Như TC_UC1.33_03. | Lý do thôi việc: *(trống)* | Báo "Lý do thôi việc không được để trống"; không thay đổi dữ liệu. |
+| **TC_UC1.33_06** | Lý do thôi việc chỉ gồm khoảng trắng | R4 – X4-N1 (khoảng trắng) | Như TC_UC1.33_03. | Lý do thôi việc: `"   "` (3 dấu cách) | Báo "Lý do thôi việc không được để trống"; không thay đổi dữ liệu. |
+| **TC_UC1.33_07** | Lý do thôi việc 1001 ký tự (max+) | R4 – X4 max+ | Như TC_UC1.33_03. | Lý do thôi việc: `L×1001` | Báo "Lý do thôi việc không được quá 1000 ký tự"; không thay đổi dữ liệu. |
 | **TC_UC1.33_08** | Nhân sự đang giữ chức vụ Trưởng khoa | R5 – X1-N2 | Như TC_UC1.33_03. | Nhân sự: `CB2025101` Nguyễn Văn An; Lý do: `Nghỉ hưu`; Lý do thanh lý: `Nghỉ hưu` | Khi mở hộp thoại hiện cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." và trường Lý do thanh lý (HĐ "Còn hiệu lực", RB2); khi xác nhận báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc."; vẫn "Đang công tác", HĐ vẫn "Còn hiệu lực", tài khoản "Hoạt động". |
-| **TC_UC1.33_09** | HĐ còn hiệu lực, Lý do thanh lý để trống (min-) | R6 – X5-R2 | 1. Chọn "Đánh dấu thôi việc" ở nhân sự.<br>2. Nhập Ngày, Lý do thôi việc, Lý do thanh lý như cột Dữ liệu.<br>3. Nhấn "Xác nhận". | Nhân sự: `CB2025107` Lê Hoàng Long; Lý do thôi việc: `Định cư nước ngoài`; Lý do thanh lý: *(trống)* | Khi mở hộp thoại hiện cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." và trường Lý do thanh lý; khi xác nhận hiện lại cảnh báo, đánh dấu trường; HĐ vẫn "Còn hiệu lực", vẫn "Đang công tác". |
-| **TC_UC1.33_10** | HĐ còn hiệu lực, Lý do thanh lý chỉ gồm khoảng trắng | R6 – X5-R2 | Như TC_UC1.33_09. | Như TC_UC1.33_09, Lý do thanh lý: `"   "` (3 dấu cách) | Như TC_UC1.33_09: hiện lại cảnh báo thanh lý, đánh dấu trường; không thay đổi dữ liệu. |
-| **TC_UC1.33_11** | HĐ còn hiệu lực, Lý do thanh lý 1001 ký tự (max+) | R6 – X5-R3 | Như TC_UC1.33_09. | Như TC_UC1.33_09, Lý do thanh lý: `T×1001` | Báo "Lý do thanh lý hợp đồng không được quá 1000 ký tự"; không thay đổi dữ liệu. |
+| **TC_UC1.33_09** | HĐ còn hiệu lực, Lý do thanh lý để trống (min-) | R6 – X5-N1 (trống) | 1. Chọn "Đánh dấu thôi việc" ở nhân sự.<br>2. Nhập Ngày, Lý do thôi việc, Lý do thanh lý như cột Dữ liệu.<br>3. Nhấn "Xác nhận". | Nhân sự: `CB2025107` Lê Hoàng Long; Lý do thôi việc: `Định cư nước ngoài`; Lý do thanh lý: *(trống)* | Khi mở hộp thoại hiện cảnh báo "Nhân sự này vẫn còn hợp đồng đang có hiệu lực. Tiếp tục sẽ thanh lý hợp đồng trước hạn." và trường Lý do thanh lý; khi xác nhận hiện lại cảnh báo, đánh dấu trường; HĐ vẫn "Còn hiệu lực", vẫn "Đang công tác". |
+| **TC_UC1.33_10** | HĐ còn hiệu lực, Lý do thanh lý chỉ gồm khoảng trắng | R6 – X5-N1 (khoảng trắng) | Như TC_UC1.33_09. | Như TC_UC1.33_09, Lý do thanh lý: `"   "` (3 dấu cách) | Như TC_UC1.33_09: hiện lại cảnh báo thanh lý, đánh dấu trường; không thay đổi dữ liệu. |
+| **TC_UC1.33_11** | HĐ còn hiệu lực, Lý do thanh lý 1001 ký tự (max+) | R6 – X5 max+ | Như TC_UC1.33_09. | Như TC_UC1.33_09, Lý do thanh lý: `T×1001` | Báo "Lý do thanh lý hợp đồng không được quá 1000 ký tự"; không thay đổi dữ liệu. |
 | **TC_UC1.33_12** | HĐ còn hiệu lực – thanh lý thành công, giá trị danh nghĩa | R7 – X5 nom | Như TC_UC1.33_09. | Như TC_UC1.33_09, Lý do thanh lý: `T×500` | Có cảnh báo thanh lý khi mở hộp thoại; báo "Đánh dấu thôi việc thành công"; "Đã thôi việc", lưu Ngày `30/09/2026` và Lý do; HĐ "Hết hiệu lực", lưu Lý do thanh lý đủ 500 ký tự; gỡ khỏi Bộ môn Tin học; tài khoản "Bị khóa". |
 | **TC_UC1.33_13** | Lý do thanh lý 1 ký tự (min) | R7 – X5 min | Như TC_UC1.33_09. | Như TC_UC1.33_09, Lý do thanh lý: `T` | Như TC_UC1.33_12 (Lý do thanh lý `T`). |
 | **TC_UC1.33_14** | Lý do thanh lý 2 ký tự (min+) | R7 – X5 min+ | Như TC_UC1.33_09. | Như TC_UC1.33_09, Lý do thanh lý: `TT` | Như TC_UC1.33_12. |
@@ -15028,12 +15282,12 @@ Trạng thái làm việc của nhân sự là một máy trạng thái hữu h�
 | **TC_UC1.33_21** | Lý do thôi việc 999 ký tự (max-) | R9 – X4 max- | Như TC_UC1.33_03. | Lý do: `L×999` | Như TC_UC1.33_18. |
 | **TC_UC1.33_22** | Lý do thôi việc 1000 ký tự (max) | R9 – X4 max | Như TC_UC1.33_03. | Lý do: `L×1000` | Như TC_UC1.33_18 (lưu đủ 1000 ký tự). |
 | **TC_UC1.33_23** | Nhân sự đang chờ xét, chưa có hợp đồng | R9 – X1-V2, X2-V3 | Như TC_UC1.33_03. | Nhân sự: `CB2025104` Phạm Thị Dung; Lý do: `Không nhận việc` | Không hiện cảnh báo thanh lý; báo thành công; "Đã thôi việc", gỡ khỏi Khoa Kinh tế; trạng thái hợp đồng vẫn "Chưa hợp đồng"; tài khoản "Bị khóa". |
-| **TC_UC1.33_24** | Giữ chức vụ nhưng Ngày thôi việc trống – lỗi ngày báo trước | R3 – RB4, X3-R1 (S3 →e2→ S3) | Như TC_UC1.33_09. | Nhân sự: `CB2025101` Nguyễn Văn An; Ngày thôi việc: *(trống)*; Lý do: `Nghỉ hưu`; Lý do thanh lý: `Nghỉ hưu` | Báo "Ngày thôi việc không được để trống" (X3 kiểm tra trước chức vụ theo RB4); **không** báo thông báo bãi nhiệm chức vụ; không thay đổi dữ liệu. |
+| **TC_UC1.33_24** | Giữ chức vụ nhưng Ngày thôi việc trống – lỗi ngày báo trước | R3 – RB4, X3-N2 (S3 →e2→ S3) | Như TC_UC1.33_09. | Nhân sự: `CB2025101` Nguyễn Văn An; Ngày thôi việc: *(trống)*; Lý do: `Nghỉ hưu`; Lý do thanh lý: `Nghỉ hưu` | Báo "Ngày thôi việc không được để trống" (X3 kiểm tra trước chức vụ theo RB4); **không** báo thông báo bãi nhiệm chức vụ; không thay đổi dữ liệu. |
 | **TC_UC1.33_25** | Giữ chức vụ, Lý do thanh lý trống – báo chức vụ trước | R5 – X1-N2, RB4 | Như TC_UC1.33_09. | Nhân sự: `CB2025101` Nguyễn Văn An; Lý do: `Nghỉ hưu`; Lý do thanh lý: *(trống)* | Có cảnh báo thanh lý khi mở hộp thoại; khi xác nhận báo "Vui lòng bãi nhiệm chức vụ của nhân sự trước khi đánh dấu thôi việc." (chức vụ kiểm tra trước X5), không đánh dấu trường Lý do thanh lý; vẫn "Đang công tác", HĐ "Còn hiệu lực", tài khoản "Hoạt động". |
 | **TC_UC1.33_26** | Hủy sau khi đã hiện cảnh báo thanh lý | R2 – RB3 (S3 →e3→ S3) | 1. Chọn "Đánh dấu thôi việc" ở nhân sự.<br>2. Quan sát cảnh báo thanh lý, nhập Ngày, Lý do, Lý do thanh lý.<br>3. Nhấn "Hủy". | Nhân sự: `CB2025101` Nguyễn Văn An; Lý do: `Nghỉ hưu`; Lý do thanh lý: `Nghỉ hưu` | Hiện cảnh báo thanh lý khi mở hộp thoại; sau "Hủy" quay lại danh sách; HĐ vẫn "Còn hiệu lực", vẫn "Đang công tác", Trưởng khoa, tài khoản "Hoạt động". |
-| **TC_UC1.33_27** | Nhân sự đang chờ xét, Lý do thôi việc trống | R4 – X4-R1 (S1 →e2→ S1) | Như TC_UC1.33_03. | Nhân sự: `CB2025104` Phạm Thị Dung; Lý do: *(trống)* | Báo "Lý do thôi việc không được để trống"; vẫn "Đang chờ xét", "Chưa hợp đồng", tài khoản "Hoạt động". |
+| **TC_UC1.33_27** | Nhân sự đang chờ xét, Lý do thôi việc trống | R4 – X4-N1 (S1 →e2→ S1) | Như TC_UC1.33_03. | Nhân sự: `CB2025104` Phạm Thị Dung; Lý do: *(trống)* | Báo "Lý do thôi việc không được để trống"; vẫn "Đang chờ xét", "Chưa hợp đồng", tài khoản "Hoạt động". |
 | **TC_UC1.33_28** | Nhân sự đang chờ xét – nhấn Hủy | R2 (S1 →e3→ S1) | Như TC_UC1.33_02. | Nhân sự: `CB2025104` Phạm Thị Dung; Lý do: `Không nhận việc` | Quay lại danh sách; CB2025104 vẫn "Đang chờ xét" tại Khoa Kinh tế, "Chưa hợp đồng", tài khoản "Hoạt động". |
-| **TC_UC1.33_29** | Ngày thôi việc sai định dạng | R3 – X3-R2 | Như TC_UC1.33_03. | Ngày thôi việc: `2026-09-30` | Báo "Ngày thôi việc không hợp lệ"; không thay đổi dữ liệu. |
+| **TC_UC1.33_29** | Ngày thôi việc sai định dạng | R3 – X3-N1 (2026-09-30) | Như TC_UC1.33_03. | Ngày thôi việc: `2026-09-30` | Báo "Ngày thôi việc không hợp lệ"; không thay đổi dữ liệu. |
 | **TC_UC1.33_30** | Lý do thôi việc 1 ký tự kèm khoảng trắng hai đầu (min sau khi bỏ khoảng trắng) | R9 – X4 min | Như TC_UC1.33_03. | Lý do: `" N "` (3 ký tự thô) | Như TC_UC1.33_18; lưu Lý do `N` (đã bỏ khoảng trắng hai đầu). |
 | **TC_UC1.33_31** | Lý do thôi việc 1000 ký tự kèm khoảng trắng hai đầu (max sau khi bỏ khoảng trắng) | R9 – X4 max | Như TC_UC1.33_03. | Lý do: `" " + L×1000 + " "` (1002 ký tự thô) | Như TC_UC1.33_18; không báo "quá 1000 ký tự"; lưu đủ 1000 ký tự `L`. |
 | **TC_UC1.33_32** | Lý do thanh lý 1 ký tự kèm khoảng trắng hai đầu | R7 – X5 min | Như TC_UC1.33_09. | Như TC_UC1.33_09, Lý do thanh lý: `" T "` | Như TC_UC1.33_12; lưu Lý do thanh lý `T`. |
@@ -15320,6 +15574,8 @@ Không biến nào bị gán lại và hàm không có vòng lặp, nên mọi �
 
 *Kết luận dòng dữ liệu:* bộ 5 ca **{DF_UC1.33_01 … DF_UC1.33_05}** (trùng WB_UC1.33_01, 03, 04, 05, 06) đạt **All-du-paths** cho cả 3 biến `id`, `data`, `emp`, do đó cũng đạt All-uses, All-p-uses, All-c-uses và All-defs. Ca WB_UC1.33_02 đi cùng đường P1 nên không cần cho dòng dữ liệu; nó chỉ cần cho C3 (8a Sai).
 
+*Ghi chú đối chiếu đặc tả:* hàm `terminateEmployee` rút gọn ở câu 10 chỉ ghi `{ workStatus, terminatedOn }` (chưa lưu `reason`, `contractLiquidationReason`) và ở câu 11 luôn gọi `expireContracts(id)` bất kể `contractStatus`; các sai khác này được ghi nhận từ đặc tả trong phần kiểm thử đơn vị (`UT_UC1.33_01`, `UT_UC1.33_02`, phát hiện `BUG_UC1.33_01`, `BUG_UC1.33_02`).
+
 ---
 
 **Tổng hợp kiểm thử hộp trắng – Ngô Quang Tùng (2351170631)**
@@ -15476,42 +15732,48 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 **a) Kết quả chạy Vitest**
 
 ```text
- ✓ UT_UC1.29_01 Test_SearchEmployees_KhopHoTen_TraVe1HoSo 2ms
- ✓ UT_UC1.29_02 Test_SearchEmployees_TuKhoaRong_BaoLoi 2ms
- ✓ UT_UC1.29_03 Test_SearchEmployees_DonViKhongCoHoSo_TraVeRong 0ms
+ ✓ UT_UC1.29_01 Test_SearchEmployees_KhopHoTen_TraVe1HoSo 5ms
+ ✓ UT_UC1.29_02 Test_SearchEmployees_TuKhoaRong_BaoLoi 4ms
+ ✓ UT_UC1.29_03 Test_SearchEmployees_DonViKhongCoHoSo_TraVeRong 1ms
  ✓ UT_UC1.29_04 Test_SearchEmployees_KhongKhopTenVaMa_TraVeRong 0ms
  ✓ UT_UC1.29_05 Test_SearchEmployees_KhopMaCanBo_TraVe1HoSo 0ms
- × UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_VanTimThay 10ms
+ × UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_VanTimThay 30ms
    → đặc tả X1: không phân biệt hoa thường:
      expected { total: +0, items: [] } to deeply equal { total: 2, items: [ { …(7) }, …(1) ] }
+ × UT_UC1.29_07 Test_SearchEmployees_TuKhoaChiKhoangTrang_BaoLoi 7ms
+   → promise resolved "{ total: +0, items: [] }" instead of rejecting
  ✓ UT_UC1.29_tcl0 Test_SearchEmployees_VongLap_0_HoSo 1ms
- ✓ UT_UC1.29_tcl1 Test_SearchEmployees_VongLap_1_HoSo 0ms
+ ✓ UT_UC1.29_tcl1 Test_SearchEmployees_VongLap_1_HoSo 1ms
  ✓ UT_UC1.29_tcl2 Test_SearchEmployees_VongLap_2_HoSo 0ms
- ✓ UT_UC1.29_tclk Test_SearchEmployees_VongLap_3_HoSo 1ms
+ ✓ UT_UC1.29_tclk Test_SearchEmployees_VongLap_3_HoSo 0ms
  ✓ UT_UC1.29_tcl(n-1) Test_SearchEmployees_VongLap_4_HoSo 0ms
  ✓ UT_UC1.29_tcln Test_SearchEmployees_VongLap_5_HoSo 0ms
  ✓ UT_UC1.29_tcl(n+1) Test_SearchEmployees_VongLap_6_HoSo 0ms
- ✓ UT_UC1.31_01 Test_CreateEmployee_DuLieuHopLeCoDonVi_TaoThanhCong 1ms
+ ✓ UT_UC1.31_01 Test_CreateEmployee_DuLieuHopLeCoDonVi_TaoThanhCong 3ms
  ✓ UT_UC1.31_02 Test_CreateEmployee_ThieuCCCD_BaoLoi 1ms
  ✓ UT_UC1.31_03 Test_CreateEmployee_CCCD11ChuSo_BaoLoi 1ms
- ✓ UT_UC1.31_04 Test_CreateEmployee_CCCDDaTonTai_BaoLoi 0ms
- ✓ UT_UC1.31_05 Test_CreateEmployee_KhongChonDonVi_TaoThanhCong 0ms
- ✓ UT_UC1.31_06 Test_CreateEmployee_DonViKhongTonTai_BaoLoi 0ms
- × UT_UC1.31_07 Test_CreateEmployee_CCCDCoChuCai_BaoLoi 2ms
+ ✓ UT_UC1.31_04 Test_CreateEmployee_CCCDDaTonTai_BaoLoi 1ms
+ ✓ UT_UC1.31_05 Test_CreateEmployee_KhongChonDonVi_TaoThanhCong 1ms
+ ✓ UT_UC1.31_06 Test_CreateEmployee_DonViKhongTonTai_BaoLoi 1ms
+ × UT_UC1.31_07 Test_CreateEmployee_CCCDCoChuCai_BaoLoi 3ms
    → promise resolved "{ id: 'e-new', …(9) }" instead of rejecting
- × UT_UC1.33_01 Test_TerminateEmployee_ConHopDongCoLyDoThanhLy_ThanhCong 1ms
+ × UT_UC1.31_08 Test_CreateEmployee_HoTenCoChuSo_BaoLoi 2ms
+   → promise resolved "{ id: 'e-new', …(9) }" instead of rejecting
+ × UT_UC1.31_09 Test_CreateEmployee_EmailSaiDinhDang_BaoLoi 2ms
+   → promise resolved "{ id: 'e-new', …(9) }" instead of rejecting
+ × UT_UC1.33_01 Test_TerminateEmployee_ConHopDongCoLyDoThanhLy_ThanhCong 6ms
    → đặc tả: lưu Lý do thôi việc và Lý do thanh lý:
      expected "updateEmployee" to be called with arguments: [ 'e-107', ObjectContaining{…} ]
- × UT_UC1.33_02 Test_TerminateEmployee_ChuaCoHopDong_ThanhCongKhongCanLyDoThanhLy 1ms
+ × UT_UC1.33_02 Test_TerminateEmployee_ChuaCoHopDong_ThanhCongKhongCanLyDoThanhLy 2ms
    → đặc tả: HĐ trạng thái khác giữ nguyên:
      expected "expireContracts" to not be called at all, but actually been called 1 times
- ✓ UT_UC1.33_03 Test_TerminateEmployee_KhongTimThayHoSo_BaoLoi 0ms
- ✓ UT_UC1.33_04 Test_TerminateEmployee_DaThoiViec_BaoLoi 0ms
- ✓ UT_UC1.33_05 Test_TerminateEmployee_DangGiuChucVu_BaoLoi 0ms
- ✓ UT_UC1.33_06 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi 0ms
+ ✓ UT_UC1.33_03 Test_TerminateEmployee_KhongTimThayHoSo_BaoLoi 2ms
+ ✓ UT_UC1.33_04 Test_TerminateEmployee_DaThoiViec_BaoLoi 1ms
+ ✓ UT_UC1.33_05 Test_TerminateEmployee_DangGiuChucVu_BaoLoi 1ms
+ ✓ UT_UC1.33_06 Test_TerminateEmployee_ConHopDongThieuLyDoThanhLy_BaoLoi 2ms
  Test Files  1 failed (1)
-      Tests  4 failed | 22 passed (26)
-   Duration  505ms
+      Tests  7 failed | 22 passed (29)
+   Duration  2.51s
 ```
 
 **b) Độ bao phủ trên mã rút gọn**
@@ -15533,17 +15795,28 @@ Các mã lỗi dưới đây ghi nhận hành vi của hàm rút gọn khi chạ
 | Mã lỗi (ca phát hiện) | Mô tả và nguyên nhân | Đề xuất sửa |
 | :--- | :--- | :--- |
 | BUG_UC1.29_01<br>(UT_UC1.29_06, dữ liệu TC_UC1.29_06) | Tìm `"nguyễn"` (chữ thường) **không ra** hồ sơ nào, trong khi "Nguyễn Văn An" và "Nguyễn Thị Hoa" phải được tìm thấy. Đặc tả X1 của UC 1.29 yêu cầu so khớp Họ tên không phân biệt hoa thường. *Nguyên nhân:* Câu 6 dùng `includes` phân biệt hoa thường. | Câu 6 chuyển cả họ tên và từ khóa về chữ thường (`toLowerCase()`) trước khi so khớp |
+| BUG_UC1.29_02<br>(UT_UC1.29_07, dữ liệu TC_UC1.29_10) | Tìm `"   "` (chỉ gồm khoảng trắng) **không báo lỗi**, trả về `{ total: 0, items: [] }` thay vì `"Vui lòng nhập từ khóa tìm kiếm"`. Đặc tả X1/RB1 giả định chuỗi chỉ khoảng trắng coi như để trống. *Nguyên nhân:* Câu 1 chỉ kiểm tra `!keyword`, không `trim()`. | Chuẩn hóa `const kw = (keyword ?? "").trim()` trước câu 1 và kiểm tra `!kw` |
 | BUG_UC1.31_01<br>(UT_UC1.31_07, dữ liệu TC_UC1.31_08) | Tạo được hồ sơ với CCCD **có chữ cái** (`00108501239A`). Đặc tả X4 của UC 1.31 yêu cầu CCCD chỉ gồm đúng 12 chữ số. *Nguyên nhân:* Câu 1 chỉ kiểm tra độ dài `nationalId.length !== 12`. | Câu 1 kiểm tra bằng biểu thức `/^\d{12}$/` thay cho kiểm tra độ dài |
+| BUG_UC1.31_02<br>(UT_UC1.31_08, dữ liệu TC_UC1.31_03) | Tạo được hồ sơ với Họ tên **có chữ số** (`"Lê Hoàng Long 2"`). Đặc tả X1 yêu cầu Họ tên chỉ gồm chữ cái và khoảng trắng. *Nguyên nhân:* `createEmployee` chưa kiểm tra định dạng `data.fullName`. | Trước câu 1 kiểm tra `data.fullName` chỉ gồm chữ cái (Unicode) và khoảng trắng |
+| BUG_UC1.31_03<br>(UT_UC1.31_09, dữ liệu TC_UC1.31_12) | Tạo được hồ sơ với Email **sai định dạng** (`"long.lh@"`). Đặc tả X5 yêu cầu Email đúng dạng `tên@tên-miền`. *Nguyên nhân:* `createEmployee` chưa kiểm tra định dạng `data.email`. | Kiểm tra `!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email ?? "")` trước khi truy vấn CSDL |
 | BUG_UC1.33_01<br>(UT_UC1.33_01, dữ liệu TC_UC1.33_12) | Thôi việc thành công nhưng **không lưu Lý do thôi việc và Lý do thanh lý hợp đồng**. Đặc tả UC 1.33 (bảng đầu vào → đầu ra) yêu cầu lưu Ngày, Lý do thôi việc và Lý do thanh lý. *Nguyên nhân:* Câu 10 chỉ ghi `{ workStatus, terminatedOn }`. | Câu 10 ghi thêm `reason`, `contractLiquidationReason` |
 | BUG_UC1.33_02<br>(UT_UC1.33_02, dữ liệu TC_UC1.33_23) | Nhân sự "Chưa hợp đồng" (cũng như HĐ "Hết hiệu lực") vẫn bị gọi kết thúc hợp đồng. Đặc tả RB / bảng đầu ra: chỉ HĐ "Còn hiệu lực" hoặc "Chờ gia hạn" chuyển "Hết hiệu lực", trạng thái khác giữ nguyên. *Nguyên nhân:* Câu 11 `expireContracts(id)` chạy với mọi nhân sự, không xét `contractStatus`. | Chỉ gọi `expireContracts` khi `contractStatus` là `valid` hoặc `renewal` |
 
-*Đề xuất sửa mã* (chưa áp dụng vào mã rút gọn; nhóm không sửa mã nguồn đơn vị được kiểm thử, các test trên giữ trạng thái "Không đạt" để làm bằng chứng lỗi). Sau khi sửa như dưới đây, cả 4 test đang không đạt được kỳ vọng sẽ đạt; cần chạy lại bộ kiểm thử đơn vị của phân hệ để xác nhận:
+*Đề xuất sửa mã* (chưa áp dụng vào mã rút gọn; nhóm không sửa mã nguồn đơn vị được kiểm thử, các test trên giữ trạng thái "Không đạt" để làm bằng chứng lỗi). Sau khi sửa như dưới đây, cả 7 test đang không đạt được kỳ vọng sẽ đạt; cần chạy lại bộ kiểm thử đơn vị của phân hệ để xác nhận:
 
 ```ts
-// searchEmployees – câu 6 (BUG_UC1.29_01)
-if (emp.fullName.toLowerCase().includes(keyword.toLowerCase()) || emp.staffCode === keyword) // 6
+// searchEmployees – câu 1, 6 (BUG_UC1.29_02, BUG_UC1.29_01)
+const kw = (keyword ?? "").trim();                                 // 1
+if (!kw)
+  throw new Error("Vui lòng nhập từ khóa tìm kiếm");               // 2
+// ...
+if (emp.fullName.toLowerCase().includes(kw.toLowerCase()) || emp.staffCode === kw) // 6
 
-// createEmployee – câu 1 (BUG_UC1.31_01)
+// createEmployee – kiểm tra đầu vào & câu 1 (BUG_UC1.31_02, BUG_UC1.31_03, BUG_UC1.31_01)
+if (!/^[\p{L}\s]+$/u.test((data.fullName ?? "").trim()))
+  throw new Error("Họ tên chỉ được chứa chữ cái và khoảng trắng");
+if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.email ?? ""))
+  throw new Error("Email không hợp lệ");
 if (!/^\d{12}$/.test(data.nationalId ?? ""))                       // 1
   throw new Error("Số CCCD/CMND không hợp lệ");                    // 2
 
@@ -15558,10 +15831,10 @@ if (emp.contractStatus === "valid" || emp.contractStatus === "renewal")
 
 | Use Case | Đơn vị (hàm) | Số test | Đạt | Không đạt | Bao phủ câu lệnh / nhánh |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| 1.29 Tìm kiếm hồ sơ nhân sự | `searchEmployees()` | 6 + 7 vòng lặp = 13 | 12 | 1 | 100% / 100% |
-| 1.31 Thêm mới hồ sơ nhân sự | `createEmployee()` | 7 | 6 | 1 | 100% / 100% |
+| 1.29 Tìm kiếm hồ sơ nhân sự | `searchEmployees()` | 7 + 7 vòng lặp = 14 | 12 | 2 | 100% / 100% |
+| 1.31 Thêm mới hồ sơ nhân sự | `createEmployee()` | 9 | 6 | 3 | 100% / 100% |
 | 1.33 Đánh dấu thôi việc nhân sự | `terminateEmployee()` | 6 | 4 | 2 | 100% / 100% |
-| **Tổng** | | **26** | **22** | **4** | |
+| **Tổng** | | **29** | **22** | **7** | |
 
 #### 12.5. Kiểm thử tự động
 
@@ -16033,7 +16306,7 @@ Bảng tổng hợp dùng kết quả chạy lại của `TC_UC1.27_21` (Đạt)
 
 Nhóm 8 đã đặc tả và kiểm thử 12 ca sử dụng (UC) của hệ thống quản lý nhân sự HRMS, thuộc các nhóm chức năng tài khoản, biến động/đánh giá nhân sự, cơ cấu tổ chức, hồ sơ nhân sự và hợp đồng lao động. Nhóm thiết kế **337 ca kiểm thử hộp đen** từ đặc tả, chú trọng giá trị biên của từng trường và các ràng buộc kiểm tra chéo ngữ nghĩa giữa nhiều trường dữ liệu. Ở phần hộp trắng, nhóm phân tích đường đi và luồng dữ liệu của từng hàm rút gọn, sau đó kết hợp dữ liệu từ các ca hộp đen với các đường đi cần kiểm tra để xây dựng kiểm thử đơn vị.
 
-Kiểm thử đơn vị bằng **Vitest** trên mã rút gọn, với lớp truy cập cơ sở dữ liệu được mô phỏng, ghi nhận **109 lượt thực thi: 92 đạt, 17 không đạt**. Các ca không đạt cho thấy những điểm mã rút gọn chưa đáp ứng đặc tả (bao gồm thiếu kiểm tra định dạng, thời hạn hợp đồng và các ràng buộc chéo ngữ nghĩa); kết quả này và số liệu bao phủ mã không dùng để kết luận về mã máy chủ của HRMS.
+Kiểm thử đơn vị bằng **Vitest** trên mã rút gọn, với lớp truy cập cơ sở dữ liệu được mô phỏng, ghi nhận **112 lượt thực thi: 92 đạt, 20 không đạt**. Các ca không đạt cho thấy những điểm mã rút gọn chưa đáp ứng đặc tả (bao gồm thiếu kiểm tra định dạng, thời hạn hợp đồng và các ràng buộc chéo ngữ nghĩa); kết quả này và số liệu bao phủ mã không dùng để kết luận về mã máy chủ của HRMS.
 
 Kiểm thử bằng **Playwright** trên HRMS chạy với Chromium và PostgreSQL đối với 10 UC giữ lại từ bộ gốc ghi nhận **271 ca** trong đợt chính 27/11 (151 đạt, 120 không đạt) và **2 ca** trong đợt bổ sung 30/11 (1 đạt, 1 không đạt), tổng cộng **273 mã ca đã có kết quả: 152 đạt, 121 không đạt** (không phải một lần chạy toàn bộ); **64 ca của UC 1.6 (41 ca) và UC 1.7 (23 ca)** mới thay thế đã được cài đặt đầy đủ kịch bản Playwright và đang chờ thực thi trên môi trường HRMS. Số ca không đạt không đồng nghĩa với số lỗi độc lập: chẳng hạn, ca thêm hợp đồng theo quy tắc RB5 lưu đúng dữ liệu nhưng không đạt vì thông báo khác đặc tả; ở một số ca hồ sơ nhân sự, biểu mẫu thiếu trường ngày cấp hoặc ngày hết hạn chứng chỉ nên chưa kiểm tra được quy tắc tương ứng qua giao diện.
 

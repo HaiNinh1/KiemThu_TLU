@@ -84,13 +84,22 @@ describe("searchEmployees – UC 1.29 Tìm kiếm hồ sơ nhân sự", () => {
     expect(await searchEmployees("CB2025103", undefined)).toEqual({ total: 1, items: [CUONG] });
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.29 (không có trong bộ ca hộp trắng).
+  // Các ca dưới thiết kế theo đặc tả UC 1.29 (không có trong bộ ca hộp trắng).
   test("UT_UC1.29_06 Test_SearchEmployees_TuKhoaChuThuong_VanTimThay", async () => {
     // Dữ liệu: TC_UC1.29_06
     givenUnitEmployees();
 
     expect(await searchEmployees("nguyễn", undefined), "đặc tả X1: không phân biệt hoa thường")
       .toEqual({ total: 2, items: [AN, HOA] });
+  });
+
+  test("UT_UC1.29_07 Test_SearchEmployees_TuKhoaChiKhoangTrang_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.29_10
+    givenUnitEmployees();
+
+    await expect(searchEmployees("   ", undefined), "đặc tả X1: chỉ khoảng trắng coi như để trống")
+      .rejects.toThrow("Vui lòng nhập từ khóa tìm kiếm");
+    expect(db.findEmployees).not.toHaveBeenCalled();
   });
 
   // Kiểm thử vòng lặp for ở câu 5: số lần lặp = số hồ sơ của đơn vị, n = 5 (dữ liệu bổ sung từ hộp trắng).
@@ -163,13 +172,33 @@ describe("createEmployee – UC 1.31 Thêm mới hồ sơ nhân sự", () => {
     expect(db.insertEmployee).not.toHaveBeenCalled();
   });
 
-  // Ca dưới thiết kế theo đặc tả UC 1.31 (không có trong bộ ca hộp trắng).
+  // Các ca dưới thiết kế theo đặc tả UC 1.31 (không có trong bộ ca hộp trắng).
   test("UT_UC1.31_07 Test_CreateEmployee_CCCDCoChuCai_BaoLoi", async () => {
     // Dữ liệu: TC_UC1.31_08
     givenEmployeeData();
 
     await expect(createEmployee({ ...HS_GOC, nationalId: "00108501239A", orgUnitId: "u-cntt" }),
       "đặc tả X4: CCCD chỉ gồm chữ số").rejects.toThrow("Số CCCD/CMND không hợp lệ");
+  });
+
+  test("UT_UC1.31_08 Test_CreateEmployee_HoTenCoChuSo_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.31_03
+    givenEmployeeData();
+
+    await expect(createEmployee({ ...HS_GOC, fullName: "Lê Hoàng Long 2", nationalId: CCCD_CHUAN, orgUnitId: "u-cntt" }),
+      "đặc tả X1: họ tên chỉ được chứa chữ cái và khoảng trắng")
+      .rejects.toThrow("Họ tên chỉ được chứa chữ cái và khoảng trắng");
+    expect(db.insertEmployee).not.toHaveBeenCalled();
+  });
+
+  test("UT_UC1.31_09 Test_CreateEmployee_EmailSaiDinhDang_BaoLoi", async () => {
+    // Dữ liệu: TC_UC1.31_12
+    givenEmployeeData();
+
+    await expect(createEmployee({ ...HS_GOC, email: "long.lh@", nationalId: CCCD_CHUAN, orgUnitId: "u-cntt" }),
+      "đặc tả X5: email phải đúng dạng tên@tên-miền")
+      .rejects.toThrow("Email không hợp lệ");
+    expect(db.insertEmployee).not.toHaveBeenCalled();
   });
 });
 

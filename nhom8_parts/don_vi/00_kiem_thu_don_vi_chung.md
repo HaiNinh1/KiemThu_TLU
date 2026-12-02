@@ -6,9 +6,9 @@ Mỗi thành viên dùng Vitest kiểm thử **3 hàm trong mã rút gọn đư�
 | :--- | :--- | :--- | :--- | :---: |
 | **Nguyễn Hồng Phúc** | Quản lý Tài khoản & Biến động Nhân sự | UC 1.5, 1.6, 1.7 | `createAccount()`, `createEvaluation()`, `appointEmployee()` | 32 |
 | **Nguyễn Hải Ninh** | Cơ cấu Tổ chức | UC 1.8, 1.10, 1.12 | `createOrgUnit()`, `dissolveOrgUnit()`, `mergeOrgUnit()` | 28 |
-| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | `searchEmployees()`, `createEmployee()`, `terminateEmployee()` | 26 |
+| **Ngô Quang Tùng** | Hồ sơ Nhân sự & Thôi việc | UC 1.29, 1.31, 1.33 | `searchEmployees()`, `createEmployee()`, `terminateEmployee()` | 29 |
 | **Ngô Đức Nam Khánh** | Hợp đồng Lao động | UC 1.25, 1.27, 1.28 | `createContract()`, `updateContract()`, `terminateContract()` | 23 |
-| **Tổng** | | **12 Use Case** | **12 hàm** | **109** |
+| **Tổng** | | **12 Use Case** | **12 hàm** | **112** |
 
 ## 1. Tìm hiểu về kiểm thử đơn vị
 
@@ -199,10 +199,10 @@ Khi một test thất bại, Vitest in tên test, vị trí dòng lỗi, giá tr
 
 | Thành viên | Số test | Đạt | Không đạt | Bao phủ câu lệnh | Bao phủ nhánh | Sai khác với đặc tả |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Nguyễn Hồng Phúc | 30 | 25 | 5 | 100% | 100% | 5 |
+| Nguyễn Hồng Phúc | 32 | 25 | 7 | 100% | 100% | 7 |
 | Nguyễn Hải Ninh | 28 | 26 | 2 | 100% | 100% | 2 |
-| Ngô Quang Tùng | 26 | 22 | 4 | 100% | 100% | 4 |
+| Ngô Quang Tùng | 29 | 22 | 7 | 100% | 100% | 7 |
 | Ngô Đức Nam Khánh | 23 | 19 | 4 | 100% | 100% | 4 |
-| **Tổng** | **107** | **92** | **15** | | | **15** |
+| **Tổng** | **112** | **92** | **20** | | | **20** |
 
-15 test không đạt ghi nhận **sai khác giữa mã rút gọn và đặc tả**, chẳng hạn thiếu kiểm tra định dạng email, thiếu kiểm tra chéo ngữ nghĩa giữa các trường (ngày quyết định với ngày tuyển dụng, tiền thưởng tinh thần, ngày bổ nhiệm với ngày thành lập đơn vị, đơn vị đã có trưởng) hoặc thời hạn hợp đồng. Kết quả đo C1/C2 và kết luận C3 từ các ca đường đi chỉ áp dụng cho mã rút gọn; chúng không kiểm chứng những quy tắc chưa được cài trong mã đó. Các đề xuất sửa trong từng phần kiểm thử đơn vị chỉ dành cho mã rút gọn và chưa áp dụng. Muốn kết luận HRMS có cùng lỗi hay không, cần bằng chứng từ kiểm thử trên HRMS.
+20 test không đạt ghi nhận **sai khác giữa mã rút gọn và đặc tả**, chẳng hạn thiếu kiểm tra định dạng email/họ tên, bỏ sót chuẩn hóa khoảng trắng từ khóa tìm kiếm, thiếu kiểm tra chéo ngữ nghĩa giữa các trường (ngày quyết định với ngày tuyển dụng, tiền thưởng tinh thần, ngày bổ nhiệm với ngày thành lập đơn vị, đơn vị đã có trưởng) hoặc thời hạn hợp đồng. Kết quả đo C1/C2 và kết luận C3 từ các ca đường đi chỉ áp dụng cho mã rút gọn; chúng không kiểm chứng những quy tắc chưa được cài trong mã đó. Các đề xuất sửa trong từng phần kiểm thử đơn vị chỉ dành cho mã rút gọn và chưa áp dụng. Muốn kết luận HRMS có cùng lỗi hay không, cần bằng chứng từ kiểm thử trên HRMS.
