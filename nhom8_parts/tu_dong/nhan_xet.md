@@ -7,7 +7,7 @@
 - **TC_UC1.5_11:** danh sách gợi ý vẫn có hồ sơ đã liên kết tài khoản; máy chủ báo "Hồ sơ nhân sự đã được liên kết với tài khoản khác" – khác câu chung của đặc tả.
 - **Điều kiện môi trường của TC_UC1.5_12–15:** cấu hình mẫu ghi `SMTP_SECURE=false`, nhưng ứng dụng hiểu chuỗi `"false"` là `true` và bật TLS, không kết nối được tới máy chủ thư kiểm thử. Nhóm để trống biến này để tắt TLS, rồi kiểm thử cả hai trường hợp gửi thư thành công và thất bại.
 - **Ca bổ sung (TC_UC1.5_16–18):** Email có khoảng trắng hai đầu và chữ hoa được chuẩn hóa về `long.dv@tlu.edu.vn` (đạt); Email chỉ gồm khoảng trắng bị chặn đúng (đạt). TC_18 không đạt: Email trống và chưa chọn Vai trò thì hệ thống báo **cả hai** lỗi cùng lúc, không theo RB2 "chỉ báo lỗi đầu tiên".
-- **Ca mới mở rộng đặc tả (TC_UC1.5_19–22):** Đã viết kịch bản Playwright cho email có khoảng trắng ở giữa / `..`, hồ sơ `"Đã thôi việc"` (`CB2025108`) và trùng `username` theo `staffCode` (`CB016`); các ca này đang ở trạng thái *Chưa có kết quả* (chờ chạy bổ sung trên môi trường `ptdapm` + PostgreSQL).
+- **Ca mới mở rộng đặc tả (TC_UC1.5_19–26):** Đã viết kịch bản Playwright cho email có khoảng trắng ở giữa / `..`, các biên độ dài phần tên (`1, 65`) và nhãn tên miền (`1, 63, 64`) của Ràng buộc (3), hồ sơ `"Đã thôi việc"` (`CB2025108`) và trùng `username` theo `staffCode` (`CB016`); các ca này đang ở trạng thái *Chưa có kết quả* (chờ chạy bổ sung trên môi trường `ptdapm` + PostgreSQL).
 
 ## 1.6
 - **Môi trường:** trước đây UC 1.6 chưa từng chạy; lần này chạy đủ 56 ca. Dữ liệu `CB2026001` dùng chung với UC 1.10 (được dựng lại trước mỗi ca).

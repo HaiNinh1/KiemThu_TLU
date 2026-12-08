@@ -1,5 +1,5 @@
 // KIỂM THỬ TỰ ĐỘNG – UC 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_22.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_26.
 import type { Locator, Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, loginOk, test } from "./support/fixtures";
@@ -264,5 +264,46 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
     } finally {
       await sql(`delete from auth_users where employee_id = $1 or username = 'cb016'`, [empId]);
     }
+  });
+
+  async function expectCreatedWithEmail(page: Page, email: string) {
+    await fill(page, { ...STD, email });
+    await save(page);
+    await expectMessage(page, MSG.success);
+    const info = page.getByRole("dialog", { name: "Thông tin đăng nhập" });
+    await expect(info).toBeVisible();
+    const password = (await info.locator("dd").nth(1).innerText()).trim();
+    await info.getByRole("button", { name: "Đã lưu" }).click();
+
+    const row = await userRow("CB010");
+    expect(row.staff_code, "liên kết hồ sơ CB010").toBe("CB010");
+    expect(row.email, "Email được lưu đủ, không bị cắt").toBe(email.toLowerCase());
+    expect(row.email).toHaveLength(email.length);
+    expect(await auditCount(row.id, "CREATE"), "ghi lịch sử").toBe(1);
+    await expect.poll(() => sink.mailsTo(email).length).toBe(1);
+    expect(decodeMail(sink.mailsTo(email)[0]!.data)).toContain(password);
+  }
+
+  test("TC_UC1.5_23 – Phần tên Email dài 65 ký tự (max+ tên)", async ({ page }) => {
+    const email = `long.dv${"x".repeat(58)}@tlu.edu.vn`;
+    expect(email.split("@")[0]).toHaveLength(65);
+    expect(email).toHaveLength(77);
+    await expectRejected(page, { ...STD, email }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_24 – Nhãn tên miền dài 63 ký tự (max nhãn)", async ({ page }) => {
+    const email = `long.dv@${"a".repeat(63)}.tlu.edu.vn`;
+    expect(email).toHaveLength(82);
+    await expectCreatedWithEmail(page, email);
+  });
+
+  test("TC_UC1.5_25 – Nhãn tên miền dài 64 ký tự (max+ nhãn)", async ({ page }) => {
+    const email = `long.dv@${"a".repeat(64)}.tlu.edu.vn`;
+    expect(email).toHaveLength(83);
+    await expectRejected(page, { ...STD, email }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_26 – Phần tên và nhãn tên miền dài 1 ký tự (min)", async ({ page }) => {
+    await expectCreatedWithEmail(page, "a@t.vn");
   });
 });

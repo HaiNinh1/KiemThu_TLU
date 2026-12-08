@@ -55,7 +55,8 @@
 | Bắt buộc (`Có`) | **Phân vùng tương đương** + **Đoán lỗi theo kinh nghiệm** | Tách lớp thiếu dữ liệu (`X1-N1`), bổ sung chuỗi chỉ khoảng trắng vì dễ sót trước khi bỏ khoảng trắng đầu/cuối. |
 | (1) Định dạng `tên@tên-miền` | **Phân vùng tương đương** | Các dạng sai cú pháp là các lớp rời nhau (`X1-N2`..`X1-N5`), không có thứ tự để lấy biên. |
 | (2) Duy nhất không phân biệt hoa/thường | **Phân vùng tương đương** | Chia thành lớp chưa có (`X1-V1`), trùng chính xác (`X1-N6`) và trùng khác hoa/thường (`X1-N7`). |
-| (3)–(4) Độ dài `≤ 255` (tên `1..64`, miền `1..63`) | **Phân tích giá trị biên** | Độ dài là miền số nguyên có thứ tự dễ lệch `≤`/`<` hoặc cắt chuỗi; chỉ có cận trên nên lấy `nom, max-, max, max+`. |
+| (3) Phần tên `1..64`, mỗi nhãn tên miền `1..63` | **Phân tích giá trị biên** | Miền số nguyên có thứ tự, dễ lệch `≤`/`<` hoặc sót giới hạn từng phần; cố định tổng độ dài `< 255` để cô lập lỗi vượt `64`/`63`, lấy `min = 1`, `max`, `max+` (`min- = 0` trùng `X1-N3`). |
+| (4) Tổng độ dài `≤ 255` | **Phân tích giá trị biên** | Chỉ có cận trên độc lập (`min- = 0` thuộc `X1-N1`); giữ phần tên `64` và các nhãn miền `≤ 63` để không bị ràng buộc (3) che lỗi, lấy `nom, max-, max, max+`. |
 
 *Phân vùng tương đương:* Nhặt 3 ràng buộc về sự hiện diện và tính hợp lệ nội dung của Email (bỏ qua độ dài `(3)–(4)` để xét ở *Giá trị biên*): **Bắt buộc (`Có`)**, **(1) Định dạng `tên@tên-miền`** và **(2) Duy nhất trong CSDL**:
 - Từ *Bắt buộc (`Có`)* kết hợp đoán lỗi khi bỏ khoảng trắng đầu/cuối → tách vùng lỗi thiếu dữ liệu `X1-N1`.
@@ -75,18 +76,29 @@
 | (2) Duy nhất | X1-N7 | Đúng định dạng, **đã có** trong CSDL (chỉ khác chữ hoa/thường) | Không | `Binh.TT@tlu.edu.vn` | "Email đã tồn tại" |
 
 *Giá trị biên:*
-- *Ràng buộc (4) – Tổng độ dài Email `≤ 255`* (cận trên một phía, bước 1 ký tự; không có cận dưới độc lập vì chuỗi rỗng thuộc `X1-N1`). Chuỗi biên `E(m)` = `long.dv` + 57 chữ `x` + `@` + 59 chữ `a` + `.` + 59 chữ `b` + `.` + `m` chữ `c` + `.tlu.edu.vn`, dài `196 + m` ký tự:
+- *Ràng buộc (4) – Tổng độ dài Email `≤ 255`* (cận trên một phía, bước 1 ký tự; không có cận dưới độc lập vì chuỗi rỗng thuộc `X1-N1`). Chuỗi biên `E(m)` = `long.dv` + 57 chữ `x` + `@` + 59 chữ `a` + `.` + 59 chữ `b` + `.` + `m` chữ `c` + `.tlu.edu.vn`, dài `196 + m` ký tự. Sở dĩ `E(m)` giữ phần tên đúng `64` ký tự và từng nhãn tên miền `≤ 63` ký tự là để mọi giá trị `254..256` đều hợp lệ về mặt cấu trúc của Ràng buộc (3), tránh bị lỗi `"Email không đúng định dạng"` chặn trước làm che mất lỗi kiểm tra tổng độ dài `> 255` của Ràng buộc (4):
 
 | nom | max- | max | max+ |
 | :---: | :---: | :---: | :---: |
 | 18 (`long.dv@tlu.edu.vn`) | 254 (`E(58)`) | 255 (`E(59)`) | 256 (`E(60)`) |
 
-- *Ràng buộc (3) – Độ dài phần tên `1..64` và từng nhãn tên miền `1..63`:* chuỗi `E(m)` ở trên đã giữ phần tên ở đúng cận trên `64` ký tự và các nhãn tên miền `≤ 63` ký tự; không tách thêm ca lỗi vượt `64`/`63` độc lập vì thông báo lỗi dùng chung `"Email không đúng định dạng"` với `X1-N3`.
+- *Ràng buộc (3) – Độ dài phần tên `1..64` và từng nhãn tên miền `1..63`* (cố định tổng độ dài `< 255` để cô lập kiểm tra Ràng buộc (3), không chạm ngưỡng `255` của Ràng buộc (4); `min- = 0` trùng `X1-N3` thiếu tên hoặc thiếu tên miền):
+  - Phần tên `1..64` ký tự (tên miền ngắn `@t.vn` / `@tlu.edu.vn`):
 
-*Bảng quyết định của biến X1 (kết hợp vùng và biên):* Từ **8 vùng tương đương** (`X1-V1`, `X1-N1..N7`) và **4 giá trị biên** độ dài ở trên, nhóm theo thứ tự kiểm tra và 5 đầu ra khác nhau để lập **4 điều kiện**:
+| min | max (đã giữ ở `E(58)`, `E(59)`) | max+ |
+| :---: | :---: | :---: |
+| 1 (`a@t.vn`, tổng `6`) | 64 (`long.dv` + `57` chữ `x`, ở `E(58)`, `E(59)`) | 65 (`long.dv` + `58` chữ `x` + `@tlu.edu.vn`, tổng `77`) |
+
+  - Từng nhãn tên miền `1..63` ký tự (phần tên cố định `≤ 7` ký tự, tổng `≤ 83`):
+
+| min | max | max+ |
+| :---: | :---: | :---: |
+| 1 (`a@t.vn`, nhãn `t`) | 63 (`long.dv@` + `63` chữ `a` + `.tlu.edu.vn`, tổng `82`) | 64 (`long.dv@` + `64` chữ `a` + `.tlu.edu.vn`, tổng `83`) |
+
+*Bảng quyết định của biến X1 (kết hợp vùng và biên):* Từ **8 vùng tương đương** (`X1-V1`, `X1-N1..N7`) và các **giá trị biên** độ dài của ràng buộc *(3), (4)* ở trên, nhóm theo thứ tự kiểm tra và 5 đầu ra khác nhau để lập **4 điều kiện**:
 - **C1 (Có dữ liệu):** từ ràng buộc *Bắt buộc* và vùng thiếu dữ liệu `X1-N1` (trống, `"   "`) → quyết định `A1`.
-- **C2 (Đúng định dạng):** gộp 4 vùng sai cú pháp của ràng buộc *(1)* (`X1-N2..N5`) vì cùng bước kiểm tra cú pháp và chung thông báo `A2`.
-- **C3 (`độ dài ≤ 255`):** từ miền giá trị biên của ràng buộc *(4)* (`max+ = 256` vi phạm; `nom = 18`, `max- = 254`, `max = 255` thỏa) → quyết định `A3`.
+- **C2 (Đúng định dạng):** gộp 4 vùng sai cú pháp của ràng buộc *(1)* (`X1-N2..N5`) và 2 biên vượt giới hạn của ràng buộc *(3)* (`tên max+ = 65`, `nhãn miền max+ = 64`) vì cùng bước kiểm tra định dạng và chung thông báo `A2`.
+- **C3 (`độ dài ≤ 255`):** từ miền giá trị biên của ràng buộc *(4)* (`max+ = 256` vi phạm; `nom = 18`, `max- = 254`, `max = 255` cùng các biên hợp lệ của ràng buộc *(3)* là `a@t.vn`, nhãn `63` thỏa) → quyết định `A3`.
 - **C4 (Chưa có trong CSDL):** gộp 2 vùng trùng của ràng buộc *(2)* (`X1-N6`, `X1-N7`) vì cùng bước kiểm tra trùng không phân biệt hoa/thường và chung thông báo `A4` (thỏa cả `C1..C4` là vùng `X1-V1` → `A5`).
 
 | Điều kiện / Hành động | R1 | R2 | R3 | R4 | R5 |
@@ -103,7 +115,7 @@
 
 *Kiểm tra đầy đủ bảng quyết định:* 8 + 4 + 2 + 1 + 1 = 16 = 2⁴ tổ hợp Đúng/Sai (đầy đủ và nhất quán).
 
-*Chốt biến X1:* từ 8 vùng, 4 giá trị biên và 5 luật → **13 giá trị kiểm thử** (R1: 2 từ X1-N1; R2: 4 từ X1-N2..N5; R3: 1 là `max+ = 256`; R4: 2 từ X1-N6, N7; R5: 4 gồm `nom = 18`, `max- = 254`, `max = 255` và đại diện chuẩn hóa `"  Long.DV@TLU.edu.vn "`).
+*Chốt biến X1:* từ 8 vùng, 4 giá trị biên của *(4)*, 4 giá trị biên bổ sung của *(3)* (`a@t.vn`, phần tên `65`, nhãn miền `63`, nhãn miền `64`) và 5 luật → **17 giá trị kiểm thử** (R1: 2 từ X1-N1; R2: 6 gồm 4 từ X1-N2..N5 và 2 biên vượt `(3)` là phần tên `65`, nhãn miền `64`; R3: 1 là `max+ = 256`; R4: 2 từ X1-N6, N7; R5: 6 gồm `nom = 18`, `max- = 254`, `max = 255`, đại diện chuẩn hóa `"  Long.DV@TLU.edu.vn "`, `min = 1` với `a@t.vn`, và nhãn miền `max = 63`).
 
 **b) Xét biến X2 – Hồ sơ nhân sự liên kết**
 
@@ -192,10 +204,10 @@ Không áp dụng cho chức năng này: Use Case chỉ tạo tài khoản ở m
 
 **e) Bảng quyết định cho toàn bộ chức năng**
 
-*Ánh xạ ràng buộc toàn chức năng (Đặc tả c):* Tổng hợp kết quả phân tích 3 biến **X1** (13 giá trị), **X2** (6 giá trị), **X3** (2 giá trị trên giao diện) cùng quy tắc liên trường `RB1–RB6` theo đúng thứ tự kiểm tra để lập **8 điều kiện** của bảng quyết định ($2^8$):
+*Ánh xạ ràng buộc toàn chức năng (Đặc tả c):* Tổng hợp kết quả phân tích 3 biến **X1** (17 giá trị), **X2** (6 giá trị), **X3** (2 giá trị trên giao diện) cùng quy tắc liên trường `RB1–RB6` theo đúng thứ tự kiểm tra để lập **8 điều kiện** của bảng quyết định ($2^8$):
 - **C1 (Nhấn "Lưu"):** từ `RB1`, phân biệt thao tác nhấn `Lưu` với `Hủy` (`A1`).
 - **C2, C3, C4 (Kiểm tra bắt buộc X1, X2, X3):** từ thứ tự kiểm tra bắt buộc của `RB2` và 3 vùng thiếu dữ liệu `X1-N1`, `X2-N1`, `X3-N1` → quyết định `A2, A3, A4`.
-- **C5 (Email đúng định dạng & `≤ 255`):** từ `RB2`, gộp nhánh định dạng (`X1-N2..N5`) và biên độ dài (`X1 max+`) của `X1` sau khi qua kiểm tra bắt buộc → quyết định `A5`.
+- **C5 (Email đúng định dạng & `≤ 255`):** từ `RB2`, gộp nhánh định dạng (`X1-N2..N5`, 2 biên vượt `(3)` là tên `65` và nhãn miền `64`) và biên tổng độ dài (`X1 max+ = 256`) của `X1` sau khi qua kiểm tra bắt buộc → quyết định `A5`.
 - **C6 (Email chưa có trong CSDL):** từ `RB3`, gộp `X1-N6, N7` vào chốt kiểm tra trùng Email → quyết định `A6`.
 - **C7 (Hồ sơ hợp lệ):** từ `RB4`, gộp 4 lỗi CSDL của `X2` (`X2-N2..N5`) thành 1 chốt kiểm tra hồ sơ ở cấp chức năng (và bung lại thành 4 ca ở luật `R7`) → quyết định `A7`.
 - **C8 (Gửi email thành công):** từ `RB6`, xét kết quả dịch vụ gửi thư sau khi đã lưu tài khoản → quyết định `A8` (thất bại) hoặc `A9` (thành công).
@@ -227,15 +239,15 @@ Không áp dụng cho chức năng này: Use Case chỉ tạo tài khoản ở m
 *Phân bổ ca kiểm thử từ 9 luật (kết hợp các giá trị ở mục a–c):* mỗi luật có ít nhất 1 ca, mở rộng cho từng vùng/biên của X1–X3:
 - **R1 (1 ca):** Dữ liệu chuẩn, nhấn "Hủy". **R3 (1 ca):** Chưa chọn hồ sơ (`X2-N1`). **R4 (1 ca):** Chưa chọn vai trò (`X3-N1`). **R8 (1 ca):** Tắt dịch vụ gửi thư.
 - **R2 (3 ca):** Email trống / chỉ khoảng trắng (`X1-N1`) + 1 ca sai đồng thời 2 trường (trống Email & chưa chọn Vai trò) để kiểm tra quy tắc dừng ở lỗi đầu tiên `RB2` *(ngoại lệ có chủ đích của nguyên tắc mỗi ca lỗi chỉ thay 1 giá trị)*.
-- **R5 (5 ca):** 4 lỗi định dạng Email (`X1-N2`..`X1-N5`) + vượt độ dài (`X1 max+ = 256`).
+- **R5 (7 ca):** 4 lỗi định dạng Email (`X1-N2`..`X1-N5`) + 2 biên vượt ràng buộc (3) (phần tên `65` ký tự, nhãn tên miền `64` ký tự) + vượt tổng độ dài (`X1 max+ = 256`).
 - **R6 (2 ca):** Email trùng khớp chính xác (`X1-N6`) và trùng khác hoa/thường (`X1-N7`).
 - **R7 (4 ca):** Hồ sơ không tồn tại (`X2-N2`), đã thôi việc (`X2-N3`), đã có tài khoản (`X2-N4`), trùng tên đăng nhập (`X2-N5`).
-- **R9 (4 ca):** 1 ca danh nghĩa (`nom = 18`) + 2 ca biên độ dài X1 (`max- = 254`, `max = 255`) + 1 ca chuẩn hóa khoảng trắng/chữ hoa (`"  Long.DV@TLU.edu.vn "`).
-- **Tổng:** 1 + 3 + 1 + 1 + 5 + 2 + 4 + 1 + 4 = **22 ca kiểm thử**.
+- **R9 (6 ca):** 1 ca danh nghĩa (`nom = 18`) + 2 ca biên tổng độ dài X1 (`max- = 254`, `max = 255`) + 2 ca biên hợp lệ ràng buộc (3) (`min = 1` với `a@t.vn`, nhãn tên miền `max = 63`) + 1 ca chuẩn hóa khoảng trắng/chữ hoa (`"  Long.DV@TLU.edu.vn "`).
+- **Tổng:** 1 + 3 + 1 + 1 + 7 + 2 + 4 + 1 + 6 = **26 ca kiểm thử**.
 
 **f) Bảng ca kiểm thử của chức năng**
 
-*Nguồn xây dựng ca kiểm thử:* **22 ca kiểm thử** dưới đây được suy ra theo nguyên tắc **bao phủ tối đa với số ca tối thiểu**: lấy **9 luật (`R1–R9`) của Bảng quyết định toàn chức năng (mục e)** làm khung (`9` ca gốc), rồi tách thêm **13 ca mở rộng** (tách riêng từng vùng không hợp lệ của `X1, X2` để tránh che lỗi, 1 ca thử dừng lỗi đầu `RB2`, và các biên `max-, max, max+` + chuẩn hóa của `X1` ở mục a–c; chi tiết ánh xạ xem cột *Luật – giá trị*).
+*Nguồn xây dựng ca kiểm thử:* **26 ca kiểm thử** dưới đây được suy ra theo nguyên tắc **bao phủ tối đa với số ca tối thiểu**: lấy **9 luật (`R1–R9`) của Bảng quyết định toàn chức năng (mục e)** làm khung (`9` ca gốc), rồi tách thêm **17 ca mở rộng** (tách riêng từng vùng không hợp lệ của `X1, X2` để tránh che lỗi, 1 ca thử dừng lỗi đầu `RB2`, các biên `max-, max, max+` + chuẩn hóa của `X1`, và các biên `1, 63, 64, 65` của phần tên/nhãn tên miền ở mục a–c; chi tiết ánh xạ xem cột *Luật – giá trị*).
 
 *Dữ liệu chung:*
 - Đăng nhập bằng tài khoản Quản trị viên; khôi phục CSDL trước mỗi ca: tài khoản `cb002` dùng `binh.tt@tlu.edu.vn`; `CB004` đã có tài khoản `cb004`; `CB010` chưa có tài khoản; `CB2025108` ở trạng thái `"Đã thôi việc"` (chưa có tài khoản); `CB016` chưa liên kết tài khoản nhưng đã có tài khoản `cb016` tồn tại độc lập; không có `CB998`. Dịch vụ gửi thư hoạt động bình thường (trừ TC_UC1.5_12).
@@ -265,6 +277,10 @@ Không áp dụng cho chức năng này: Use Case chỉ tạo tài khoản ở m
 | **TC_UC1.5_20** | Email chứa hai dấu chấm liên tiếp | R5 – X1-N5 | Như TC_UC1.5_02. | Email: `"long..dv@tlu.edu.vn"` | Báo "Email không đúng định dạng"; không tạo tài khoản. |
 | **TC_UC1.5_21** | Hồ sơ nhân sự đã thôi việc | R7 – X2-N3 | Như TC_UC1.5_02. | Hồ sơ: `CB2025108 - Nguyễn Văn Nghỉ` (`Đã thôi việc`) | Báo "Không thể tạo tài khoản cho nhân sự đã thôi việc"; không tạo tài khoản. |
 | **TC_UC1.5_22** | Mã cán bộ trùng tên đăng nhập đã có | R7 – X2-N5 | Như TC_UC1.5_02. | Hồ sơ: `CB016 - Trần Minh Hải` (chưa liên kết tài khoản, đã có tên đăng nhập `"cb016"`) | Báo "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"; không tạo tài khoản. |
+| **TC_UC1.5_23** | Phần tên Email dài 65 ký tự (max+ tên) | R5 – X1(3) tên max+ | Như TC_UC1.5_02. | Email: `long.dv` + `58` chữ `x` + `@tlu.edu.vn` (tên 65 ký tự, tổng 77 ≤ 255) | Báo "Email không đúng định dạng"; không tạo tài khoản. |
+| **TC_UC1.5_24** | Nhãn tên miền dài 63 ký tự (max nhãn) | R9 – X1(3) nhãn max | Như TC_UC1.5_13. | Email: `long.dv@` + `63` chữ `a` + `.tlu.edu.vn` (nhãn 63 ký tự, tổng 82 ≤ 255) | Như TC_UC1.5_13; Email được lưu đủ 82 ký tự. |
+| **TC_UC1.5_25** | Nhãn tên miền dài 64 ký tự (max+ nhãn) | R5 – X1(3) nhãn max+ | Như TC_UC1.5_02. | Email: `long.dv@` + `64` chữ `a` + `.tlu.edu.vn` (nhãn 64 ký tự, tổng 83 ≤ 255) | Báo "Email không đúng định dạng"; không tạo tài khoản. |
+| **TC_UC1.5_26** | Phần tên và nhãn tên miền dài 1 ký tự (min) | R9 – X1(3) min | Như TC_UC1.5_13. | Email: `a@t.vn` (phần tên 1 ký tự, nhãn `t` 1 ký tự, tổng 6 ký tự) | Như TC_UC1.5_13; Email được lưu là `a@t.vn`. |
 
 #### Kiểm thử hộp trắng
 
@@ -1029,7 +1045,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 #### Kiểm thử tự động
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.5-them-tai-khoan.spec.ts`. Trong 22 ca hộp đen đã thiết kế: **12 đạt / 6 không đạt / 4 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 54,5%).
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.5-them-tai-khoan.spec.ts`. Trong 26 ca hộp đen đã thiết kế: **12 đạt / 6 không đạt / 8 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 46,2%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -1057,6 +1073,10 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 | TC_UC1.5_20 | Email chứa hai dấu chấm liên tiếp | Email: `"long..dv@tlu.edu.vn"` | Báo "Email không đúng định dạng"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:223` *(chưa chạy thực tế)* |
 | TC_UC1.5_21 | Hồ sơ nhân sự đã thôi việc | Hồ sơ: `CB2025108 - Nguyễn Văn Nghỉ` (`Đã thôi việc`) | Báo "Không thể tạo tài khoản cho nhân sự đã thôi việc"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:227` *(chưa chạy thực tế)* |
 | TC_UC1.5_22 | Mã cán bộ trùng tên đăng nhập đã có | Hồ sơ: `CB016 - Trần Minh Hải` (`userId` rỗng, đã có `username = "cb016"`) | Báo "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:246` *(chưa chạy thực tế)* |
+| TC_UC1.5_23 | Phần tên Email dài 65 ký tự (max+ tên) | Email: `long.dv` + `58` chữ `x` + `@tlu.edu.vn` (tên 65 ký tự, tổng 77 ≤ 255) | Báo "Email không đúng định dạng"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:287` *(chưa chạy thực tế)* |
+| TC_UC1.5_24 | Nhãn tên miền dài 63 ký tự (max nhãn) | Email: `long.dv@` + `63` chữ `a` + `.tlu.edu.vn` (nhãn 63 ký tự, tổng 82 ≤ 255) | Như TC_UC1.5_13; Email được lưu đủ 82 ký tự. | `tests/uc-1.5-them-tai-khoan.spec.ts:294` *(chưa chạy thực tế)* |
+| TC_UC1.5_25 | Nhãn tên miền dài 64 ký tự (max+ nhãn) | Email: `long.dv@` + `64` chữ `a` + `.tlu.edu.vn` (nhãn 64 ký tự, tổng 83 ≤ 255) | Báo "Email không đúng định dạng"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:300` *(chưa chạy thực tế)* |
+| TC_UC1.5_26 | Phần tên và nhãn tên miền dài 1 ký tự (min) | Email: `a@t.vn` (phần tên 1 ký tự, nhãn `t` 1 ký tự, tổng 6 ký tự) | Như TC_UC1.5_13; Email được lưu là `a@t.vn`. | `tests/uc-1.5-them-tai-khoan.spec.ts:306` *(chưa chạy thực tế)* |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -1064,7 +1084,7 @@ Mỗi test viết theo 3 bước **Arrange – Act – Assert**, mỗi bước l
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_22.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_26.
 import type { Locator, Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, loginOk, test } from "./support/fixtures";
@@ -1330,6 +1350,47 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
       await sql(`delete from auth_users where employee_id = $1 or username = 'cb016'`, [empId]);
     }
   });
+
+  async function expectCreatedWithEmail(page: Page, email: string) {
+    await fill(page, { ...STD, email });
+    await save(page);
+    await expectMessage(page, MSG.success);
+    const info = page.getByRole("dialog", { name: "Thông tin đăng nhập" });
+    await expect(info).toBeVisible();
+    const password = (await info.locator("dd").nth(1).innerText()).trim();
+    await info.getByRole("button", { name: "Đã lưu" }).click();
+
+    const row = await userRow("CB010");
+    expect(row.staff_code, "liên kết hồ sơ CB010").toBe("CB010");
+    expect(row.email, "Email được lưu đủ, không bị cắt").toBe(email.toLowerCase());
+    expect(row.email).toHaveLength(email.length);
+    expect(await auditCount(row.id, "CREATE"), "ghi lịch sử").toBe(1);
+    await expect.poll(() => sink.mailsTo(email).length).toBe(1);
+    expect(decodeMail(sink.mailsTo(email)[0]!.data)).toContain(password);
+  }
+
+  test("TC_UC1.5_23 – Phần tên Email dài 65 ký tự (max+ tên)", async ({ page }) => {
+    const email = `long.dv${"x".repeat(58)}@tlu.edu.vn`;
+    expect(email.split("@")[0]).toHaveLength(65);
+    expect(email).toHaveLength(77);
+    await expectRejected(page, { ...STD, email }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_24 – Nhãn tên miền dài 63 ký tự (max nhãn)", async ({ page }) => {
+    const email = `long.dv@${"a".repeat(63)}.tlu.edu.vn`;
+    expect(email).toHaveLength(82);
+    await expectCreatedWithEmail(page, email);
+  });
+
+  test("TC_UC1.5_25 – Nhãn tên miền dài 64 ký tự (max+ nhãn)", async ({ page }) => {
+    const email = `long.dv@${"a".repeat(64)}.tlu.edu.vn`;
+    expect(email).toHaveLength(83);
+    await expectRejected(page, { ...STD, email }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_26 – Phần tên và nhãn tên miền dài 1 ký tự (min)", async ({ page }) => {
+    await expectCreatedWithEmail(page, "a@t.vn");
+  });
 });
 ```
 
@@ -1359,6 +1420,10 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 | TC_UC1.5_20 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X1). |
 | TC_UC1.5_21 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X2/RB4). |
 | TC_UC1.5_22 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X2/RB4). |
+| TC_UC1.5_23 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung cho biên độ dài Ràng buộc (3) của X1). |
+| TC_UC1.5_24 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung cho biên độ dài Ràng buộc (3) của X1). |
+| TC_UC1.5_25 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung cho biên độ dài Ràng buộc (3) của X1). |
+| TC_UC1.5_26 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung cho biên độ dài Ràng buộc (3) của X1). |
 
 **d) Các ca không đạt – đối chiếu mong đợi và thực tế** (6 ca)
 
@@ -1402,7 +1467,7 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 - **TC_UC1.5_11:** danh sách gợi ý vẫn có hồ sơ đã liên kết tài khoản; máy chủ báo "Hồ sơ nhân sự đã được liên kết với tài khoản khác" – khác câu chung của đặc tả.
 - **Điều kiện môi trường của TC_UC1.5_12–15:** cấu hình mẫu ghi `SMTP_SECURE=false`, nhưng ứng dụng hiểu chuỗi `"false"` là `true` và bật TLS, không kết nối được tới máy chủ thư kiểm thử. Nhóm để trống biến này để tắt TLS, rồi kiểm thử cả hai trường hợp gửi thư thành công và thất bại.
 - **Ca bổ sung (TC_UC1.5_16–18):** Email có khoảng trắng hai đầu và chữ hoa được chuẩn hóa về `long.dv@tlu.edu.vn` (đạt); Email chỉ gồm khoảng trắng bị chặn đúng (đạt). TC_18 không đạt: Email trống và chưa chọn Vai trò thì hệ thống báo **cả hai** lỗi cùng lúc, không theo RB2 "chỉ báo lỗi đầu tiên".
-- **Ca mới mở rộng đặc tả (TC_UC1.5_19–22):** Đã viết kịch bản Playwright cho email có khoảng trắng ở giữa / `..`, hồ sơ `"Đã thôi việc"` (`CB2025108`) và trùng `username` theo `staffCode` (`CB016`); các ca này đang ở trạng thái *Chưa có kết quả* (chờ chạy bổ sung trên môi trường `ptdapm` + PostgreSQL).
+- **Ca mới mở rộng đặc tả (TC_UC1.5_19–26):** Đã viết kịch bản Playwright cho email có khoảng trắng ở giữa / `..`, các biên độ dài phần tên (`1, 65`) và nhãn tên miền (`1, 63, 64`) của Ràng buộc (3), hồ sơ `"Đã thôi việc"` (`CB2025108`) và trùng `username` theo `staffCode` (`CB016`); các ca này đang ở trạng thái *Chưa có kết quả* (chờ chạy bổ sung trên môi trường `ptdapm` + PostgreSQL).
 
 ### Ghi nhận đánh giá cho nhân sự (UC 1.6)
 

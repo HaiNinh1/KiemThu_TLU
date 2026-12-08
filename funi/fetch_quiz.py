@@ -148,9 +148,9 @@ def find_cookie_in_ram():
             continue
     return None
 
-def fetch_page_worker(session, page_idx, attempt_id, cmid, max_retries=3):
+def fetch_page_worker(session, page_idx, attempt_id, cmid, base_url=BASE_URL, max_retries=3):
     """Worker tải một trang câu hỏi qua HTTP GET."""
-    url = f"{BASE_URL}?attempt={attempt_id}&cmid={cmid}&page={page_idx}"
+    url = f"{base_url}?attempt={attempt_id}&cmid={cmid}&page={page_idx}"
     for _ in range(max_retries):
         try:
             resp = session.get(url, timeout=12)
@@ -167,6 +167,8 @@ def main():
     parser = argparse.ArgumentParser(description="Moodle Quiz Fetcher & HAR Extractor")
     parser.add_argument("--har", help="Đường dẫn file .har để trích xuất offline (VD: lms.tlu.edu.vn.har)")
     parser.add_argument("--cookie", "-c", help="Cookie MoodleSession để tải live từ server")
+    parser.add_argument("--base-url", default=os.environ.get("LMS_BASE_URL", "https://lms.tlu.edu.vn"), help="Origin URL của server LMS (VD: http://127.0.0.1:8000)")
+    parser.add_argument("--review", action="store_true", help="Tải từ trang review.php thay vì attempt.php")
     parser.add_argument("--attempt", default=DEFAULT_ATTEMPT_ID, help=f"Attempt ID (mặc định: {DEFAULT_ATTEMPT_ID})")
     parser.add_argument("--cmid", default=DEFAULT_CMID, help=f"cmid (mặc định: {DEFAULT_CMID})")
     parser.add_argument("--total", type=int, default=DEFAULT_TOTAL, help=f"Tổng số câu cần fetch (mặc định: {DEFAULT_TOTAL})")
@@ -207,11 +209,15 @@ def main():
         session.headers.update(HEADERS)
         session.headers.update({"Cookie": cookie})
 
-        print(f"[*] Bắt đầu fetch {args.total} câu với {args.threads} luồng...")
+        base_origin = args.base_url.rstrip("/")
+        quiz_endpoint = "review.php" if args.review else "attempt.php"
+        target_url = f"{base_origin}/mod/quiz/{quiz_endpoint}"
+
+        print(f"[*] Bắt đầu fetch {args.total} câu từ {target_url} với {args.threads} luồng...")
         start_t = time.time()
         with ThreadPoolExecutor(max_workers=args.threads) as executor:
             futures = {
-                executor.submit(fetch_page_worker, session, p, args.attempt, args.cmid): p
+                executor.submit(fetch_page_worker, session, p, args.attempt, args.cmid, target_url): p
                 for p in range(args.total)
             }
             done = 0

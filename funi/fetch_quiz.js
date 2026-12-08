@@ -19,7 +19,11 @@
     const totalQuestions = 108;
     const concurrency = 10; // Số request tải đồng thời
 
-    const baseUrl = `https://lms.tlu.edu.vn/mod/quiz/attempt.php?attempt=${attempt}&cmid=${cmid}&page=`;
+    const origin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : 'https://lms.tlu.edu.vn';
+    const quizPath = /\/mod\/quiz\/(attempt|review)\.php$/.test(window.location.pathname)
+        ? window.location.pathname
+        : '/mod/quiz/attempt.php';
+    const baseUrl = `${origin}${quizPath}?attempt=${attempt}&cmid=${cmid}&page=`;
     const results = new Map();
     let completed = 0;
 

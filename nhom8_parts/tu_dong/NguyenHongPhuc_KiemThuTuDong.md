@@ -6,7 +6,7 @@
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG
 
-*Tệp kịch bản:* `tu_dong/code/tests/uc-1.5-them-tai-khoan.spec.ts`. Trong 22 ca hộp đen đã thiết kế: **12 đạt / 6 không đạt / 4 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 54,5%).
+*Tệp kịch bản:* `tu_dong/code/tests/uc-1.5-them-tai-khoan.spec.ts`. Trong 26 ca hộp đen đã thiết kế: **12 đạt / 6 không đạt / 8 chưa có kết quả** trong báo cáo chạy (tỷ lệ đạt 46,2%).
 
 **a) Bảng ánh xạ ca kiểm thử hộp đen → kịch bản Playwright**
 
@@ -34,6 +34,10 @@
 | TC_UC1.5_20 | Email chứa hai dấu chấm liên tiếp | Email: `"long..dv@tlu.edu.vn"` | Báo "Email không đúng định dạng"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:223` *(chưa chạy thực tế)* |
 | TC_UC1.5_21 | Hồ sơ nhân sự đã thôi việc | Hồ sơ: `CB2025108 - Nguyễn Văn Nghỉ` (`Đã thôi việc`) | Báo "Không thể tạo tài khoản cho nhân sự đã thôi việc"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:227` *(chưa chạy thực tế)* |
 | TC_UC1.5_22 | Mã cán bộ trùng tên đăng nhập đã có | Hồ sơ: `CB016 - Trần Minh Hải` (`userId` rỗng, đã có `username = "cb016"`) | Báo "Mã cán bộ đã được dùng làm tên đăng nhập của tài khoản khác"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:246` *(chưa chạy thực tế)* |
+| TC_UC1.5_23 | Phần tên Email dài 65 ký tự (max+ tên) | Email: `long.dv` + `58` chữ `x` + `@tlu.edu.vn` (tên 65 ký tự, tổng 77 ≤ 255) | Báo "Email không đúng định dạng"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:287` *(chưa chạy thực tế)* |
+| TC_UC1.5_24 | Nhãn tên miền dài 63 ký tự (max nhãn) | Email: `long.dv@` + `63` chữ `a` + `.tlu.edu.vn` (nhãn 63 ký tự, tổng 82 ≤ 255) | Như TC_UC1.5_13; Email được lưu đủ 82 ký tự. | `tests/uc-1.5-them-tai-khoan.spec.ts:294` *(chưa chạy thực tế)* |
+| TC_UC1.5_25 | Nhãn tên miền dài 64 ký tự (max+ nhãn) | Email: `long.dv@` + `64` chữ `a` + `.tlu.edu.vn` (nhãn 64 ký tự, tổng 83 ≤ 255) | Báo "Email không đúng định dạng"; không tạo tài khoản. | `tests/uc-1.5-them-tai-khoan.spec.ts:300` *(chưa chạy thực tế)* |
+| TC_UC1.5_26 | Phần tên và nhãn tên miền dài 1 ký tự (min) | Email: `a@t.vn` (phần tên 1 ký tự, nhãn `t` 1 ký tự, tổng 6 ký tự) | Như TC_UC1.5_13; Email được lưu là `a@t.vn`. | `tests/uc-1.5-them-tai-khoan.spec.ts:306` *(chưa chạy thực tế)* |
 
 **b) Mã kịch bản kiểm thử**
 
@@ -41,7 +45,7 @@ Tệp `tests/uc-1.5-them-tai-khoan.spec.ts` (các hàm dùng chung – đăng nh
 
 ```ts
 // KIỂM THỬ TỰ ĐỘNG – UC 1.5: THÊM MỚI TÀI KHOẢN NGƯỜI DÙNG (Nguyễn Hồng Phúc)
-// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_22.
+// Dữ liệu và kết quả mong đợi: bảng ca kiểm thử hộp đen TC_UC1.5_01 … TC_UC1.5_26.
 import type { Locator, Page } from "@playwright/test";
 import { sql } from "./support/db";
 import { expect, expectMessage, loginOk, test } from "./support/fixtures";
@@ -307,6 +311,47 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
       await sql(`delete from auth_users where employee_id = $1 or username = 'cb016'`, [empId]);
     }
   });
+
+  async function expectCreatedWithEmail(page: Page, email: string) {
+    await fill(page, { ...STD, email });
+    await save(page);
+    await expectMessage(page, MSG.success);
+    const info = page.getByRole("dialog", { name: "Thông tin đăng nhập" });
+    await expect(info).toBeVisible();
+    const password = (await info.locator("dd").nth(1).innerText()).trim();
+    await info.getByRole("button", { name: "Đã lưu" }).click();
+
+    const row = await userRow("CB010");
+    expect(row.staff_code, "liên kết hồ sơ CB010").toBe("CB010");
+    expect(row.email, "Email được lưu đủ, không bị cắt").toBe(email.toLowerCase());
+    expect(row.email).toHaveLength(email.length);
+    expect(await auditCount(row.id, "CREATE"), "ghi lịch sử").toBe(1);
+    await expect.poll(() => sink.mailsTo(email).length).toBe(1);
+    expect(decodeMail(sink.mailsTo(email)[0]!.data)).toContain(password);
+  }
+
+  test("TC_UC1.5_23 – Phần tên Email dài 65 ký tự (max+ tên)", async ({ page }) => {
+    const email = `long.dv${"x".repeat(58)}@tlu.edu.vn`;
+    expect(email.split("@")[0]).toHaveLength(65);
+    expect(email).toHaveLength(77);
+    await expectRejected(page, { ...STD, email }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_24 – Nhãn tên miền dài 63 ký tự (max nhãn)", async ({ page }) => {
+    const email = `long.dv@${"a".repeat(63)}.tlu.edu.vn`;
+    expect(email).toHaveLength(82);
+    await expectCreatedWithEmail(page, email);
+  });
+
+  test("TC_UC1.5_25 – Nhãn tên miền dài 64 ký tự (max+ nhãn)", async ({ page }) => {
+    const email = `long.dv@${"a".repeat(64)}.tlu.edu.vn`;
+    expect(email).toHaveLength(83);
+    await expectRejected(page, { ...STD, email }, MSG.emailFormat);
+  });
+
+  test("TC_UC1.5_26 – Phần tên và nhãn tên miền dài 1 ký tự (min)", async ({ page }) => {
+    await expectCreatedWithEmail(page, "a@t.vn");
+  });
 });
 ```
 
@@ -336,6 +381,10 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 | TC_UC1.5_20 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X1). |
 | TC_UC1.5_21 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X2/RB4). |
 | TC_UC1.5_22 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung từ đặc tả X2/RB4). |
+| TC_UC1.5_23 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung cho biên độ dài Ràng buộc (3) của X1). |
+| TC_UC1.5_24 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung cho biên độ dài Ràng buộc (3) của X1). |
+| TC_UC1.5_25 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung cho biên độ dài Ràng buộc (3) của X1). |
+| TC_UC1.5_26 | Chưa có kết quả | – | Không có kết quả trong báo cáo chạy (ca mới bổ sung cho biên độ dài Ràng buộc (3) của X1). |
 
 **d) Các ca không đạt – đối chiếu mong đợi và thực tế** (6 ca)
 
@@ -379,7 +428,7 @@ test.describe("UC 1.5 – Thêm mới tài khoản người dùng", () => {
 - **TC_UC1.5_11:** danh sách gợi ý vẫn có hồ sơ đã liên kết tài khoản; máy chủ báo "Hồ sơ nhân sự đã được liên kết với tài khoản khác" – khác câu chung của đặc tả.
 - **Điều kiện môi trường của TC_UC1.5_12–15:** cấu hình mẫu ghi `SMTP_SECURE=false`, nhưng ứng dụng hiểu chuỗi `"false"` là `true` và bật TLS, không kết nối được tới máy chủ thư kiểm thử. Nhóm để trống biến này để tắt TLS, rồi kiểm thử cả hai trường hợp gửi thư thành công và thất bại.
 - **Ca bổ sung (TC_UC1.5_16–18):** Email có khoảng trắng hai đầu và chữ hoa được chuẩn hóa về `long.dv@tlu.edu.vn` (đạt); Email chỉ gồm khoảng trắng bị chặn đúng (đạt). TC_18 không đạt: Email trống và chưa chọn Vai trò thì hệ thống báo **cả hai** lỗi cùng lúc, không theo RB2 "chỉ báo lỗi đầu tiên".
-- **Ca mới mở rộng đặc tả (TC_UC1.5_19–22):** Đã viết kịch bản Playwright cho email có khoảng trắng ở giữa / `..`, hồ sơ `"Đã thôi việc"` (`CB2025108`) và trùng `username` theo `staffCode` (`CB016`); các ca này đang ở trạng thái *Chưa có kết quả* (chờ chạy bổ sung trên môi trường `ptdapm` + PostgreSQL).
+- **Ca mới mở rộng đặc tả (TC_UC1.5_19–26):** Đã viết kịch bản Playwright cho email có khoảng trắng ở giữa / `..`, các biên độ dài phần tên (`1, 65`) và nhãn tên miền (`1, 63, 64`) của Ràng buộc (3), hồ sơ `"Đã thôi việc"` (`CB2025108`) và trùng `username` theo `staffCode` (`CB016`); các ca này đang ở trạng thái *Chưa có kết quả* (chờ chạy bổ sung trên môi trường `ptdapm` + PostgreSQL).
 
 ### KIỂM THỬ TỰ ĐỘNG - USE CASE 1.6: GHI NHẬN ĐÁNH GIÁ CHO NHÂN SỰ
 
